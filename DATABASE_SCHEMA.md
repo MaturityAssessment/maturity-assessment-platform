@@ -772,3 +772,39 @@ Campaign `user_id` becomes nullable for an unclaimed email invitation. Claimed
 memberships retain existing user/assessment composite constraints, and assessment
 ownership remains required. See the [release procedure](backend/docs/operations/organizations-release.md)
 and [API contracts](backend/docs/api/reference/organizations.md).
+
+## Shared assessments (V62)
+
+`assessments` adds `shared` (BOOLEAN, false for all existing records), required
+`assessed_organization_id` (FK to organizations), `metadata_revision` (BIGINT),
+optional `name` (VARCHAR 255) and `context` (TEXT). The organization backfill derives
+from each existing owner's V61 affiliation; creator/respondent `user_id`, campaign
+associations, lifecycle, content and IDs remain intact. Several same-model shared
+instances are valid; personal by-model draft discovery explicitly excludes them.
+
+`assessment_collaboration_grants` retains assessment FK, exactly one target
+organization FK or normalized email, status, creation/expiry and accepting account.
+Accepted individual grants are bound to `accepted_by` account ID, so later email
+reuse cannot transfer access. Organization acceptance grants assessment-scoped
+reading to its authorized members; `accepted_by` records the accepting administrator.
+Pending expiry does not expire already accepted grants. Distinct grants remain
+independent on revocation. Indexed account/organization lookups support discovery.
+
+`assessment_module_assignments` links assessment, module and user with a unique
+triple. Assignment never substitutes for a read grant. `assessment_practice_sessions`
+has one row per assessment/practice, persistent BIGINT revision, optional editor
+FK, token and expiry. The editor has a unique constraint across all rows, including
+other assessments. Closing a session nulls editor/token/expiry and retains revision;
+new random tokens fence expired/revoked clients. A check requires all three lease
+fields together or none. Practice and user foreign keys restrict deletion; new
+collaboration rows cascade when their assessment is removed by database maintenance.
+Shared deletion/reset is excluded from application APIs.
+
+`assessment_logs` adds immutable actor-organization, assessed-organization and
+campaign ID snapshots; V62 backfills existing events without changing actors or
+content. Answer/evidence audit now records actual contributors rather than treating
+the creator as every editor. Heartbeats are not logged.
+
+See the [API](backend/docs/api/reference/shared-assessments.md),
+[release procedure](backend/docs/operations/shared-assessments-release.md) and
+[execution contract](docs/plans/shared-assessments-execution.md).

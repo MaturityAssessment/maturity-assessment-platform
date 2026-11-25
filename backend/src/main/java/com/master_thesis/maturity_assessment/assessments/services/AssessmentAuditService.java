@@ -75,6 +75,10 @@ public class AssessmentAuditService {
     }
 
     public void responsesChanged(Assessment assessment, Map<Long, Item> before, List<QuestionEvaluation> afterRows) {
+        responsesChanged(assessment, assessment.getUser(), before, afterRows);
+    }
+
+    public void responsesChanged(Assessment assessment, User actor, Map<Long, Item> before, List<QuestionEvaluation> afterRows) {
         Map<Long, Item> after = responses(afterRows);
         Set<Long> ids = new LinkedHashSet<>(before.keySet());
         ids.addAll(after.keySet());
@@ -91,17 +95,21 @@ public class AssessmentAuditService {
                     && Objects.equals(old.value().get("choiceIndex"), next.value().get("choiceIndex"))) {
                 action = "JUSTIFICATION_CHANGED";
             }
-            record(assessment, assessment.getUser(), action, "QUESTION", id, label,
+            record(assessment, actor, action, "QUESTION", id, label,
                     responseSnapshot(old, question.orElse(null)), responseSnapshot(next, question.orElse(null)));
         }
     }
 
     public void respondentUpdateMarked(Assessment assessment, QuestionEvaluation row) {
+        respondentUpdateMarked(assessment, assessment.getUser(), row);
+    }
+
+    public void respondentUpdateMarked(Assessment assessment, User actor, QuestionEvaluation row) {
         if (Boolean.TRUE.equals(row.getRespondentUpdated())) return;
         String label = questionRepository.findById(row.getQuestionId())
                 .map(q -> (q.getCode() == null ? "Question " + q.getId() : q.getCode()) + " — " + q.getText())
                 .orElse("Question " + row.getQuestionId());
-        record(assessment, assessment.getUser(), "REVIEW_UPDATE_CONFIRMED", "QUESTION", row.getQuestionId(),
+        record(assessment, actor, "REVIEW_UPDATE_CONFIRMED", "QUESTION", row.getQuestionId(),
                 label, mapper.valueToTree(false), mapper.valueToTree(true));
     }
 
@@ -245,7 +253,7 @@ public class AssessmentAuditService {
 
     private JsonNode value(Item item) { return item == null ? null : item.value(); }
 
-    private void record(Assessment assessment, User actor, String action, String targetType, Long targetId,
+    public void record(Assessment assessment, User actor, String action, String targetType, Long targetId,
                         String targetLabel, JsonNode before, JsonNode after) {
         record(assessment, actor, "RESPONDENT", action, targetType, targetId, targetLabel, before, after);
     }
@@ -255,6 +263,9 @@ public class AssessmentAuditService {
         AssessmentLog entry = new AssessmentLog();
         entry.setAssessmentId(assessment.getId());
         entry.setActorUserId(actor.getId());
+        entry.setActorOrganizationId(actor.getOrganization() == null ? null : actor.getOrganization().getId());
+        entry.setAssessedOrganizationId(assessment.getAssessedOrganization() == null ? null : assessment.getAssessedOrganization().getId());
+        entry.setCampaignId(assessment.getCampaign() == null ? null : assessment.getCampaign().getId());
         entry.setActorName(actor.getName());
         entry.setActorEmail(actor.getEmail());
         entry.setActorRole(role);

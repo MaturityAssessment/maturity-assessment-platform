@@ -27,6 +27,7 @@ public class OrganizationService {
     private final PasswordEncoder passwords;
     private final EntityManager entities;
     private final ApplicationEventPublisher events;
+    private final com.master_thesis.maturity_assessment.assessments.shared.PracticeSessionRepository practiceSessions;
     @Value("${app.mail.frontend-base-url:http://localhost:3000/filipevm}")
     private String frontendBaseUrl;
     @Value("${app.organizations.invitation-days:7}")
@@ -139,6 +140,7 @@ public class OrganizationService {
                 resolve(pending, OrganizationInvitation.Status.REVOKED);
             }
         }
+        if (change.access() != null && change.access() != OrganizationAccess.ACTIVE) practiceSessions.invalidateUser(memberId);
         if (change.access() != null) member.setOrganizationAccess(change.access());
         if (change.administrator() != null) member.setOrganizationAdministrator(change.administrator());
         if (change.informativeRole() != null) member.setInformativeRole(change.informativeRole().trim());

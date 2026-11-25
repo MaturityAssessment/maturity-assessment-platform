@@ -9,7 +9,7 @@ const admin = { id: 20, role: "ADMIN" as const };
 const respondent = { id: 10, role: "USER" as const };
 test("only authenticated evaluators can review submitted assessments; campaign links remain respondent-only", () => {
   for (const role of ["ADMIN", "CURATOR"] as const) {
-    assert.deepEqual(assessmentCapabilities(assessment, { id: 20, role }), { canEvaluate: true, canEditEvaluation: true, canEditResponses: false });
+    assert.deepEqual(assessmentCapabilities(assessment, { id: 20, role }), { canEvaluate: true, canEditEvaluation: true, canEditResponses: false, canSubmit: false, canManage: false });
   }
   for (const user of [respondent, null, undefined]) {
     assert.equal(assessmentCapabilities(assessment, user).canEvaluate, false);
@@ -56,4 +56,13 @@ test("review navigation includes missing scores and notes even when a status is 
   assert.equal(reviewNeedsAttention(automatic, { validationStatus: "ADJUSTED", manualScore: 0, reviewerNote: "" }), true);
   assert.equal(reviewNeedsAttention(automatic, { validationStatus: "ADJUSTED", manualScore: 0, reviewerNote: "Evidence differs" }), false);
   assert.equal(reviewNeedsAttention(automatic, { validationStatus: "FLAGGED", reviewerNote: "Please clarify" }), true);
+});
+
+test("server permissions distinguish organization readers, contributors and administrators", () => {
+  const draft = { ...assessment, shared: true, status: "DRAFT", permissions: { canManage: false, canSubmit: false, canEditResponses: false, canDelete: false, assignedModuleIds: [] } } as AssessmentResponse;
+  assert.equal(assessmentCapabilities(draft, respondent, "123").canEditResponses, false);
+  const manager = assessmentCapabilities({ ...draft, permissions: { ...draft.permissions!, canManage: true, canSubmit: true } }, admin);
+  assert.equal(manager.canManage, true); assert.equal(manager.canSubmit, true); assert.equal(manager.canEditResponses, false);
+  const contributor = assessmentCapabilities({ ...draft, permissions: { ...draft.permissions!, canEditResponses: true, assignedModuleIds: [7] } }, respondent);
+  assert.equal(contributor.canEditResponses, true); assert.equal(contributor.canSubmit, false); assert.equal(contributor.canManage, false);
 });

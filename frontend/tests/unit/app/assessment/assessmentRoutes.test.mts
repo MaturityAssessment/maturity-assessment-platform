@@ -134,6 +134,14 @@ test("resolves a nested hierarchy and returns its canonical casing", () => {
   );
 });
 
+test("retains an exact assessment ID alongside campaign context through every route", () => {
+  const context = { draftId: 41, campaignId: "123" };
+  assert.deepEqual(readAssessmentRouteContext("?draftId=41&campaignId=123"), context);
+  assert.equal(buildAssessmentOverviewHref(context), "/assessment?draftId=41&campaignId=123");
+  const practice = buildPracticeSteps(model)[0];
+  assert.match(buildAssessmentPracticeHref(practice, context), /draftId=41&campaignId=123$/);
+});
+
 test("resolves module landing pages independently from practice routes", () => {
   const resolved = resolveAssessmentModuleLocation(
     model,

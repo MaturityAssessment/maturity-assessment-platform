@@ -26,6 +26,9 @@ public class AssessmentLog {
     @Column(updatable = false)
     /** Optional campaign membership context; actorUserId always identifies the person. */
     private Long actorCampaignParticipantId;
+    @Column(updatable = false) private Long actorOrganizationId;
+    @Column(updatable = false) private Long assessedOrganizationId;
+    @Column(updatable = false) private Long campaignId;
     @Column(updatable = false)
     private String actorName;
     @Column(updatable = false)

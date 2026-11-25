@@ -105,7 +105,8 @@ class AssessmentServiceLifecycleTest {
                 org.mockito.Mockito.mock(EvidenceLifecycleService.class),
                 new AssessmentAuditService(auditLogs,
                         org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.maturity_models.repository.QuestionRepository.class),
-                        new ObjectMapper())
+                        new ObjectMapper()),
+                org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class)
         );
 
         user = new User();
@@ -187,7 +188,7 @@ class AssessmentServiceLifecycleTest {
         AssessmentRequest request = request(Map.of());
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -226,7 +227,7 @@ class AssessmentServiceLifecycleTest {
         AssessmentRequest request = request(Map.of());
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -254,7 +255,7 @@ class AssessmentServiceLifecycleTest {
         dimension.setMinimumCoverage(100.0);
         Assessment draft = draftAssessment();
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
         when(dimensionResultRepository.findByAssessmentId(ASSESSMENT_ID)).thenReturn(List.of());
 
@@ -439,7 +440,7 @@ class AssessmentServiceLifecycleTest {
         );
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -465,7 +466,7 @@ class AssessmentServiceLifecycleTest {
         );
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -497,7 +498,7 @@ class AssessmentServiceLifecycleTest {
         );
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -524,7 +525,7 @@ class AssessmentServiceLifecycleTest {
         Assessment draft = draftAssessment();
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -607,7 +608,7 @@ class AssessmentServiceLifecycleTest {
         Assessment draft = draftAssessment();
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -643,7 +644,7 @@ class AssessmentServiceLifecycleTest {
         Assessment draft = draftAssessment();
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -745,7 +746,7 @@ class AssessmentServiceLifecycleTest {
         assertEquals(HttpStatus.CONFLICT, retry.getStatusCode());
         verify(assessmentRepository, times(1)).save(draft);
         verify(assessmentRepository, never())
-                .findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(any(), any(), any());
+                .findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(any(), any(), any());
     }
 
     @Test
@@ -791,7 +792,7 @@ class AssessmentServiceLifecycleTest {
         Assessment draft = draftAssessment();
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -841,7 +842,7 @@ class AssessmentServiceLifecycleTest {
         assertThrows(IllegalOperationException.class, () -> assessmentService.createAssessment(incoming, user));
         incoming.getQuestionResponses().get("D1_M1_101_1001").setChoiceIndex(0);
         Assessment draft = draftAssessment();
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
         assertEquals("COMPLETED", assessmentService.createAssessment(incoming, user).getStatus());
     }
 
@@ -855,7 +856,7 @@ class AssessmentServiceLifecycleTest {
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
         assertThrows(IllegalOperationException.class, () -> assessmentService.createAssessment(request(Map.of("D1_M1_101_1001", 3)), user));
         Assessment draft = draftAssessment();
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
         var result = assessmentService.createAssessment(request(Map.of("D1_M1_101_1001", 1, "D1_M1_101_1002", 1)), user);
         assertEquals("COMPLETED", result.getStatus());
         org.mockito.ArgumentCaptor<List<QuestionEvaluation>> saved = org.mockito.ArgumentCaptor.forClass(List.class);
@@ -871,7 +872,7 @@ class AssessmentServiceLifecycleTest {
         Assessment draft = draftAssessment();
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -1562,7 +1563,7 @@ class AssessmentServiceLifecycleTest {
         question.setSelectionOptions("[{\"label\":\"A\",\"rawValue\":1}]");
         var draft = draftAssessment();
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
         when(dimensionResultRepository.findByAssessmentId(ASSESSMENT_ID)).thenReturn(List.of());
         var answer = Map.of("notApplicable", true);
@@ -1655,7 +1656,7 @@ class AssessmentServiceLifecycleTest {
         Assessment draft = draftAssessment();
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -1684,7 +1685,7 @@ class AssessmentServiceLifecycleTest {
         Assessment draft = draftAssessment();
 
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
         when(dimensionResultRepository.findByAssessmentId(ASSESSMENT_ID)).thenReturn(List.of());
 
@@ -1809,7 +1810,7 @@ class AssessmentServiceLifecycleTest {
         when(maturityModelRepository.findByBaseModelIdOrderByVersionAsc(legacyModelId))
                 .thenReturn(List.of(legacyModel, currentModel));
         when(assessmentRepository
-                .findByCampaignIsNullAndUserIdAndStatusAndMaturityModelIdInOrderByUpdatedAtDescIdDesc(
+                .findByCampaignIsNullAndSharedFalseAndUserIdAndStatusAndMaturityModelIdInOrderByUpdatedAtDescIdDesc(
                         eq(USER_ID),
                         eq(AssessmentStatus.DRAFT),
                         argThat(ids -> ids.containsAll(List.of(legacyModelId, MODEL_ID)))
@@ -1850,7 +1851,7 @@ class AssessmentServiceLifecycleTest {
 
         when(maturityModelRepository.findById(MODEL_ID))
                 .thenReturn(Optional.of(currentModel));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -1861,12 +1862,12 @@ class AssessmentServiceLifecycleTest {
         AssessmentResponse response = assessmentService.saveDraft(request(Map.of()), user);
 
         assertEquals(MODEL_ID, response.getMaturityModelId());
-        verify(assessmentRepository).findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        verify(assessmentRepository).findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
         );
-        verify(assessmentRepository, never()).findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        verify(assessmentRepository, never()).findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 legacyModelId,
                 AssessmentStatus.DRAFT
@@ -1877,7 +1878,7 @@ class AssessmentServiceLifecycleTest {
     void ensuringDraftCreatesOneEmptyDraftForAnActiveModel() {
         MaturityModel activeModel = model(true);
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(activeModel));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -1904,7 +1905,7 @@ class AssessmentServiceLifecycleTest {
         when(questionEvaluationRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID))
                 .thenReturn(List.of(existingAnswer));
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(activeModel));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID,
                 MODEL_ID,
                 AssessmentStatus.DRAFT
@@ -1974,7 +1975,7 @@ class AssessmentServiceLifecycleTest {
         }));
         verify(assessmentRepository).save(draft);
         verify(assessmentRepository, never())
-                .findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(any(), any(), any());
+                .findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(any(), any(), any());
     }
 
     @Test
@@ -2159,7 +2160,7 @@ class AssessmentServiceLifecycleTest {
     @Test void profilingIsRequiredForOrdinarySubmissionButNoMatchCanComplete() {
         var model = model(true); model.setTargetProfiles(targetConfiguration()); var draft = draftAssessment();
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
         var incomplete = request(Map.of());
         assertEquals("PROFILING_INCOMPLETE", assertThrows(IllegalOperationException.class,
@@ -2175,7 +2176,7 @@ class AssessmentServiceLifecycleTest {
     @Test void automaticEvaluationSavesAuthoritativeTargetComparison() {
         var model = booleanScoringModel(); model.setTargetProfiles(targetConfiguration()); var draft = draftAssessment();
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
         var request = request(Map.of("D1_M1_101_1001", true));
         request.setProfilingAnswers(Map.of("context", "small"));
@@ -2216,7 +2217,7 @@ class AssessmentServiceLifecycleTest {
     @Test void manualSubmissionRetainsProfileWithoutProducingComparison() {
         var model = model(false); model.setTargetProfiles(targetConfiguration()); var draft = draftAssessment();
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
         var request = request(Map.of()); request.setProfilingAnswers(Map.of("context", "small"));
         var result = assessmentService.createAssessment(request, user);
@@ -2394,7 +2395,7 @@ class AssessmentServiceLifecycleTest {
     private AssessmentResponse submitForGating(MaturityModel model, Map<String, Object> answers) {
         Assessment draft = draftAssessment();
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
         when(dimensionResultRepository.findByAssessmentId(ASSESSMENT_ID)).thenReturn(List.of());
         AssessmentResponse response = assessmentService.createAssessment(request(answers), user);
@@ -2664,7 +2665,7 @@ class AssessmentServiceLifecycleTest {
         p.setConditionalGatingRules(List.of(conditionalRule("D1.M1.P1.Q1001", "answer", "==", "{\"kind\":\"literal\",\"value\":\"b\"}", "withheld")));
         var draft = draftAssessment();
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
         when(dimensionResultRepository.findByAssessmentId(ASSESSMENT_ID)).thenReturn(List.of());
         var incoming = request(Map.of("D1_M1_101_1001", 0.5));
         incoming.getQuestionResponses().get("D1_M1_101_1001").setChoiceIndex(0);

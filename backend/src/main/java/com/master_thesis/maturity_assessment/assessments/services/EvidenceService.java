@@ -172,8 +172,24 @@ public class EvidenceService {
             List<String> evidenceFileKeys,
             boolean authoritative
     ) throws IOException {
+        return synchronizeEvidenceForUploader(assessmentId, maturityModelId, user, campaignParticipant,
+                metadata, evidenceFiles, evidenceFileKeys, authoritative, null, null);
+    }
+
+    List<EvidenceDTO> synchronizeSharedPractice(Assessment assessment, Practice practice, User actor,
+            List<EvidenceSubmissionItemRequest> metadata, List<MultipartFile> files, List<String> keys) throws IOException {
+        if (metadata == null || metadata.stream().anyMatch(item -> item == null || !practice.getId().equals(item.getPracticeId())))
+            throw badRequest("Evidence must be a complete snapshot of the leased practice only.");
+        return synchronizeEvidenceForUploader(assessment.getId(), assessment.getMaturityModelId(), actor, null,
+                metadata, files, keys, true, assessment, practice.getId());
+    }
+
+    private List<EvidenceDTO> synchronizeEvidenceForUploader(Long assessmentId, Long maturityModelId, User user,
+            CampaignParticipant campaignParticipant, List<EvidenceSubmissionItemRequest> metadata,
+            List<MultipartFile> evidenceFiles, List<String> evidenceFileKeys, boolean authoritative,
+            Assessment authorizedSharedAssessment, Long practiceScope) throws IOException {
         requireTransaction();
-        Assessment assessment = requireOwnedAssessment(
+        Assessment assessment = authorizedSharedAssessment != null ? authorizedSharedAssessment : requireOwnedAssessment(
                 assessmentId,
                 user,
                 campaignParticipant
@@ -184,7 +200,8 @@ public class EvidenceService {
 
         List<EvidenceSubmissionItemRequest> items = metadata == null ? List.of() : metadata;
         Map<String, MultipartFile> filesByKey = mapAndValidateFiles(evidenceFiles, evidenceFileKeys);
-        List<Evidence> existing = evidenceRepository.findByAssessmentIdOrderByIdAsc(assessmentId);
+        List<Evidence> existing = evidenceRepository.findByAssessmentIdOrderByIdAsc(assessmentId).stream()
+            .filter(item -> practiceScope == null || practiceScope.equals(item.getPractice().getId())).toList();
         var auditBefore = auditService.evidence(existing);
         Map<Long, Evidence> existingById = existing.stream()
                 .collect(Collectors.toMap(Evidence::getId, evidence -> evidence));
@@ -293,8 +310,9 @@ public class EvidenceService {
                 synchronizedItem = persisted != null ? persisted : new Evidence();
                 synchronizedItem.setAssessment(assessment);
                 synchronizedItem.setPractice(practice);
-                synchronizedItem.setUploadedBy(user);
-                if (campaignParticipant != null) synchronizedItem.setUploadedBy(campaignParticipant.getUser());
+                if (persisted == null) {
+                    synchronizedItem.setUploadedBy(campaignParticipant == null ? user : campaignParticipant.getUser());
+                }
                 synchronizedItem.setEvidenceType(EvidenceType.TEXT);
                 synchronizedItem.setDescription(text.trim());
             } else {
@@ -410,7 +428,7 @@ public class EvidenceService {
             Long assessmentId,
             CampaignParticipant participant
     ) {
-        Assessment assessment = requireOwnedAssessment(assessmentId, null, participant);
+        Assessment assessment = requireOwnedAssessment(assessmentId, null, participant, false);
         return evidenceRepository.findByAssessmentIdOrderByIdAsc(assessment.getId()).stream()
                 .map(this::toDTO)
                 .toList();
@@ -444,7 +462,7 @@ public class EvidenceService {
     ) throws IOException {
         Evidence evidence = evidenceRepository.findById(evidenceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Evidence not found"));
-        requireOwnedAssessment(evidence.getAssessment().getId(), null, participant);
+        requireOwnedAssessment(evidence.getAssessment().getId(), null, participant, false);
         if (effectiveType(evidence) != EvidenceType.FILE) {
             throw badRequest("Only file evidence can be downloaded.");
         }
@@ -455,6 +473,8 @@ public class EvidenceService {
     public void deleteEvidence(Long evidenceId, User user) {
         Evidence evidence = evidenceRepository.findById(evidenceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Evidence not found"));
+        assessmentRepository.lockIdentity(evidence.getAssessment().getId()).orElseThrow();
+        if (evidence.getAssessment().isShared()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Use the leased practice save to change shared evidence.");
         if (!evidence.getAssessment().getUser().getId().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to delete this evidence.");
         }
@@ -666,8 +686,14 @@ public class EvidenceService {
             User user,
             CampaignParticipant participant
     ) {
+        return requireOwnedAssessment(assessmentId, user, participant, true);
+    }
+
+    private Assessment requireOwnedAssessment(Long assessmentId, User user, CampaignParticipant participant, boolean mutation) {
+        if (mutation) assessmentRepository.lockIdentity(assessmentId).orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
         Assessment assessment = assessmentRepository.findById(assessmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+        if (mutation && assessment.isShared()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Use the leased practice save to change shared evidence.");
         boolean authenticatedOwner = assessment.getCampaign() == null && user != null
                 && user.getId() != null
                 && assessment.getUser() != null
@@ -685,6 +711,12 @@ public class EvidenceService {
     private Assessment requireViewableAssessment(Long assessmentId, User user) {
         Assessment assessment = assessmentRepository.findById(assessmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+        if (assessment.isShared()) {
+            boolean reader = assessmentService.hasRespondentReadAccess(assessment, user);
+            boolean reviewer = assessment.getStatus() != AssessmentStatus.DRAFT && RoleUtils.hasRequiredRole(user.getRole(), UserRole.CURATOR);
+            if (!reader && !reviewer) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to view this evidence.");
+            return assessment;
+        }
         boolean isOwner = assessment.getCampaign() == null && assessment.getUser() != null
                 && assessment.getUser().getId().equals(user.getId());
         AssessmentStatus status = assessment.getStatus();

@@ -181,6 +181,7 @@ export interface Practice {
 }
 
 export interface Module {
+  id?: number;
   /** Earlier modules in this dimension; all must be complete to unlock this module. */
   prerequisiteModuleCodes?: string[];
   /** Symmetric visibility relationships within the same dimension. */
@@ -262,6 +263,9 @@ export interface AssessmentLog {
   actorUserId: number;
   /** Optional campaign membership context; the actor is always actorUserId. */
   actorCampaignParticipantId?: number | null;
+  actorOrganizationId?: number | null;
+  assessedOrganizationId?: number | null;
+  campaignId?: number | null;
   actorName?: string | null;
   actorEmail?: string | null;
   actorRole: string;
@@ -280,6 +284,19 @@ export interface AssessmentLogPage {
 }
 
 export interface AssessmentResponse {
+  shared?: boolean;
+  assessedOrganizationId?: number;
+  assessedOrganizationName?: string;
+  name?: string;
+  context?: string;
+  metadataRevision?: number;
+  permissions?: {
+    canManage: boolean;
+    canSubmit: boolean;
+    canEditResponses: boolean;
+    canDelete: boolean;
+    assignedModuleIds: number[];
+  };
   profiling?: AssessmentProfiling | null;
   targetProfileComparison?: TargetProfileComparison | null;
   id: number;

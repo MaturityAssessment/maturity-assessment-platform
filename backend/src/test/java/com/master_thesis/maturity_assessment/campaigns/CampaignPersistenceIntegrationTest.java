@@ -174,7 +174,7 @@ class CampaignPersistenceIntegrationTest {
         saveCampaignAssessment(first, one, model, AssessmentStatus.DRAFT);
         saveCampaignAssessment(second, two, model, AssessmentStatus.DRAFT);
         insertCampaignAssessment(model.getId(), null, null, one.getUser().getId());
-        assertNotNull(assessmentRepository.findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(
+        assertNotNull(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 one.getUser().getId(), model.getId(), AssessmentStatus.DRAFT).orElseThrow());
     }
 

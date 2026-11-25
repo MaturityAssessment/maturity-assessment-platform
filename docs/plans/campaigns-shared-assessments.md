@@ -1,6 +1,10 @@
 # Campaigns and shared assessments planning overview
 
-Status: specification drafts developed through the interview of 22 November 2026. Agreed product rules and proposed implementation defaults are distinguished in each plan.
+Status: product specifications developed through the interview of 22 November
+2026. The organization foundation and accepted standalone shared-assessment scope
+are implemented; new campaign capabilities remain a specification draft. See the
+[shared execution contract](shared-assessments-execution.md) for requirements,
+definition of done, verification and the accepted campaign dependency boundary.
 
 Organizations establish account affiliation and data access. Collaborative assessments coordinate module assignments and practice editing. Campaigns request fresh individual or organization assessments using a common model and deadline.
 

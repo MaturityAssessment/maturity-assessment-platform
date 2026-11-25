@@ -9,7 +9,9 @@ Sources: [controller](../../../src/main/java/com/master_thesis/maturity_assessme
 
 All operations require a bearer token. Success is `200` with
 [AssessmentResponse](#assessment-response), unless an operation says otherwise.
-Use the exact-draft write endpoints for new clients. They preserve the assessment
+Use the exact-draft write endpoints for individual work. Shared work uses the
+[practice lease and scoped-write contracts](shared-assessments.md).
+Use the exact-draft write endpoints for new individual clients. They preserve the assessment
 ID across saves and submission and reject writes after the row stops being editable.
 
 Modules with prerequisites remain locked until all referenced earlier modules in
@@ -620,3 +622,12 @@ omitted optional targets impose no requirement.
 
 The respondent results view and individual PDF/Excel reports include the saved
 comparison. Reports also include profiling question/answer labels.
+
+## Shared work and dashboard discovery
+
+Use [shared assessment operations](shared-assessments.md) for visible discovery,
+creation/conversion, accepted grants, assignments, metadata, leases, scoped writes
+and persisted-only submission. Exact detail adds assessed-organization identity,
+shared mode, creator/campaign context and viewer-specific permissions. Personal
+by-model draft lookups exclude shared work. Legacy snapshot, direct evidence
+mutation, reset and deletion routes cannot mutate shared work.

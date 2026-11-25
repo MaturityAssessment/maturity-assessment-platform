@@ -247,7 +247,7 @@ public class AssessmentEvidenceWorkflowService {
         return List.of();
     }
 
-    private void validateRequiredEvidence(AssessmentRequest request, List<EvidenceDTO> evidence) {
+    void validateRequiredEvidence(AssessmentRequest request, List<EvidenceDTO> evidence) {
         MaturityModel model = requireModel(request.getMaturityModelId());
         Map<String, Object> responses = assessmentService.responseValues(request);
         Set<Long> practiceIds = evidence.stream().map(EvidenceDTO::getPracticeId)

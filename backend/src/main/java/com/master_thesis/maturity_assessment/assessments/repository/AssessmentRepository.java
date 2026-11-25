@@ -17,6 +17,8 @@ import java.util.Optional;
 
 @Repository
 public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
+    @Query("SELECT a FROM Assessment a WHERE a.assessedOrganization.id = :organizationId OR (a.assessedOrganization IS NULL AND a.user.organization.id = :organizationId) ORDER BY a.createdAt DESC, a.id DESC")
+    List<Assessment> findByAssessedOrganization(@Param("organizationId") Long organizationId);
     @EntityGraph(attributePaths = { "user", "campaign", "campaignParticipant" })
     List<Assessment> findByUserOrganizationIdOrderByCreatedAtDescIdDesc(Long organizationId);
 
@@ -30,11 +32,11 @@ public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
 
     List<Assessment> findByUserIdAndStatusOrderByUpdatedAtDescIdDesc(Long userId, AssessmentStatus status);
 
-    List<Assessment> findByCampaignIsNullAndUserIdAndStatusOrderByUpdatedAtDescIdDesc(Long userId, AssessmentStatus status);
+    List<Assessment> findByCampaignIsNullAndSharedFalseAndUserIdAndStatusOrderByUpdatedAtDescIdDesc(Long userId, AssessmentStatus status);
 
     Optional<Assessment> findByUserIdAndMaturityModelIdAndStatus(Long userId, Long maturityModelId, AssessmentStatus status);
 
-    Optional<Assessment> findByCampaignIsNullAndUserIdAndMaturityModelIdAndStatus(Long userId, Long maturityModelId, AssessmentStatus status);
+    Optional<Assessment> findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(Long userId, Long maturityModelId, AssessmentStatus status);
 
     List<Assessment> findByUserIdAndStatusAndMaturityModelIdInOrderByUpdatedAtDescIdDesc(
             Long userId,
@@ -42,7 +44,7 @@ public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
             Collection<Long> maturityModelIds
     );
 
-    List<Assessment> findByCampaignIsNullAndUserIdAndStatusAndMaturityModelIdInOrderByUpdatedAtDescIdDesc(
+    List<Assessment> findByCampaignIsNullAndSharedFalseAndUserIdAndStatusAndMaturityModelIdInOrderByUpdatedAtDescIdDesc(
             Long userId,
             AssessmentStatus status,
             Collection<Long> maturityModelIds
@@ -80,6 +82,17 @@ public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM Assessment a JOIN FETCH a.user WHERE a.id = :id")
     Optional<Assessment> findByIdForUpdate(@Param("id") Long id);
+
+    // Shared actors can differ from the creator: do not lock a joined creator row
+    // before the actor, which would invert locks for reciprocal collaboration.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Assessment a WHERE a.id = :id")
+    Optional<Assessment> findSharedByIdForUpdate(@Param("id") Long id);
+
+    // Scalar lock also works for an assessment just inserted/merged by the
+    // multipart workflow, without upgrading Hibernate's joined entity holders.
+    @Query(value = "SELECT id FROM assessments WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Long> lockIdentity(@Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

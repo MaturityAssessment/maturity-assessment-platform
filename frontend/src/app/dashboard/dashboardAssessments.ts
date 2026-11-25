@@ -29,6 +29,7 @@ export function getAssessmentName(
   assessment: AssessmentResponse,
   models: ModelDetails
 ) {
+  if (assessment.name?.trim()) return assessment.name;
   const model = getAssessmentModel(assessment, models);
   if (model) return model.name;
   if (assessment.domainName) return `${assessment.domainName} assessment`;
@@ -103,6 +104,7 @@ export function getAssessmentStatus(
 }
 
 export function canOpenAssessment(assessment: AssessmentResponse) {
+  if (assessment.permissions) return true;
   const status = getAssessmentStatus(assessment);
   return (
     status === "draft" ||

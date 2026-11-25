@@ -32,6 +32,10 @@ export class SingleFlightAutosaveQueue {
     return this.savedRevision;
   }
 
+  acceptPersistedRevision(revision: number) {
+    this.savedRevision = Math.max(this.savedRevision, revision);
+  }
+
   drain(): Promise<boolean> {
     if (this.activeDrain) return this.activeDrain;
 

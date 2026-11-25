@@ -12,6 +12,21 @@ import com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipan
 @Entity
 @Table(name = "assessments")
 public class Assessment {
+    @Column(nullable = false)
+    private boolean shared;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assessed_organization_id")
+    private com.master_thesis.maturity_assessment.organizations.Organization assessedOrganization;
+
+    @Column(name = "metadata_revision", nullable = false)
+    private long metadataRevision;
+
+    @Column(length = 255)
+    private String name;
+
+    @Column(columnDefinition = "TEXT")
+    private String context;
     @Column(name = "included_count")
     private Double includedCount;
 
@@ -92,6 +107,7 @@ public class Assessment {
 
     @PrePersist
     protected void onCreate() {
+        if (assessedOrganization == null && user != null) assessedOrganization = user.getOrganization();
         LocalDateTime now = LocalDateTime.now();
         if (referenceDate == null) referenceDate = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
         createdAt = now;

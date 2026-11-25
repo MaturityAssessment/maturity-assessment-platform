@@ -179,8 +179,26 @@ grants no data access. Organization administrators manage details, invitations,
 member access and administrator privileges, preserving a final active administrator.
 Informative job roles are editable descriptions with no permission effect.
 
-The Organization page exposes administration and read-only discovery of the
-organization's assessment answers, evidence, results and activity. Access revocation
-blocks all application data and downloads while preserving affiliation/contributions.
-Shared assessment editing and assessment-scoped organization invitations are deferred
-to their dependent plans. See the [organization API](backend/docs/api/reference/organizations.md).
+The Organization page manages organization details and membership. The usual
+Dashboard discovers personal, organization-readable and accepted external
+collaboration assessments; standard assessment flow opens each exact instance.
+Access revocation blocks all application data and downloads while preserving
+identity and contributions. See the [organization API](backend/docs/api/reference/organizations.md).
+
+## Shared assessments
+
+Organization administrators create shared assessments or convert unsubmitted
+standalone drafts while retaining their saved content. Individual invitations and
+receiving-admin acceptance of organization invitations provide assessment-scoped
+reading. One or several contributors receive each module. Editing requires an
+exclusive practice session, including for administrators; different practices save
+independently. Occupied practices identify their editor. Session loss retains
+unsaved local work for recovery, and stale saves cannot overwrite current work.
+
+Host administrators manage details/profiling and submit latest saved content using
+existing completeness/evidence and review rules. Active-editor warnings make clear
+that unsaved work is excluded; submission closes sessions. Returned work retains
+assignments, accepted answers, reviewer feedback and the assessment ID. The same
+standard flow supports readers, contributors and administrators, and old temporary
+organization-viewer bookmarks redirect there. New campaign capabilities remain
+in the separate campaign plan. See the [shared API](backend/docs/api/reference/shared-assessments.md).

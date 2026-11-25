@@ -62,6 +62,8 @@ class AssessmentAuditIntegrationTest {
                 jdbc.execute(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
             }
         }
+        // The current entity also includes the context snapshots added by V62.
+        jdbc.execute("ALTER TABLE assessment_logs ADD COLUMN actor_organization_id bigint, ADD COLUMN assessed_organization_id bigint, ADD COLUMN campaign_id bigint");
     }
 
     @DynamicPropertySource

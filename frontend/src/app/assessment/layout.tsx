@@ -29,11 +29,11 @@ function AssessmentSession() {
   const router = useRouter();
   const campaignId = search.get("campaignId");
   useEffect(() => {
-    if (campaignId && isAuthenticated === false) {
+    if (isAuthenticated === false) {
       router.replace(`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     }
   }, [campaignId, isAuthenticated, router]);
   if (search.has("campaignToken")) return <p className="p-8">This invitation is no longer valid. Request a new campaign invitation.</p>;
-  if (campaignId && !isAuthenticated) return <p className="p-8">Sign in to open your campaign assessment...</p>;
-  return <AssessmentFlow key={search.get("campaignId") || search.get("draftId") || "none"} />;
+  if (!isAuthenticated) return <p className="p-8">Sign in to open this assessment...</p>;
+  return <AssessmentFlow key={search.get("draftId") ? `assessment-${search.get("draftId")}` : `campaign-${campaignId || "none"}`} />;
 }

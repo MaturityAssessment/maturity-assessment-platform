@@ -6,6 +6,14 @@ export function describeAssessmentLog(log: AssessmentLog): string {
   switch (log.action) {
     case "ASSESSMENT_STATUS_CHANGED": return `${actor} changed the assessment status.`;
     case "ASSESSMENT_CREATED": return `${actor} created the assessment.`;
+    case "SHARED_ASSESSMENT_CREATED": return `${actor} started shared work for the organization.`;
+    case "ASSESSMENT_CONVERTED_TO_SHARED": return `${actor} converted the draft to shared work, retaining its saved content.`;
+    case "SHARED_DETAILS_CHANGED": return `${actor} updated the shared assessment details.`;
+    case "MODULE_ASSIGNEES_CHANGED": return `${actor} changed the contributors assigned to ${target}.`;
+    case "COLLABORATION_INVITED": return `${actor} invited a collaborator.`;
+    case "COLLABORATION_ACCEPTED": return `${actor} accepted the collaboration invitation.`;
+    case "COLLABORATION_DECLINED": return `${actor} declined the collaboration invitation.`;
+    case "COLLABORATION_REVOKED": return `${actor} revoked a collaboration grant.`;
     case "ASSESSMENT_SUBMITTED": return `${actor} submitted the assessment.`;
     case "ASSESSMENT_RESUBMITTED": return `${actor} resubmitted the assessment after making the requested changes.`;
     case "ASSESSMENT_RESET": return `${actor} reset the draft assessment.`;
@@ -46,6 +54,15 @@ function displayAnswer(value: Record<string, unknown>, question?: Question): str
 /** Display saved values without exposing the audit storage schema in the UI. */
 export function formatLogValue(log: AssessmentLog, value: unknown, question?: Question): string {
   if (value == null) return "None";
+  if (log.action === "MODULE_ASSIGNEES_CHANGED" && typeof value === "object") {
+    const names = (value as { assignees?: string[] }).assignees;
+    return names?.length ? `Contributors: ${names.join(", ")}` : "No contributors assigned";
+  }
+  if (log.action === "SHARED_DETAILS_CHANGED" && typeof value === "object") {
+    const details = value as { name?: string; context?: string };
+    return [details.name && `Name: ${details.name}`, details.context && `Context: ${details.context}`].filter(Boolean).join("\n") || "Assessment details updated";
+  }
+  if (log.targetType === "COLLABORATION") return log.action === "COLLABORATION_INVITED" ? "Invitation awaiting acceptance" : log.action === "COLLABORATION_ACCEPTED" ? "Assessment reading access granted" : log.action === "COLLABORATION_REVOKED" ? "This reading grant was withdrawn" : "Invitation declined";
   if (log.action === "EVALUATOR_REMARKS_CHANGED") return String(value);
   if (log.action === "QUESTION_REVIEW_CHANGED" && typeof value === "object") {
     const review = value as Record<string, unknown>;
@@ -109,10 +126,10 @@ export type LogQuestion = { question: Question; code: string };
 
 export function buildLogQuestions(model: import("@/api/types").MaturityModel | null): Map<number, LogQuestion> {
   const questions = new Map<number, LogQuestion>();
-  model?.dimensions.forEach((dimension, di) => dimension.modules.forEach((module, mi) =>
-    module.practices.forEach((practice, pi) => practice.questions.forEach((question, qi) => {
+  model?.dimensions.forEach((dimension, di) => dimension.modules.forEach((maturityModule, mi) =>
+    maturityModule.practices.forEach((practice, pi) => practice.questions.forEach((question, qi) => {
       if (question.id == null) return;
-      questions.set(question.id, { question, code: [dimension.id || `D${di + 1}`, module.code || `M${mi + 1}`,
+      questions.set(question.id, { question, code: [dimension.id || `D${di + 1}`, maturityModule.code || `M${mi + 1}`,
         practice.code || `P${pi + 1}`, question.code || `Q${qi + 1}`].join(" / ") });
     }))));
   return questions;
@@ -152,12 +169,12 @@ export function logEntryFilters(log: AssessmentLog, model: import("@/api/types")
   const evidencePracticeId = practiceIds.find(id => model?.dimensions.some(d =>
     d.modules.some(m => m.practices.some(p => p.id === id))));
   for (const dimension of model?.dimensions || []) {
-    for (const module of dimension.modules) {
-      for (const practice of module.practices) {
-        if (!dimension.id || !module.code || practice.id == null) continue;
+    for (const maturityModule of dimension.modules) {
+      for (const practice of maturityModule.practices) {
+        if (!dimension.id || !maturityModule.code || practice.id == null) continue;
         const question = log.targetType === "QUESTION" ? practice.questions.find(q => q.id === log.targetId) : undefined;
         if (question || (log.targetType === "EVIDENCE" && evidencePracticeId === practice.id)) {
-          return { dimensionId: dimension.id, moduleCode: module.code, practiceId: String(practice.id),
+          return { dimensionId: dimension.id, moduleCode: maturityModule.code, practiceId: String(practice.id),
             questionId: question ? String(question.id) : "" };
         }
       }

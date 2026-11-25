@@ -384,6 +384,7 @@ export default function AllAssessmentsPanel({
                             <span className="block truncate text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
                               {assessment.name}
                             </span>
+                            <span className="mt-1 block text-xs text-slate-500">{assessment.assessment.assessedOrganizationName}{assessment.assessment.campaignName ? ` · ${assessment.assessment.campaignName}` : ""} · {assessment.assessment.shared ? "Shared" : "Individual"} · {assessment.assessment.permissions?.canManage ? "Manage and submit" : assessment.assessment.permissions?.canEditResponses ? "Edit" : "Read"}</span>
                             {assessment.assessment.profiling && <span className="mt-1 block text-xs text-indigo-700">{assessment.assessment.profiling.complete ? "Profile: " + (assessment.assessment.profiling.profileName || "None applies") : "Profiling incomplete"}</span>}
                             {assessment.version != null && (
                               <span className="mt-0.5 block text-xs text-slate-500">
@@ -422,10 +423,10 @@ export default function AllAssessmentsPanel({
                                 ? "Continue"
                                 : assessment.hasChangesRequested
                                   ? "Review changes"
-                                : "View results"}
+                                : assessment.isCompleted ? "View results" : "Read assessment"}
                             </button>
                           )}
-                          {assessment.isDraft && (
+                          {assessment.isDraft && !assessment.assessment.shared && assessment.assessment.permissions?.canDelete !== false && (
                             <button
                               type="button"
                               onClick={() =>

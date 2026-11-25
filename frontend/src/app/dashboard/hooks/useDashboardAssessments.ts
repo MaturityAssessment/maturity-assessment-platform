@@ -25,7 +25,7 @@ export default function useDashboardAssessments() {
     try {
       if (!silent) setLoading(true);
       const [assessmentResponse, modelResponse] = await Promise.all([
-        apiClient.get<AssessmentResponse[]>("/api/v1/assessments"),
+        apiClient.get<AssessmentResponse[]>("/api/v1/assessments/visible"),
         silent ? Promise.resolve(null) : apiClient.get<MaturityModelSummary[]>("/api/v1/maturity-model"),
       ]);
 
@@ -73,7 +73,7 @@ export default function useDashboardAssessments() {
     );
   }, [modelDetails, sortedAssessments]);
   const draftViews = useMemo(
-    () => assessmentViews.filter((assessment) => assessment.isDraft),
+    () => assessmentViews.filter((assessment) => assessment.isDraft && assessment.assessment.permissions?.canEditResponses !== false),
     [assessmentViews]
   );
   const draftAssessments = useMemo(

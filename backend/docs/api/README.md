@@ -122,6 +122,27 @@ these are one method/path with two controller mappings.
 | `GET` | [`/api/v1/assessments/{id}/open-answers`](reference/assessments.md#get-apiv1assessmentsidopen-answers) |
 | `DELETE` | [`/api/v1/assessments/{id}`](reference/assessments.md#delete-apiv1assessmentsid) |
 
+### Shared assessments
+
+| Method | Path and reference |
+|---|---|
+| `GET` | [`/api/v1/assessments/visible`](reference/shared-assessments.md#get-apiv1assessmentsvisible) |
+| `POST` | [`/api/v1/assessments/shared`](reference/shared-assessments.md#post-apiv1assessmentsshared) |
+| `POST` | [`/api/v1/assessments/{id}/convert-to-shared`](reference/shared-assessments.md#post-apiv1assessmentsidconvert-to-shared) |
+| `GET` | [`/api/v1/assessments/{id}/collaboration`](reference/shared-assessments.md#get-apiv1assessmentsidcollaboration) |
+| `PUT` | [`/api/v1/assessments/{id}/shared-details`](reference/shared-assessments.md#put-apiv1assessmentsidshared-details) |
+| `PUT` | [`/api/v1/assessments/{id}/modules/{moduleId}/assignees`](reference/shared-assessments.md#put-apiv1assessmentsidmodulesmoduleidassignees) |
+| `POST` | [`/api/v1/assessments/{id}/collaboration-invitations`](reference/shared-assessments.md#post-apiv1assessmentsidcollaboration-invitations) |
+| `GET` | [`/api/v1/assessments/collaboration-invitations`](reference/shared-assessments.md#get-apiv1assessmentscollaboration-invitations) |
+| `POST` | [`/api/v1/assessments/collaboration-invitations/{grantId}/accept`](reference/shared-assessments.md#post-apiv1assessmentscollaboration-invitationsgrantidaccept) |
+| `POST` | [`/api/v1/assessments/collaboration-invitations/{grantId}/decline`](reference/shared-assessments.md#post-apiv1assessmentscollaboration-invitationsgrantiddecline) |
+| `POST` | [`/api/v1/assessments/{id}/collaboration-invitations/{grantId}/revoke`](reference/shared-assessments.md#post-apiv1assessmentsidcollaboration-invitationsgrantidrevoke) |
+| `POST` | [`/api/v1/assessments/{id}/practices/{practiceId}/lease`](reference/shared-assessments.md#post-apiv1assessmentsidpracticespracticeidlease) |
+| `PUT` | [`/api/v1/assessments/{id}/practices/{practiceId}/lease`](reference/shared-assessments.md#put-apiv1assessmentsidpracticespracticeidlease) |
+| `POST` | [`/api/v1/assessments/{id}/practices/{practiceId}/lease/release`](reference/shared-assessments.md#post-apiv1assessmentsidpracticespracticeidleaserelease) |
+| `PUT` | [`/api/v1/assessments/{id}/practices/{practiceId}`](reference/shared-assessments.md#put-apiv1assessmentsidpracticespracticeid) |
+| `POST` | [`/api/v1/assessments/{id}/shared-submit`](reference/shared-assessments.md#post-apiv1assessmentsidshared-submit) |
+
 ### Campaign management
 
 | Method | Path and reference |

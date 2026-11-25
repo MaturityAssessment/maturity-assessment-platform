@@ -1,0 +1,31 @@
+package com.master_thesis.maturity_assessment.assessments.shared;
+
+import java.time.*;
+import java.util.*;
+import com.master_thesis.maturity_assessment.assessments.dto.*;
+
+public final class SharedContracts {
+    private SharedContracts() {}
+    public record Permissions(boolean canManage, boolean canSubmit, boolean canEditResponses, boolean canDelete, Set<Long> assignedModuleIds) {}
+    public record Create(Long maturityModelId, String name, String context) {}
+    public record Metadata(long revision, String name, String context, LocalDate referenceDate, Map<String, String> profilingAnswers) {}
+    public record Assign(Set<Long> userIds) {}
+    public record Invite(String email, Long organizationId) {}
+    public record Invitation(Long id, Long assessmentId, String assessmentName, String email, Long organizationId, String organizationName,
+                             String status, Instant expiresAt) {}
+    public record Person(Long id, String name, String email, String organizationName) {}
+    public record Assignment(Long moduleId, List<Person> people) {}
+    public record Occupancy(Long practiceId, Long editorId, String editorName, Instant expiresAt, long revision) {}
+    public record Lease(Long practiceId, String token, Instant expiresAt, long revision) {
+        @Override public String toString() { return "Lease[practiceId=" + practiceId + ", token=<redacted>, revision=" + revision + "]"; }
+    }
+    public record Token(String token) {
+        @Override public String toString() { return "Token[<redacted>]"; }
+    }
+    public record PracticeWrite(String token, long revision, Map<String, QuestionResponseRequest> questionResponses, Set<String> respondentUpdatedResponseKeys) {
+        @Override public String toString() { return "PracticeWrite[token=<redacted>, revision=" + revision + "]"; }
+    }
+    public record PracticeSaved(AssessmentResponse assessment, Lease lease) {}
+    public record Submit(boolean acknowledgeActiveEditors) {}
+    public record State(List<Assignment> assignments, List<Person> eligiblePeople, List<Invitation> invitations, List<Occupancy> practices) {}
+}

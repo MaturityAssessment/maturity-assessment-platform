@@ -11,9 +11,11 @@ export function assessmentCapabilities(
   const canEvaluate = !!(evaluator && submitted);
   const canEditEvaluation = canEvaluate && assessment?.status === "PENDING_REVIEW" && !assessment.isCompleted;
   const owner = !!campaignId || (!!user && (assessment?.userId === user.id || (!evaluator && assessment?.userId == null)));
-  const canEditResponses = !!assessment && owner && !assessment.isCompleted &&
+  const canEditResponses = !!assessment && (assessment.permissions?.canEditResponses ?? owner) && !assessment.isCompleted &&
     (assessment.status === "DRAFT" || assessment.status === "CHANGES_REQUESTED");
-  return { canEvaluate, canEditEvaluation, canEditResponses };
+  const canSubmit = assessment?.permissions?.canSubmit ?? canEditResponses;
+  const canManage = assessment?.permissions?.canManage ?? false;
+  return { canEvaluate, canEditEvaluation, canEditResponses, canSubmit, canManage };
 }
 
 export function reviewNeedsAttention(question: EvaluationQuestion, review?: QuestionReviewDraft) {

@@ -105,13 +105,15 @@ list/download endpoints to read those instances. Assessment/evidence writes reta
 existing ownership rules. Organization administrator privileges alone do not grant
 permission to change another person's individual responses.
 
-The frontend **Organization** page provides membership management and discovery;
-`/organization/assessments/{id}` provides a read-only answers, results/evidence and
-activity view. Existing personal assessment editing remains separate.
+The **Organization** page provides organization/member administration. Assessment
+reading and collaboration discovery use the usual Dashboard and standard
+`/assessment` flow; old `/organization/assessments/{id}` bookmarks redirect to the
+same exact assessment there. Individual writes remain with the owner.
 
-Shared editing, assessment-scoped collaboration invitations, module assignment and
-organization-mode campaigns belong to their separate plans. They are explicitly
-outside this release; organization-plan acceptance criterion 8 is deferred.
+[Shared assessment operations](shared-assessments.md) supply accepted personal and
+organization grants, module assignments and leased editing. This implements the
+assessment-scoped acceptance deferred from organization-plan criterion 8.
+Organization-mode campaigns and new campaign policies remain in the campaign plan.
 
 ## Platform reconciliation
 

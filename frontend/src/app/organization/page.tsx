@@ -1,11 +1,9 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SideNavbar } from "@/components";
 import { useAuth } from "@/context/AuthContext";
 import apiClient from "@/api/axios";
-import type { AssessmentResponse } from "@/api/types";
 import { organizationError, type OrganizationMember, type OrganizationInvitation, type OrganizationAccess } from "@/api/organizations";
 
 const input = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm";
@@ -16,13 +14,11 @@ export default function OrganizationPage() {
   const router = useRouter();
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [invitations, setInvitations] = useState<OrganizationInvitation[]>([]);
-  const [assessments, setAssessments] = useState<AssessmentResponse[]>([]);
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [email, setEmail] = useState("");
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   useEffect(() => { if (isAuthenticated === false) router.replace("/login?returnTo=%2Forganization"); }, [isAuthenticated, router]);
@@ -30,16 +26,13 @@ export default function OrganizationPage() {
   const admin = user?.organizationAdministrator === true;
   const load = useCallback(async () => {
     if (!user?.id || user.organizationAccess !== "ACTIVE") return;
-    setLoading(true);
     try {
-      const [work, people, invites] = await Promise.all([
-        apiClient.get<AssessmentResponse[]>("/api/v1/assessments/organization"),
+      const [people, invites] = await Promise.all([
         admin ? apiClient.get<OrganizationMember[]>("/api/v1/organizations/me/members") : Promise.resolve({ data: [] }),
         admin ? apiClient.get<OrganizationInvitation[]>("/api/v1/organizations/me/invitations") : Promise.resolve({ data: [] }),
       ]);
-      setAssessments(work.data); setMembers(people.data); setInvitations(invites.data);
+      setMembers(people.data); setInvitations(invites.data);
     } catch (error) { setError(organizationError(error)); }
-    finally { setLoading(false); }
   }, [user?.id, user?.organizationAccess, admin]);
   useEffect(() => { void load(); }, [load]);
   const run = async (action: () => Promise<unknown>, success: string) => {
@@ -77,10 +70,6 @@ export default function OrganizationPage() {
         <ul className="mt-5 divide-y">{invitations.map(invite => <li className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm" key={invite.id}><div>{invite.email}<p className="text-xs text-slate-500">{invite.status} · Expires {new Date(invite.expiresAt).toLocaleString()}</p></div>{invite.status === "PENDING" && <button className="text-red-700 underline" disabled={busy} onClick={() => void run(() => apiClient.post(`/api/v1/organizations/me/invitations/${invite.id}/revoke`), "Invitation revoked.")}>Revoke invitation</button>}</li>)}</ul>
       </section>
     </>}
-    <section className="rounded-xl border bg-white p-5"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Organization assessments</h2><button className="text-sm text-indigo-700 underline" disabled={busy || loading} onClick={() => void load()}>Refresh</button></div>
-      <p className="mt-2 text-sm text-slate-600">Read answers, evidence, results and activity for your organization. Personal editing remains with the assessment owner.</p>
-      {loading ? <p className="py-5" role="status">Loading…</p> : assessments.length === 0 ? <p className="py-5 text-sm text-slate-500">No assessments yet.</p> : <ul className="mt-4 divide-y">{assessments.map(work => <li key={work.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><p className="font-medium">Assessment #{work.id} · Model {work.maturityModelId}, version {work.maturityModelVersion}</p><p className="mt-1 text-sm text-slate-500">{work.status} · {work.userEmail}{work.campaignName ? ` · ${work.campaignName}` : ""}</p></div><Link className="text-sm font-medium text-indigo-700 underline" href={`/organization/assessments/${work.id}`}>Read assessment</Link></li>)}</ul>}
-    </section>
   </main></div>;
 }
 

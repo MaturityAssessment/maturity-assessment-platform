@@ -207,3 +207,9 @@ remove the temporary list/viewer, and redirect old viewer links. Keep organizati
 management. The campaign plan reuses that integration; shared-plan cleanup must not
 wait for the remainder of campaign reporting. See shared-plan acceptance criteria
 13–15 and its stage 4 exit condition.
+
+
+The accepted shared-assessments follow-up now implements this replacement. See its
+[execution and verification record](shared-assessments-execution.md). The temporary
+viewer/list described in the historical foundation delivery above is no longer the
+current assessment experience.

@@ -2,7 +2,7 @@
 
 [API documentation](../README.md) · [Endpoint reference](../reference/assessments.md)
 
-## Start and submit
+## Start and submit individual work
 
 1. Sign in with an approved account and keep the access token.
 2. Load `GET /api/v1/maturity-model/active`, optionally with `?domainId=...`.
@@ -105,3 +105,46 @@ resume a returned assessment: that operation selects or creates a separate `DRAF
 | `CHANGES_REQUESTED` | Save corrections | `CHANGES_REQUESTED` |
 | `CHANGES_REQUESTED` | Resubmit manual model | `PENDING_REVIEW` |
 | `PENDING_REVIEW` | Finish | `COMPLETED` |
+
+## Collaborate on shared work
+
+1. As an organization administrator, create a fresh assessment with
+   `POST /assessments/shared` using an exact active model ID, or convert an existing
+   unsubmitted standalone draft with `POST /assessments/{id}/convert-to-shared`.
+   Conversion retains its ID/content and does not automatically assign its owner.
+2. Invite people or organizations and wait for their acceptance on Dashboard.
+   Receiving organization administrators accept for their authorized members.
+   Assign each module explicitly to one or several eligible people, including
+   yourself when you need to edit it.
+3. Discover work through `GET /assessments/visible`. Open `/assessment?draftId=...`
+   for the exact assessment; preserve campaign context when present. Never use
+   another person's user/model draft lookup or create a replacement on read.
+4. Read answers, practice evidence, results and activity through that same flow.
+   To edit, acquire the practice lease before enabling controls. Show occupied
+   practices and the current editor; a second editor remains in the reading view.
+5. Heartbeat every 25 seconds. Save complete answer/evidence snapshots of the
+   leased practice only, with token and persistent practice revision. Update the
+   local token/revision from the response; serialize saves. Save and release before
+   editing another practice. Retain unsaved local work after loss; reacquire access
+   before recovering it. Never turn a rejected late save into a saved indicator.
+6. Administrators separately save metadata/profiling using its metadata revision.
+   After a conflict, load current details before retrying. These permissions do not
+   authorize editing unassigned module content.
+7. Submit latest persisted work through `/assessments/{id}/shared-submit`, with no
+   answer/evidence snapshot. If editors remain, warn that unsaved work will be
+   omitted and sessions closed; acknowledgement permits atomic submission. Existing
+   completeness/evidence and automatic/manual lifecycle rules apply.
+8. Returned corrections retain the same assessment, assignments and accepted
+   responses. Contributors acquire new leases; only host administrators resubmit.
+   Read grants remain revocable after submission/completion.
+
+The organization page manages organization details, membership and membership
+invitations. Its temporary assessment list/viewer is retired; old
+`/organization/assessments/{id}` bookmarks redirect to the same exact assessment in
+standard flow, which still authorizes every read. See the
+[shared API reference](../reference/shared-assessments.md) and
+[V62 release procedure](../../operations/shared-assessments-release.md).
+
+Organization-mode campaign launches, new assignment identities, deadline changes
+and creator reporting remain in the campaign plan; existing individual campaign
+behavior is preserved.

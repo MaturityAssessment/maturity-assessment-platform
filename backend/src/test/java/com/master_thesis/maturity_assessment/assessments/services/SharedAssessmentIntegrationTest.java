@@ -1,0 +1,405 @@
+package com.master_thesis.maturity_assessment.assessments.services;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.master_thesis.maturity_assessment.assessments.dto.*;
+import com.master_thesis.maturity_assessment.assessments.models.*;
+import com.master_thesis.maturity_assessment.assessments.repository.*;
+import com.master_thesis.maturity_assessment.assessments.shared.*;
+import com.master_thesis.maturity_assessment.auth.models.*;
+import com.master_thesis.maturity_assessment.auth.repository.UserRepository;
+import com.master_thesis.maturity_assessment.config.JwtUtils;
+import com.master_thesis.maturity_assessment.maturity_models.models.*;
+import com.master_thesis.maturity_assessment.maturity_models.models.Module;
+import com.master_thesis.maturity_assessment.maturity_models.repository.MaturityModelRepository;
+import com.master_thesis.maturity_assessment.organizations.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.*;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.*;
+import static com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** Real transactions and bearer-authenticated alternate routes, only in a disposable database. */
+@EnabledIfEnvironmentVariable(named = "SHARED_TEST_DB_URL", matches = ".+")
+@SpringBootTest(properties = {
+    "spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false", "spring.jpa.show-sql=false",
+    "jwt.secret=shared-integration-test-secret-at-least-32-bytes", "app.mail.enabled=false",
+    "app.evidence.upload-dir=/tmp/shared-assessment-test-evidence", "logging.level.root=WARN", "logging.level.org.hibernate.SQL=OFF"
+}) @AutoConfigureMockMvc
+class SharedAssessmentIntegrationTest {
+    @Autowired SharedAssessmentService shared;
+    @Autowired AssessmentService assessmentService;
+    @Autowired AssessmentEvidenceWorkflowService workflow;
+    @Autowired EvidenceService evidenceService;
+    @Autowired AssessmentRepository assessments;
+    @Autowired EvidenceRepository evidence;
+    @Autowired PracticeSessionRepository sessions;
+    @Autowired OrganizationRepository organizations;
+    @Autowired OrganizationService membership;
+    @Autowired UserRepository users;
+    @Autowired MaturityModelRepository models;
+    @Autowired PlatformTransactionManager transactions;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired MockMvc http;
+    @Autowired JwtUtils jwt;
+    @Autowired ObjectMapper json;
+    @Autowired com.master_thesis.maturity_assessment.campaigns.repository.CampaignRepository campaigns;
+    @Autowired com.master_thesis.maturity_assessment.campaigns.repository.CampaignParticipantRepository participants;
+    User admin, first, second, reader, external, externalAdmin;
+    Long modelId, moduleId, otherModuleId, p1, p2, p3, q1, q2, q3;
+
+    @DynamicPropertySource static void database(DynamicPropertyRegistry properties) {
+        properties.add("spring.datasource.url", () -> System.getenv("SHARED_TEST_DB_URL"));
+        properties.add("spring.datasource.username", () -> System.getenv().getOrDefault("SHARED_TEST_DB_USER", "renato-desktop"));
+        properties.add("spring.datasource.password", () -> "");
+    }
+    @BeforeEach void fixture() {
+        jdbc.execute("TRUNCATE organizations, users, maturity_models, assessment_logs RESTART IDENTITY CASCADE");
+        Organization host = organization("Host"), guest = organization("Guest");
+        admin = user(host, true, "Host administrator"); first = user(host, false, "First contributor");
+        second = user(host, false, "Second contributor"); reader = user(host, false, "Reader");
+        external = user(guest, false, "Guest contributor"); externalAdmin = user(guest, true, "Guest administrator");
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            MaturityModel model = new MaturityModel(); model.setName("Shared test"); model.setIsActive(true); model.setAutoEvaluated(false);
+            MaturityLevel level = new MaturityLevel(); level.setNumber(1); level.setLevelNumber(1); level.setName("Initial"); level.setMaturityModel(model); model.setLevels(List.of(level));
+            Dimension d = new Dimension(); d.setDimensionId("D"); d.setName("Dimension"); d.setMaturityModel(model);
+            Module m = new Module(); m.setCode("M"); m.setName("Module"); m.setDimension(d);
+            Module other = new Module(); other.setCode("N"); other.setName("Other module"); other.setDimension(d);
+            Practice a = practice(m, "P1"), b = practice(m, "P2"), c = practice(other, "P3");
+            m.setPractices(List.of(a, b)); other.setPractices(List.of(c)); d.setModules(List.of(m, other)); model.setDimensions(List.of(d));
+            models.saveAndFlush(model); modelId = model.getId(); moduleId = m.getId(); otherModuleId = other.getId();
+            p1 = a.getId(); p2 = b.getId(); p3 = c.getId(); q1 = a.getQuestions().getFirst().getId(); q2 = b.getQuestions().getFirst().getId(); q3 = c.getQuestions().getFirst().getId();
+        });
+    }
+    Organization organization(String name) { Organization o = new Organization(); o.setName(name); return organizations.saveAndFlush(o); }
+    User user(Organization org, boolean administrator, String name) {
+        User u = new User(); u.setName(name); u.setEmail(UUID.randomUUID() + "@example.test"); u.setPassword("unused");
+        u.setRole(UserRole.USER); u.setOrganization(org); u.setOrganizationAccess(OrganizationAccess.ACTIVE); u.setOrganizationAdministrator(administrator); return users.saveAndFlush(u);
+    }
+    Practice practice(Module m, String code) {
+        Practice p = new Practice(); p.setCode(code); p.setName(code); p.setModule(m);
+        Question q = new Question(); q.setCode("Q" + code); q.setText("Describe " + code); q.setType("open_answer"); q.setPractice(p); q.setRequired(true); p.setQuestions(List.of(q)); return p;
+    }
+    Long create() { return shared.create(admin, new Create(modelId, "Shared work", "Context")).getId(); }
+    void assign(Long id, User... people) { shared.assign(id, moduleId, admin, new Assign(Arrays.stream(people).map(User::getId).collect(java.util.stream.Collectors.toSet()))); }
+    String key(Long practice) { return "D_" + (practice.equals(p3) ? "N" : "M") + "_" + practice + "_" + question(practice); }
+    Long question(Long practice) { return practice.equals(p1) ? q1 : practice.equals(p2) ? q2 : q3; }
+    QuestionResponseRequest response(Long practice, String answer) { QuestionResponseRequest r = new QuestionResponseRequest(); r.setQuestionId(question(practice)); r.setResponse(answer); return r; }
+    PracticeWrite write(Long practice, Lease lease, String answer) { return new PracticeWrite(lease.token(), lease.revision(), Map.of(key(practice), response(practice, answer)), Set.of()); }
+    EvidenceSubmissionItemRequest note(Long practice, String text) {
+        EvidenceSubmissionItemRequest e = new EvidenceSubmissionItemRequest(); e.setPracticeId(practice); e.setType(EvidenceType.TEXT);
+        e.setDescription(text); e.setClientKey("client-" + practice); e.setCollectedAt(LocalDate.now(ZoneOffset.UTC)); e.setReferencedQuestionIds(List.of(question(practice))); return e;
+    }
+    PracticeSaved save(Long id, Long practice, User actor, Lease lease, String answer) throws Exception {
+        return shared.save(id, practice, actor, write(practice, lease, answer), List.of(note(practice, "Evidence " + answer)), List.of(), List.of());
+    }
+    void deny(int status, org.junit.jupiter.api.function.Executable action) { assertEquals(status, assertThrows(ResponseStatusException.class, action).getStatusCode().value()); }
+    String bearer(User actor) { return "Bearer " + jwt.generateAccessToken(actor); }
+
+    @Test void authorityMatrixSeparatesReadersManagersAndAssignees() throws Exception {
+        Long id = create(); assign(id, first, second);
+        deny(403, () -> shared.create(first, new Create(modelId, "No", null)));
+        deny(403, () -> shared.acquire(id, p1, admin)); deny(403, () -> shared.acquire(id, p1, reader));
+        deny(403, () -> shared.assign(id, moduleId, first, new Assign(Set.of(first.getId()))));
+        deny(403, () -> shared.submit(id, first, new Submit(true)));
+        deny(403, () -> shared.acquire(id, p3, first)); deny(403, () -> shared.state(id, external));
+        assertFalse(assessmentService.getAssessmentById(id, reader).getPermissions().canEditResponses());
+        assertTrue(assessmentService.getAssessmentById(id, admin).getPermissions().canSubmit());
+        assertEquals(2, shared.state(id, reader).assignments().getFirst().people().size());
+        assertTrue(shared.state(id, reader).eligiblePeople().isEmpty());
+    }
+    @Test void competingAcquisitionHasOneWinnerAndDisplaysActualEditor() throws Exception {
+        Long id = create(); assign(id, first, second);
+        List<Object> results = race(() -> shared.acquire(id, p1, first), () -> shared.acquire(id, p1, second));
+        assertEquals(1, results.stream().filter(Lease.class::isInstance).count());
+        assertEquals(1, results.stream().filter(ResponseStatusException.class::isInstance).count());
+        assertEquals(1, shared.state(id, reader).practices().size());
+        assertNotNull(shared.state(id, reader).practices().getFirst().editorName());
+    }
+    @Test void onePracticePerUserAlsoAppliesAcrossAssessmentsAndTabs() throws Exception {
+        Long a = create(), b = create(); assign(a, first); assign(b, first);
+        List<Object> results = race(() -> shared.acquire(a, p1, first), () -> shared.acquire(b, p2, first));
+        assertEquals(1, results.stream().filter(Lease.class::isInstance).count());
+        assertEquals(1, sessions.findAll().stream().filter(s -> s.getEditor() != null).count());
+    }
+    @Test void independentPracticeSavesRetainAnswersEvidenceAndActualActors() throws Exception {
+        Long id = create(); assign(id, first, second);
+        Lease a = shared.acquire(id, p1, first), b = shared.acquire(id, p2, second);
+        List<Object> result = race(() -> save(id, p1, first, a, "First answer"), () -> save(id, p2, second, b, "Second answer"));
+        assertEquals(2, result.stream().filter(PracticeSaved.class::isInstance).count(), result.toString());
+        AssessmentResponse snapshot = assessmentService.getAssessmentById(id, reader);
+        assertEquals("First answer", snapshot.getQuestionEvaluations().get(key(p1)).getResponse());
+        assertEquals("Second answer", snapshot.getQuestionEvaluations().get(key(p2)).getResponse());
+        assertEquals(2, evidenceService.getEvidenceByAssessment(id, reader).size());
+        assertEquals(Set.of(first.getId(), second.getId()), assessmentService.getLogs(id, reader, 0).entries().stream()
+            .filter(log -> log.getAction().equals("ANSWER_ADDED")).map(AssessmentLog::getActorUserId).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(admin.getId(), snapshot.getUserId());
+        deny(409, () -> save(id, p1, first, a, "Stale retry"));
+        assertEquals(2, evidenceService.getEvidenceByAssessment(id, reader).size());
+    }
+    @Test void writesCannotSmuggleAnswersOrEvidenceOutsideTheLeasedPractice() {
+        Long id = create(); assign(id, first); Lease lease = shared.acquire(id, p1, first);
+        deny(400, () -> shared.save(id, p1, first, new PracticeWrite(lease.token(), 0, Map.of(key(p2), response(p2, "Sneak")), Set.of()), List.of(), List.of(), List.of()));
+        deny(400, () -> shared.save(id, p1, first, write(p1, lease, "Valid"), List.of(note(p2, "Sneak")), List.of(), List.of()));
+        assertTrue(assessmentService.getAssessmentById(id, first).getQuestionEvaluations().isEmpty());
+    }
+    @Test void expiredAndReleasedTokensCannotSaveOrTakeOverAValidLease() throws Exception {
+        Long id = create(); assign(id, first, second); Lease old = shared.acquire(id, p1, first);
+        jdbc.update("UPDATE assessment_practice_sessions SET expires_at = ? WHERE assessment_id = ?", java.sql.Timestamp.from(Instant.now().minusSeconds(1)), id);
+        deny(409, () -> save(id, p1, first, old, "Expired"));
+        Lease current = shared.acquire(id, p1, second);
+        assign(id, first, second, admin);
+        deny(409, () -> shared.acquire(id, p1, admin));
+        deny(409, () -> shared.heartbeat(id, p1, first, new Token(old.token())));
+        shared.release(id, p1, second, new Token(current.token()));
+        Lease replacement = shared.acquire(id, p1, first); assertNotEquals(old.token(), replacement.token());
+        deny(409, () -> save(id, p1, first, old, "Delayed"));
+    }
+    @Test void assignmentRemovalClosesSessionsAndReassignmentCannotReviveTokens() {
+        Long id = create(); assign(id, first); Lease lease = shared.acquire(id, p1, first);
+        assign(id, second); deny(403, () -> save(id, p1, first, lease, "Removed"));
+        assign(id, first); deny(409, () -> save(id, p1, first, lease, "Reassigned"));
+        assertNotNull(shared.acquire(id, p1, first));
+    }
+    @Test void personalAndOrganizationGrantsRequireAcceptanceAndRemainIndependent() {
+        Long id = create(), unrelated = create();
+        var personal = shared.invite(id, admin, new Invite(external.getEmail(), null));
+        var organization = shared.invite(id, admin, new Invite(null, external.getOrganization().getId()));
+        deny(403, () -> shared.state(id, external)); deny(403, () -> shared.decide(organization.id(), external, true));
+        shared.decide(organization.id(), externalAdmin, true);
+        assertEquals(1, shared.visible(external).size()); deny(403, () -> shared.state(unrelated, external));
+        deny(403, () -> shared.assign(id, moduleId, externalAdmin, new Assign(Set.of(external.getId()))));
+        shared.decide(personal.id(), external, true); assertEquals(1, shared.visible(external).size());
+        shared.assign(id, moduleId, admin, new Assign(Set.of(external.getId()))); Lease lease = shared.acquire(id, p1, external);
+        shared.revoke(id, personal.id(), admin); assertEquals(1, shared.state(id, external).practices().size());
+        shared.revoke(id, organization.id(), admin); deny(403, () -> shared.state(id, external));
+        deny(403, () -> save(id, p1, external, lease, "Revoked"));
+    }
+    @Test void ownOrganizationRevocationBlocksExternalRoutesAndRestorationDoesNotReviveLease() throws Exception {
+        Long id = create(); var grant = shared.invite(id, admin, new Invite(external.getEmail(), null)); shared.decide(grant.id(), external, true);
+        shared.assign(id, moduleId, admin, new Assign(Set.of(external.getId()))); Lease lease = shared.acquire(id, p1, external);
+        PracticeSaved saved = save(id, p1, external, lease, "External answer");
+        String token = bearer(external);
+        membership.changeMember(externalAdmin, external.getId(), new OrganizationContracts.MemberChange(OrganizationAccess.REVOKED, null, null));
+        for (String path : List.of("/api/v1/assessments/visible", "/api/v1/assessments/" + id, "/api/v1/assessments/" + id + "/logs", "/api/v1/evidence/assessment/" + id))
+            http.perform(get(path).header("Authorization", token)).andExpect(status().isForbidden());
+        membership.changeMember(externalAdmin, external.getId(), new OrganizationContracts.MemberChange(OrganizationAccess.ACTIVE, null, null));
+        http.perform(get("/api/v1/assessments/" + id).header("Authorization", token)).andExpect(status().isOk());
+        deny(409, () -> save(id, p1, external, saved.lease(), "Old restored session"));
+    }
+    @Test void conversionKeepsIdentityAnswersEvidenceAndHistoryAndNeverAttachesADifferentDraft() throws Exception {
+        Long id = assessmentService.ensureDraftForModel(modelId, first).getId();
+        AssessmentRequest request = new AssessmentRequest(); request.setMaturityModelId(modelId); request.setQuestionResponses(Map.of(key(p1), response(p1, "Personal answer")));
+        var original = workflow.saveMultipartDraft(id, request, first, List.of(note(p1, "Personal evidence")), List.of(), List.of());
+        long evidenceId = original.getEvidence().getFirst().getId();
+        var converted = shared.convert(id, admin);
+        assertEquals(id, converted.getId()); assertTrue(converted.isShared()); assertEquals(first.getId(), converted.getUserId());
+        assertEquals("Personal answer", converted.getQuestionEvaluations().get(key(p1)).getResponse()); assertEquals(evidenceId, converted.getEvidence().getFirst().getId());
+        assertTrue(assessmentService.getLogs(id, reader, 0).entries().stream().anyMatch(log -> log.getAction().equals("ASSESSMENT_CONVERTED_TO_SHARED")));
+        Long individual = assessmentService.ensureDraftForModel(modelId, first).getId(); assertNotEquals(id, individual);
+        assertEquals(2, shared.visible(reader).size());
+    }
+    @Test void campaignAndSubmittedWorkCannotConvert() {
+        Long id = create(); jdbc.update("UPDATE assessments SET shared = false, status = 'PENDING_REVIEW' WHERE id = ?", id);
+        deny(409, () -> shared.convert(id, admin));
+        jdbc.update("UPDATE assessments SET status = 'DRAFT' WHERE id = ?", id);
+        // Model the retained individual campaign association without creating new campaign functionality.
+        jdbc.update("INSERT INTO campaigns (name, maturity_model_id, created_by_user_id, ends_at, created_at, updated_at) VALUES ('Legacy', ?, ?, CURRENT_TIMESTAMP + interval '1 day', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", modelId, admin.getId());
+        jdbc.update("UPDATE assessments SET campaign_id = (SELECT max(id) FROM campaigns) WHERE id = ?", id);
+        deny(409, () -> shared.convert(id, admin));
+    }
+    @Test void legacyWriteRoutesCannotBypassAssignmentsOrLeases() throws Exception {
+        Long id = create(); assign(id, admin);
+        AssessmentRequest request = new AssessmentRequest(); request.setMaturityModelId(modelId); request.setQuestionResponses(Map.of());
+        deny(403, () -> assessmentService.saveDraft(id, request, admin)); deny(403, () -> assessmentService.resetDraft(id, admin));
+        deny(403, () -> assessmentService.submitDraft(id, request, admin)); deny(403, () -> assessmentService.deleteAssessment(id, admin));
+        deny(403, () -> evidenceService.createUrlEvidence(id, p1, admin, "Bypass", "https://example.test", LocalDate.now()));
+        var assessmentPart = new MockMultipartFile("assessment", "", "application/json", json.writeValueAsBytes(request));
+        http.perform(multipart("/api/v1/assessments/drafts/" + id).file(assessmentPart).param("evidenceMetadata", "[]")
+            .with(r -> { r.setMethod("PUT"); return r; }).header("Authorization", bearer(admin))).andExpect(status().isForbidden());
+    }
+    @Test void metadataRevisionPreventsStaleSavesAndDoesNotGrantModuleEditing() {
+        Long id = create(); var current = assessmentService.getAssessmentById(id, admin);
+        shared.metadata(id, admin, new Metadata(current.getMetadataRevision(), "Renamed", "Updated", LocalDate.now(), null));
+        deny(409, () -> shared.metadata(id, admin, new Metadata(current.getMetadataRevision(), "Stale", "Lost", LocalDate.now(), null)));
+        deny(403, () -> shared.acquire(id, p1, admin)); assertEquals("Renamed", assessmentService.getAssessmentById(id, reader).getName());
+    }
+    @Test void heartbeatDoesNotProduceAuditNoiseAndSaveReturnsEvidenceClientKeys() throws Exception {
+        Long id = create(); assign(id, first); Lease lease = shared.acquire(id, p1, first);
+        int count = assessmentService.getLogs(id, first, 0).entries().size();
+        shared.heartbeat(id, p1, first, new Token(lease.token())); assertEquals(count, assessmentService.getLogs(id, first, 0).entries().size());
+        var result = save(id, p1, first, lease, "Saved"); assertEquals("client-" + p1, result.assessment().getEvidence().getFirst().getClientKey());
+    }
+    @Test void submissionWarnsFreezesSavedContentAndRejectsDelayedWrites() throws Exception {
+        Long id = filled(); assign(id, first, second); Lease lease = shared.acquire(id, p1, first);
+        deny(409, () -> shared.submit(id, admin, new Submit(false)));
+        var submitted = shared.submit(id, admin, new Submit(true)); assertEquals("PENDING_REVIEW", submitted.getStatus());
+        assertEquals("Saved " + p1, submitted.getQuestionEvaluations().get(key(p1)).getResponse());
+        assertTrue(shared.state(id, admin).practices().isEmpty());
+        deny(409, () -> save(id, p1, first, lease, "Late unsaved work"));
+        assertEquals(3, evidenceService.getEvidenceByAssessment(id, reader).size());
+    }
+    @Test void submissionAndSaveRaceKeepsOneCoherentPersistedSnapshot() throws Exception {
+        Long id = filled(); assign(id, first); Lease lease = shared.acquire(id, p1, first);
+        List<Object> results = race(() -> shared.submit(id, admin, new Submit(true)), () -> save(id, p1, first, lease, "Racing saved answer"));
+        assertEquals(1, results.stream().filter(AssessmentResponse.class::isInstance).count(), results.toString());
+        var current = assessmentService.getAssessmentById(id, reader); assertEquals("PENDING_REVIEW", current.getStatus());
+        assertTrue(Set.of("Saved " + p1, "Racing saved answer").contains(current.getQuestionEvaluations().get(key(p1)).getResponse()));
+        assertTrue(shared.state(id, reader).practices().isEmpty());
+    }
+    @Test void returnedWorkRetainsAssignmentsAndAcceptedAnswersAndCanResubmit() throws Exception {
+        Long id = filled(); shared.submit(id, admin, new Submit(true));
+        User evaluator = users.findById(admin.getId()).orElseThrow(); evaluator.setRole(UserRole.CURATOR); users.saveAndFlush(evaluator);
+        var request = new ManualEvaluationRequest(); Map<String, QuestionEvaluationRequest> reviews = new LinkedHashMap<>();
+        for (Long practice : List.of(p1, p2, p3)) { var r = new QuestionEvaluationRequest(); r.setQuestionId(question(practice));
+            r.setValidationStatus(practice.equals(p1) ? "FLAGGED" : "ACCEPTED"); r.setReviewerNote(practice.equals(p1) ? "Clarify" : null); r.setManualScore(1.0); reviews.put(key(practice), r); }
+        request.setQuestionEvaluations(reviews); assessmentService.saveEvaluationProgress(id, request, evaluator);
+        assessmentService.sendEvaluationBack(id, new ManualEvaluationRequest(), evaluator);
+        Lease accepted = shared.acquire(id, p2, first); deny(409, () -> save(id, p2, first, accepted, "Alter accepted"));
+        shared.release(id, p2, first, new Token(accepted.token())); Lease lease = shared.acquire(id, p1, first);
+        var write = new PracticeWrite(lease.token(), lease.revision(), Map.of(key(p1), response(p1, "Corrected")), Set.of(key(p1)));
+        shared.save(id, p1, first, write, List.of(note(p1, "Corrected evidence")), List.of(), List.of());
+        shared.release(id, p1, first, new Token(lease.token()));
+        var resubmitted = shared.submit(id, evaluator, new Submit(false)); assertEquals(id, resubmitted.getId()); assertEquals("PENDING_REVIEW", resubmitted.getStatus());
+        assertEquals("ACCEPTED", resubmitted.getQuestionEvaluations().get(key(p2)).getValidationStatus());
+        assertFalse(shared.state(id, reader).assignments().isEmpty());
+    }
+    @Test void incompleteSubmissionKeepsDraftAndSessionsIntact() {
+        Long id = create(); assign(id, first); Lease lease = shared.acquire(id, p1, first);
+        assertThrows(RuntimeException.class, () -> shared.submit(id, admin, new Submit(true)));
+        assertEquals("DRAFT", assessmentService.getAssessmentById(id, first).getStatus());
+        assertEquals(lease.token(), shared.heartbeat(id, p1, first, new Token(lease.token())).token());
+    }
+    @Test void invitationAcceptanceCannotReviveAConcurrentlyRevokedGrant() throws Exception {
+        Long id = create(); var invitation = shared.invite(id, admin, new Invite(external.getEmail(), null));
+        race(() -> shared.decide(invitation.id(), external, true), () -> shared.revoke(id, invitation.id(), admin));
+        deny(403, () -> shared.state(id, external));
+        deny(409, () -> shared.decide(invitation.id(), external, true));
+    }
+    @Test void reassignmentAndSaveRaceNeverLeavesUnauthorizedEditingAuthority() throws Exception {
+        Long id = create(); assign(id, first); Lease lease = shared.acquire(id, p1, first);
+        race(() -> save(id, p1, first, lease, "Concurrent save"), () -> shared.assign(id, moduleId, admin, new Assign(Set.of(second.getId()))));
+        assertTrue(shared.state(id, admin).practices().isEmpty());
+        deny(403, () -> save(id, p1, first, lease, "Delayed save"));
+        assertEquals(second.getId(), shared.state(id, admin).assignments().getFirst().people().getFirst().id());
+    }
+    @Test void membershipRevocationAndSaveSerializeWithoutRevivingAnOldSession() throws Exception {
+        Long id = create(); assign(id, first); Lease lease = shared.acquire(id, p1, first);
+        race(() -> save(id, p1, first, lease, "Concurrent save"), () -> membership.changeMember(admin, first.getId(), new OrganizationContracts.MemberChange(OrganizationAccess.REVOKED, null, null)));
+        assertEquals(OrganizationAccess.REVOKED, users.findById(first.getId()).orElseThrow().getOrganizationAccess());
+        assertTrue(shared.state(id, admin).practices().isEmpty());
+        membership.changeMember(admin, first.getId(), new OrganizationContracts.MemberChange(OrganizationAccess.ACTIVE, null, null));
+        deny(409, () -> save(id, p1, first, lease, "Restored stale token"));
+    }
+    @Test void reciprocalExternalContributorsDoNotAcquireCreatorRowsInReverseOrder() throws Exception {
+        Long a = create(), b = shared.create(externalAdmin, new Create(modelId, "Guest work", null)).getId();
+        var toGuest = shared.invite(a, admin, new Invite(externalAdmin.getEmail(), null)); shared.decide(toGuest.id(), externalAdmin, true);
+        var toHost = shared.invite(b, externalAdmin, new Invite(admin.getEmail(), null)); shared.decide(toHost.id(), admin, true);
+        shared.assign(a, moduleId, admin, new Assign(Set.of(externalAdmin.getId())));
+        shared.assign(b, moduleId, externalAdmin, new Assign(Set.of(admin.getId())));
+        List<Object> result = race(() -> shared.acquire(a, p1, externalAdmin), () -> shared.acquire(b, p2, admin));
+        assertEquals(2, result.stream().filter(Lease.class::isInstance).count(), result.toString());
+    }
+    @Test void authorizedExternalReadersDownloadActualFilesAndRevocationBlocksRetainedTokens() throws Exception {
+        Long id = create(); var invitation = shared.invite(id, admin, new Invite(external.getEmail(), null)); shared.decide(invitation.id(), external, true);
+        shared.assign(id, moduleId, admin, new Assign(Set.of(external.getId()))); Lease lease = shared.acquire(id, p1, external);
+        var metadata = note(p1, "Policy file"); metadata.setType(EvidenceType.FILE); metadata.setItemKey("policy-pdf");
+        byte[] content = "%PDF-1.4 shared policy".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var file = new MockMultipartFile("evidenceFile", "policy.pdf", "application/pdf", content);
+        var saved = shared.save(id, p1, external, write(p1, lease, "Policy answer"), List.of(metadata), List.of(file), List.of("policy-pdf"));
+        Long evidenceId = saved.assessment().getEvidence().getFirst().getId(); String token = bearer(external);
+        http.perform(get("/api/v1/evidence/" + evidenceId + "/download").header("Authorization", token)).andExpect(status().isOk()).andExpect(content().bytes(content));
+        shared.revoke(id, invitation.id(), admin);
+        http.perform(get("/api/v1/evidence/" + evidenceId + "/download").header("Authorization", token)).andExpect(status().isForbidden());
+        // This existing endpoint is additionally evaluator-only and returns the
+        // security configuration's 401 INSUFFICIENT_PERMISSIONS to regular users.
+        http.perform(get("/api/v1/assessments/" + id + "/open-answers").header("Authorization", token)).andExpect(status().isUnauthorized());
+    }
+    @Test void automaticSharedSubmissionCompletesAndReadGrantsCanStillBeRevoked() throws Exception {
+        Long id = filled(); new TransactionTemplate(transactions).executeWithoutResult(status -> models.findById(modelId).orElseThrow().setAutoEvaluated(true));
+        var invitation = shared.invite(id, admin, new Invite(external.getEmail(), null)); shared.decide(invitation.id(), external, true);
+        assertEquals("COMPLETED", shared.submit(id, admin, new Submit(true)).getStatus());
+        assertEquals("COMPLETED", assessmentService.getAssessmentById(id, external).getStatus());
+        shared.revoke(id, invitation.id(), admin); deny(403, () -> shared.state(id, external));
+    }
+    @Test void acceptedPersonalGrantsBindToAccountIdentityRatherThanFutureEmailReuse() {
+        Long id = create(); String invitedEmail = external.getEmail();
+        var invitation = shared.invite(id, admin, new Invite(invitedEmail, null)); shared.decide(invitation.id(), external, true);
+        jdbc.update("UPDATE users SET email = ? WHERE id = ?", "renamed@example.test", external.getId());
+        User replacement = user(external.getOrganization(), false, "Different account");
+        jdbc.update("UPDATE users SET email = ? WHERE id = ?", invitedEmail, replacement.getId());
+        assertEquals(1, shared.visible(external).size()); assertTrue(shared.visible(replacement).isEmpty());
+        deny(403, () -> shared.state(id, replacement));
+    }
+    @Test void existingIndividualCampaignEvidenceAndExactIdentityRemainUsable() throws Exception {
+        var participant = new TransactionTemplate(transactions).execute(status -> {
+            var campaign = new com.master_thesis.maturity_assessment.campaigns.models.Campaign();
+            campaign.setName("Existing individual campaign"); campaign.setCreatedBy(admin); campaign.setEndsAt(Instant.now().plusSeconds(3600));
+            campaign.setMaturityModel(models.findById(modelId).orElseThrow()); campaigns.saveAndFlush(campaign);
+            var p = new com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipant(); p.setCampaign(campaign); p.setUser(first); p.setEmail(first.getEmail());
+            p = participants.saveAndFlush(p); assessmentService.ensureCampaignAssessment(p); return p;
+        });
+        AssessmentRequest request = new AssessmentRequest(); request.setMaturityModelId(modelId); request.setQuestionResponses(Map.of(key(p1), response(p1, "Campaign answer")));
+        var metadata = note(p1, "Campaign file"); metadata.setType(EvidenceType.FILE); metadata.setItemKey("campaign-pdf");
+        byte[] content = "%PDF-1.4 campaign".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var saved = workflow.saveCampaignDraft(request, participant, List.of(metadata), List.of(new MockMultipartFile("evidenceFile", "campaign.pdf", "application/pdf", content)), List.of("campaign-pdf"));
+        Long id = saved.getId(), evidenceId = saved.getEvidence().getFirst().getId();
+        assertEquals(id, shared.visible(reader).getFirst().getId());
+        assertEquals(1, evidenceService.getEvidenceByAssessment(id, participant).size());
+        try (var file = evidenceService.downloadEvidence(evidenceId, participant).getInputStream()) { assertArrayEquals(content, file.readAllBytes()); }
+        http.perform(get("/api/v1/assessments/" + id).header("Authorization", bearer(reader))).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.permissions.canEditResponses").value(false));
+        http.perform(get("/api/v1/campaign-response/" + saved.getCampaignId()).header("Authorization", bearer(first))).andExpect(status().isOk());
+        jdbc.update("UPDATE campaigns SET ends_at = ? WHERE id = ?", java.sql.Timestamp.from(Instant.now().minusSeconds(1)), saved.getCampaignId());
+        assertFalse(assessmentService.getAssessmentById(id, first).getPermissions().canEditResponses());
+    }
+    @Test void sharedControllerBindsTheActualCreationLeaseAndMultipartPracticeContracts() throws Exception {
+        var created = http.perform(post("/api/v1/assessments/shared").header("Authorization", bearer(admin))
+            .contentType("application/json").content(json.writeValueAsBytes(new Create(modelId, "HTTP shared work", null))))
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(jsonPath("$.shared").value(true)).andExpect(jsonPath("$.permissions.canEditResponses").value(false)).andReturn();
+        Long id = json.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+        http.perform(put("/api/v1/assessments/" + id + "/modules/" + moduleId + "/assignees").header("Authorization", bearer(admin))
+            .contentType("application/json").content(json.writeValueAsBytes(new Assign(Set.of(first.getId()))))).andExpect(status().isOk());
+        var acquired = http.perform(post("/api/v1/assessments/" + id + "/practices/" + p1 + "/lease").header("Authorization", bearer(first)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(0)).andReturn();
+        Lease lease = json.readValue(acquired.getResponse().getContentAsString(), Lease.class);
+        var write = new MockMultipartFile("practice", "", "application/json", json.writeValueAsBytes(write(p1, lease, "HTTP answer")));
+        http.perform(multipart("/api/v1/assessments/" + id + "/practices/" + p1).file(write).param("evidenceMetadata", "[]")
+            .with(r -> { r.setMethod("PUT"); return r; }).header("Authorization", bearer(first)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.lease.revision").value(1))
+            .andExpect(jsonPath("$.assessment.questionEvaluations." + key(p1) + ".response").value("HTTP answer"));
+        http.perform(get("/api/v1/assessments/visible").header("Authorization", bearer(reader)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(id));
+        http.perform(post("/api/v1/assessments/" + id + "/practices/" + p1 + "/lease/release").header("Authorization", bearer(first))
+            .contentType("application/json").content(json.writeValueAsBytes(new Token(lease.token())))).andExpect(status().isOk());
+    }
+    Long filled() throws Exception {
+        Long id = create(); assign(id, first); shared.assign(id, otherModuleId, admin, new Assign(Set.of(first.getId())));
+        for (Long practice : List.of(p1, p2, p3)) { Lease lease = shared.acquire(id, practice, first); save(id, practice, first, lease, "Saved " + practice); shared.release(id, practice, first, new Token(lease.token())); }
+        return id;
+    }
+    List<Object> race(Callable<?> one, Callable<?> two) throws Exception {
+        var executor = Executors.newFixedThreadPool(2); CountDownLatch ready = new CountDownLatch(2), start = new CountDownLatch(1);
+        try {
+            List<Future<Object>> futures = new ArrayList<>();
+            for (Callable<?> action : List.of(one, two)) futures.add(executor.submit(() -> {
+                ready.countDown(); start.await(); try { return action.call(); } catch (ResponseStatusException e) { return e; }
+            }));
+            assertTrue(ready.await(5, TimeUnit.SECONDS)); start.countDown();
+            return List.of(futures.get(0).get(20, TimeUnit.SECONDS), futures.get(1).get(20, TimeUnit.SECONDS));
+        } finally { executor.shutdownNow(); }
+    }
+}

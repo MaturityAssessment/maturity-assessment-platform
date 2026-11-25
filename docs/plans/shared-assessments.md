@@ -1,6 +1,10 @@
 # Shared assessments plan
 
-Status: specification draft. Product rules below are agreed through the interview of 22 November 2026. Implementation defaults are proposals for review.
+Status: standalone scope implemented under the accepted
+[execution contract](shared-assessments-execution.md). Product rules below are
+agreed through the interview of 22 November 2026. New campaign capabilities are
+explicitly deferred by the scope decision of 25 November 2026; see the execution
+contract for defaults, requirements, definition of done and verification.
 
 A collaborative assessment has one shared response set, with modules assigned to contributors and exclusive editing within each practice. Organization administrators manage and submit it. Both a directly created assessment and an organization campaign use this collaboration capability. [Organizations and membership](organizations-and-membership.md) supplies account authorization; [campaign assignments and reporting](campaign-assignments-and-reporting.md) supplies assignment, visibility and deadline policy.
 

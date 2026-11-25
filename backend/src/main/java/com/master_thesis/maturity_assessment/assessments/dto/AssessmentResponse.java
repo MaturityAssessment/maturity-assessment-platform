@@ -7,6 +7,13 @@ import java.util.Map;
 
 @Data
 public class AssessmentResponse {
+    private boolean shared;
+    private Long assessedOrganizationId;
+    private String assessedOrganizationName;
+    private String name;
+    private String context;
+    private long metadataRevision;
+    private com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Permissions permissions;
     private Double includedCount;
     private Double coverage;
     private String scoreState;

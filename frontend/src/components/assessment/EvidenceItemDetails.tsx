@@ -14,7 +14,8 @@ export async function downloadEvidenceItem(item: AssessmentEvidenceInputItem) {
   if (item.file) blob = item.file;
   else {
     if (!item.evidenceId) return;
-    const campaignId = new URLSearchParams(window.location.search).get("campaignId");
+    const context = new URLSearchParams(window.location.search);
+    const campaignId = context.has("draftId") ? null : context.get("campaignId");
     const response = await apiClient.get(campaignId
       ? `/api/v1/campaign-response/${campaignId}/evidence/${item.evidenceId}/download`
       : `/api/v1/evidence/${item.evidenceId}/download`, { responseType: "blob" });

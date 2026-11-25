@@ -147,13 +147,13 @@ maturity-assessment-platform/
 
 The questionnaire hierarchy is **Domain → Model version → Dimension → Module → Practice → Question**. Model versions belong to a lineage; each lineage can have one active version. Multiple lineages may be active within the same domain.
 
-An assessment can belong to a registered user or a campaign participant and has associated evidence, question reviews, and dimension results. See [Database Schema](./DATABASE_SCHEMA.md) for the database reference.
+An assessment retains its creator/respondent and assessed organization, with optional individual campaign context. Shared assessments have one answer/evidence set, explicit module assignments and exclusive practice editing sessions. Host organization administrators manage and submit them; authorized readers use the usual Dashboard and standard assessment flow. See [Database Schema](./DATABASE_SCHEMA.md) for the database reference.
 
 ## Security and Access
 
 Registered accounts require administrator approval before login. Authentication uses JWT access tokens and rotating refresh tokens, with BCrypt password hashing. Backend authorization applies the role hierarchy `ADMIN > CURATOR > USER` together with operation-specific ownership checks.
 
-Campaign respondents use invitation tokens for access to their assigned assessment. Campaign deadlines and invitation validity constrain that access. External assistant credentials and mail settings belong to backend configuration.
+Campaign invitation links resolve individual assignments and still require normal bearer authentication, platform approval and active organization access. A campaign ID grants no access by itself. Existing campaign deadlines and invitation validity continue to apply. External assistant credentials and mail settings belong to backend configuration.
 
 See [API authentication](./backend/docs/api/authentication.md) for access rules and [Getting Started](./GETTING_STARTED.md) for environment setup.
 

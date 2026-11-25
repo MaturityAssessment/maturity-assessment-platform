@@ -20,6 +20,7 @@ import SubmissionStatusPopup, {
 } from "./components/SubmissionStatusPopup";
 import DashboardAssistant from "./DashboardAssistant";
 import useDashboardAssessments from "./hooks/useDashboardAssessments";
+import SharedAssessmentActions from "./components/SharedAssessmentActions";
 import useDashboardDraftActions from "./hooks/useDashboardDraftActions";
 import {
   DASHBOARD_TOUR_KEY,
@@ -186,6 +187,7 @@ export default function Dashboard() {
             <DashboardError message={error} onRetry={retry} />
           ) : (
             <div className="space-y-6">
+              <SharedAssessmentActions administrator={user?.organizationAdministrator === true} models={Object.values(modelDetails)} onChanged={retry} />
               <ContinueDraftsPanel
                 drafts={draftViews}
                 onContinue={draftActions.openDraft}

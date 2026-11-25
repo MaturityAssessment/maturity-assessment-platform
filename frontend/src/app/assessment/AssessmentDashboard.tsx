@@ -364,7 +364,7 @@ export default function AssessmentDashboard({
         ) : null
       ) : activeTab === "logs" ? (
         <AssessmentLogsTab key={`${assessment?.id}-${assessment?.updatedAt}-${saveStatus}`} assessmentId={assessment?.id}
-          campaignId={routeContext?.campaignId} model={model} />
+          campaignId={routeContext?.draftId ? undefined : routeContext?.campaignId} model={model} />
       ) : (
         <PlaceholderTab tab={activeTab} />
       )}

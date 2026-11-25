@@ -44,6 +44,7 @@ type LatestAssessmentState = {
 };
 
 type AssessmentAutosaveOptions = LatestAssessmentState & {
+  saveSnapshot?: (snapshot: SharedSaveSnapshot) => Promise<AssessmentResponse>;
   setEvidenceFiles: Dispatch<
     SetStateAction<AssessmentEvidenceByField>
   >;
@@ -51,7 +52,14 @@ type AssessmentAutosaveOptions = LatestAssessmentState & {
   onSaved?: (assessment: AssessmentResponse) => void;
 };
 
+export type SharedSaveSnapshot = {
+  questionResponses: Record<string, QuestionResponseRequest>;
+  evidenceFiles: AssessmentEvidenceByField;
+  respondentUpdatedResponseKeys: string[];
+};
+
 export type AssessmentAutosaveController = {
+  acceptPersistedSnapshot: () => void;
   status: AssessmentSaveStatus;
   error: string | null;
   isDirty: boolean;
@@ -76,6 +84,7 @@ export default function useAssessmentAutosave({
   setEvidenceFiles,
   debounceMs = 1_000,
   onSaved,
+  saveSnapshot,
 }: AssessmentAutosaveOptions): AssessmentAutosaveController {
   const [status, setStatusState] =
     useState<AssessmentSaveStatus>("saved");
@@ -97,6 +106,8 @@ export default function useAssessmentAutosave({
   });
   const setEvidenceFilesRef = useRef(setEvidenceFiles);
   const onSavedRef = useRef(onSaved);
+  const saveSnapshotRef = useRef(saveSnapshot);
+  saveSnapshotRef.current = saveSnapshot;
   onSavedRef.current = onSaved;
   const savedRevisionRef = useRef(0);
   const statusRef = useRef<AssessmentSaveStatus>("saved");
@@ -188,7 +199,7 @@ export default function useAssessmentAutosave({
       payload.append("evidenceFileKey", itemKey);
     });
 
-    const response = await apiClient.put<AssessmentResponse>(
+    const response = saveSnapshotRef.current ? { data: await saveSnapshotRef.current(snapshot) } : await apiClient.put<AssessmentResponse>(
       snapshot.campaignId
         ? `/api/v1/campaign-response/${snapshot.campaignId}`
         : `/api/v1/assessments/drafts/${snapshot.draftId}`,
@@ -278,6 +289,13 @@ export default function useAssessmentAutosave({
     []
   );
 
+  const acceptPersistedSnapshot = useCallback(() => {
+    const persisted = latestRef.current.revision;
+    savedRevisionRef.current = persisted;
+    queueRef.current?.acceptPersistedRevision(persisted);
+    setSavedRevision(persisted); setStatus("saved");
+  }, [setStatus]);
+
   useEffect(() => {
     if (!enabled || revision <= savedRevisionRef.current) return;
 
@@ -351,6 +369,7 @@ export default function useAssessmentAutosave({
     status,
     error,
     isDirty,
+    acceptPersistedSnapshot,
     retry,
     flush,
     getEvidenceFiles,

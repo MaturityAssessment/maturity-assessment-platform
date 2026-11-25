@@ -278,9 +278,25 @@ an existing one and requests access, or accepts a membership invitation. Platfor
 account approval is separate from organization access. Organization administrators
 manage details, members, informative roles and invitations while retaining one
 active administrator. Authorized members can read their organization's assessments
-through **Organization**, without gaining another account's editing rights.
+through the usual **Dashboard** and standard assessment flow, without gaining
+another account's individual editing rights.
 
 See [API contracts](docs/api/reference/organizations.md), the
 [read-only preflight](docs/operations/organization-preflight.sql), and the
 [data-preserving release procedure](docs/operations/organizations-release.md).
-Shared editing and assessment-scoped collaboration invitations are separate plans.
+
+## Shared assessments (V62)
+
+Host organization administrators create fresh shared work or convert an unsubmitted
+standalone draft in place. Accepted individual/organization invitations provide
+assessment-scoped reading. Explicit module assignments and exclusive practice
+leases govern editing; practice saves preserve other contributors' content. Only
+host administrators submit the latest persisted content. Dashboard discovers all
+readable work, and old organization-viewer links redirect to standard flow.
+
+See the [shared API](docs/api/reference/shared-assessments.md),
+[preflight](docs/operations/shared-assessments-preflight.sql), and
+[V62 release procedure](docs/operations/shared-assessments-release.md).
+`SHARED_ASSESSMENT_LEASE_SECONDS` defaults to 90; browser heartbeats run every 25
+seconds. New organization-mode campaigns, deadline policies and creator reporting
+remain deferred to their owning campaign plan.

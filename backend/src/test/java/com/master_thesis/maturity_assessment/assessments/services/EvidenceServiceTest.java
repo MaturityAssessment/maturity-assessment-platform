@@ -97,6 +97,7 @@ class EvidenceServiceTest {
         practice = practiceForModel();
 
         lenient().when(assessmentRepository.findById(ASSESSMENT_ID)).thenReturn(Optional.of(assessment));
+        lenient().when(assessmentRepository.lockIdentity(ASSESSMENT_ID)).thenReturn(Optional.of(ASSESSMENT_ID));
         lenient().when(practiceRepository.findById(PRACTICE_ID)).thenReturn(Optional.of(practice));
 
         AtomicLong ids = new AtomicLong(100);

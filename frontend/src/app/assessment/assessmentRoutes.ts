@@ -157,14 +157,11 @@ export function replaceAssessmentPathContext(
   context: AssessmentRouteContext | null
 ) {
   const search = new URLSearchParams();
+  if (context?.draftId && Number.isSafeInteger(context.draftId) && context.draftId > 0) {
+    search.set("draftId", String(context.draftId));
+  }
   if (context?.campaignId) {
     search.set("campaignId", context.campaignId);
-  } else if (
-    context?.draftId &&
-    Number.isSafeInteger(context.draftId) &&
-    context.draftId > 0
-  ) {
-    search.set("draftId", String(context.draftId));
   }
 
   if (context?.tab) search.set("tab", context.tab);
@@ -182,8 +179,9 @@ export function readAssessmentRouteContext(
   const tab = ["overview", "review", "results", "discussion", "logs", "evaluation"].includes(tabValue || "") ? tabValue as AssessmentRouteContext["tab"] : undefined;
   const tabContext = tab ? { tab } : {};
   const campaignId = params.get("campaignId")?.trim();
+  const exactDraftId = readPositiveInteger(params.get("draftId"));
   if (campaignId && /^[1-9][0-9]*$/.test(campaignId)) {
-    return { campaignId, ...tabContext };
+    return { campaignId, ...(exactDraftId ? { draftId: exactDraftId } : {}), ...tabContext };
   }
 
   const draftId = readPositiveInteger(params.get("draftId"));

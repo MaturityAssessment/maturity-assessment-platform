@@ -90,3 +90,14 @@ refresh/retry loop for every `401`; inspect the error code.
 Implementation sources: [SecurityConfig](../../src/main/java/com/master_thesis/maturity_assessment/config/SecurityConfig.java),
 [JwtAuthFilter](../../src/main/java/com/master_thesis/maturity_assessment/config/JwtAuthFilter.java),
 [RefreshTokenService](../../src/main/java/com/master_thesis/maturity_assessment/auth/services/RefreshTokenService.java).
+
+## Shared assessment authority
+
+All shared operations apply current platform approval and active own-organization
+access. Accepted external grants cannot bypass revocation. Host organization
+administrators manage/submit; contributors need explicit module assignment and a
+valid exclusive practice session, even when they are administrators. Other readers
+have no write rights. The server locks and refreshes the actor against membership
+changes before shared writes. Revocation closes that user's sessions; restoration
+requires new tokens. Reviewer permissions stay separate. See
+[shared contracts](reference/shared-assessments.md).

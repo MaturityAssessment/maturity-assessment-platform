@@ -9,6 +9,7 @@ import {
   DraftSelection,
 } from "@/components/assessment/DraftSelectionModal";
 import type { ModelDetails } from "../dashboardAssessments";
+import { assessmentHref } from "@/app/assessment/sharedAssessments";
 
 type UseDashboardDraftActionsOptions = {
   drafts: AssessmentResponse[];
@@ -39,6 +40,7 @@ export default function useDashboardDraftActions({
 
   const openDraft = useCallback(
     (draft: AssessmentResponse) => {
+      if (draft.permissions || draft.shared || draft.campaignId) { router.push(assessmentHref(draft)); return; }
       if (!draft.maturityModelId) return;
 
       const selectedModel = modelDetails[draft.maturityModelId];
@@ -82,6 +84,7 @@ export default function useDashboardDraftActions({
 
   const openAssessment = useCallback(
     (assessment: AssessmentResponse) => {
+      if (assessment.permissions || assessment.shared || assessment.campaignId) { router.push(assessmentHref(assessment)); return; }
       if (assessment.status === "DRAFT") {
         openDraft(assessment);
       } else if (assessment.status === "CHANGES_REQUESTED") {

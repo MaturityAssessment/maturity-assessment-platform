@@ -6,6 +6,7 @@ import com.master_thesis.maturity_assessment.maturity_models.models.AggregationR
 
 @Data
 public class ModuleDTO {
+    private Long id;
     private Long dimensionId; // FK to parent Dimension
     private String code; // Unique code within the model
     private String name;

@@ -486,6 +486,7 @@ public class MaturityModelService {
 
         private ModuleDTO convertModuleToDTO(Module module) {
                 ModuleDTO dto = new ModuleDTO();
+                dto.setId(module.getId());
                 if (module.getDimension() != null) {
                         dto.setDimensionId(module.getDimension().getId());
                 }
