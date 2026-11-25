@@ -53,6 +53,35 @@ Direct individual external invitations also provide assessment-scoped access. An
 
 Campaign ownership grants progress and final results across participating organizations, without answers or evidence. Any broader access requires a separate valid grant.
 
+## Required dashboard and assessment flow integration
+
+Confirmed by the user after testing the organization foundation: authorized members
+must discover and open organization assessments through the usual **Dashboard** and
+standard assessment flow. The separate organization assessment list/viewer is a
+temporary implementation, not the intended final experience.
+
+- Extend the existing dashboard to include personal work and assessments readable
+  through organization membership or accepted collaboration grants. Show each exact
+  assessment once when several grants overlap, with organization/campaign context
+  and the user's available actions. Preserve existing personal assessment discovery.
+- Open the exact assessment in the standard `/assessment` flow, retaining its ID,
+  model version and campaign/assignment context. Never resolve another person's work
+  through a current-user/model draft lookup, create a replacement draft on read, or
+  implicitly convert an individual assessment into shared work.
+- The same flow supports readers, module assignees and host organization
+  administrators. Readers can inspect answers, evidence, results and activity;
+  editing still requires assignment and an exclusive practice lease on shared work.
+  Administrator management/submission authority remains separate from module editing.
+  Legacy individual assessments retain their existing owner-only write authority.
+- Remove the temporary assessment listing from `/organization` and retire
+  `/organization/assessments/[id]` as a separate viewer once this integration ships.
+  Keep `/organization` for organization/member/invitation administration. Redirect
+  existing viewer bookmarks to the same assessment in the standard flow, preserving
+  authorization and identity; unauthorized links must still be denied.
+- This replacement is required for completion of this shared-assessments plan. Do
+  not postpone the cleanup until all campaign reporting work is finished. Campaign
+  integration must reuse this dashboard and flow as its dependencies become ready.
+
 ## Agreed practice editing experience
 
 Opening a practice for editing must acquire its exclusive editing session before enabling answer or evidence changes. Show occupied practices and identify the current editor. Other assignees cannot enter the same practice's editing view; authorized read access remains separate.
@@ -85,7 +114,7 @@ Campaign expiry makes unsubmitted drafts read-only and blocks initial submission
 | Atomic submission | Validate/freeze current persisted content and invalidate practice sessions in one transaction. Warn when editors are active and notify them after the transition. |
 | Invitation withdrawal | Revoking a specific assessment grant removes that grant. Other independent valid read grants remain; module assignment alone is not an alternative read grant. Own-organization revocation still blocks everything. |
 | Direct invitation acceptance | Require individual invitee acceptance before activating an external personal read grant. Existing organization-derived reading is unchanged; module editing still requires explicit assignment. |
-| Discovery | Show individual/shared work, organization, campaign, exact assessment identity and assigned modules in assessment lists. Retain direct links through account setup. |
+| Discovery | Integrate organization/collaboration work into the usual dashboard and standard assessment flow, with exact identity, organization/campaign context and permitted actions. Deduplicate overlapping grants, preserve setup links, and remove the temporary organization assessment list/viewer as specified above. |
 | Audit | Preserve actual actor IDs, organization/campaign context and module/practice targets. Audit invitation, reassignment, access and submission events; do not record heartbeat noise. |
 | Reset and deletion | Retain existing individual behavior. Whole-assessment destructive actions on shared work need a separate contract and must not bypass module editing permissions; exclude them from the initial shared flow. |
 | Notifications | Use existing invitation delivery and add clear in-app assignment, occupied-practice, submission and returned-work status. Reminder schedules and contribution analytics are outside initial scope. |
@@ -99,7 +128,7 @@ Exact lease timing, endpoint names and presentation details are implementation c
 | 1. Domain and access | Separate assessed organization, creator, read grants and module assignees. Apply organization gates to assessment, evidence, history and alternate routes. | Read and management permissions cannot be confused with module editing rights. |
 | 2. Practice editing | Add atomic leases, stale-session protection, practice-scoped persistence, occupied-practice cues and save/release behavior. | Different practices save independently; one practice cannot have two editors. |
 | 3. Creation and conversion | Implement organization-admin creation, standalone draft conversion, individual/organization invitations and module assignment UI. | Existing content survives conversion and organizations accept before scoped access activates. |
-| 4. Lifecycle and discovery | Integrate atomic submission, active-editor warning, corrections, assessment lists and campaign policy. | Everyone sees one consistent lifecycle and exact assessment. |
+| 4. Lifecycle and discovery | Integrate atomic submission, active-editor warning, corrections, the usual dashboard and standard assessment flow; remove the temporary organization assessment list/viewer and redirect old viewer links. Apply campaign policy where available. | Organization readers, contributors and administrators open the exact assessment through the usual dashboard/flow with correct permissions; no separate organization viewer remains. |
 | 5. Migration and verification | Backfill current owners/subjects under the organization migration, preserve IDs/history and update API documentation. | Existing individual and campaign work remains usable without bypassing new grants. |
 
 Shared editing must not ship before server practice leases, write scoping and authorization are in place. Campaign integration depends on this foundation.
@@ -118,8 +147,11 @@ Shared editing must not ship before server practice leases, write scoping and au
 10. Returned work preserves assignments, accepted responses, reviewer feedback and the existing assessment ID; campaign corrections remain possible after expiry.
 11. Organization access revocation blocks every assessment/data route, including external grants and evidence downloads, without erasing contributions.
 12. A user can deliberately open several assessments of the same model without being redirected to the wrong draft.
+13. The usual dashboard lists readable organization and collaboration assessments alongside personal work, once per exact assessment even when grants overlap. Opening one uses the standard assessment flow without creating, converting or selecting a different assessment.
+14. That flow permits authorized reading of answers/evidence/results/activity while enforcing individual ownership or shared assignment/lease rules for writes. Read-only access never acquires editing or submission authority.
+15. The temporary assessment list on `/organization` and separate `/organization/assessments/[id]` viewer are removed. Old viewer links redirect to the same assessment in the standard flow; organization management remains available.
 
-Verification should exercise competing lease acquisitions, different-practice saves, stale sessions, reassignment/revocation races, submission/save races and retained practice evidence. UI checks must cover occupied practices and loss of an editing session.
+Verification should exercise competing lease acquisitions, different-practice saves, stale sessions, reassignment/revocation races, submission/save races and retained practice evidence. UI checks must cover occupied practices and loss of an editing session. Also verify dashboard discovery and standard-flow opening as an owner, same-organization reader, external reader, assignee and administrator; overlapping grants, multiple same-model instances, legacy individual/campaign work, redirected bookmarks and revoked access must retain correct identity and permissions.
 
 ## Current source references
 

@@ -34,7 +34,7 @@ export default function OrganizationChoice({ value, onChange, disabled = false }
       <label className="block text-sm" htmlFor={`${id}-select`}>Select an organization
         <select id={`${id}-select`} className="mt-1 w-full rounded-md border bg-white p-2" required value={value.organizationId || ""} onChange={e => onChange(e.target.value ? { organizationId: Number(e.target.value) } : {})}>
           <option value="">Choose an organization</option>
-          {organizations.map(org => <option key={org.id} value={org.id}>{org.name} (ID {org.id})</option>)}
+          {organizations.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}
         </select>
       </label>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

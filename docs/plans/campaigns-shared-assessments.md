@@ -14,6 +14,18 @@ Organizations establish account affiliation and data access. Collaborative asses
 
 Each plan includes implementation stages, migration and acceptance criteria. Backend authorization must accompany its frontend experience; shared editing requires server locks and practice-scoped persistence before release.
 
+## Confirmed dashboard destination and temporary UI removal
+
+The usual Dashboard and standard assessment flow are the final destination for
+personal, organization-readable and collaboration assessments. The organization
+foundation's separate assessment listing/viewer is temporary. The
+[shared-assessments plan](shared-assessments.md#required-dashboard-and-assessment-flow-integration)
+owns dashboard integration, permission-aware standard-flow access, removal of the
+temporary list/viewer and redirects preserving existing assessment links. This is
+required for that plan's completion; it does not wait for all campaign reporting.
+The campaign plan reuses the same dashboard/flow with exact assignment context.
+Organization administration remains on its organization page.
+
 ## Agreed account and organization rules
 
 Every account has exactly one fixed organization from creation. Registration creates an organization, selects one and requests access, or accepts an invitation. A different organization requires a new account and a different globally unique email.

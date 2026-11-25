@@ -99,7 +99,7 @@ Organization rollups of individual-mode results, weighted organization compariso
 | External overlap | Permit a person to contribute to another organization's assessment through a valid invitation and module assignment. Preserve one shared target per assessed organization. |
 | Invitation states | Track pending, accepted, declined and revoked/expired requests independently of assessment lifecycle. Organization acceptance and assessment creation must be idempotent. |
 | Identity constraints | Enforce unique campaign/user assignment in individual mode, unique campaign/organization assignment in shared mode, and one assessment per assignment. |
-| Discovery | List received campaigns and assignments in the authenticated workspace, with exact links preserved through registration/setup. Organization administrators see requests awaiting acceptance. |
+| Discovery | Surface assessment assignments in the usual Dashboard and open them through the standard assessment flow established by the shared-assessments plan. Preserve exact assessment/assignment/campaign identity through registration/setup, deduplicate overlapping grants, and show organization administrators requests awaiting acceptance. Do not retain or recreate the temporary organization assessment viewer. |
 | Notifications | Retain invitation emails and show acceptance, deadline extension, submitted/returned and completed state in the UI. Automated reminders are outside initial scope. |
 | Destructive actions | Retain existing restrictions on deleting campaigns with assessments. Do not add post-start assignment withdrawal or assessment reassignment in the initial flow. |
 | Evaluators | Preserve the existing platform curator/admin review workflow; campaign ownership or organization administration does not confer evaluator authority. |
@@ -140,6 +140,7 @@ Preserve invitation destinations or provide compatible redirects to exact assign
 10. Six contributors in two organization assignments count as six people and two assessments, with at most two final result contributions.
 11. Progress, final results and exports use consistent counts and do not expose raw responses/evidence through summary grants.
 12. Existing individual campaigns and account setup links survive migration without combining or discarding work.
+13. Individual and organization campaign assignments integrate with the usual dashboard and standard assessment flow. Opening preserves the exact assignment/assessment and permission context; campaign summary visibility alone never exposes answers/evidence. Campaign work does not introduce a separate organization assessment viewer.
 
 Verification should cover both modes, concurrent organization acceptance, creator-versus-collaborator access, expiry/extension across lifecycle states, late corrections and representative existing campaigns.
 

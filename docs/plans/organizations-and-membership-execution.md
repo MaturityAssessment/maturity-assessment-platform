@@ -191,3 +191,19 @@ The accepted foundation scope satisfies the implementation definition of done wi
 these verification limits recorded. Organization-specification criterion 8,
 shared practice editing/module assignment and organization-mode campaigns remain
 explicitly deferred to the dependent plans; they are not claimed as delivered.
+
+## Confirmed follow-up: replace temporary organization assessment UI
+
+Following the smoke test, the user requested that organization assessments be
+accessible from the usual Dashboard and standard assessment flow. The delivered
+`/organization` assessment list and `/organization/assessments/[id]` viewer are
+explicitly temporary. This documentation update does not change current application
+behavior or claim the dashboard integration has already shipped.
+
+The [shared-assessments plan](shared-assessments.md#required-dashboard-and-assessment-flow-integration)
+owns the replacement as a required completion condition: extend the existing
+dashboard, preserve exact assessment identity and permission-aware reading/editing,
+remove the temporary list/viewer, and redirect old viewer links. Keep organization
+management. The campaign plan reuses that integration; shared-plan cleanup must not
+wait for the remainder of campaign reporting. See shared-plan acceptance criteria
+13–15 and its stage 4 exit condition.

@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import {
+  Building2,
   BarChart3,
   CircleHelp,
   ClipboardCheck,
@@ -30,7 +31,7 @@ interface NavigationItem {
 
 const navigationItems: NavigationItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
-  { href: "/organization", label: "Organization", icon: Home },
+  { href: "/organization", label: "Organization", icon: Building2 },
   {
     href: "/evaluate",
     label: "Evaluate Assessments",

@@ -6,6 +6,19 @@ The accepted delivery covers the organization foundation and compatibility with 
 
 Every account belongs to one fixed organization. Platform administrators approve accounts; organization administrators control organization data access. This plan establishes those identities, permissions and registration paths. [Shared assessments](shared-assessments.md) defines collaboration; [campaign assignments and reporting](campaign-assignments-and-reporting.md) coordinates participation across organizations.
 
+## Temporary assessment access UI and required replacement
+
+The foundation currently provides an organization assessment list and a separate
+read-only viewer at `/organization/assessments/[id]`. The user confirmed that the
+final experience must expose these assessments through the usual Dashboard and
+standard assessment flow. The [shared-assessments plan](shared-assessments.md#required-dashboard-and-assessment-flow-integration)
+owns this integration and mandatory removal of the temporary list/viewer, including
+compatible redirects for existing assessment links. `/organization` remains for
+organization management. Reading remains subject to organization gates; shared
+editing requires its separate assignments/leases and individual work keeps its
+existing ownership rules. This is tracked follow-up work, not a delivered dashboard
+capability of the foundation.
+
 ## Agreed account and organization rules
 
 - An account must be associated with exactly one organization at creation. Registration either creates an organization or joins an existing one.
