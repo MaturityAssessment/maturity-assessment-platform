@@ -22,9 +22,12 @@ public class AdminUserService {
         this.userRepository = userRepository;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.organizations.OrganizationService organizations;
+
     @Transactional
     public User createUser(CreateUserRequest request) {
-        String email = request.getEmail().trim();
+        String email = com.master_thesis.maturity_assessment.organizations.OrganizationService.normalizeEmail(request.getEmail());
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A user with this email already exists.");
         }
@@ -32,10 +35,11 @@ public class AdminUserService {
         User user = new User();
         user.setName(request.getName().trim());
         user.setEmail(email);
-        user.setOrganizationName(request.getOrganizationName().trim());
+
         user.setRole(request.getRole() == null ? UserRole.USER : request.getRole());
         user.setApprovalStatus(UserApprovalStatus.APPROVED);
         user.setPassword("!");
+        organizations.associate(user, request.getOrganizationId(), request.getOrganizationName(), null);
         try {
             // Detect a concurrent duplicate before sending credentials. Mail failure rolls back the insert.
             userRepository.saveAndFlush(user);

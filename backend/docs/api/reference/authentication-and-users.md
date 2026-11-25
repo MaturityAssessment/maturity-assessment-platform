@@ -10,8 +10,11 @@ Sources: [controllers](../../../src/main/java/com/master_thesis/maturity_assessm
 
 Submit an account registration for admin approval.
 
-**Access:** Public. **Request:** JSON with `email`, `password`, and optional
-`name` and `organizationName`. The role is assigned by the server.
+**Access:** Public. **Request:** JSON with required `email`, `password`, `name` and
+exactly one of a new `organizationName`, existing `organizationId`, or membership
+`invitationToken`. The role is assigned by the server. See [registration and
+organization approvals](organizations.md#registration). Passwords require at least
+12 characters and at most 72 UTF-8 bytes.
 
 ```json
 {
@@ -27,11 +30,13 @@ Submit an account registration for admin approval.
 ```json
 {
   "errorCode": "REGISTRATION_SUBMITTED",
-  "message": "Your request was submitted. Admins will review it before granting access."
+  "message": "Your account request was submitted. Platform approval and organization access are required."
 }
 ```
 
-**Errors:** `400` with plain text `Email already registered` for an existing email.
+**Errors:** `400` for invalid/missing fields; `409 REQUEST_REJECTED` for duplicate
+email/organization name or an invalid invitation state. An existing account cannot
+be moved by registration or an invitation.
 Do not interpret the success body's `errorCode` field as a failed HTTP request.
 
 ## POST /api/v1/auth/login
@@ -168,3 +173,8 @@ login/refresh. Other bearer-authenticated requests return
 Requires an approved authenticated user whose mandatory password change is complete. Body: `{"name":"Your name","organizationName":"Your organization"}`. Both fields are required, trimmed, and limited to 255 characters. Returns UserDTO with `profileCompletionRequired: false`. All user responses now expose this flag. Until it is cleared, application requests return `403 PROFILE_COMPLETION_REQUIRED`.
 
 Campaign-created accounts receive credentials on admin approval, with the existing 24-hour temporary-password expiry. Approval rolls back if email fails. Rejecting a pending account removes its campaign memberships. Deleting an account with memberships returns `USER_HAS_CAMPAIGN_MEMBERSHIPS`.
+
+Organization profile fields in UserDTO are `organizationId`, derived `organizationName`,
+`organizationAccess` (`REQUESTED`, `ACTIVE`, `DENIED`, `REVOKED`),
+`organizationAdministrator`, and `informativeRole`. Informative role has no permission
+effect; organization administrator privileges are independent of platform `role`.

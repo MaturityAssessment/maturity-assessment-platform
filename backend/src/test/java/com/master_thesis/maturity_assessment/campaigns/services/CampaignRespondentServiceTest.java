@@ -52,6 +52,10 @@ class CampaignRespondentServiceTest {
         participant.setId(8L);
         var user = new com.master_thesis.maturity_assessment.auth.models.User();
         user.setId(2L);
+        user.setEmail("respondent@example.com");
+        var org = new com.master_thesis.maturity_assessment.organizations.Organization(); org.setId(1L); org.setName("Org");
+        user.setOrganization(org);
+        user.setOrganizationAccess(com.master_thesis.maturity_assessment.organizations.OrganizationAccess.ACTIVE);
         participant.setUser(user);
         participant.setEmail("respondent@example.com");
         participant.setCampaign(campaign);
@@ -59,7 +63,7 @@ class CampaignRespondentServiceTest {
 
     @Test
     void opensOnlyTheAssessmentOwnedByTheInvitationParticipant() {
-        when(participantRepository.findForResponse(1L, 2L))
+        when(participantRepository.findClaimable(1L, "respondent@example.com", 2L))
                 .thenReturn(Optional.of(participant));
         AssessmentResponse assessment = new AssessmentResponse();
         assessment.setId(31L);
@@ -79,7 +83,7 @@ class CampaignRespondentServiceTest {
     @Test
     void rejectsRevokedInvitationsBeforeCreatingAnAssessment() {
         participant.setRevokedAt(Instant.now());
-        when(participantRepository.findForResponse(1L, 2L))
+        when(participantRepository.findClaimable(1L, "respondent@example.com", 2L))
                 .thenReturn(Optional.of(participant));
 
         ResponseStatusException exception = assertThrows(
@@ -94,7 +98,7 @@ class CampaignRespondentServiceTest {
     @Test
     void rejectsExpiredCampaignsBeforeCreatingAnAssessment() {
         participant.getCampaign().setEndsAt(Instant.now().minusSeconds(1));
-        when(participantRepository.findForResponse(1L, 2L))
+        when(participantRepository.findClaimable(1L, "respondent@example.com", 2L))
                 .thenReturn(Optional.of(participant));
 
         ResponseStatusException exception = assertThrows(

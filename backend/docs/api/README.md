@@ -27,6 +27,14 @@ These pages describe the current code, including compatibility operations and
 error-format exceptions. All documentation is maintained as Markdown; no extra
 runtime dependency or documentation service is required.
 
+## Organization membership
+
+See [organizations and membership](reference/organizations.md) for fixed affiliation,
+create/join/invitation registration, separate platform/organization approval,
+member administration, invitation lifecycle, restricted status and organization
+assessment reading. Existing campaign invitations now defer account creation until
+registration supplies an organization.
+
 ## Endpoint index
 
 Each operation links directly to its request, response, and permission details.
@@ -149,4 +157,4 @@ these are one method/path with two controller mappings.
 |---|---|
 | `POST` | [`/api/v1/assistant/chat`](reference/assistant.md#post-apiv1assistantchat) |
 
-Profile completion: `PUT /api/v1/user/me/profile` with required `name` and `organizationName` (maximum 255 characters each). Returns UserDTO including `profileCompletionRequired`.
+Profile completion: `PUT /api/v1/user/me/profile` requires `name` (maximum 255 characters). Organization names are derived from fixed affiliation; profile edits cannot reassign accounts. Returns UserDTO including `profileCompletionRequired`.

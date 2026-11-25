@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import apiClient from "@/api/axios";
 import { UserDTO } from "@/api/types";
+import OrganizationAccessStatus from "@/components/auth/OrganizationAccessStatus";
 import CompleteProfileForm from "@/components/auth/CompleteProfileForm";
 import { currentReturnTo } from "@/lib/authRedirect";
 import ChangePasswordForm from "@/components/auth/ChangePasswordForm";
@@ -80,6 +81,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [refreshUserData]);
 
+  useEffect(() => {
+    const update = () => { void refreshUserData(); };
+    window.addEventListener("organization-access-changed", update);
+    return () => window.removeEventListener("organization-access-changed", update);
+  }, [refreshUserData]);
+
   const handleLogout = useCallback((redirectTo = "/") => {
     localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
     localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
@@ -116,6 +123,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             <button className="mt-5 text-sm" onClick={() => handleLogout(`/login?returnTo=${encodeURIComponent(currentReturnTo())}`)}>Sign out</button>
           </div>
         </div>
+      ) : user && user.organizationAccess !== "ACTIVE" ? (
+        <OrganizationAccessStatus user={user} refresh={refreshUserData} signOut={() => handleLogout(`/login?returnTo=${encodeURIComponent(currentReturnTo())}`)} />
       ) : children}
     </AuthContext.Provider>
   );

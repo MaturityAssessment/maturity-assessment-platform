@@ -174,7 +174,8 @@ Campaign creation automatically queues one personalized invitation email per
 participant after the database transaction commits. Each message contains the
 respondent's `/assessment?campaignId=...` link. The recipient signs in with
 normal bearer authentication; the campaign ID grants no access on its own.
-Existing accounts are reused. New accounts await approval, then receive temporary
+Existing accounts are reused. New recipients register with a fixed organization
+and chosen password, then wait for platform approval and organization data access. Admin-created accounts receive temporary
 credentials and complete password/profile setup. `CampaignParticipant` represents
 campaign membership linked to a `User`, rather than a separate account type.
 See the [identity and legacy-code map](../docs/campaign-identity-map.md).
@@ -260,12 +261,26 @@ When changing an endpoint, follow the
 - [JWT.io](https://jwt.io/)
 - [Lombok Documentation](https://projectlombok.org/)
 
-## Campaign account migration (V43)
+## Historical campaign account migration (V43)
 
-Deploy the frontend and backend together and apply V43 to the existing schema before serving traffic. Hibernate `update` alone is insufficient: the migration removes legacy constraints and adds the case-insensitive email index required by account provisioning. It deletes all existing campaigns, their participants, and associated assessment/evidence/result records; it preserves users and standalone assessments. Legacy invitation links stop working. Existing case-insensitive duplicate user emails must be resolved before the unique index can be created.
+This describes the historical V43 release. Do not replay its reset as part of an organization upgrade; use the [V61 release procedure](docs/operations/organizations-release.md). V43 required deploying the matching frontend/backend and applying the migration before serving traffic. Hibernate `update` alone is insufficient: the migration removes legacy constraints and adds the case-insensitive email index required by account provisioning. It deletes all existing campaigns, their participants, and associated assessment/evidence/result records; it preserves users and standalone assessments. Legacy invitation links stop working. Existing case-insensitive duplicate user emails must be resolved before the unique index can be created.
 
 The migration does not delete evidence blobs from disk or object storage. Any orphaned campaign files require separate housekeeping. Do not delete standalone evidence files.
 
-New campaign accounts require approval. Invitation notices are asynchronous after commit; approval credentials are sent synchronously and email failure rolls back approval. Password change is followed by required name and organization setup.
+V61 supersedes email-only campaign provisioning: unknown recipients remain email invitations until registration supplies a fixed organization. Platform approval and organization access are independent. Existing account credentials and affiliation remain intact.
 
 Disposable database verification includes `PasswordPersistenceIntegrationTest` and `CampaignAccountMigrationTest`, using `PASSWORD_TEST_DB_URL` and `PASSWORD_TEST_DB_USER` as above.
+
+## Organizations and membership (V61)
+
+Every account belongs to one fixed organization. Registration creates one, selects
+an existing one and requests access, or accepts a membership invitation. Platform
+account approval is separate from organization access. Organization administrators
+manage details, members, informative roles and invitations while retaining one
+active administrator. Authorized members can read their organization's assessments
+through **Organization**, without gaining another account's editing rights.
+
+See [API contracts](docs/api/reference/organizations.md), the
+[read-only preflight](docs/operations/organization-preflight.sql), and the
+[data-preserving release procedure](docs/operations/organizations-release.md).
+Shared editing and assessment-scoped collaboration invitations are separate plans.

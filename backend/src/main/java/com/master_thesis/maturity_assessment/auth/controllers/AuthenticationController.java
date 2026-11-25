@@ -86,25 +86,15 @@ public class AuthenticationController {
                         "Authentication succeeded but user details could not be loaded."));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.organizations.OrganizationService organizations;
+
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody AuthenticationRequest request) {
-        if (userRepository.findByEmail(request.getEmail()) != null) {
-            return ResponseEntity.badRequest().body("Email already registered");
-        }
-
-        User user = new User();
-        user.setEmail(request.getEmail());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setName(request.getName());
-        user.setOrganizationName(request.getOrganizationName());
-        user.setRole(UserRole.USER);
-        user.setApprovalStatus(UserApprovalStatus.PENDING);
-        userRepository.save(user);
-
-        return ResponseEntity.ok(
-                new ErrorResponse(
-                        "REGISTRATION_SUBMITTED",
-                        "Your request was submitted. Admins will review it before granting access."));
+    public ResponseEntity<?> register(@jakarta.validation.Valid @RequestBody
+            com.master_thesis.maturity_assessment.organizations.RegistrationRequest request) {
+        organizations.register(request);
+        return ResponseEntity.ok(new ErrorResponse("REGISTRATION_SUBMITTED",
+            "Your account request was submitted. Platform approval and organization access are required."));
     }
 
     @PostMapping("/refresh")

@@ -8,7 +8,9 @@ Public registration creates a `USER` with `approvalStatus: "PENDING"`. It return
 a submission message, not tokens. An admin approves the account through
 `PATCH /api/v1/admin/users/{id}/approve`. Rejecting a pending registration deletes
 the account; there is no persisted `REJECTED` status. Admin-created users are
-immediately `APPROVED`.
+immediately platform-`APPROVED`; joining an existing organization still requires
+its administrator to grant organization data access. Every account has one fixed
+organization. See [organization membership](reference/organizations.md).
 
 Login returns `403 ACCOUNT_PENDING_APPROVAL` for a disabled pending account and
 `401 INVALID_CREDENTIALS` for invalid credentials. See the
@@ -67,13 +69,22 @@ every operation under it is public.
 
 ## Campaign invitations
 
-Campaign respondents use normal bearer authentication. Campaign-created accounts await admin approval; approval sends fresh temporary credentials. Password change and name/organization completion are required before application access. Existing users retain their credentials and approval status. Campaign links identify the campaign and never authorize anonymous access. See [campaign responses](reference/campaign-responses.md).
+Campaign respondents use normal bearer authentication and active access in their
+own organization. Email-only invitations do not create accounts. New recipients
+register with their invited email and create/select an organization; platform and
+organization authorization then apply. Existing accounts retain identity,
+credentials, approval and affiliation. Opening the campaign attaches an unclaimed
+invitation to that exact account. Campaign links identify the campaign and never
+authorize anonymous access. See [campaign responses](reference/campaign-responses.md).
+
 
 ## Handling access failures
 
 The current security layer returns `401` for both unauthenticated requests and
 role denials, with different codes (`UNAUTHORIZED` and `INSUFFICIENT_PERMISSIONS`).
-Service-level ownership checks can return `403`. Do not implement an endless
+Service-level ownership checks can return `403`. `403 ORGANIZATION_ACCESS_REQUIRED`
+means the account is approved but lacks active organization data access; show the
+restricted account-status flow instead of retrying token refresh. Do not implement an endless
 refresh/retry loop for every `401`; inspect the error code.
 
 Implementation sources: [SecurityConfig](../../src/main/java/com/master_thesis/maturity_assessment/config/SecurityConfig.java),

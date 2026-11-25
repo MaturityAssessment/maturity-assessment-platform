@@ -19,10 +19,16 @@ public class CreateUserRequest {
     @NotBlank(message = "Name is required.")
     @Size(max = 255, message = "Name must contain at most 255 characters.")
     private String name;
-    @NotBlank(message = "Organization is required.")
     @Size(max = 255, message = "Organization must contain at most 255 characters.")
     private String organizationName;
+    @jakarta.validation.constraints.Positive
+    private Long organizationId;
     private UserRole role;
+
+    @jakarta.validation.constraints.AssertTrue(message = "Select an organization or provide a new organization name.")
+    public boolean isOrganizationSelectionValid() {
+        return (organizationId != null) != (organizationName != null && !organizationName.isBlank());
+    }
 
     public void setEmail(String email) {
         this.email = email == null ? null : email.trim();

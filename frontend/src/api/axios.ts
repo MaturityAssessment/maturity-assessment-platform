@@ -161,6 +161,10 @@ apiClient.interceptors.response.use(
       }
     }
 
+    if (error.response?.status === 403 && (error as any).errorCode === "ORGANIZATION_ACCESS_REQUIRED" && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("organization-access-changed"));
+    }
+
     // Handle 403 Forbidden - access denied
     // Don't redirect, let components handle the error
     if (error.response?.status === 403) {

@@ -17,6 +17,7 @@ import java.time.Instant;
 
 @Data
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "users")
 public class User implements UserDetails {
     @Id
@@ -25,6 +26,10 @@ public class User implements UserDetails {
 
     @Column(unique = true)
     private String email;
+
+    @Column(name = "normalized_email", unique = true, insertable = false, updatable = false,
+        columnDefinition = "varchar(255) generated always as (lower(btrim(email))) stored")
+    private String normalizedEmail;
 
     private String password;
 
@@ -49,7 +54,36 @@ public class User implements UserDetails {
 
     private String name;
     
+    // Retained as migration provenance; API display derives from the organization.
+    @Column(insertable = false, updatable = false)
     private String organizationName;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "organization_id", nullable = false, updatable = false)
+    private com.master_thesis.maturity_assessment.organizations.Organization organization;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private com.master_thesis.maturity_assessment.organizations.OrganizationAccess organizationAccess =
+            com.master_thesis.maturity_assessment.organizations.OrganizationAccess.REQUESTED;
+
+    @Column(nullable = false)
+    private boolean organizationAdministrator;
+
+    @Column(nullable = false)
+    private boolean organizationFounder;
+
+    @Column(length = 255)
+    private String informativeRole;
+
+    public String getOrganizationName() {
+        return organization == null ? organizationName : organization.getName();
+    }
+
+    public boolean hasOrganizationDataAccess() {
+        return isEnabled() && organization != null && organizationAccess ==
+                com.master_thesis.maturity_assessment.organizations.OrganizationAccess.ACTIVE;
+    }
     
     @Enumerated(EnumType.STRING)
     private UserRole role;

@@ -1,5 +1,9 @@
 package com.master_thesis.maturity_assessment.campaigns;
 
+import com.master_thesis.maturity_assessment.organizations.TestOrganizations;
+import com.master_thesis.maturity_assessment.organizations.OrganizationRepository;
+
+
 import com.master_thesis.maturity_assessment.assessments.models.Assessment;
 import com.master_thesis.maturity_assessment.assessments.models.AssessmentStatus;
 import com.master_thesis.maturity_assessment.assessments.models.Evidence;
@@ -42,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         "spring.flyway.enabled=true"
 })
 class CampaignPersistenceIntegrationTest {
+    @Autowired OrganizationRepository organizations;
 
     @Autowired
     private CampaignRepository campaignRepository;
@@ -444,7 +449,7 @@ class CampaignPersistenceIntegrationTest {
         user.setName("Campaign test owner");
         user.setRole(UserRole.CURATOR);
         user.setApprovalStatus(UserApprovalStatus.APPROVED);
-        return userRepository.saveAndFlush(user);
+        return userRepository.saveAndFlush(TestOrganizations.member(user, organizations));
     }
 
     private MaturityModel saveModel() {
@@ -476,7 +481,7 @@ class CampaignPersistenceIntegrationTest {
         participant.setEmail(email);
         participant.setUser(userRepository.findByEmailIgnoreCase(email.trim()).orElseGet(() -> {
             User user = new User(); user.setEmail(email.trim().toLowerCase()); user.setPassword("!");
-            user.setRole(UserRole.USER); return userRepository.saveAndFlush(user);
+            user.setRole(UserRole.USER); return userRepository.saveAndFlush(TestOrganizations.member(user, organizations));
         }));
         return participantRepository.saveAndFlush(participant);
     }

@@ -32,7 +32,12 @@ The platform supports individual assessments and invitation-based campaigns. Eac
 | Administrator (`ADMIN`) | Approve and manage accounts, with all curator and user capabilities. |
 | Invited campaign member (existing `User`) | Sign in with a platform account and respond to campaigns to which that account is invited. |
 
-Campaign membership is a relationship between a campaign and a user, rather than a separate user type. New accounts may require approval, a temporary-password change, and profile completion before application access. See the [identity and legacy-code map](docs/campaign-identity-map.md).
+Every account has one fixed organization. Organization administrator privileges and
+data access are separate from platform roles and approval. Campaign invitations
+remain email records until an organization-bound account claims them; membership
+is a relationship, rather than a separate user type. New accounts require platform
+approval and organization access; existing password/profile setup restrictions
+continue to apply. See the [identity and legacy-code map](docs/campaign-identity-map.md).
 
 Evaluator is a responsibility performed by curators and administrators, rather than a separate application role. Campaign ownership gives access to campaign management; reviewing submissions requires curator/admin permissions.
 

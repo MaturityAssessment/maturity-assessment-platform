@@ -1360,6 +1360,14 @@ public class AssessmentService {
         return list;
     }
 
+    @Transactional(readOnly = true)
+    public List<AssessmentResponse> getOrganizationAssessments(User user) {
+        com.master_thesis.maturity_assessment.organizations.OrganizationAuthorization.requireDataAccess(user);
+        List<AssessmentResponse> responses = assessmentRepository.findByUserOrganizationIdOrderByCreatedAtDescIdDesc(user.getOrganization().getId())
+            .stream().map(this::convertToResponseWithUserInfo).collect(Collectors.toList());
+        applyModelMetadata(responses); return responses;
+    }
+
     public List<AssessmentResponse> getAllAssessments() {
         List<Assessment> assessments = assessmentRepository.findAllWithUser();
         List<AssessmentResponse> list = assessments.stream()
@@ -1399,8 +1407,10 @@ public class AssessmentService {
             assessment = assessmentRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Assessment not found"));
 
-            if (assessment.getCampaign() != null || assessment.getUser() == null
-                    || !assessment.getUser().getId().equals(user.getId())) {
+            boolean organizationReader = com.master_thesis.maturity_assessment.organizations.OrganizationAuthorization
+                    .canReadOrganization(user, assessment.getUser());
+            if (!organizationReader && (assessment.getCampaign() != null || assessment.getUser() == null
+                    || !assessment.getUser().getId().equals(user.getId()))) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
             }
         }
@@ -2182,7 +2192,7 @@ public class AssessmentService {
                 && assessment.getUser().getId().equals(user.getId());
 
         if (!isCuratorOrAdmin && !isOwner) {
-            throw new RuntimeException("Access denied");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         }
 
         // Delete assessment (cascade will automatically delete related DimensionResults)

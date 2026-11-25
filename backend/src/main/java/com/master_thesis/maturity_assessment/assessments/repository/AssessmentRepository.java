@@ -17,6 +17,9 @@ import java.util.Optional;
 
 @Repository
 public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
+    @EntityGraph(attributePaths = { "user", "campaign", "campaignParticipant" })
+    List<Assessment> findByUserOrganizationIdOrderByCreatedAtDescIdDesc(Long organizationId);
+
     List<Assessment> findByUserIdOrderByCreatedAtDescIdDesc(Long userId);
 
     List<Assessment> findByCampaignIsNullAndUserIdOrderByCreatedAtDescIdDesc(Long userId);

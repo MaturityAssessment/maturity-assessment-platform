@@ -94,7 +94,7 @@ Stores user accounts and authentication information.
 | password_change_required | BOOLEAN | NOT NULL, DEFAULT false | Temporary password must be replaced before using the app |
 | temporary_password_expires_at | TIMESTAMPTZ | | Expiry for admin-generated temporary passwords |
 | name              | VARCHAR(255) |                  | User's display name                      |
-| organization_name | VARCHAR(255) |                  | User's organization                      |
+| organization_name | VARCHAR(255) |                  | Legacy name provenance; API display derives from organization                      |
 | role              | VARCHAR(50)  | NOT NULL         | User role (USER/CURATOR/ADMIN) |
 
 **Indexes:**
@@ -464,7 +464,7 @@ is the entity name for this relationship, rather than a separate user type.
 | id                    | BIGSERIAL    | PRIMARY KEY           | Participant ID |
 | campaign_id           | BIGINT       | FOREIGN KEY, NOT NULL | Owning campaign |
 | email                 | VARCHAR(255) | NOT NULL, trimmed     | Normalized invitation email |
-| user_id               | BIGINT       | FOREIGN KEY, NOT NULL | Existing platform user account |
+| user_id               | BIGINT       | FOREIGN KEY, nullable until claim | Fixed-affiliation user account; absent for an unclaimed email invitation |
 | revoked_at            | TIMESTAMPTZ  |                       | Optional invitation revocation |
 | created_at            | TIMESTAMPTZ  | NOT NULL              | Creation instant |
 | updated_at            | TIMESTAMPTZ  | NOT NULL              | Last update instant |
@@ -745,3 +745,30 @@ scores retain null actuals; any failed target takes precedence. See the
 V60 adds these columns without backfilling or changing historical results.
 Campaigns remain unprofiled. No new tables/foreign keys are needed: profiling
 identities belong to an immutable model version.
+
+## Organizations and membership (V61)
+
+`organizations` has a stable BIGINT `id`, required display `name`, and unique stored
+generated `normalized_name = lower(btrim(name))`. Users now have required immutable
+`organization_id` (FK with delete restriction), `organization_access`
+(`REQUESTED`/`ACTIVE`/`DENIED`/`REVOKED`), `organization_administrator`,
+`organization_founder` (pending founder activation only), and free-text
+`informative_role` (VARCHAR 255). `normalized_email` is a stored generated unique
+trimmed/case-folded key; original migrated email values are preserved.
+
+`organization_invitations` retains ID, organization FK, normalized email, unique
+SHA-256 `token_hash`, status, creation/expiry/resolution timestamps. A partial unique
+index prevents multiple pending invitations to an email in one organization. Only
+a freshly issued response returns the secret-bearing registration URL.
+
+V61 generates organizations from existing names, gives all existing approved
+accounts active administrator access, and keeps pending accounts pending/requested.
+It never combines assessment instances or resets campaign data. Missing names and
+groups without approved members stop the upgrade for reconciliation. A database
+trigger rejects affiliation updates on migrated installations. Organization names
+in profile responses are derived; legacy `organization_name` is retained as provenance.
+
+Campaign `user_id` becomes nullable for an unclaimed email invitation. Claimed
+memberships retain existing user/assessment composite constraints, and assessment
+ownership remains required. See the [release procedure](backend/docs/operations/organizations-release.md)
+and [API contracts](backend/docs/api/reference/organizations.md).

@@ -1,5 +1,9 @@
 package com.master_thesis.maturity_assessment.maturity_models.services;
 
+import com.master_thesis.maturity_assessment.organizations.TestOrganizations;
+import com.master_thesis.maturity_assessment.organizations.OrganizationRepository;
+
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.master_thesis.maturity_assessment.maturity_models.models.*;
 import com.master_thesis.maturity_assessment.maturity_models.repository.DomainRepository;
@@ -34,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
         com.master_thesis.maturity_assessment.assessments.services.FileStorageService.class,
         MaturityScoringService.class})
 class BranchingPersistenceIntegrationTest {
+    @Autowired OrganizationRepository organizations;
     @TestConfiguration static class Json { @Bean ObjectMapper objectMapper() { return new ObjectMapper(); } }
     @Autowired EntityManager entities;
     @Autowired MaturityModelService models;
@@ -78,7 +83,7 @@ class BranchingPersistenceIntegrationTest {
 
     @Test void apiDraftSubmissionAndCampaignAgreeOnDefaultsEvidenceAndStoredResults() throws Exception {
         var user=new com.master_thesis.maturity_assessment.auth.models.User();user.setEmail("branching-api@example.test");
-        user.setRole(com.master_thesis.maturity_assessment.auth.models.UserRole.USER);user=users.saveAndFlush(user);
+        user.setRole(com.master_thesis.maturity_assessment.auth.models.UserRole.USER);user=users.saveAndFlush(TestOrganizations.member(user, organizations));
         Domain domain=new Domain();domain.setName("API integration");domain.setIconKey("layers");domain.setColorKey("blue");domain=domains.saveAndFlush(domain);
         var source=MaturityModelExcelServiceTest.buildOfficialTemplateModel();source.setDomainId(domain.getId());
         var editor=models.prepareEditorDocument(source);editor.setAutoEvaluated(true);

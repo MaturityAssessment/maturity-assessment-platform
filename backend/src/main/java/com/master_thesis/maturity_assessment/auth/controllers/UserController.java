@@ -24,6 +24,11 @@ import java.util.LinkedHashMap;
 @RequestMapping("/api/v1/user")
 public class UserController {
 
+    @org.springframework.web.bind.annotation.ModelAttribute
+    public void privateResponse(jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+    }
+
     private final UserRepository userRepository;
     private final UserHelpTourService userHelpTourService;
     private final PasswordService passwordService;
@@ -140,6 +145,10 @@ public class UserController {
         userDTO.setPasswordChangeRequired(user.isPasswordChangeRequired());
         userDTO.setName(user.getName());
         userDTO.setOrganizationName(user.getOrganizationName());
+        userDTO.setOrganizationId(user.getOrganization() == null ? null : user.getOrganization().getId());
+        userDTO.setOrganizationAccess(user.getOrganizationAccess());
+        userDTO.setOrganizationAdministrator(user.isOrganizationAdministrator());
+        userDTO.setInformativeRole(user.getInformativeRole());
         userDTO.setEmail(user.getEmail());
         userDTO.setRole(user.getRole());
         userDTO.setApprovalStatus(user.getApprovalStatus());

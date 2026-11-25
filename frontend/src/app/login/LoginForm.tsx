@@ -1,7 +1,7 @@
 "use client";
 
 import { safeReturnTo } from "@/lib/authRedirect";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components";
@@ -23,6 +23,8 @@ export default function LoginForm({
   registrationSubmitted = false,
   passwordChanged = false,
 }: LoginFormProps) {
+  const [returnTo, setReturnTo] = useState("/dashboard");
+  useEffect(() => { setReturnTo(safeReturnTo(new URLSearchParams(window.location.search).get("returnTo"))); }, []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -130,7 +132,7 @@ export default function LoginForm({
           <p className="text-center text-sm text-gray-700">
             Don&apos;t have an account?{" "}
             <Link
-              href="/register"
+              href={returnTo.startsWith("/register?") ? returnTo : `/register?returnTo=${encodeURIComponent(returnTo)}`}
               className="font-medium text-blue-600 hover:text-blue-500"
             >
               Register

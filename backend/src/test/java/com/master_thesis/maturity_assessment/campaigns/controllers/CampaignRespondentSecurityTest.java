@@ -63,6 +63,9 @@ class CampaignRespondentSecurityTest {
     }
 
     private User user() {
-        User user = new User(); user.setId(3L); user.setEmail("invited@example.com"); user.setRole(UserRole.USER); return user;
+        User user = new User(); user.setId(3L); user.setEmail("invited@example.com"); user.setRole(UserRole.USER);
+        var org = new com.master_thesis.maturity_assessment.organizations.Organization(); org.setId(1L); org.setName("Host");
+        user.setOrganization(org); user.setOrganizationAccess(com.master_thesis.maturity_assessment.organizations.OrganizationAccess.ACTIVE);
+        return user;
     }
 }

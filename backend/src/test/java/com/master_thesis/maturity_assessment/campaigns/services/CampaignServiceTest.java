@@ -63,7 +63,7 @@ class CampaignServiceTest {
         maturityModelRepository = mock(MaturityModelRepository.class);
         eventPublisher = mock(ApplicationEventPublisher.class);
         provisioning = mock(com.master_thesis.maturity_assessment.auth.services.AccountProvisioningService.class);
-        when(provisioning.findOrCreateInvitee(org.mockito.ArgumentMatchers.anyString())).thenAnswer(call -> {
+        when(provisioning.findInvitee(org.mockito.ArgumentMatchers.anyString())).thenAnswer(call -> {
             User user = new User(); user.setId(55L); user.setEmail(call.getArgument(0)); return user;
         });
         service = new CampaignService(

@@ -7,3 +7,8 @@ for (const value of ['https://evil.test', '//evil.test', '/\\evil.test', '/login
 
 assert.equal(safeReturnTo('/filipevm/assessment?campaignId=12'), '/assessment?campaignId=12');
 assert.equal(safeReturnTo('/filipevm/login'), '/dashboard');
+
+const invitation = "a".repeat(43);
+assert.equal(safeReturnTo(`/register?invitation=${invitation}`), `/register?invitation=${invitation}`);
+assert.equal(safeReturnTo(`/filipevm/register?invitation=${invitation}`), `/register?invitation=${invitation}`);
+assert.equal(safeReturnTo('/register?invitation=invalid'), '/dashboard');

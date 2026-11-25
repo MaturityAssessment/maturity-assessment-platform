@@ -1,4 +1,8 @@
 export interface UserDTO {
+  organizationId?: number;
+  organizationAccess?: import("./organizations").OrganizationAccess;
+  organizationAdministrator?: boolean;
+  informativeRole?: string | null;
   profileCompletionRequired?: boolean;
   id: number;
   email: string;
@@ -750,7 +754,8 @@ export interface MaturityModelEditorImportResponse {
 export interface CreateUserRequest {
   name: string;
   email: string;
-  organizationName: string;
+  organizationName?: string;
+  organizationId?: number;
   role?: "ADMIN" | "USER" | "CURATOR";
 }
 

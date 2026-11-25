@@ -1,29 +1,30 @@
 # Campaign identity and legacy-code map
 
-Reviewed against repository source on 2026-11-12. This is a source audit, not a
+Updated against repository source on 2026-11-25. This is a source audit, not a
 verification that any particular deployed database has applied its migrations.
 
 ## Current account model
 
-All authenticated people are `User` accounts. `UserRole` contains only `USER`,
-`CURATOR`, and `ADMIN`. A campaign invitation reuses an account by email, or
-provisions a permanent `USER` account. `CampaignParticipant` is the retained name
-for a campaign membership: its required `user_id` points to that account.
-Membership survives password changes and records campaign-specific access,
-revocation, and the associated assessment.
+All authenticated people are organization-bound `User` accounts. `UserRole` contains
+`USER`, `CURATOR`, and `ADMIN`; organization administrator privileges and access
+are independent. A campaign invitation reuses an existing account by normalized
+email, or remains an unclaimed email invitation until the recipient registers with
+a fixed organization. No email-only account is created.
 
-The temporary state is on `User`, not a participant account type. The current
-implementation also requires approval and profile completion for newly provisioned
-invitees. Those additional requirements are recorded here as existing behavior;
-this mapping does not change onboarding policy.
+`CampaignParticipant` retains the campaign invitation/membership identity. Its
+`user_id` is nullable only before claiming; opening the campaign attaches the
+signed-in invited account, and every assessment still requires an account owner.
+Normal platform approval, organization access and password/profile setup gates
+apply to all campaign data. Membership survives password changes and retains
+campaign-specific revocation and associated assessment identity.
 
 | Concern | Source | Current behavior |
 | --- | --- | --- |
 | Roles and account flags | `backend/src/main/java/com/master_thesis/maturity_assessment/auth/models/UserRole.java`, `User.java` | Three platform roles; `passwordChangeRequired`, `temporaryPasswordExpiresAt`, `profileCompletionRequired`, `initialCredentialsPending`, and approval state belong to the user. |
-| Provisioning | `backend/src/main/java/com/master_thesis/maturity_assessment/auth/services/AccountProvisioningService.java` | Reuses existing accounts without changing credentials; new invitees are pending `USER` accounts. Approval issues initial credentials when needed. |
+| Provisioning | `backend/src/main/java/com/master_thesis/maturity_assessment/auth/services/AccountProvisioningService.java` | Reuses existing accounts without changing credentials; unknown email addresses return no account. New invitees register with a fixed organization. Approval activates founders and issues initial credentials only when needed. |
 | Temporary credentials | `backend/src/main/java/com/master_thesis/maturity_assessment/auth/services/PasswordService.java` | Temporary passwords expire after 24 hours. Password change clears the required-change flag and expiry. |
 | Access gate | `backend/src/main/java/com/master_thesis/maturity_assessment/config/JwtAuthFilter.java`, `SecurityConfig.java` | Normal bearer authentication; setup restrictions enforced before application access, including campaign endpoints. |
-| Membership | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/models/CampaignParticipant.java`, `repository/CampaignParticipantRepository.java` | Required `User` relation; membership lookup by campaign and signed-in user. |
+| Membership | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/models/CampaignParticipant.java`, `repository/CampaignParticipantRepository.java` | Optional `User` before claim; writes/opening lock an invitation matching the signed-in email and existing user link. |
 | Campaign creation/link recovery | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignService.java`, `email/CampaignInvitationEmailService.java` | Creates memberships; emails a campaign-ID link. `reissueInvitation` reactivates membership and returns IDs; it does not rotate authentication tokens. |
 | Campaign assessment access | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/controllers/CampaignRespondentController.java`, `services/CampaignRespondentService.java` | Signed-in user plus active membership; wrong account denied, revoked/expired access denied. Separate resource routes remain intentional. |
 | Assessment ownership | `backend/src/main/java/com/master_thesis/maturity_assessment/assessments/models/Assessment.java`, `services/AssessmentService.java` | User owns the assessment; campaign assessments additionally reference a campaign and membership. Campaign overloads resolve membership scope, not another authentication type. |
@@ -36,7 +37,7 @@ this mapping does not change onboarding policy.
 | Artifact | Location | Classification / disposition |
 | --- | --- | --- |
 | Original accountless campaign schema and hashed invitation tokens | `backend/src/main/resources/db/migration/V21__add_campaign_persistence.sql` | Historical migration. Preserve it; V43 supersedes this identity model. |
-| Removal of accountless access | `backend/src/main/resources/db/migration/V43__campaign_user_accounts.sql` | Adds required membership `user_id`, removes invitation token hashes and participant-only evidence uploaders, requires assessment user ownership. Includes a pre-launch reset of old campaign data; do not rerun as a cleanup script. |
+| Removal of accountless access | `backend/src/main/resources/db/migration/V43__campaign_user_accounts.sql` | Historically added required membership `user_id` (V61 permits null only for unclaimed email invitations), removes invitation token hashes and participant-only evidence uploaders, requires assessment user ownership. Includes a pre-launch reset of old campaign data; do not rerun as a cleanup script. |
 | Old `campaignToken` query parameter | `frontend/src/app/assessment/layout.tsx` | Intentional rejection of old links with a request for a new invitation; grants no access. |
 | `X-Campaign-Token` in tests | `backend/src/test/java/com/master_thesis/maturity_assessment/campaigns/controllers/CampaignRespondentSecurityTest.java` | Negative regression test asserting old token-only requests are unauthorized. Keep it. |
 | Old schema columns in fixtures | `backend/src/test/java/com/master_thesis/maturity_assessment/campaigns/CampaignAccountMigrationTest.java`, `assessments/services/PracticeEvidenceMigrationTest.java` | Historical migration inputs, not runtime authentication. Keep them to test upgrades. |

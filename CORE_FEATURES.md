@@ -130,7 +130,7 @@ See [manual review](./backend/docs/api/workflows/assessments.md#review-a-manual-
 
 Any authenticated user can create a campaign using an active model version, a campaign name, a future deadline, and participant email addresses. Management is restricted to the campaign creator.
 
-- Invitees sign in with normal platform accounts. Existing accounts are reused; missing accounts are provisioned as permanent `USER` accounts awaiting approval and onboarding.
+- Invitees sign in with normal platform accounts. Existing accounts are reused with their fixed affiliation; new recipients remain email invitations until they register with an organization and obtain platform approval and organization access.
 - Initial invitation emails are queued when mail delivery is configured and enabled.
 - Organizers can copy a stable campaign link and reactivate a revoked membership. This does not send email, rotate a token, or change account credentials.
 - Participants save and submit responses against the campaign's selected version.
@@ -169,3 +169,18 @@ See the [assistant reference](./backend/docs/api/reference/assistant.md) and [ag
 - [API Documentation](./backend/docs/api/README.md) — contracts, permissions, and integration examples.
 - [Architecture](./ARCHITECTURE.md) — implementation structure and technical design.
 - [Database Schema](./DATABASE_SCHEMA.md) — persisted entities and relationships.
+
+## Organizations and membership
+
+Every account has one fixed organization. Create/join/invitation registration uses
+independent platform approval and organization authorization. Founder approval
+activates founder administration/access; existing-organization selection alone
+grants no data access. Organization administrators manage details, invitations,
+member access and administrator privileges, preserving a final active administrator.
+Informative job roles are editable descriptions with no permission effect.
+
+The Organization page exposes administration and read-only discovery of the
+organization's assessment answers, evidence, results and activity. Access revocation
+blocks all application data and downloads while preserving affiliation/contributions.
+Shared assessment editing and assessment-scoped organization invitations are deferred
+to their dependent plans. See the [organization API](backend/docs/api/reference/organizations.md).

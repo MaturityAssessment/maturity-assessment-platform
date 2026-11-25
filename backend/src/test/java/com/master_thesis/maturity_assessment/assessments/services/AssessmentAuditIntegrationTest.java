@@ -1,5 +1,9 @@
 package com.master_thesis.maturity_assessment.assessments.services;
 
+import com.master_thesis.maturity_assessment.organizations.TestOrganizations;
+import com.master_thesis.maturity_assessment.organizations.OrganizationRepository;
+
+
 import com.master_thesis.maturity_assessment.assessments.dto.*;
 import com.master_thesis.maturity_assessment.assessments.models.*;
 import com.master_thesis.maturity_assessment.auth.models.*;
@@ -36,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
         "jwt.secret=test-only-secret-key-at-least-32-bytes-long", "logging.level.root=WARN", "debug=false"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AssessmentAuditIntegrationTest {
+    @Autowired OrganizationRepository organizations;
     @Autowired AssessmentService assessments;
     @Autowired AssessmentEvidenceWorkflowService workflow;
     @Autowired UserRepository users;
@@ -257,7 +262,7 @@ class AssessmentAuditIntegrationTest {
         Fixture f = fixture();
         User evaluator = new TransactionTemplate(transactions).execute(status -> {
             User user = new User(); user.setEmail("reviewer-" + UUID.randomUUID() + "@example.test");
-            user.setName("Evaluator"); user.setRole(UserRole.CURATOR); return users.saveAndFlush(user);
+            user.setName("Evaluator"); user.setRole(UserRole.CURATOR); return users.saveAndFlush(TestOrganizations.member(user, organizations));
         });
         Long id = assessments.ensureDraftForModel(f.modelId(), f.user()).getId();
         workflow.submitAssessment(id, answers(f, "Original respondent answer"), f.user(), List.of(note(f)), List.of(), List.of());
@@ -349,7 +354,7 @@ class AssessmentAuditIntegrationTest {
     private Fixture fixture() {
         return new TransactionTemplate(transactions).execute(status -> {
             User user = new User(); user.setEmail("audit-" + UUID.randomUUID() + "@example.test"); user.setName("Maria"); user.setRole(UserRole.ADMIN);
-            user = users.saveAndFlush(user);
+            user = users.saveAndFlush(TestOrganizations.member(user, organizations));
             MaturityModel model = new MaturityModel(); model.setName("Audit test " + UUID.randomUUID()); model.setIsActive(true); model.setAutoEvaluated(false);
             MaturityLevel level = new MaturityLevel(); level.setNumber(1); level.setLevelNumber(1); level.setName("Initial"); level.setMaturityModel(model);
             model.setLevels(List.of(level));

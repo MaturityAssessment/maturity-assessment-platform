@@ -27,13 +27,25 @@ class AdminUserServiceTest {
     private final PasswordService passwords = new PasswordService(users, encoder, tokens, email, mock(EntityManager.class));
     private final AdminUserService service = new AdminUserService(users, new AccountProvisioningService(users, passwords, email, mock(EntityManager.class)));
 
+    @org.junit.jupiter.api.BeforeEach
+    void organizations() {
+        var organizations = mock(com.master_thesis.maturity_assessment.organizations.OrganizationService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "organizations", organizations);
+        doAnswer(call -> {
+            User user = call.getArgument(0);
+            var org = new com.master_thesis.maturity_assessment.organizations.Organization();
+            org.setId(1L); org.setName(((String) call.getArgument(2)).trim()); user.setOrganization(org);
+            return null;
+        }).when(organizations).associate(any(), any(), any(), any());
+    }
+
     @Test
     void createsApprovedAccountWithNormalizedProfileAndEmailedTemporaryPassword() {
         Instant before = Instant.now();
         User user = service.createUser(request());
 
         assertEquals("New User", user.getName());
-        assertEquals("New@Example.COM", user.getEmail());
+        assertEquals("new@example.com", user.getEmail());
         assertEquals("Example Org", user.getOrganizationName());
         assertEquals(UserRole.USER, user.getRole());
         assertEquals(UserApprovalStatus.APPROVED, user.getApprovalStatus());
@@ -43,7 +55,7 @@ class AdminUserServiceTest {
         ArgumentCaptor<String> password = ArgumentCaptor.forClass(String.class);
         var order = inOrder(users, email);
         order.verify(users, times(2)).saveAndFlush(user);
-        order.verify(email).sendWelcomePassword(eq("New@Example.COM"), password.capture());
+        order.verify(email).sendWelcomePassword(eq("new@example.com"), password.capture());
         assertEquals(32, password.getValue().length());
         assertTrue(encoder.matches(password.getValue(), user.getPassword()));
         assertNotEquals(password.getValue(), user.getPassword());
@@ -52,7 +64,7 @@ class AdminUserServiceTest {
 
     @Test
     void rejectsExistingEmailRegardlessOfCaseWithoutSendingCredentials() {
-        when(users.existsByEmailIgnoreCase("New@Example.COM")).thenReturn(true);
+        when(users.existsByEmailIgnoreCase("new@example.com")).thenReturn(true);
         assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.createUser(request()))
                 .getStatusCode().value());
         verify(users, never()).saveAndFlush(any());
@@ -78,7 +90,7 @@ class AdminUserServiceTest {
     private CreateUserRequest request() {
         CreateUserRequest request = new CreateUserRequest();
         request.setName("  New User  ");
-        request.setEmail("  New@Example.COM  ");
+        request.setEmail("  new@example.com  ");
         request.setOrganizationName("  Example Org  ");
         return request;
     }

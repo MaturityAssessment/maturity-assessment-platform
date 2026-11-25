@@ -200,11 +200,11 @@ public class CampaignService {
         CampaignParticipant participant = new CampaignParticipant();
         participant.setCampaign(campaign);
         participant.setEmail(email);
-        User user = provisioning.findOrCreateInvitee(email);
+        User user = provisioning.findInvitee(email);
         participant.setUser(user);
         invitations.add(new CampaignInvitationsCreatedEvent.Invitation(email, campaign.getId(),
-                user.getApprovalStatus() != com.master_thesis.maturity_assessment.auth.models.UserApprovalStatus.APPROVED,
-                user.isInitialCredentialsPending()));
+                user != null && user.getApprovalStatus() != com.master_thesis.maturity_assessment.auth.models.UserApprovalStatus.APPROVED,
+                user != null && user.isInitialCredentialsPending(), user == null));
         return participant;
     }
 

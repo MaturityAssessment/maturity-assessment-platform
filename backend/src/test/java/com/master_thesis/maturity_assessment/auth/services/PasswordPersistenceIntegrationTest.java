@@ -41,10 +41,12 @@ import static org.mockito.ArgumentMatchers.eq;
 @EnabledIfEnvironmentVariable(named = "PASSWORD_TEST_DB_URL", matches = ".+")
 @DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false"})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({AccountProvisioningService.class, PasswordService.class, AdminUserService.class, RefreshTokenService.class, PasswordPersistenceIntegrationTest.Config.class})
+@Import({com.master_thesis.maturity_assessment.organizations.OrganizationService.class, AccountProvisioningService.class, PasswordService.class, AdminUserService.class, RefreshTokenService.class, PasswordPersistenceIntegrationTest.Config.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PasswordPersistenceIntegrationTest {
     @Autowired private AccountProvisioningService provisioning;
+    @Autowired private com.master_thesis.maturity_assessment.organizations.OrganizationService organizations;
+    @Autowired private com.master_thesis.maturity_assessment.organizations.OrganizationRepository organizationRepository;
     @Autowired private PasswordService passwords;
     @Autowired private AdminUserService adminUsers;
     @Autowired private RefreshTokenService tokens;
@@ -72,46 +74,41 @@ class PasswordPersistenceIntegrationTest {
     }
 
     @Test
-    void simultaneousInvitationsReuseOnePendingAccount() throws Exception {
-        jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email_ci ON users(lower(email))");
+    void simultaneousEmailInvitationsDoNotCreateOrganizationFreeAccounts() throws Exception {
         String address = "concurrent-" + UUID.randomUUID() + "@example.com";
         try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
-            var start = new java.util.concurrent.CountDownLatch(1);
-            var one = pool.submit(() -> { start.await(); return provisioning.findOrCreateInvitee(address).getId(); });
-            var two = pool.submit(() -> { start.await(); return provisioning.findOrCreateInvitee(address.toUpperCase()).getId(); });
-            start.countDown();
-            assertEquals(one.get(10, java.util.concurrent.TimeUnit.SECONDS), two.get(10, java.util.concurrent.TimeUnit.SECONDS));
+            var one = pool.submit(() -> provisioning.findInvitee(address));
+            var two = pool.submit(() -> provisioning.findInvitee(address.toUpperCase()));
+            assertNull(one.get(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertNull(two.get(10, java.util.concurrent.TimeUnit.SECONDS));
         }
+        assertFalse(users.existsByEmailIgnoreCase(address));
         org.mockito.Mockito.verifyNoInteractions(email);
     }
 
     @Test
-    void campaignAccountWaitsForApprovalThenCompletesProfile() {
-        jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email_ci ON users(lower(email))");
+    void campaignRecipientRegistersWithFixedAffiliationAndWaitsForApproval() {
         String address = "invite-" + UUID.randomUUID() + "@example.com";
-        User invited = provisioning.findOrCreateInvitee(address);
+        assertNull(provisioning.findInvitee(address));
+        User invited = organizations.register(new com.master_thesis.maturity_assessment.organizations.RegistrationRequest(
+            address, "chosen-password-123", "Name", "Org " + UUID.randomUUID(), null, null, "Contributor"));
         assertEquals(UserApprovalStatus.PENDING, invited.getApprovalStatus());
-        assertTrue(invited.isInitialCredentialsPending());
-        assertTrue(invited.isProfileCompletionRequired());
-        assertNull(invited.getName());
-        assertEquals(invited.getId(), provisioning.findOrCreateInvitee(address.toUpperCase()).getId());
-        org.mockito.Mockito.verifyNoInteractions(email);
+        assertFalse(invited.hasOrganizationDataAccess());
+        assertEquals(invited.getId(), provisioning.findInvitee(address.toUpperCase()).getId());
         User approved = provisioning.approve(invited.getId());
-        assertEquals(UserApprovalStatus.APPROVED, approved.getApprovalStatus());
-        assertTrue(approved.isPasswordChangeRequired());
-        assertFalse(approved.isInitialCredentialsPending());
-        verify(email).sendWelcomePassword(eq(address), anyString());
-        assertThrows(ResponseStatusException.class, () -> provisioning.approve(invited.getId()));
-        User completed = provisioning.completeProfile(invited.getId(), " Name ", " Org ");
-        assertEquals("Name", completed.getName());
-        assertEquals("Org", completed.getOrganizationName());
-        assertFalse(completed.isProfileCompletionRequired());
+        assertTrue(approved.hasOrganizationDataAccess());
+        assertTrue(approved.isOrganizationAdministrator());
+        org.mockito.Mockito.verifyNoInteractions(email);
+        assertThrows(ResponseStatusException.class, () -> provisioning.completeProfile(invited.getId(), "Name", "Another Org"));
+        assertEquals(approved.getOrganizationName(), provisioning.completeProfile(invited.getId(), "New name", null).getOrganizationName());
     }
 
     @Test
     void failedApprovalMailKeepsPendingAccountRetryable() {
         jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email_ci ON users(lower(email))");
-        User invited = provisioning.findOrCreateInvitee("invite-" + UUID.randomUUID() + "@example.com");
+        User invited = createUser();
+        invited.setApprovalStatus(UserApprovalStatus.PENDING); invited.setInitialCredentialsPending(true);
+        users.saveAndFlush(invited);
         doThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE))
                 .when(email).sendWelcomePassword(anyString(), anyString());
         assertThrows(ResponseStatusException.class, () -> provisioning.approve(invited.getId()));
@@ -152,7 +149,7 @@ class PasswordPersistenceIntegrationTest {
         verify(email).sendWelcomePassword(eq(created.getEmail()), temporaryPassword.capture());
         User stored = users.findById(created.getId()).orElseThrow();
         assertEquals("New User", stored.getName());
-        assertEquals("Example Org", stored.getOrganizationName());
+        assertTrue(stored.getOrganizationName().startsWith("Example Org"));
         assertEquals(UserRole.USER, stored.getRole());
         assertTrue(stored.isEnabled());
         assertTrue(stored.isCredentialsNonExpired());
@@ -176,7 +173,7 @@ class PasswordPersistenceIntegrationTest {
         CreateUserRequest request = new CreateUserRequest();
         request.setName("New User");
         request.setEmail(UUID.randomUUID() + "@example.com");
-        request.setOrganizationName("Example Org");
+        request.setOrganizationName("Example Org " + UUID.randomUUID());
         return request;
     }
 
@@ -261,6 +258,10 @@ class PasswordPersistenceIntegrationTest {
         User user = new User();
         user.setEmail(UUID.randomUUID() + "@example.com");
         user.setRole(UserRole.USER);
+        var organization = new com.master_thesis.maturity_assessment.organizations.Organization();
+        organization.setName("Fixture " + UUID.randomUUID());
+        user.setOrganization(organizationRepository.saveAndFlush(organization));
+        user.setOrganizationAccess(com.master_thesis.maturity_assessment.organizations.OrganizationAccess.ACTIVE);
         user.setPassword(encoder.encode("original-password-123"));
         return users.saveAndFlush(user);
     }

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import OrganizationChoice from "@/components/auth/OrganizationChoice";
+import type { OrganizationSelection } from "@/api/organizations";
 import { useRouter } from "next/navigation";
 import { Check, KeyRound, Pencil, Search, Trash2, UserPlus, X } from "lucide-react";
 import axios from "axios";
@@ -574,7 +576,7 @@ function CreateUserModal({ onClose, onSubmit }: {
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [organizationName, setOrganizationName] = useState("");
+  const [selection, setSelection] = useState<OrganizationSelection>({ organizationName: "" });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -582,13 +584,13 @@ function CreateUserModal({ onClose, onSubmit }: {
     event.preventDefault();
     if (submitting) return;
     setError("");
-    if (!name.trim() || !email.trim() || !organizationName.trim()) {
+    if (!name.trim() || !email.trim() || (!selection.organizationId && !selection.organizationName?.trim())) {
       setError("Enter a name, email address, and organization.");
       return;
     }
     setSubmitting(true);
     try {
-      await onSubmit({ name: name.trim(), email: email.trim(), organizationName: organizationName.trim() });
+      await onSubmit({ name: name.trim(), email: email.trim(), ...selection });
     } catch (error) {
       setError(axios.isAxiosError<{ message?: string }>(error)
         ? error.response?.data?.message || "The user could not be created. Please try again."
@@ -626,11 +628,8 @@ function CreateUserModal({ onClose, onSubmit }: {
           <Input id="create-user-email" name="email" type="email" autoComplete="email" required maxLength={255}
             value={email} onChange={(event) => setEmail(event.target.value)} disabled={submitting} />
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="create-user-organization">Organization</Label>
-          <Input id="create-user-organization" name="organizationName" autoComplete="organization" required maxLength={255}
-            value={organizationName} onChange={(event) => setOrganizationName(event.target.value)} disabled={submitting} />
-        </div>
+        <OrganizationChoice value={selection} onChange={setSelection} disabled={submitting} />
+        <p className="text-sm text-slate-600">Selecting an existing organization still requires its administrator to grant data access. Creating an organization makes this approved account its first administrator.</p>
       </form>
     </Modal>
   );

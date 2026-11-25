@@ -89,7 +89,9 @@ public class CampaignInvitationEmailService {
                 modelVersion,
                 DEADLINE_FORMAT.format(event.endsAt()),
                 assessmentLink,
-                invitation.pendingApproval()
+                invitation.registrationRequired()
+                        ? "Register with your invited email address and choose an organization first. Platform approval and organization access are required. Then reopen this campaign link."
+                        : invitation.pendingApproval()
                         ? "Your account awaits admin approval. " + (invitation.awaitingCredentials()
                             ? "You will receive a temporary password when approved." : "Sign in with your existing credentials once approved.")
                         : "Sign in with your invited email address to respond."

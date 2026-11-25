@@ -30,6 +30,7 @@ interface NavigationItem {
 
 const navigationItems: NavigationItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
+  { href: "/organization", label: "Organization", icon: Home },
   {
     href: "/evaluate",
     label: "Evaluate Assessments",

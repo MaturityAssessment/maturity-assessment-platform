@@ -14,6 +14,10 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserDTO {
+    private Long organizationId;
+    private com.master_thesis.maturity_assessment.organizations.OrganizationAccess organizationAccess;
+    private boolean organizationAdministrator;
+    private String informativeRole;
     private Long id;
     private String email;
     private boolean profileCompletionRequired;

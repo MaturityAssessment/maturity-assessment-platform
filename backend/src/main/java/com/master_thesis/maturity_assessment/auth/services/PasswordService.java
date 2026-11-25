@@ -7,7 +7,6 @@ import com.master_thesis.maturity_assessment.auth.repository.UserRepository;
 import com.master_thesis.maturity_assessment.config.IllegalOperationException;
 import com.master_thesis.maturity_assessment.config.ResourceNotFoundException;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -96,8 +95,10 @@ public class PasswordService {
         User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "User not found."));
         // Authentication may already have loaded this entity before another request changed it.
-        // Refresh under the lock so password verification and version increments use current state.
-        entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
+        // The repository already holds the user row lock. Refresh current values
+        // without propagating a locking refresh to the eager organization relation:
+        // membership operations lock organization -> user, never user -> organization.
+        entityManager.refresh(user);
         return user;
     }
 

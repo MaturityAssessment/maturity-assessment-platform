@@ -5,4 +5,4 @@ import jakarta.validation.constraints.Size;
 
 public record CompleteProfileRequest(
         @NotBlank @Size(max = 255) String name,
-        @NotBlank @Size(max = 255) String organizationName) {}
+        @Size(max = 255) String organizationName) {}

@@ -25,7 +25,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.Instant;
 import java.util.Locale;
 
-/** Campaign membership for an existing User; this entity is not an authentication identity or user role. */
+/** Email invitation, attached to a fixed-affiliation User when the recipient registers/signs in. */
 @Entity
 @Table(name = "campaign_participants")
 @Data
@@ -45,8 +45,8 @@ public class CampaignParticipant {
     @Column(nullable = false, length = 255)
     private String email;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
     private com.master_thesis.maturity_assessment.auth.models.User user;
 
     @Column(name = "revoked_at")

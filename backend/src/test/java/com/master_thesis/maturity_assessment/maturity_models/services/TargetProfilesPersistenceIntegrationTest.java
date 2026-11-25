@@ -1,5 +1,9 @@
 package com.master_thesis.maturity_assessment.maturity_models.services;
 
+import com.master_thesis.maturity_assessment.organizations.TestOrganizations;
+import com.master_thesis.maturity_assessment.organizations.OrganizationRepository;
+
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.master_thesis.maturity_assessment.assessments.dto.*;
 import com.master_thesis.maturity_assessment.assessments.models.*;
@@ -33,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
         AssessmentService.class, AssessmentEvidenceWorkflowService.class, AssessmentAuditService.class,
         EvidenceLifecycleService.class, EvidenceService.class, FileStorageService.class, MaturityScoringService.class})
 class TargetProfilesPersistenceIntegrationTest {
+    @Autowired OrganizationRepository organizations;
     @TestConfiguration static class Json { @Bean ObjectMapper objectMapper() { return new ObjectMapper().findAndRegisterModules(); } }
     @Autowired EntityManager entities;
     @Autowired MaturityModelService models;
@@ -60,7 +65,7 @@ class TargetProfilesPersistenceIntegrationTest {
         return created;
     }
     User respondent() {
-        User user = new User(); user.setEmail("target-profile-respondent@example.test"); user.setRole(UserRole.USER); return users.saveAndFlush(user);
+        User user = new User(); user.setEmail("target-profile-respondent@example.test"); user.setRole(UserRole.USER); return users.saveAndFlush(TestOrganizations.member(user, organizations));
     }
     AssessmentRequest request(MaturityModelDTO model, boolean value) {
         var dimension = model.getDimensions().getFirst(); var module = dimension.getModules().getFirst();
@@ -113,7 +118,7 @@ class TargetProfilesPersistenceIntegrationTest {
         var model = create(false); var user = respondent(); var request = request(model, true);
         var pending = workflow.submitAssessment(request, user, List.of(), List.of(), List.of(), true);
         assertEquals("PENDING_REVIEW", pending.getStatus()); assertNull(pending.getTargetProfileComparison());
-        var evaluator = new User(); evaluator.setEmail("target-profile-evaluator@example.test"); evaluator.setRole(UserRole.CURATOR); evaluator = users.saveAndFlush(evaluator);
+        var evaluator = new User(); evaluator.setEmail("target-profile-evaluator@example.test"); evaluator.setRole(UserRole.CURATOR); evaluator = users.saveAndFlush(TestOrganizations.member(evaluator, organizations));
         var review = new ManualEvaluationRequest(); var decision = new QuestionEvaluationRequest();
         decision.setQuestionId(request.getQuestionResponses().values().iterator().next().getQuestionId());
         decision.setValidationStatus("ACCEPTED");

@@ -144,7 +144,9 @@ This project currently has a `/filipevm` Next.js base path, so open:
 
 New self-registered accounts are deliberately created with role `USER` and
 approval status `PENDING`. Because no administrator exists in a fresh database,
-register the first account in the UI and bootstrap it directly in PostgreSQL.
+register the first account with **Create an organization** in the UI and bootstrap
+it directly in PostgreSQL. The SQL below performs the initial founder activation
+as well as platform approval.
 
 First inspect the row so you update the intended account:
 
@@ -158,7 +160,9 @@ FROM users
 ORDER BY id;
 
 UPDATE users
-SET role = 'ADMIN', approval_status = 'APPROVED'
+SET role = 'ADMIN', approval_status = 'APPROVED',
+    organization_access = 'ACTIVE', organization_administrator = TRUE,
+    organization_founder = FALSE
 WHERE email = 'your-email@example.com';
 
 SELECT id, email, role, approval_status
@@ -168,8 +172,10 @@ WHERE email = 'your-email@example.com';
 ```
 
 Replace the email with the address just registered. Log in after the update.
-The first administrator can approve later registrations and manage roles from
-the admin UI.
+The first platform administrator can approve later registrations and manage platform
+roles from the admin UI. Organization administrators separately grant organization
+data access from **Organization**. See the [organization release procedure](backend/docs/operations/organizations-release.md)
+for upgrades of an existing database.
 
 ## 6. Optional: automatic campaign invitation email
 

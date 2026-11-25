@@ -23,6 +23,11 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class EvidenceController {
 
+    @org.springframework.web.bind.annotation.ModelAttribute
+    public void privateResponse(jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+    }
+
     private final EvidenceService evidenceService;
 
     @GetMapping("/assessment/{assessmentId}")

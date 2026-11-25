@@ -188,6 +188,12 @@ public class AssessmentController {
         );
     }
 
+    @GetMapping("/organization")
+    public ResponseEntity<List<AssessmentResponse>> organizationAssessments() {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+            .body(assessmentService.getOrganizationAssessments(getCurrentUser()));
+    }
+
     @GetMapping("/all")
     @PreAuthorize("hasAnyRole('CURATOR', 'ADMIN')")
     public ResponseEntity<List<AssessmentResponse>> getAllAssessments() {

@@ -82,11 +82,20 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     }
                     if (userDetails instanceof User user && user.isProfileCompletionRequired()
                             && !isPasswordChangeRequest(request)
-                            && !("PUT".equals(request.getMethod()) && "/api/v1/user/me/profile".equals(request.getServletPath()))) {
+                            && !("PUT".equals(request.getMethod()) && "/api/v1/user/me/profile".equals(requestPath(request)))) {
                         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                         response.setContentType("application/json");
                         new ObjectMapper().writeValue(response.getWriter(), new ErrorResponse(
-                                "PROFILE_COMPLETION_REQUIRED", "Complete your name and organization before continuing."));
+                                "PROFILE_COMPLETION_REQUIRED", "Complete your name before continuing."));
+                        return;
+                    }
+                    if (userDetails instanceof User user && !user.hasOrganizationDataAccess()
+                            && !isRestrictedAccountRequest(request)) {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        response.setContentType("application/json");
+                        response.setHeader("Cache-Control", "no-store");
+                        new ObjectMapper().writeValue(response.getWriter(), new ErrorResponse(
+                                "ORGANIZATION_ACCESS_REQUIRED", "Organization data access is " + user.getOrganizationAccess() + "."));
                         return;
                     }
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
@@ -111,8 +120,24 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    private String requestPath(HttpServletRequest request) {
+        String servletPath = request.getServletPath();
+        return servletPath == null || servletPath.isEmpty()
+            ? request.getRequestURI().substring(request.getContextPath().length()) : servletPath;
+    }
+
+    private boolean isRestrictedAccountRequest(HttpServletRequest request) {
+        String path = requestPath(request);
+        String method = request.getMethod();
+        return path.startsWith("/api/v1/auth/")
+            || ("GET".equals(method) && ("/api/v1/user/me".equals(path) || "/api/v1/organizations/me".equals(path)))
+            || ("PUT".equals(method) && ("/api/v1/user/me/password".equals(path)
+                || "/api/v1/user/me/profile".equals(path) || "/api/v1/organizations/me/role".equals(path)))
+            || ("POST".equals(method) && path.matches("/api/v1/organizations/invitations/[^/]+/accept"));
+    }
+
     private boolean isPasswordChangeRequest(HttpServletRequest request) {
-        String path = request.getServletPath();
+        String path = requestPath(request);
         return ("GET".equals(request.getMethod()) && "/api/v1/user/me".equals(path))
                 || ("PUT".equals(request.getMethod()) && "/api/v1/user/me/password".equals(path))
                 || ("POST".equals(request.getMethod()) && "/api/v1/auth/refresh".equals(path))

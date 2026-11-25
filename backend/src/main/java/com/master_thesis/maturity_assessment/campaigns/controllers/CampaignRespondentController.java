@@ -35,6 +35,11 @@ import java.util.List;
 public class CampaignRespondentController {
 
 
+    @org.springframework.web.bind.annotation.ModelAttribute
+    public void privateResponse(jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+    }
+
     private final CampaignRespondentService respondentService;
     private final ObjectMapper objectMapper;
 

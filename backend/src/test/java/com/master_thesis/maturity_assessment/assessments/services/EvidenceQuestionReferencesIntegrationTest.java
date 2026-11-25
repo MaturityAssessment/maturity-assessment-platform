@@ -1,5 +1,9 @@
 package com.master_thesis.maturity_assessment.assessments.services;
 
+import com.master_thesis.maturity_assessment.organizations.TestOrganizations;
+import com.master_thesis.maturity_assessment.organizations.OrganizationRepository;
+
+
 import com.master_thesis.maturity_assessment.assessments.dto.*;
 import com.master_thesis.maturity_assessment.assessments.models.EvidenceType;
 import com.master_thesis.maturity_assessment.auth.models.User;
@@ -35,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @Transactional
 @EnabledIfEnvironmentVariable(named = "EVIDENCE_REFERENCE_INTEGRATION_TEST", matches = "true")
 class EvidenceQuestionReferencesIntegrationTest {
+    @Autowired OrganizationRepository organizations;
     @Autowired AssessmentService assessments;
     @Autowired AssessmentEvidenceWorkflowService workflow;
     @Autowired EvidenceService evidence;
@@ -236,7 +241,7 @@ class EvidenceQuestionReferencesIntegrationTest {
         User user = new User();
         user.setEmail("evidence-reference-" + UUID.randomUUID() + "@example.com");
         user.setRole(UserRole.ADMIN);
-        user = users.saveAndFlush(user);
+        user = users.saveAndFlush(TestOrganizations.member(user, organizations));
         MaturityModel model = new MaturityModel();
         model.setName("Evidence reference integration " + UUID.randomUUID());
         model.setIsActive(true);

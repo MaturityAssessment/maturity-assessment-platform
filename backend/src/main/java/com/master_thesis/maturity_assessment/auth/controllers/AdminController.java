@@ -56,6 +56,9 @@ public class AdminController {
     @org.springframework.beans.factory.annotation.Autowired
     private com.master_thesis.maturity_assessment.campaigns.repository.CampaignParticipantRepository participants;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.organizations.OrganizationService organizations;
+
     @PostMapping("/{id}/reset-password")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> resetPassword(@PathVariable Long id) {
@@ -144,6 +147,7 @@ public class AdminController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
         User currentUser = getCurrentUser();
         if (currentUser == null) {
@@ -158,6 +162,8 @@ public class AdminController {
         if (!userRepository.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
+
+        organizations.guardAccountRemoval(id);
 
         if (participants.existsByUserId(id)) {
             throw new IllegalOperationException("USER_HAS_CAMPAIGN_MEMBERSHIPS",
@@ -191,6 +197,7 @@ public class AdminController {
             return ResponseEntity.badRequest().build();
         }
 
+        organizations.guardAccountRemoval(id);
         User user = userRepository.findByIdForUpdate(id).orElse(null);
         if (user == null) {
             return ResponseEntity.notFound().build();
@@ -222,6 +229,10 @@ public class AdminController {
         dto.setEmail(user.getEmail());
         dto.setName(user.getName());
         dto.setOrganizationName(user.getOrganizationName());
+        dto.setOrganizationId(user.getOrganization() == null ? null : user.getOrganization().getId());
+        dto.setOrganizationAccess(user.getOrganizationAccess());
+        dto.setOrganizationAdministrator(user.isOrganizationAdministrator());
+        dto.setInformativeRole(user.getInformativeRole());
         dto.setRole(user.getRole());
         dto.setApprovalStatus(user.getApprovalStatus());
         dto.setHelpBalloonsEnabled(user.isHelpBalloonsEnabled());

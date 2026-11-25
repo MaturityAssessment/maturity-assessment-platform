@@ -690,7 +690,9 @@ public class EvidenceService {
         AssessmentStatus status = assessment.getStatus();
         boolean isSubmitted = status != AssessmentStatus.DRAFT;
         boolean isCuratorOrAdmin = RoleUtils.hasRequiredRole(user.getRole(), UserRole.CURATOR);
-        if (!isOwner && !(isSubmitted && isCuratorOrAdmin)) {
+        boolean organizationReader = com.master_thesis.maturity_assessment.organizations.OrganizationAuthorization
+                .canReadOrganization(user, assessment.getUser());
+        if (!isOwner && !organizationReader && !(isSubmitted && isCuratorOrAdmin)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to view this evidence.");
         }
         return assessment;

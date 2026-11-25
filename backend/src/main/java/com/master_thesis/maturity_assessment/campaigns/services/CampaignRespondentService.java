@@ -121,14 +121,18 @@ public class CampaignRespondentService {
     }
 
     private CampaignParticipant requireActiveParticipant(Long campaignId, com.master_thesis.maturity_assessment.auth.models.User user, boolean lock) {
-        if (user == null || !user.isEnabled() || user.isPasswordChangeRequired() || user.isProfileCompletionRequired()) {
+        if (user == null || !user.hasOrganizationDataAccess() || user.isPasswordChangeRequired() || user.isProfileCompletionRequired()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account setup and approval are required.");
         }
         CampaignParticipant participant = (lock
-                ? participantRepository.findForResponse(campaignId, user.getId())
+                ? participantRepository.findClaimable(campaignId, user.getEmail(), user.getId())
                 : participantRepository.findByCampaignIdAndUserId(campaignId, user.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "This account is not invited to the campaign. Sign in with the invited account."));
+                        "This account is not invited to the campaign. Sign in with the invited email address."));
+        if (lock && participant.getUser() == null) {
+            participant.setUser(user);
+            participantRepository.saveAndFlush(participant);
+        }
         if (participant.getRevokedAt() != null) {
             throw new ResponseStatusException(
                     HttpStatus.GONE,
