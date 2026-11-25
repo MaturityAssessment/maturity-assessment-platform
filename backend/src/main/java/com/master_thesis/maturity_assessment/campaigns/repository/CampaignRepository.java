@@ -10,6 +10,9 @@ import java.util.Optional;
 
 @Repository
 public interface CampaignRepository extends JpaRepository<Campaign, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select c from Campaign c where c.id = :id")
+    Optional<Campaign> lockById(Long id);
     @EntityGraph(attributePaths = "maturityModel")
     List<Campaign> findByCreatedByIdOrderByCreatedAtDesc(Long createdByUserId);
 

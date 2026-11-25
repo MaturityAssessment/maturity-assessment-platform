@@ -47,7 +47,6 @@ const navigationItems: NavigationItem[] = [
     href: "/campaigns",
     label: "Campaigns",
     icon: ClipboardList,
-    minimumRole: "CURATOR",
   },
   { href: "/domains", label: "Domains", icon: PanelsTopLeft },
   {

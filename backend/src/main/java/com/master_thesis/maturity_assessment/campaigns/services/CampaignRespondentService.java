@@ -3,14 +3,18 @@ package com.master_thesis.maturity_assessment.campaigns.services;
 import com.master_thesis.maturity_assessment.assessments.dto.AssessmentRequest;
 import com.master_thesis.maturity_assessment.assessments.dto.AssessmentResponse;
 import com.master_thesis.maturity_assessment.assessments.dto.EvidenceSubmissionItemRequest;
+import com.master_thesis.maturity_assessment.assessments.services.AssessmentAuditService;
 import com.master_thesis.maturity_assessment.assessments.services.AssessmentEvidenceWorkflowService;
 import com.master_thesis.maturity_assessment.assessments.services.AssessmentService;
 import com.master_thesis.maturity_assessment.assessments.services.EvidenceService;
 import com.master_thesis.maturity_assessment.campaigns.dto.CampaignAssessmentSessionResponse;
+import com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus;
 import com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipant;
 import com.master_thesis.maturity_assessment.campaigns.repository.CampaignParticipantRepository;
 import com.master_thesis.maturity_assessment.config.ResourceNotFoundException;
-import com.master_thesis.maturity_assessment.assessments.services.AssessmentAuditService;
+import java.io.IOException;
+import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -18,10 +22,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.io.IOException;
-import java.time.Instant;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -139,12 +139,14 @@ public class CampaignRespondentService {
                     "This campaign invitation has been revoked."
             );
         }
-        if (participant.getCampaign().getEndsAt() == null
-                || !participant.getCampaign().getEndsAt().isAfter(Instant.now())) {
-            throw new ResponseStatusException(
-                    HttpStatus.GONE,
-                    "This campaign has ended."
-            );
+        if (participant.getOrganization() != null) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Organization work uses the standard shared assessment flow.");
+        if (participant.getInvitationStatus() == CampaignInvitationStatus.DECLINED
+                || participant.getInvitationStatus() == CampaignInvitationStatus.REVOKED)
+            throw new ResponseStatusException(HttpStatus.GONE, "This campaign request is no longer active.");
+        if (participant.getAssessment() == null) CampaignPolicy.requireStart(participant.getCampaign());
+        if (lock && participant.getInvitationStatus() != CampaignInvitationStatus.ACCEPTED) {
+            participant.setInvitationStatus(CampaignInvitationStatus.ACCEPTED);
+            participant.setResolvedAt(Instant.now());
         }
         return participant;
     }

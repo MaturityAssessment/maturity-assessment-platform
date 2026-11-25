@@ -98,7 +98,7 @@ export default function CampaignsPanel({
             No campaigns yet
           </h3>
           <p className="mx-auto mt-1 max-w-lg text-sm text-slate-500">
-            Create a campaign to invite participants and track their assessment
+            Create a campaign to invite assignments and track their assessment
             completion in one place.
           </p>
         </div>

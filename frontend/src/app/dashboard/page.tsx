@@ -20,6 +20,7 @@ import SubmissionStatusPopup, {
 } from "./components/SubmissionStatusPopup";
 import DashboardAssistant from "./DashboardAssistant";
 import useDashboardAssessments from "./hooks/useDashboardAssessments";
+import CampaignAssignments from "./components/CampaignAssignments";
 import SharedAssessmentActions from "./components/SharedAssessmentActions";
 import useDashboardDraftActions from "./hooks/useDashboardDraftActions";
 import {
@@ -187,6 +188,7 @@ export default function Dashboard() {
             <DashboardError message={error} onRetry={retry} />
           ) : (
             <div className="space-y-6">
+              <CampaignAssignments onChanged={retry} />
               <SharedAssessmentActions administrator={user?.organizationAdministrator === true} models={Object.values(modelDetails)} onChanged={retry} />
               <ContinueDraftsPanel
                 drafts={draftViews}

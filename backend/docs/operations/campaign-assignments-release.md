@@ -1,0 +1,27 @@
+# Campaign assignments release procedure
+
+V64 requires the organization foundation (V61), shared assessments (V62) and retained audit consolidation (V63). Apply the backend and frontend together: reporting names, invitation states, deadline behavior and summary-only exports change together. This implementation does not deploy or migrate application data.
+
+## Before migration
+
+Back up the database and retain its restore procedure. Run [the read-only preflight](campaign-assignments-preflight.sql) against the existing V63 database. Resolve inconsistent identity/model links and duplicate targets; do not discard or merge assessments belonging to users in the same organization. Retain before/after ID inventories for campaigns, participants, assessments, evidence and audit history, including unstarted invitations.
+
+V64 adds campaign mode, organization targets, invitation state and historical delivery-recipient sets in place. Existing campaigns become individual; existing participant IDs become assignment IDs. Started requests become accepted, revoked requests remain revoked and unstarted requests remain pending. Existing campaign/user/assessment composite keys remain valid. Organization acceptance records the receiving administrator as creator and the organization as assessed subject. SQL triggers reject mixed targets, configuration changes, deadline shortening, moving existing work into campaigns and inconsistent shared subjects/modes.
+
+Only new versioned SQL is applied; historical V43's destructive prelaunch reset is not replayed. This repository still lacks a complete empty-database Flyway baseline. Verify an upgrade on a disposable copy of the intended historical baseline before production rollout.
+
+## After migration
+
+Compare identity sets/counts and retained content/history. Every existing campaign must be `INDIVIDUAL`, with separate assessment instances preserved. Check retained campaign-only invitation links, exact assignment links, and registration/setup return destinations. Deploy frontend exports with the new summary contract; legacy participant PDF/XLSX actions that loaded full assessments are removed from the campaign workspace.
+
+Practice leases on unsubmitted campaign drafts expire no later than their campaign deadline. A cleanup job closes expired draft sessions every 30 seconds (`app.campaigns.deadline-cleanup-ms` controls the interval); server checks deny writes at the deadline independently of cleanup. Extension closes retained expired sessions before reopening work. Returned assessments use the editable exception, existing correction rules and newly acquired sessions.
+
+## Smoke checks
+
+Use separate signed-in browser sessions for a creator, two organization administrators and contributors. Create both modes and inspect assignment previews; decline one request and verify the denominator remains unchanged. Race two receiving administrators accepting the same organization request and verify one assessment. Open multiple assessments of the same model and retain exact assignment/assessment identity through navigation and setup.
+
+Confirm the creator sees progress/final summaries without another organization's answers, evidence, audit payloads or staffing authority. Test an independent external collaboration grant and overlapping organization grants. Revoke the contributor's own organization access and retry retained-token reads/downloads and writes.
+
+Exercise competing practice entry, independent saves, active-editor submission, expiry during editing, stale retries after extension, evaluator return after expiry and correction/resubmission in both modes. Verify six contributors in two accepted organization assignments report six active collaborators and at most two assessment results. Export XLSX with computed, withheld and unavailable final results and compare every count/denominator with the UI and API.
+
+Browser smoke testing and production upgrade rehearsal remain release operations even when automated API, concurrency, SQL and frontend checks pass.

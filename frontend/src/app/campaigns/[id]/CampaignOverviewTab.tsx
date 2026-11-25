@@ -36,9 +36,9 @@ export default function CampaignOverviewTab({
           icon={CalendarClock}
         />
         <SummaryCard
-          label="Participants"
+          label="Requested assignments"
           value={String(results.participantCount)}
-          detail="Invited respondents"
+          detail={campaign.mode === "SHARED_ORGANIZATION" ? "Organization targets" : "Individual targets"}
           icon={Users}
         />
         <SummaryCard
@@ -48,7 +48,7 @@ export default function CampaignOverviewTab({
           icon={ClipboardList}
         />
         <SummaryCard
-          label="Evaluated"
+          label="Completed"
           value={String(results.evaluatedParticipantCount)}
           detail="Final results available"
           icon={CheckCircle2}
@@ -61,7 +61,7 @@ export default function CampaignOverviewTab({
             Campaign progress
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Submission and evaluation progress across all invited participants.
+            Submission and evaluation progress across all requested assignments.
           </p>
 
           <div className="mt-7 space-y-6">
@@ -88,6 +88,12 @@ export default function CampaignOverviewTab({
             </h2>
           </div>
           <dl className="mt-5 space-y-4 text-sm">
+            <DetailRow label="Mode" value={campaign.mode === "SHARED_ORGANIZATION" ? "Shared organization" : "Individual"} />
+            <DetailRow label="Participating organizations" value={String(results.participatingOrganizationCount)} />
+            <DetailRow label="Invited people" value={String(results.invitedPeopleCount)} />
+            <DetailRow label="Active collaborators" value={String(results.activeCollaboratorCount)} />
+            <DetailRow label="Returned assessments" value={String(results.returnedAssessmentCount)} />
+            <DetailRow label="Completion rate" value={`${Math.round(results.completionRate * 100)}% (${results.completedAssessmentCount}/${results.requestedAssignmentCount})`} />
             <DetailRow label="Maturity model" value={campaign.maturityModelName} />
             <DetailRow label="Model version" value={`Version ${campaign.maturityModelVersion}`} />
             <DetailRow label="Created" value={formatDate(campaign.createdAt)} />

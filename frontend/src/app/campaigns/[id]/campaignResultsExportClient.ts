@@ -21,7 +21,16 @@ export function exportCampaignResults(
     ["Campaign", campaign.name],
     ["Maturity model", campaign.maturityModelName],
     ["Model version", campaign.maturityModelVersion],
-    ["Participants", results.participantCount],
+    ["Requested assignments", results.requestedAssignmentCount],
+    ["Mode", campaign.mode],
+    ["Participating organizations", results.participatingOrganizationCount],
+    ["Invited people", results.invitedPeopleCount],
+    ["Active collaborators", results.activeCollaboratorCount],
+    ["Returned assessments", results.returnedAssessmentCount],
+    ["Completion rate", results.completionRate],
+    ["Included final results", results.includedResultCount],
+    ["Withheld final results", results.withheldResultCount],
+    ["Unavailable final results", results.unavailableResultCount],
     ["Submitted responses", results.submittedParticipantCount],
     ["Evaluated responses", results.evaluatedParticipantCount],
     ["Overall average", results.overallAverage ?? ""],
@@ -32,10 +41,12 @@ export function exportCampaignResults(
 
   const participantSheet = XLSX.utils.json_to_sheet(
     results.participants.map((participant) => ({
-      Participant: participant.email,
+      "Assignment target": participant.organizationName || participant.email,
+      "Assignment ID": participant.participantId,
+      "Score state": participant.scoreState,
       "Assessment ID": participant.assessmentId,
       "Maturity level": participant.overallMaturityLevel || "Not available",
-      "Final score": participant.overallScore,
+      "Final score": participant.overallScore ?? (participant.scoreState === "withheld" ? "Withheld" : "Not available"),
       "Scale maximum": scaleMax,
       Evaluated: participant.evaluatedAt
         ? new Date(participant.evaluatedAt).toLocaleString()
@@ -50,12 +61,14 @@ export function exportCampaignResults(
     { wch: 16 },
     { wch: 24 },
   ];
-  XLSX.utils.book_append_sheet(workbook, participantSheet, "Participants");
+  XLSX.utils.book_append_sheet(workbook, participantSheet, "Assignments");
 
   const dimensionSheet = XLSX.utils.json_to_sheet(
     results.dimensions.map((dimension) => ({
       Dimension: dimension.dimensionName,
-      "Average score": dimension.averageScore,
+      "Average score": dimension.averageScore ?? "Not available",
+      "Withheld results": dimension.withheldResultCount,
+      "Unavailable results": dimension.unavailableResultCount,
       "Scale maximum": scaleMax,
       "Evaluated responses": dimension.responseCount,
     }))
@@ -71,7 +84,7 @@ export function exportCampaignResults(
   const levelSheet = XLSX.utils.json_to_sheet(
     results.maturityLevels.map((level) => ({
       "Maturity level": level.maturityLevel,
-      Participants: level.participantCount,
+      Assessments: level.participantCount,
       Percentage: level.percentage / 100,
     }))
   );

@@ -37,15 +37,16 @@ public class AssessmentAccess {
         if (!canRead(assessment, user) && !RoleUtils.hasRequiredRole(user.getRole(), UserRole.CURATOR))
             throw denied("Access denied.");
     }
+    public void requireManagerForOrganization(Long organizationId, User user) {
+        OrganizationAuthorization.requireDataAccess(user);
+        if (!user.isOrganizationAdministrator() || !organizationId.equals(user.getOrganization().getId()))
+            throw denied("Only administrators of the receiving organization may accept participation.");
+    }
     public void requireManager(Assessment assessment, User user) {
         if (!manages(assessment, user)) throw denied("Only administrators of the assessed organization may manage this assessment.");
     }
     public SharedContracts.Permissions permissions(Assessment assessment, User user) {
-        boolean editable = assessment.getStatus() == AssessmentStatus.DRAFT || assessment.getStatus() == AssessmentStatus.CHANGES_REQUESTED;
-        // Preserve the current individual-campaign write policy. State-aware late
-        // corrections/extensions belong to the deferred campaign plan.
-        if (assessment.getCampaign() != null && assessment.getCampaign().getEndsAt() != null
-                && !assessment.getCampaign().getEndsAt().isAfter(java.time.Instant.now())) editable = false;
+        boolean editable = com.master_thesis.maturity_assessment.campaigns.services.CampaignPolicy.editable(assessment);
         boolean manager = assessment.isShared() && manages(assessment, user);
         boolean owner = user != null && user.hasOrganizationDataAccess() && assessment.getUser() != null
             && java.util.Objects.equals(assessment.getUser().getId(), user.getId());

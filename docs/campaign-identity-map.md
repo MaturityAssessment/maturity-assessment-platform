@@ -11,9 +11,7 @@ are independent. A campaign invitation reuses an existing account by normalized
 email, or remains an unclaimed email invitation until the recipient registers with
 a fixed organization. No email-only account is created.
 
-`CampaignParticipant` retains the campaign invitation/membership identity. Its
-`user_id` is nullable only before claiming; opening the campaign attaches the
-signed-in invited account, and every assessment still requires an account owner.
+`CampaignParticipant` retains the stable assignment identity. Individual targets bind their invited account; organization targets bind the receiving administrator who accepts and creates the fresh shared assessment. `user_id` is nullable before claim/acceptance. Email and organization targets are mutually exclusive; one assessment belongs to each assignment.
 Normal platform approval, organization access and password/profile setup gates
 apply to all campaign data. Membership survives password changes and retains
 campaign-specific revocation and associated assessment identity.
@@ -25,11 +23,11 @@ campaign-specific revocation and associated assessment identity.
 | Temporary credentials | `backend/src/main/java/com/master_thesis/maturity_assessment/auth/services/PasswordService.java` | Temporary passwords expire after 24 hours. Password change clears the required-change flag and expiry. |
 | Access gate | `backend/src/main/java/com/master_thesis/maturity_assessment/config/JwtAuthFilter.java`, `SecurityConfig.java` | Normal bearer authentication; setup restrictions enforced before application access, including campaign endpoints. |
 | Membership | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/models/CampaignParticipant.java`, `repository/CampaignParticipantRepository.java` | Optional `User` before claim; writes/opening lock an invitation matching the signed-in email and existing user link. |
-| Campaign creation/link recovery | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignService.java`, `email/CampaignInvitationEmailService.java` | Creates memberships; emails a campaign-ID link. `reissueInvitation` reactivates membership and returns IDs; it does not rotate authentication tokens. |
-| Campaign assessment access | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/controllers/CampaignRespondentController.java`, `services/CampaignRespondentService.java` | Signed-in user plus active membership; wrong account denied, revoked/expired access denied. Separate resource routes remain intentional. |
+| Campaign creation/link recovery | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignService.java`, `email/CampaignInvitationEmailService.java` | Creates memberships; emails a campaign-ID link. `reissueInvitation` returns retained IDs without reviving declined/revoked requests; it does not rotate authentication tokens. |
+| Campaign assessment access | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/controllers/CampaignRespondentController.java`, `services/CampaignRespondentService.java` | Signed-in user plus active membership; wrong account denied; expiry freezes drafts while authorized reading and returned corrections continue. Separate resource routes remain intentional. |
 | Assessment ownership | `backend/src/main/java/com/master_thesis/maturity_assessment/assessments/models/Assessment.java`, `services/AssessmentService.java` | User owns the assessment; campaign assessments additionally reference a campaign and membership. Campaign overloads resolve membership scope, not another authentication type. |
 | Evidence | `backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/EvidenceService.java`, `AssessmentEvidenceWorkflowService.java` | Campaign overloads check membership; uploader is the membership's normal user. |
-| Frontend | `frontend/src/app/assessment/layout.tsx`, `AssessmentFlow.tsx`, `useAssessmentAutosave.ts`, `assessmentRoutes.ts` | Campaign ID selects the assessment context; normal authentication is still required. Campaign management uses membership/progress DTOs named `CampaignParticipant`. |
+| Frontend | `frontend/src/app/assessment/layout.tsx`, `AssessmentFlow.tsx`, `useAssessmentAutosave.ts`, `assessmentRoutes.ts` | Exact campaign, assignment and assessment IDs select the assessment context; normal authentication is still required. Campaign management uses membership/progress DTOs named `CampaignParticipant`. |
 | New audit records | `backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentAuditService.java`, `models/AssessmentLog.java` | `actorUserId` is always the person. `actorCampaignParticipantId` is optional membership context. `actorRole` identifies `RESPONDENT` or `EVALUATOR` for the action, not a platform account type. Evaluator records use the reviewer's user ID and do not inherit the respondent's membership ID. |
 
 ## Legacy artifacts and their disposition
@@ -51,3 +49,6 @@ No runtime token-only campaign authentication path was found in the inspected
 backend or frontend source. Existing tests and current API documentation explicitly
 require normal accounts. Older migrations and negative tests intentionally retain
 references to the retired model.
+
+
+V64 adds `CampaignAssignmentService` and `/api/v1/campaign-assignments` for discovery, administrator participation decisions and exact opening. Dashboard and the standard assessment flow serve both modes. Campaign ownership supplies summary progress/results only; independent organization/collaboration/reviewer grants control content. The [campaign API](../backend/docs/api/reference/campaigns.md) defines counts and compatible participant-named aliases; [release notes](../backend/docs/operations/campaign-assignments-release.md) describe the data-preserving upgrade.

@@ -2,7 +2,7 @@
 
 [API index](../README.md#endpoint-index) · [Campaign workflow](../workflows/campaigns.md)
 
-Every operation requires a bearer token for an approved user who has completed password and profile setup and belongs to the campaign. Campaign IDs identify a resource, not a credential. Wrong-account access returns `403`; revoked memberships or ended campaigns return `410`. Anonymous requests return `401`.
+Every operation requires a bearer token for an approved user who has completed password and profile setup and belongs to the campaign. Campaign IDs identify a resource, not a credential. Wrong-account access returns `403`; revoked memberships or attempts to start new work after expiry return `410`. Anonymous requests return `401`.
 
 ## GET /api/v1/campaign-response/{campaignId}
 
@@ -20,4 +20,4 @@ Submit using the same multipart format. Returns `200` with `COMPLETED` for autom
 
 Download evidence belonging to the user's campaign assessment. Returns `200` binary content with an attachment filename. Missing evidence returns `404`, another participant's evidence returns `403`, and a non-file item returns `400`.
 
-There is no separate evidence-delete endpoint for respondents. Remove evidence from the complete snapshot when saving an editable assessment. All operations enforce the campaign deadline, including downloads.
+There is no separate evidence-delete endpoint for respondents. Remove evidence from the complete snapshot when saving an editable assessment. Authorized reading, logs and evidence downloads continue after expiry. Expired `DRAFT` saves and initial submission return `409`; `CHANGES_REQUESTED` corrections/resubmission remain permitted. Extension resumes the same assessment. Shared organization assignments use the standard shared assessment routes, never the full-snapshot respondent routes.

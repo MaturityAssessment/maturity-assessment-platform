@@ -7,6 +7,7 @@ export type AssessmentRouteContext = {
   mode?: "evaluation";
   draftId?: number;
   campaignId?: string;
+  assignmentId?: number;
   tab?: "overview" | "review" | "results" | "discussion" | "logs" | "evaluation";
 };
 
@@ -165,6 +166,7 @@ export function replaceAssessmentPathContext(
     search.set("campaignId", context.campaignId);
   }
 
+  if (context?.assignmentId) search.set("assignmentId", String(context.assignmentId));
   if (context?.mode === "evaluation") search.set("mode", "evaluation");
   if (context?.tab) search.set("tab", context.tab);
   const query = search.toString();
@@ -183,7 +185,8 @@ export function readAssessmentRouteContext(
   const campaignId = params.get("campaignId")?.trim();
   const exactDraftId = readPositiveInteger(params.get("draftId"));
   if (campaignId && /^[1-9][0-9]*$/.test(campaignId)) {
-    return { campaignId, ...(exactDraftId ? { draftId: exactDraftId } : {}), ...tabContext };
+    const assignmentId = readPositiveInteger(params.get("assignmentId"));
+    return { campaignId, ...(assignmentId ? { assignmentId } : {}), ...(exactDraftId ? { draftId: exactDraftId } : {}), ...tabContext };
   }
 
   const draftId = readPositiveInteger(params.get("draftId"));

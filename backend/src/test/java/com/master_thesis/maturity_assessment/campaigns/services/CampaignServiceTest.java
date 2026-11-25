@@ -66,6 +66,8 @@ class CampaignServiceTest {
         when(provisioning.findInvitee(org.mockito.ArgumentMatchers.anyString())).thenAnswer(call -> {
             User user = new User(); user.setId(55L); user.setEmail(call.getArgument(0)); return user;
         });
+        var access = mock(com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class);
+        when(access.lockActor(any())).thenAnswer(call -> call.getArgument(0));
         service = new CampaignService(
                 campaignRepository,
                 participantRepository,
@@ -73,18 +75,26 @@ class CampaignServiceTest {
                 dimensionResultRepository,
                 maturityModelRepository,
                 provisioning,
-                eventPublisher
+                eventPublisher,
+                mock(CampaignAssignmentService.class),
+                access,
+                mock(com.master_thesis.maturity_assessment.assessments.shared.PracticeSessionRepository.class),
+                mock(com.master_thesis.maturity_assessment.assessments.shared.ModuleAssignmentRepository.class),
+                mock(com.master_thesis.maturity_assessment.assessments.shared.CollaborationGrantRepository.class)
         );
 
         creator = new User();
         creator.setId(7L);
         creator.setEmail("curator@example.com");
+        var organization = new com.master_thesis.maturity_assessment.organizations.Organization(); organization.setId(1L);
+        creator.setOrganization(organization); creator.setOrganizationAccess(com.master_thesis.maturity_assessment.organizations.OrganizationAccess.ACTIVE);
 
         model = new MaturityModel();
         model.setId(9L);
         model.setName("Security");
         model.setVersion(3);
         model.setIsActive(true);
+        when(campaignRepository.lockById(11L)).thenAnswer(call -> Optional.of(campaign()));
     }
 
     @Test
@@ -193,7 +203,7 @@ class CampaignServiceTest {
         when(participantRepository.countByCampaignId(11L)).thenReturn(5L);
         when(participantRepository.countCompletedByCampaignId(
                 11L,
-                List.of(AssessmentStatus.PENDING_REVIEW, AssessmentStatus.COMPLETED)
+                List.of(AssessmentStatus.COMPLETED)
         )).thenReturn(2L);
 
         List<CampaignSummaryResponse> campaigns =
@@ -236,6 +246,27 @@ class CampaignServiceTest {
         assertEquals(2, results.getParticipants().size());
         assertEquals("first@example.com", results.getParticipants().get(0).getEmail());
         assertEquals(2, results.getMaturityLevels().size());
+    }
+
+    @Test
+    void reportingKeepsReturnedWithheldUnavailableAndAssignmentDenominatorsSeparate() {
+        Assessment computed = evaluatedAssessment(31L, 21L, "computed@example.com", 3.0, "Managed");
+        Assessment withheld = evaluatedAssessment(32L, 22L, "withheld@example.com", 99.0, "Stale level"); withheld.setScoreState("withheld");
+        Assessment unavailable = evaluatedAssessment(33L, 23L, "unavailable@example.com", 98.0, "Stale level"); unavailable.setScoreState("unavailable");
+        Assessment pending = evaluatedAssessment(34L, 24L, "pending@example.com", 1.0, "Initial"); pending.setStatus(AssessmentStatus.PENDING_REVIEW);
+        Assessment returned = evaluatedAssessment(35L, 25L, "returned@example.com", 1.0, "Initial"); returned.setStatus(AssessmentStatus.CHANGES_REQUESTED);
+        when(campaignRepository.findByIdAndCreatedById(11L,7L)).thenReturn(Optional.of(campaign()));
+        when(assessmentRepository.findByCampaignIdOrderByCreatedAtDescIdDesc(11L)).thenReturn(List.of(computed,withheld,unavailable,pending,returned));
+        when(participantRepository.countByCampaignId(11L)).thenReturn(5L);
+        DimensionResult hidden = dimensionResult("people","People",99.0); hidden.setScoreState("withheld");
+        DimensionResult missing = dimensionResult("people","People",0.0); missing.setAverageScore(null);
+        when(dimensionResultRepository.findByCampaignIdAndAssessmentStatus(11L,AssessmentStatus.COMPLETED)).thenReturn(List.of(dimensionResult("people","People",2.0),dimensionResult("people","People",4.0),hidden,missing));
+        var result=service.getCampaignResults(11L,creator);
+        assertEquals(5,result.getRequestedAssignmentCount());assertEquals(4,result.getSubmittedAssessmentCount());assertEquals(1,result.getReturnedAssessmentCount());assertEquals(3,result.getCompletedAssessmentCount());assertEquals(0.6,result.getCompletionRate());
+        assertEquals(1,result.getIncludedResultCount());assertEquals(1,result.getWithheldResultCount());assertEquals(1,result.getUnavailableResultCount());assertEquals(3.0,result.getOverallAverage());
+        assertEquals(3.0,result.getDimensions().getFirst().getAverageScore());assertEquals(2,result.getDimensions().getFirst().getResponseCount());assertEquals(1,result.getDimensions().getFirst().getWithheldResultCount());assertEquals(1,result.getDimensions().getFirst().getUnavailableResultCount());
+        assertTrue(result.getMaturityLevels().stream().noneMatch(r->"Stale level".equals(r.getMaturityLevel())));
+        assertTrue(result.getParticipants().stream().filter(r->!"computed".equals(r.getScoreState())).allMatch(r->r.getOverallScore()==null));
     }
 
     @Test

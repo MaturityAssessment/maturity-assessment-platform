@@ -404,6 +404,202 @@ class SharedAssessmentIntegrationTest {
         http.perform(post("/api/v1/assessments/" + id + "/practices/" + p1 + "/lease/release").header("Authorization", bearer(first))
             .contentType("application/json").content(json.writeValueAsBytes(new Token(lease.token())))).andExpect(status().isOk());
     }
+    @Autowired com.master_thesis.maturity_assessment.campaigns.services.CampaignService campaignService;
+    @Autowired com.master_thesis.maturity_assessment.campaigns.services.CampaignAssignmentService campaignAssignments;
+    @Autowired com.master_thesis.maturity_assessment.campaigns.services.CampaignRespondentService campaignRespondent;
+    @Autowired com.master_thesis.maturity_assessment.campaigns.services.CampaignDeadlineCleanup deadlineCleanup;
+
+    com.master_thesis.maturity_assessment.campaigns.dto.CampaignDetailResponse campaign(boolean organizationMode) {
+        var request = new com.master_thesis.maturity_assessment.campaigns.dto.CreateCampaignRequest();
+        request.setName("Campaign integration"); request.setEndsAt(Instant.now().plusSeconds(3600)); request.setMaturityModelId(modelId);
+        request.setMode(organizationMode ? com.master_thesis.maturity_assessment.campaigns.models.CampaignMode.SHARED_ORGANIZATION : com.master_thesis.maturity_assessment.campaigns.models.CampaignMode.INDIVIDUAL);
+        if (organizationMode) request.setOrganizationIds(List.of(external.getOrganization().getId())); else request.setParticipantEmails(List.of(first.getEmail(), "unregistered@example.test"));
+        return campaignService.createCampaign(request, admin);
+    }
+    void expire(Long campaign) { jdbc.update("UPDATE campaigns SET ends_at = ? WHERE id = ?", java.sql.Timestamp.from(Instant.now().minusSeconds(1)), campaign); }
+    Long launchOrganization() {
+        var campaign = campaign(true); return campaignAssignments.decide(campaign.getParticipants().getFirst().getId(), externalAdmin, true).getAssessmentId();
+    }
+    @Test void campaignOrganizationAcceptanceIsAdminOnlyAtomicFreshAndIdempotent() throws Exception {
+        Long unrelated = shared.create(externalAdmin, new Create(modelId, "Existing guest draft", null)).getId();
+        var campaign = campaign(true); Long assignment = campaign.getParticipants().getFirst().getId();
+        assertEquals(1, campaignAssignments.incoming(externalAdmin).size()); assertTrue(campaignAssignments.incoming(external).isEmpty());
+        deny(403, () -> campaignAssignments.decide(assignment, external, true)); deny(403, () -> campaignAssignments.decide(assignment, admin, true));
+        assertEquals(1, assessments.count());
+        new TransactionTemplate(transactions).executeWithoutResult(status -> models.findById(modelId).orElseThrow().setIsActive(false));
+        List<Object> result = race(() -> campaignAssignments.decide(assignment, externalAdmin, true), () -> campaignAssignments.decide(assignment, externalAdmin, true));
+        assertEquals(2, result.stream().filter(com.master_thesis.maturity_assessment.campaigns.dto.CampaignParticipantResponse.class::isInstance).count(), result.toString());
+        Long id = ((com.master_thesis.maturity_assessment.campaigns.dto.CampaignParticipantResponse)result.getFirst()).getAssessmentId();
+        assertNotEquals(unrelated, id); assertEquals(2, assessments.count());
+        assertEquals(id, campaignAssignments.decide(assignment, externalAdmin, true).getAssessmentId());
+        var work = assessmentService.getAssessmentById(id, external); assertTrue(work.isShared()); assertEquals(modelId, work.getMaturityModelId()); assertTrue(work.getQuestionEvaluations().isEmpty());
+        assertFalse(work.getPermissions().canEditResponses()); deny(403, () -> shared.acquire(id, p1, externalAdmin));
+        assertEquals(1, shared.visible(external).stream().filter(a -> a.getId().equals(id)).count());
+    }
+    @Test void campaignCreatorGetsOnlySummaryUnlessIndependentlyInvited() throws Exception {
+        Long id = launchOrganization(); Long campaignId = assessmentService.getAssessmentById(id, externalAdmin).getCampaignId();
+        shared.assign(id, moduleId, externalAdmin, new Assign(Set.of(external.getId()))); Lease lease = shared.acquire(id, p1, external);
+        save(id, p1, external, lease, "Confidential answer");
+        deny(403, () -> shared.assign(id, moduleId, admin, new Assign(Set.of(admin.getId()))));
+        deny(403, () -> assessmentService.getAssessmentById(id, admin));
+        String token = bearer(admin);
+        http.perform(get("/api/v1/assessments/" + id).header("Authorization", token)).andExpect(status().isForbidden());
+        http.perform(get("/api/v1/assessments/" + id + "/logs").header("Authorization", token)).andExpect(status().isForbidden());
+        http.perform(get("/api/v1/evidence/assessment/" + id).header("Authorization", token)).andExpect(status().isForbidden());
+        var result = http.perform(get("/api/v1/campaigns/" + campaignId + "/results").header("Authorization", token))
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(jsonPath("$.requestedAssignmentCount").value(1)).andReturn().getResponse().getContentAsString();
+        assertFalse(result.contains("Confidential")); assertFalse(result.contains("questionEvaluations")); assertFalse(result.contains("profiling")); assertFalse(result.contains("evidence"));
+        var invitation = shared.invite(id, externalAdmin, new Invite(admin.getEmail(), null)); shared.decide(invitation.id(), admin, true);
+        assertEquals("Confidential answer", assessmentService.getAssessmentById(id, admin).getQuestionEvaluations().get(key(p1)).getResponse());
+        assertFalse(assessmentService.getAssessmentById(id, admin).getPermissions().canSubmit());
+    }
+    @Test void expiredCampaignDraftsFreezeAndExtensionNeverRevivesStaleLeases() throws Exception {
+        Long id = launchOrganization(); var work = assessmentService.getAssessmentById(id, externalAdmin); Long campaignId = work.getCampaignId();
+        shared.assign(id, moduleId, externalAdmin, new Assign(Set.of(external.getId()))); Lease old = shared.acquire(id, p1, external);
+        expire(campaignId); deny(409, () -> save(id, p1, external, old, "Too late")); deny(409, () -> shared.submit(id, externalAdmin, new Submit(true)));
+        deny(409, () -> shared.assign(id, moduleId, externalAdmin, new Assign(Set.of(externalAdmin.getId()))));
+        deny(409, () -> shared.metadata(id, externalAdmin, new Metadata(work.getMetadataRevision(), "Late", null, LocalDate.now(), null)));
+        assertEquals(id, assessmentService.getAssessmentById(id, external).getId()); assertFalse(assessmentService.getAssessmentById(id, external).getPermissions().canEditResponses());
+        deadlineCleanup.closeExpiredDraftSessions(); assertTrue(shared.state(id, external).practices().isEmpty());
+        campaignService.extend(campaignId, new com.master_thesis.maturity_assessment.campaigns.services.CampaignService.Deadline(Instant.now().plusSeconds(7200)), admin);
+        deny(409, () -> save(id, p1, external, old, "Stale after extension"));
+        Lease fresh = shared.acquire(id, p1, external); assertNotEquals(old.token(), fresh.token());
+        save(id, p1, external, fresh, "Saved after extension"); assertEquals(1, assessments.count());
+        deny(403, () -> shared.convert(id, admin));
+    }
+    @Test void leaseExpiryIsCappedEvenWhenExtensionPrecedesCleanup() throws Exception {
+        Long id = launchOrganization(); Long campaignId = assessmentService.getAssessmentById(id, externalAdmin).getCampaignId();
+        jdbc.update("UPDATE campaigns SET ends_at = ? WHERE id=?", java.sql.Timestamp.from(Instant.now().plusMillis(350)), campaignId);
+        shared.assign(id, moduleId, externalAdmin, new Assign(Set.of(external.getId()))); Lease old = shared.acquire(id, p1, external);
+        assertTrue(old.expiresAt().isBefore(Instant.now().plusSeconds(2)));
+        Thread.sleep(450);
+        campaignService.extend(campaignId, new com.master_thesis.maturity_assessment.campaigns.services.CampaignService.Deadline(Instant.now().plusSeconds(3600)), admin);
+        deny(409, () -> shared.heartbeat(id, p1, external, new Token(old.token()))); deny(409, () -> save(id, p1, external, old, "Revived"));
+        assertNotEquals(old.token(), shared.acquire(id, p1, external).token());
+    }
+    @Test void expiredIndividualCampaignStillReadsAndDownloadsButRejectsAllWrites() throws Exception {
+        var campaign = campaign(false); var session = campaignRespondent.openAssessment(campaign.getId(), first);
+        Long id = session.getAssessment().getId();
+        AssessmentRequest request = new AssessmentRequest(); request.setMaturityModelId(modelId); request.setQuestionResponses(Map.of(key(p1), response(p1, "Personal campaign answer")));
+        var note = note(p1, "Personal file"); note.setType(EvidenceType.FILE); note.setItemKey("campaign-file");
+        byte[] content = "%PDF-1.4 individual campaign".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var saved = campaignRespondent.saveDraft(campaign.getId(), first, request, List.of(note), List.of(new MockMultipartFile("evidenceFile", "campaign.pdf", "application/pdf", content)), List.of("campaign-file"));
+        expire(campaign.getId());
+        assertEquals(id, campaignRespondent.openAssessment(campaign.getId(), first).getAssessment().getId());
+        http.perform(get("/api/v1/campaign-response/" + campaign.getId() + "/evidence/" + saved.getEvidence().getFirst().getId() + "/download").header("Authorization", bearer(first))).andExpect(status().isOk()).andExpect(content().bytes(content));
+        campaignRespondent.logs(campaign.getId(), first, 0);
+        deny(409, () -> campaignRespondent.saveDraft(campaign.getId(), first, request, List.of(), List.of(), List.of()));
+        deny(409, () -> campaignRespondent.submitAssessment(campaign.getId(), first, request, List.of(), List.of(), List.of()));
+        deny(403, () -> assessmentService.saveDraft(id, request, first));
+        campaignService.extend(campaign.getId(), new com.master_thesis.maturity_assessment.campaigns.services.CampaignService.Deadline(Instant.now().plusSeconds(7200)), admin);
+        assertEquals(id, campaignRespondent.openAssessment(campaign.getId(), first).getAssessment().getId());
+        assertEquals(1, assessments.count()); assertFalse(users.findByEmailIgnoreCase("unregistered@example.test").isPresent());
+    }
+    @Test void individualCampaignResponseBindsToAccountIdentityWhenAnEmailChanges() {
+        var campaign=campaign(false); Long id=campaignRespondent.openAssessment(campaign.getId(),first).getAssessment().getId(); String original=first.getEmail();
+        jdbc.update("UPDATE users SET email=? WHERE id=?","renamed@example.test",first.getId()); User renamed=users.findById(first.getId()).orElseThrow();
+        User replacement=user(external.getOrganization(),false,"Replacement account"); jdbc.update("UPDATE users SET email=? WHERE id=?",original,replacement.getId()); replacement=users.findById(replacement.getId()).orElseThrow();
+        assertEquals(id,campaignRespondent.openAssessment(campaign.getId(),renamed).getAssessment().getId());
+        User wrongAccount=replacement; deny(403,()->campaignRespondent.openAssessment(campaign.getId(),wrongAccount));
+        deny(403,()->assessmentService.getAssessmentById(id,wrongAccount)); assertEquals(1,assessments.count());
+    }
+    @Test void individualCampaignCorrectionsAndReviewContinueAfterDeadline() throws Exception {
+        var campaign = campaign(false); campaignRespondent.openAssessment(campaign.getId(), first);
+        AssessmentRequest request = new AssessmentRequest(); request.setMaturityModelId(modelId);
+        Map<String, QuestionResponseRequest> answers = new LinkedHashMap<>(); for (Long practice : List.of(p1,p2,p3)) answers.put(key(practice), response(practice, "Saved " + practice)); request.setQuestionResponses(answers);
+        var submitted = campaignRespondent.submitAssessment(campaign.getId(), first, request, List.of(), List.of(), List.of());
+        Long id = submitted.getId(); expire(campaign.getId()); User evaluator = users.findById(admin.getId()).orElseThrow(); evaluator.setRole(UserRole.CURATOR); users.saveAndFlush(evaluator);
+        var evaluation = new ManualEvaluationRequest(); Map<String, QuestionEvaluationRequest> reviews = new LinkedHashMap<>();
+        for (Long practice : List.of(p1,p2,p3)) { var review = new QuestionEvaluationRequest(); review.setQuestionId(question(practice)); review.setManualScore(1.0); review.setValidationStatus(practice.equals(p1) ? "FLAGGED" : "ACCEPTED"); review.setReviewerNote(practice.equals(p1) ? "Clarify" : null); reviews.put(key(practice), review); }
+        evaluation.setQuestionEvaluations(reviews); assessmentService.saveEvaluationProgress(id, evaluation, evaluator); assessmentService.sendEvaluationBack(id, new ManualEvaluationRequest(), evaluator);
+        assertEquals(1, campaignService.getCampaignResults(campaign.getId(), evaluator).getReturnedAssessmentCount());
+        assertEquals(0, campaignService.getCampaignResults(campaign.getId(), evaluator).getSubmittedAssessmentCount());
+        answers.put(key(p1), response(p1,"Corrected")); request.setRespondentUpdatedResponseKeys(Set.of(key(p1)));
+        campaignRespondent.saveDraft(campaign.getId(), first, request, List.of(), List.of(), List.of());
+        var resubmitted = campaignRespondent.submitAssessment(campaign.getId(), first, request, List.of(), List.of(), List.of());
+        assertEquals(id, resubmitted.getId()); assertEquals("PENDING_REVIEW", resubmitted.getStatus());
+    }
+    @Test void sharedCampaignCanBeReturnedCorrectedRestaffedAndResubmittedAfterExpiry() throws Exception {
+        Long id = launchOrganization(); Long campaignId = assessmentService.getAssessmentById(id, externalAdmin).getCampaignId();
+        shared.assign(id, moduleId, externalAdmin, new Assign(Set.of(external.getId()))); shared.assign(id, otherModuleId, externalAdmin, new Assign(Set.of(external.getId())));
+        for (Long practice : List.of(p1,p2,p3)) { Lease lease=shared.acquire(id,practice,external); save(id,practice,external,lease,"Saved " + practice); shared.release(id,practice,external,new Token(lease.token())); }
+        shared.submit(id,externalAdmin,new Submit(true)); expire(campaignId);
+        User evaluator=users.findById(admin.getId()).orElseThrow(); evaluator.setRole(UserRole.CURATOR); users.saveAndFlush(evaluator);
+        var evaluation=new ManualEvaluationRequest(); Map<String,QuestionEvaluationRequest> reviews=new LinkedHashMap<>();
+        for(Long practice:List.of(p1,p2,p3)) { var review=new QuestionEvaluationRequest(); review.setQuestionId(question(practice)); review.setManualScore(1.0); review.setValidationStatus(practice.equals(p1)?"FLAGGED":"ACCEPTED"); review.setReviewerNote(practice.equals(p1)?"Clarify":null); reviews.put(key(practice),review); }
+        evaluation.setQuestionEvaluations(reviews); assessmentService.saveEvaluationProgress(id,evaluation,evaluator); assessmentService.sendEvaluationBack(id,new ManualEvaluationRequest(),evaluator);
+        shared.assign(id,moduleId,externalAdmin,new Assign(Set.of(external.getId(),externalAdmin.getId())));
+        Lease lease=shared.acquire(id,p1,external); assertTrue(lease.expiresAt().isAfter(Instant.now()));
+        shared.save(id,p1,external,new PracticeWrite(lease.token(),lease.revision(),Map.of(key(p1),response(p1,"Corrected")),Set.of(key(p1))),List.of(note(p1,"Corrected evidence")),List.of(),List.of());
+        deny(403,()->shared.submit(id,external,new Submit(true))); var submitted=shared.submit(id,externalAdmin,new Submit(true));
+        assertEquals(id,submitted.getId()); assertEquals("PENDING_REVIEW",submitted.getStatus()); assertEquals("ACCEPTED",submitted.getQuestionEvaluations().get(key(p2)).getValidationStatus());
+        assertTrue(shared.state(id,external).practices().isEmpty()); deny(409,()->save(id,p1,external,lease,"Delayed correction"));
+    }
+    @Test void individualSaveAndDeadlineExtensionSerializeWithoutInvertingCampaignLocks() throws Exception {
+        var campaign=campaign(false); Long id=campaignRespondent.openAssessment(campaign.getId(),first).getAssessment().getId();
+        AssessmentRequest request=new AssessmentRequest(); request.setMaturityModelId(modelId); request.setQuestionResponses(Map.of(key(p1),response(p1,"Concurrent saved answer")));
+        List<Object> results=race(()->campaignRespondent.saveDraft(campaign.getId(),first,request,List.of(),List.of(),List.of()),
+            ()->campaignService.extend(campaign.getId(),new com.master_thesis.maturity_assessment.campaigns.services.CampaignService.Deadline(Instant.now().plusSeconds(7200)),admin));
+        assertEquals(1,results.stream().filter(AssessmentResponse.class::isInstance).count(),results.toString());
+        assertEquals(1,results.stream().filter(com.master_thesis.maturity_assessment.campaigns.dto.CampaignDetailResponse.class::isInstance).count(),results.toString());
+        assertEquals(id,campaignRespondent.openAssessment(campaign.getId(),first).getAssessment().getId());
+        assertEquals("Concurrent saved answer",assessmentService.getAssessmentById(id,first).getQuestionEvaluations().get(key(p1)).getResponse());
+    }
+    @Test void newTargetsAndOrganizationAcceptanceSerializeAgainstDeadlineChanges() throws Exception {
+        var campaign=campaign(true); Long assignment=campaign.getParticipants().getFirst().getId();
+        List<Object> results=race(()->campaignAssignments.decide(assignment,externalAdmin,true),
+            ()->campaignService.extend(campaign.getId(),new com.master_thesis.maturity_assessment.campaigns.services.CampaignService.Deadline(Instant.now().plusSeconds(7200)),admin));
+        assertEquals(1,results.stream().filter(com.master_thesis.maturity_assessment.campaigns.dto.CampaignParticipantResponse.class::isInstance).count(),results.toString());
+        assertEquals(1,assessments.count());
+        assertThrows(RuntimeException.class,()->campaignService.deleteCampaign(campaign.getId(),admin));
+        var unused=campaign(false);campaignService.deleteCampaign(unused.getId(),admin);assertFalse(campaigns.existsById(unused.getId()));
+    }
+    @Test void organizationDeclineAndExpiredPendingTargetsCreateNoAssessment() {
+        var campaign = campaign(true); Long assignment = campaign.getParticipants().getFirst().getId();
+        assertEquals("DECLINED", campaignAssignments.decide(assignment, externalAdmin, false).getInvitationStatus());
+        assertEquals("DECLINED", campaignAssignments.decide(assignment, externalAdmin, false).getInvitationStatus()); deny(409, () -> campaignAssignments.decide(assignment, externalAdmin, true));
+        var pending = campaign(true); expire(pending.getId()); deny(410, () -> campaignAssignments.decide(pending.getParticipants().getFirst().getId(), externalAdmin, true));
+        assertEquals(0, assessments.count()); assertEquals(1, campaignService.getCampaignResults(campaign.getId(), admin).getRequestedAssignmentCount());
+    }
+    @Test void campaignModeTargetsExtensionAndCreatorManagementAreEnforcedThroughHttp() throws Exception {
+        var request = new com.master_thesis.maturity_assessment.campaigns.dto.CreateCampaignRequest(); request.setName("Wrong"); request.setMaturityModelId(modelId); request.setEndsAt(Instant.now().plusSeconds(3600)); request.setParticipantEmails(List.of(first.getEmail())); request.setOrganizationIds(List.of(external.getOrganization().getId()));
+        http.perform(post("/api/v1/campaigns").header("Authorization", bearer(admin)).contentType("application/json").content(json.writeValueAsBytes(request))).andExpect(status().isBadRequest());
+        request.setOrganizationIds(null);
+        var created = http.perform(post("/api/v1/campaigns").header("Authorization", bearer(first)).contentType("application/json").content(json.writeValueAsBytes(request))).andExpect(status().isCreated()).andReturn();
+        Long id = json.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+        http.perform(get("/api/v1/campaigns/" + id).header("Authorization", bearer(admin))).andExpect(status().isNotFound());
+        http.perform(patch("/api/v1/campaigns/" + id + "/deadline").header("Authorization", bearer(first)).contentType("application/json").content("{\"endsAt\":\"2000-01-01T00:00:00Z\"}")).andExpect(status().isBadRequest());
+        var targets = new com.master_thesis.maturity_assessment.campaigns.services.CampaignService.Targets(List.of(second.getEmail()), null);
+        campaignService.preview(id, targets, first); campaignService.addTargets(id, targets, first); assertEquals(2, campaignService.getCampaignResults(id, first).getRequestedAssignmentCount());
+        assertThrows(RuntimeException.class, () -> campaignService.addTargets(id, targets, first));
+        expire(id); deny(410, () -> campaignService.addTargets(id, new com.master_thesis.maturity_assessment.campaigns.services.CampaignService.Targets(List.of(reader.getEmail()), null), first));
+    }
+    @Test void campaignReportingSeparatesSixCollaboratorsFromTwoAssessmentResults() {
+        var request = new com.master_thesis.maturity_assessment.campaigns.dto.CreateCampaignRequest(); request.setName("Two organizations"); request.setMaturityModelId(modelId); request.setEndsAt(Instant.now().plusSeconds(3600)); request.setMode(com.master_thesis.maturity_assessment.campaigns.models.CampaignMode.SHARED_ORGANIZATION); request.setOrganizationIds(List.of(admin.getOrganization().getId(), external.getOrganization().getId()));
+        var campaign = campaignService.createCampaign(request, admin);
+        User thirdGuest = user(external.getOrganization(), false, "Third guest");
+        for (var target : campaign.getParticipants()) {
+            User host = target.getOrganizationId().equals(admin.getOrganization().getId()) ? admin : externalAdmin;
+            Long id = campaignAssignments.decide(target.getId(), host, true).getAssessmentId();
+            shared.assign(id, moduleId, host, new Assign(host.getId().equals(admin.getId()) ? Set.of(admin.getId(),first.getId(),second.getId()) : Set.of(externalAdmin.getId(),external.getId(),thirdGuest.getId())));
+            jdbc.update("UPDATE assessments SET status='COMPLETED', overall_average=?, score_state=? WHERE id=?", host.getId().equals(admin.getId()) ? 1.0 : 99.0, host.getId().equals(admin.getId()) ? "computed" : "withheld", id);
+        }
+        var result = campaignService.getCampaignResults(campaign.getId(), admin);
+        assertEquals(2, result.getRequestedAssignmentCount()); assertEquals(2, result.getParticipatingOrganizationCount()); assertEquals(6, result.getActiveCollaboratorCount());
+        assertEquals(2, result.getCompletedAssessmentCount()); assertEquals(1, result.getIncludedResultCount()); assertEquals(1, result.getWithheldResultCount()); assertEquals(1.0, result.getOverallAverage()); assertEquals(1.0, result.getCompletionRate());
+        assertNull(result.getParticipants().stream().filter(r -> r.getScoreState().equals("withheld")).findFirst().orElseThrow().getOverallScore());
+    }
+    @Test void revokedOwnOrganizationAccessBlocksCampaignSummariesAndExternalAssessmentRoutes() throws Exception {
+        Long id = launchOrganization(); Long campaignId = assessmentService.getAssessmentById(id, externalAdmin).getCampaignId();
+        var invitation = shared.invite(id, externalAdmin, new Invite(first.getEmail(), null)); shared.decide(invitation.id(), first, true);
+        String token = bearer(first); membership.changeMember(admin, first.getId(), new OrganizationContracts.MemberChange(OrganizationAccess.REVOKED, null, null));
+        http.perform(get("/api/v1/assessments/" + id).header("Authorization", token)).andExpect(status().isForbidden());
+        http.perform(get("/api/v1/campaign-assignments").header("Authorization", token)).andExpect(status().isForbidden());
+        http.perform(get("/api/v1/campaigns/" + campaignId + "/results").header("Authorization", token)).andExpect(status().isForbidden());
+        assertEquals(1, assessments.count());
+    }
+
     Long filled() throws Exception {
         Long id = create(); assign(id, first); shared.assign(id, otherModuleId, admin, new Assign(Set.of(first.getId())));
         for (Long practice : List.of(p1, p2, p3)) { Lease lease = shared.acquire(id, practice, first); save(id, practice, first, lease, "Saved " + practice); shared.release(id, practice, first, new Token(lease.token())); }

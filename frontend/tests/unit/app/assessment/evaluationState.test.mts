@@ -9,7 +9,7 @@ const assessmentCapabilities: typeof resolveCapabilities = (assessment, user, ca
 const assessment = { id: 1, userId: 10, status: "PENDING_REVIEW", isCompleted: false } as AssessmentResponse;
 const admin = { id: 20, role: "ADMIN" as const };
 const respondent = { id: 10, role: "USER" as const };
-test("only authenticated evaluators can review submitted assessments; campaign links remain respondent-only", () => {
+test("only authenticated evaluators in explicit evaluation mode can review submitted assessments", () => {
   for (const role of ["ADMIN", "CURATOR"] as const) {
     assert.deepEqual(assessmentCapabilities(assessment, { id: 20, role }), { canEvaluate: true, canEditEvaluation: true, canEditResponses: false, canSubmit: false, canManage: false });
   }
@@ -17,7 +17,8 @@ test("only authenticated evaluators can review submitted assessments; campaign l
     assert.equal(assessmentCapabilities(assessment, user).canEvaluate, false);
     assert.equal(assessmentCapabilities(assessment, user).canEditResponses, false);
   }
-  assert.equal(assessmentCapabilities(assessment, admin, "token").canEvaluate, false);
+  assert.equal(resolveCapabilities(assessment, admin, "123").canEvaluate, false);
+  assert.equal(resolveCapabilities(assessment, admin, "123", true).canEvaluate, true);
   assert.equal(assessmentCapabilities({ ...assessment, status: "DRAFT" }, admin).canEvaluate, false);
 });
 test("completed and returned evaluations are read-only, while owners retain response-editing rights", () => {
@@ -73,4 +74,12 @@ test("server permissions distinguish organization readers, contributors and admi
   assert.equal(resolveCapabilities(assessment, admin).canEvaluate, false);
   assert.equal(resolveCapabilities(assessment, admin, null, true).canEvaluate, true);
   assert.equal(resolveCapabilities(assessment, respondent, null, true).canEvaluate, false);
+});
+
+ test("campaign expiry freezes drafts while returned work remains editable", () => {
+  const expired = { ...assessment, status: "DRAFT", campaignEndsAt: "2000-01-01T00:00:00Z", permissions: { canEditResponses: true, canSubmit: true } } as AssessmentResponse;
+  assert.equal(resolveCapabilities(expired, respondent, "123").canEditResponses, false);
+  assert.equal(resolveCapabilities(expired, respondent, "123").canSubmit, false);
+  assert.equal(resolveCapabilities({ ...expired, status: "CHANGES_REQUESTED" }, respondent, "123").canEditResponses, true);
+  assert.equal(resolveCapabilities({ ...expired, status: "CHANGES_REQUESTED" }, respondent, "123").canSubmit, true);
 });

@@ -154,6 +154,18 @@ these are one method/path with two controller mappings.
 | `DELETE` | [`/api/v1/campaigns/{id}`](reference/campaigns.md#delete-apiv1campaignsid) |
 | `POST` | [`/api/v1/campaigns/{campaignId}/participants/{participantId}/invitation`](reference/campaigns.md#post-apiv1campaignscampaignidparticipantsparticipantidinvitation) |
 
+### Campaign assignments and deadlines
+
+| Method | Route |
+| --- | --- |
+| `GET` | [`/api/v1/campaign-assignments`](reference/campaigns.md#get-apiv1campaign-assignments) |
+| `POST` | [`/api/v1/campaign-assignments/{id}/accept`](reference/campaigns.md#post-apiv1campaign-assignmentsidaccept) |
+| `POST` | [`/api/v1/campaign-assignments/{id}/decline`](reference/campaigns.md#post-apiv1campaign-assignmentsiddecline) |
+| `POST` | [`/api/v1/campaign-assignments/{id}/open`](reference/campaigns.md#post-apiv1campaign-assignmentsidopen) |
+| `POST` | [`/api/v1/campaigns/{id}/assignments/preview`](reference/campaigns.md#post-apiv1campaignsidassignmentspreview) |
+| `POST` | [`/api/v1/campaigns/{id}/assignments`](reference/campaigns.md#post-apiv1campaignsidassignments) |
+| `PATCH` | [`/api/v1/campaigns/{id}/deadline`](reference/campaigns.md#patch-apiv1campaignsiddeadline) |
+
 ### Campaign responses
 
 | Method | Path and reference |

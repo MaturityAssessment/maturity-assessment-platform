@@ -8,6 +8,7 @@ import java.util.List;
 @Data
 public class CampaignDetailResponse {
     private Long id;
+    private com.master_thesis.maturity_assessment.campaigns.models.CampaignMode mode;
     private String name;
     private Instant endsAt;
     private Long maturityModelId;

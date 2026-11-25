@@ -1,6 +1,6 @@
 # Campaign assignments and reporting plan
 
-Status: specification draft. Product rules below are agreed through the interview of 22 November 2026. Implementation defaults are proposals for review.
+Status: implemented under the accepted [execution contract](campaign-assignments-and-reporting-execution.md). Product rules below are agreed through the interview of 22 November 2026. The user accepted the reporting contract, implementation defaults and reuse of the existing organization/shared foundations on 25 November 2026; see the execution contract for requirements, definition of done and verification limits.
 
 Campaigns coordinate fresh assessments against a common model version and deadline. They may span organizations and use either individual or shared organization mode. [Organizations and membership](organizations-and-membership.md) defines account approval and access; [shared assessments](shared-assessments.md) defines organization-admin management, module assignments and practice editing.
 
@@ -69,11 +69,11 @@ Discover the exact assignment, open assigned modules and acquire a practice edit
 
 An email-only invitation cannot provision an organization-free account. Registration must associate the recipient with an organization; an organization-admin invitation and platform approval/data gates apply according to the organization plan. A campaign invitation is not automatically an organization membership invitation.
 
-## Proposed reporting contract
+## Reporting contract
 
 Each assessment contributes once, irrespective of how many people collaborate. Shared mode therefore gives one assessment result per organization. Individual mode retains one result per assessment/person. Do not weight a shared result by employee count.
 
-| Measure | Proposed definition |
+| Measure | Definition |
 | --- | --- |
 | Requested assignments | Issued individual targets or organization targets, including pending, declined and unstarted targets. |
 | Participating organizations | Organization targets with accepted invitations in shared mode. |
@@ -88,9 +88,9 @@ Progress and final-result DTOs/exports must not include raw answers, justificati
 
 Organization rollups of individual-mode results, weighted organization comparisons and person-level contribution analytics are outside the initial reporting scope. Assignment withdrawal/denominator changes require an explicit policy before adding that feature.
 
-## Proposed implementation defaults
+## Implementation defaults
 
-| Area | Proposed behavior |
+| Area | Behavior |
 | --- | --- |
 | Campaign management | Preserve creator-only campaign management for approved users with active organization access. Campaign coordination itself does not confer organization administrator powers. |
 | Fixed configuration | Model version and mode are fixed once the campaign is created. Support deadline extension; defer shortening a running deadline and mode conversion. |
@@ -104,7 +104,7 @@ Organization rollups of individual-mode results, weighted organization compariso
 | Destructive actions | Retain existing restrictions on deleting campaigns with assessments. Do not add post-start assignment withdrawal or assessment reassignment in the initial flow. |
 | Evaluators | Preserve the existing platform curator/admin review workflow; campaign ownership or organization administration does not confer evaluator authority. |
 
-These are proposed defaults rather than additional interview decisions. They must preserve the agreed access boundaries and deadline behavior.
+The user accepted these implementation defaults on 25 November 2026. They preserve the agreed access boundaries and deadline behavior.
 
 ## Implementation stages
 

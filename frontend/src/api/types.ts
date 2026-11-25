@@ -325,6 +325,7 @@ export interface AssessmentResponse {
   campaignId?: number;
   campaignName?: string;
   campaignParticipantId?: number;
+  campaignEndsAt?: string;
   includedCount?: number | null;
   coverage?: number | null;
   scoreState?: string | null;
@@ -497,9 +498,18 @@ export type CampaignAssessmentStatus =
   | "COMPLETED";
 
 /** Campaign membership/progress view for a regular platform user; not a separate user type. */
+export type CampaignMode = "INDIVIDUAL" | "SHARED_ORGANIZATION";
 export interface CampaignParticipant {
+  campaignId?: number;
+  campaignName?: string;
+  mode?: CampaignMode;
+  endsAt?: string;
+  organizationId?: number | null;
+  organizationName?: string | null;
+  invitationStatus?: "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED" | "EXPIRED";
+  resolvedAt?: string | null;
   id: number;
-  email: string;
+  email: string | null;
   completed: boolean;
   assessmentId?: number | null;
   assessmentStatus?: CampaignAssessmentStatus | null;
@@ -508,6 +518,7 @@ export interface CampaignParticipant {
 }
 
 export interface CampaignSummary {
+  mode: CampaignMode;
   id: number;
   name: string;
   endsAt: string;
@@ -520,6 +531,7 @@ export interface CampaignSummary {
 }
 
 export interface CampaignDetail {
+  mode: CampaignMode;
   id: number;
   name: string;
   endsAt: string;
@@ -538,6 +550,8 @@ export interface CampaignMaturityLevelResult {
 }
 
 export interface CampaignDimensionResult {
+  withheldResultCount: number;
+  unavailableResultCount: number;
   dimensionId: string;
   dimensionName: string;
   averageScore: number | null;
@@ -545,8 +559,11 @@ export interface CampaignDimensionResult {
 }
 
 export interface CampaignParticipantResult {
+  organizationId?: number | null;
+  organizationName?: string | null;
+  scoreState: "computed" | "withheld" | "unavailable";
   participantId?: number | null;
-  email: string;
+  email: string | null;
   assessmentId: number;
   overallScore: number | null;
   overallMaturityLevel?: string | null;
@@ -554,6 +571,17 @@ export interface CampaignParticipantResult {
 }
 
 export interface CampaignResults {
+  requestedAssignmentCount: number;
+  participatingOrganizationCount: number;
+  invitedPeopleCount: number;
+  activeCollaboratorCount: number;
+  submittedAssessmentCount: number;
+  returnedAssessmentCount: number;
+  completedAssessmentCount: number;
+  includedResultCount: number;
+  withheldResultCount: number;
+  unavailableResultCount: number;
+  completionRate: number;
   campaignId: number;
   participantCount: number;
   submittedParticipantCount: number;
@@ -565,6 +593,8 @@ export interface CampaignResults {
 }
 
 export interface CreateCampaignRequest {
+  mode?: CampaignMode;
+  organizationIds?: number[];
   name: string;
   endsAt: string;
   maturityModelId: number;

@@ -63,8 +63,8 @@ export default function CampaignResultsTab({
               {formatScore1ToN(results.overallAverage, scaleMax)}
             </h2>
             <p className="mt-2 max-w-2xl text-sm text-slate-300">
-              Average final score across {results.evaluatedParticipantCount}{" "}
-              evaluated response{results.evaluatedParticipantCount === 1 ? "" : "s"}.
+              Average final score across {results.includedResultCount}{" "}
+              usable final result{results.includedResultCount === 1 ? "" : "s"}. {results.withheldResultCount} withheld · {results.unavailableResultCount} unavailable.
             </p>
           </div>
           <button
@@ -80,13 +80,13 @@ export default function CampaignResultsTab({
       </section>
 
       <section className="grid gap-4 md:grid-cols-3">
-        <ResultMetric icon={Users} label="Evaluated responses" value={`${results.evaluatedParticipantCount} / ${results.participantCount}`} />
-        <ResultMetric icon={Trophy} label="Evaluation coverage" value={`${evaluatedPercentage}%`} />
+        <ResultMetric icon={Users} label="Completed assignments" value={`${results.evaluatedParticipantCount} / ${results.participantCount}`} />
+        <ResultMetric icon={Trophy} label="Completion rate" value={`${evaluatedPercentage}%`} />
         <ResultMetric icon={BarChart3} label="Dimensions reported" value={String(results.dimensions.length)} />
       </section>
 
       <section className="grid gap-6 xl:grid-cols-2">
-        <ResultPanel title="Average by dimension" description="Mean final score for every evaluated response.">
+        <ResultPanel title="Average by dimension" description="Mean usable final score; each assessment contributes once.">
           <div className="space-y-5">
             {results.dimensions.map((dimension) => {
               const percentage = Math.min(100, Math.max(0, ((dimension.averageScore ?? 0) / scaleMax) * 100));
@@ -94,8 +94,9 @@ export default function CampaignResultsTab({
                 <div key={dimension.dimensionId}>
                   <div className="mb-2 flex items-center justify-between gap-4 text-sm">
                     <span className="font-semibold text-slate-700">{dimension.dimensionName}</span>
-                    <span className="whitespace-nowrap text-slate-500">{dimension.averageScore == null ? "Withheld" : formatScore1ToN(dimension.averageScore, scaleMax)}</span>
+                    <span className="whitespace-nowrap text-slate-500">{dimension.averageScore == null ? (dimension.withheldResultCount > 0 ? "Withheld" : "Not available") : formatScore1ToN(dimension.averageScore, scaleMax)}</span>
                   </div>
+                  <p className="mb-2 text-xs text-slate-500">{dimension.responseCount} included · {dimension.withheldResultCount} withheld · {dimension.unavailableResultCount} unavailable</p>
                   <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                     <div className="h-full rounded-full bg-indigo-600" style={{ width: `${percentage}%` }} />
                   </div>
@@ -105,7 +106,7 @@ export default function CampaignResultsTab({
           </div>
         </ResultPanel>
 
-        <ResultPanel title="Maturity-level distribution" description="Final maturity levels across evaluated participants.">
+        <ResultPanel title="Maturity-level distribution" description="Final maturity levels across completed assessments.">
           <div className="space-y-4">
             {results.maturityLevels.map((level) => (
               <div key={level.maturityLevel} className="rounded-xl border border-slate-100 bg-slate-50 p-4">
@@ -122,12 +123,12 @@ export default function CampaignResultsTab({
         </ResultPanel>
       </section>
 
-      <ResultPanel title="Evaluated participants" description={`Final results included in the ${campaign.name} aggregate.`}>
+      <ResultPanel title="Completed assignments" description={`Final results included in the ${campaign.name} aggregate.`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse">
             <thead>
               <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th className="pb-3 pr-5">Participant</th>
+                <th className="pb-3 pr-5">Assignment target</th>
                 <th className="px-5 pb-3">Assessment</th>
                 <th className="px-5 pb-3">Maturity level</th>
                 <th className="pb-3 pl-5 text-right">Final score</th>
@@ -136,10 +137,10 @@ export default function CampaignResultsTab({
             <tbody className="divide-y divide-slate-100">
               {results.participants.map((participant) => (
                 <tr key={participant.assessmentId}>
-                  <td className="py-4 pr-5 text-sm font-semibold text-slate-900">{participant.email}</td>
+                  <td className="py-4 pr-5 text-sm font-semibold text-slate-900">{participant.organizationName || participant.email}</td>
                   <td className="px-5 py-4 text-sm text-slate-600">#{participant.assessmentId}</td>
                   <td className="px-5 py-4 text-sm text-slate-600">{participant.overallMaturityLevel || "Not available"}</td>
-                  <td className="py-4 pl-5 text-right text-sm font-semibold text-slate-800">{participant.overallScore == null ? "Withheld" : formatScore1ToN(participant.overallScore, scaleMax)}</td>
+                  <td className="py-4 pl-5 text-right text-sm font-semibold text-slate-800">{participant.overallScore == null ? (participant.scoreState === "withheld" ? "Withheld" : "Not available") : formatScore1ToN(participant.overallScore, scaleMax)}</td>
                 </tr>
               ))}
             </tbody>

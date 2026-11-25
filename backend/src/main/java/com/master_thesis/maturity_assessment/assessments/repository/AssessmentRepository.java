@@ -17,6 +17,9 @@ import java.util.Optional;
 
 @Repository
 public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
+    @Query("select a.id from Assessment a where a.status = com.master_thesis.maturity_assessment.assessments.models.AssessmentStatus.DRAFT and a.campaign.endsAt <= :now and exists (select s.id from PracticeSession s where s.assessment.id = a.id and s.editor is not null)")
+    List<Long> expiredCampaignDrafts(java.time.Instant now);
+
     @Query("SELECT a FROM Assessment a WHERE a.assessedOrganization.id = :organizationId OR (a.assessedOrganization IS NULL AND a.user.organization.id = :organizationId) ORDER BY a.createdAt DESC, a.id DESC")
     List<Assessment> findByAssessedOrganization(@Param("organizationId") Long organizationId);
     @EntityGraph(attributePaths = { "user", "campaign", "campaignParticipant" })
@@ -98,9 +101,7 @@ public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
     @Query("""
             SELECT a
             FROM Assessment a
-            JOIN FETCH a.campaignParticipant participant
-            JOIN FETCH a.campaign campaign
-            WHERE a.id = :id AND participant.id = :participantId
+            WHERE a.id = :id AND a.campaignParticipant.id = :participantId
             """)
     Optional<Assessment> findCampaignAssessmentByIdForUpdate(
             @Param("id") Long id,

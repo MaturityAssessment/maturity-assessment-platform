@@ -31,7 +31,7 @@ export default function CampaignsPage() {
   );
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const canManage = user?.role === "CURATOR" || user?.role === "ADMIN";
+  const canManage = Boolean(user);
 
   const loadPage = useCallback(async () => {
     setLoading(true);

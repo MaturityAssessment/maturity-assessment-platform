@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import ts from "typescript";
+import { readAssessmentRouteContext, replaceAssessmentPathContext } from "../../../../src/app/assessment/assessmentRoutes.ts";
+import { safeReturnTo } from "../../../../src/lib/authRedirect.ts";
+
+const require = createRequire(import.meta.url);
+const settle = async () => { for (let i=0;i<24;i++) await Promise.resolve(); };
+const elements = (node: any): any[] => node == null || typeof node !== "object" ? [] : Array.isArray(node) ? node.flatMap(elements) : [node, ...elements(node.props?.children)];
+const text = (node: any): string => typeof node === "string" || typeof node === "number" ? String(node) : Array.isArray(node) ? node.map(text).join("") : node?.props ? text(node.props.children) : "";
+function harness(file: string, props: any, responses: { get?: Function; post?: Function } = {}) {
+  const slots: any[]=[]; let index=0; const effects: Function[]=[];
+  const requests: any[]=[]; const routes: string[]=[];
+  const react = {
+    useState(initial: any) { const key=index++; if (!(key in slots)) slots[key]=typeof initial === "function" ? initial() : initial; return [slots[key], (next: any) => { slots[key]=typeof next === "function" ? next(slots[key]) : next; }]; },
+    useMemo(fn: Function) { return fn(); }, useCallback(fn: Function) { return fn; },
+    useEffect(fn: Function) { const key=index++; if (!(key in slots)) { slots[key]=true; effects.push(fn); } },
+  };
+  const api = { get: async (url: string) => { requests.push({method:"GET",url}); return {data:await responses.get?.(url) || []}; },
+    post: async (url: string, data: any) => { requests.push({method:"POST",url,data}); return {data:await responses.post?.(url,data)}; } };
+  const exports: any={};
+  const output=ts.transpileModule(readFileSync(new URL(`../../../../src/${file}`,import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
+  const customRequire=(id: string): any => id === "react" ? react : id === "next/navigation" ? {useRouter:()=>({push:(url:string)=>routes.push(url)})} : id === "@/api/axios" ? api : id === "@/api/organizations" ? {organizationError:(e:any)=>e.message} : id === "@/components" ? {Modal:()=>null} : id === "./campaignForm" ? { parseParticipantEmails:(input:string)=>({emails:input.split("\n").filter(Boolean),invalidEmails:[],duplicateEmails:[]}),toCampaignEndIso:(input:string)=>new Date(input).toISOString(),toLocalDateTimeInput:(date:Date)=>date.toISOString().slice(0,16) } : require(id);
+  new Function("require","exports","window",output)(customRequire,exports,{location:{search:""},addEventListener(){},removeEventListener(){}});
+  let tree:any;
+  const render=()=> { index=0; tree=exports.default(props); const pending=effects.splice(0); pending.forEach(fn=>fn()); return tree; };
+  return {render,requests,routes,all:()=>elements(tree),find:(type:string,label?:string)=>elements(tree).find(e=>e.type===type && (label == null || text(e).includes(label)))};
+}
+
+test("campaign organization acceptance opens the exact assignment through standard flow",async()=>{
+  const assignment={id:12,campaignId:7,campaignName:"Security",organizationName:"Guest",mode:"SHARED_ORGANIZATION",invitationStatus:"PENDING",endsAt:"2027-01-01T00:00:00Z"};
+  let accepted=false, changed=0;
+  const h=harness("app/dashboard/components/CampaignAssignments.tsx",{onChanged:()=>changed++},{get:()=>accepted?[]:[assignment],post:()=>{accepted=true;return {...assignment,assessmentId:41};}});
+  h.render();await settle();h.render();assert.ok(h.find("button","Accept for organization"));
+  h.find("button","Accept for organization").props.onClick();await settle();h.render();
+  assert.deepEqual(h.routes,["/assessment?draftId=41&campaignId=7&assignmentId=12"]);assert.equal(changed,1);
+  assert.equal(h.requests.find(r=>r.method==="POST").url,"/api/v1/campaign-assignments/12/accept");
+});
+test("declined and expired campaign requests expose no acceptance action",async()=>{
+  const h=harness("app/dashboard/components/CampaignAssignments.tsx",{onChanged(){}},{get:()=>[{id:12,campaignName:"Closed",invitationStatus:"EXPIRED"},{id:13,campaignName:"Declined",invitationStatus:"DECLINED"}]});
+  h.render();await settle();h.render();assert.equal(h.all().filter(e=>e.type==="button").length,0);assert.match(text(h.render()),/EXPIRED/);
+});
+test("organization creation previews target identities before sending a mode-specific request",async()=>{
+  const submitted:any[]=[];
+  const h=harness("app/campaigns/CreateCampaignModal.tsx",{isOpen:true,models:[{id:9,name:"Exact version",version:3}],onClose(){},onSubmit:async(value:any)=>submitted.push(value)},{get:()=>[{id:20,name:"Guest"}]});
+  h.render();await settle();h.render();
+  h.all().find(e=>e.type==="input"&&e.props.id==="campaign-name").props.onChange({target:{value:"Security campaign"}});
+  h.find("select","Shared organization").props.onChange({target:{value:"SHARED_ORGANIZATION"}});h.render();
+  h.all().find(e=>e.type==="input"&&e.props.type==="checkbox").props.onChange({target:{checked:true}});h.render();
+  await h.find("form").props.onSubmit({preventDefault(){}});h.render();assert.equal(submitted.length,0);assert.match(text(h.render()),/Assignment preview/);assert.match(text(h.render()),/Guest/);
+  await h.find("form").props.onSubmit({preventDefault(){}});assert.equal(submitted.length,1);assert.equal(submitted[0].mode,"SHARED_ORGANIZATION");assert.equal(submitted[0].maturityModelId,9);assert.deepEqual(submitted[0].organizationIds,[20]);assert.deepEqual(submitted[0].participantEmails,[]);
+});
+test("assignment and campaign identity survive auth and practice navigation",()=>{
+  const href="/assessment?draftId=41&campaignId=7&assignmentId=12";
+  assert.equal(safeReturnTo(`/filipevm${href}`),href);
+  const context=readAssessmentRouteContext(href.split("?")[1]);assert.deepEqual(context,{campaignId:"7",assignmentId:12,draftId:41});
+  assert.equal(replaceAssessmentPathContext("/assessment/D/M/P",context),"/assessment/D/M/P?draftId=41&campaignId=7&assignmentId=12");
+  assert.equal(safeReturnTo("/dashboard?campaignAssignmentId=12"),"/dashboard?campaignAssignmentId=12");
+});
+test("campaign XLSX exports consume summary values and retain unavailable states",()=>{
+  const sheets:any[]=[];let written:any;
+  const xlsx={utils:{book_new:()=>({}),aoa_to_sheet:(rows:any)=>({rows}),json_to_sheet:(rows:any)=>({rows}),book_append_sheet:(_book:any,sheet:any,name:string)=>sheets.push({name,...sheet})},writeFile:(book:any)=>{written=book;}};
+  const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/campaigns/[id]/campaignResultsExportClient.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+  new Function("require","exports",output)((id:string)=>id==="xlsx"?xlsx:require(id),exports);
+  exports.exportCampaignResults({name:"Campaign",mode:"SHARED_ORGANIZATION"},{requestedAssignmentCount:2,participatingOrganizationCount:2,invitedPeopleCount:2,activeCollaboratorCount:6,returnedAssessmentCount:0,completionRate:1,includedResultCount:1,withheldResultCount:1,unavailableResultCount:0,submittedParticipantCount:2,evaluatedParticipantCount:2,overallAverage:1,participants:[{participantId:12,organizationName:"Guest",assessmentId:41,scoreState:"withheld",overallScore:null}],dimensions:[],maturityLevels:[],questionEvaluations:{secret:"Do not export"},evidence:["secret.pdf"]},5);
+  assert.ok(written);const json=JSON.stringify(sheets);assert.doesNotMatch(json,/Do not export|secret.pdf|questionEvaluations/);assert.match(json,/Withheld/);assert.match(json,/Active collaborators/);assert.match(json,/Requested assignments/);assert.match(json,/Guest/);
+});

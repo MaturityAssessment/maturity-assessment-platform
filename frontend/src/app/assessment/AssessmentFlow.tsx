@@ -168,12 +168,20 @@ export default function AssessmentFlow() {
   const changesRequested =
     loadedAssessment?.status === "CHANGES_REQUESTED";
   const campaignId = routeContext?.campaignId ?? (loadedAssessment?.campaignId ? String(loadedAssessment.campaignId) : null);
-  const campaignPendingReview =
-    Boolean(campaignId) && loadedAssessment?.status === "PENDING_REVIEW";
   const completedAssessment =
     loadedAssessment?.status === "COMPLETED" ||
     Boolean(loadedAssessment?.isCompleted);
   const capabilities = assessmentCapabilities(loadedAssessment, user, campaignId, searchParams.get("mode") === "evaluation");
+  useEffect(() => {
+    if (!loadedAssessment?.campaignEndsAt || loadedAssessment.status !== "DRAFT") return;
+    const endsAt = Date.parse(loadedAssessment.campaignEndsAt);
+    const timeout = setInterval(() => {
+      if (Date.now() < endsAt) return;
+      setLoadedAssessment(current => current ? { ...current, permissions: current.permissions ? { ...current.permissions, canEditResponses: false, canSubmit: false } : current.permissions } : current);
+      clearInterval(timeout);
+    }, 1000);
+    return () => clearInterval(timeout);
+  }, [loadedAssessment?.campaignEndsAt, loadedAssessment?.status]);
   const evaluation = useEvaluation(loadedAssessment, maturityModel, capabilities.canEvaluate, capabilities.canEditEvaluation);
   const visibleDashboardTab = dashboardTab === "evaluation" && !capabilities.canEvaluate ? "overview" : dashboardTab;
   useEffect(() => {
@@ -491,7 +499,7 @@ export default function AssessmentFlow() {
     draftId: routeContext?.draftId ?? null,
     maturityModelId: maturityModel?.id ?? null,
     referenceDate,
-    profilingAnswers: !campaignId && maturityModel?.targetProfiles ? profilingAnswers : undefined,
+    profilingAnswers: (!campaignId || loadedAssessment?.shared) && maturityModel?.targetProfiles ? profilingAnswers : undefined,
     onSaved: saved => setLoadedAssessment(current => current?.id === saved.id ? {
       ...current, profiling: saved.profiling, targetProfileComparison: saved.targetProfileComparison, referenceDate: saved.referenceDate, referenceDateInferred: saved.referenceDateInferred,
       ...(saved.shared ? { questionEvaluations: saved.questionEvaluations, updatedAt: saved.updatedAt, permissions: saved.permissions } : {}),
@@ -583,9 +591,9 @@ export default function AssessmentFlow() {
       try {
         const draft = !initialContext.draftId && initialContext.campaignId
           ? (
-              await apiClient.get<CampaignAssessmentSession>(
-                `/api/v1/campaign-response/${initialContext.campaignId}`
-              )
+              initialContext.assignmentId
+                ? await apiClient.post<AssessmentResponse>(`/api/v1/campaign-assignments/${initialContext.assignmentId}/open`).then(r => ({ data: { assessment: r.data } }))
+                : await apiClient.get<CampaignAssessmentSession>(`/api/v1/campaign-response/${initialContext.campaignId}`)
             ).data.assessment
           : (
               await apiClient.get<AssessmentResponse>(
@@ -593,9 +601,11 @@ export default function AssessmentFlow() {
               )
             ).data;
 
-        if (initialContext.campaignId && initialContext.draftId && String(draft.campaignId) !== initialContext.campaignId)
+        if (initialContext.campaignId && String(draft.campaignId) !== initialContext.campaignId)
           throw new Error("Assessment and campaign identity do not match.");
-        setRouteContext({ ...initialContext, draftId: draft.id, ...(draft.campaignId ? { campaignId: String(draft.campaignId) } : {}) });
+        if (initialContext.assignmentId && draft.campaignParticipantId !== initialContext.assignmentId)
+          throw new Error("Assessment and assignment identity do not match.");
+        setRouteContext({ ...initialContext, draftId: draft.id, ...(draft.campaignParticipantId ? { assignmentId: draft.campaignParticipantId } : {}), ...(draft.campaignId ? { campaignId: String(draft.campaignId) } : {}) });
 
         if (
           (draft.status !== "DRAFT" &&
@@ -994,7 +1004,7 @@ export default function AssessmentFlow() {
       return;
     }
 
-    if (!campaignId && maturityModel?.targetProfiles && loadedAssessment?.status === "DRAFT" &&
+    if ((!campaignId || loadedAssessment?.shared) && maturityModel?.targetProfiles && loadedAssessment?.status === "DRAFT" &&
       !profilingPath(maturityModel.targetProfiles, profilingAnswers).selection.complete) {
       setDashboardTab("overview");
       setAssessmentStep("dashboard");
@@ -1079,7 +1089,7 @@ export default function AssessmentFlow() {
       const requestData = {
         maturityModelId: maturityModel.id,
         referenceDate,
-        profilingAnswers: !campaignId && maturityModel.targetProfiles ? profilingAnswers : undefined,
+        profilingAnswers: (!campaignId || loadedAssessment?.shared) && maturityModel.targetProfiles ? profilingAnswers : undefined,
         questionResponses: collectQuestionResponses(practiceSteps, formData),
         respondentUpdatedResponseKeys: Array.from(
           respondentUpdatedResponseKeys
@@ -1163,7 +1173,6 @@ export default function AssessmentFlow() {
       tourAvailable: steps.length > 0,
       obstructionOpen:
         profilingOpen ||
-        campaignPendingReview ||
         isPreparingReview ||
         isSavingAndLeaving ||
         isSubmitting,
@@ -1177,7 +1186,6 @@ export default function AssessmentFlow() {
     }
   }, [
     activeTour,
-    campaignPendingReview,
     currentTourView,
     draftLoadError,
     getTourSteps,
@@ -1297,22 +1305,6 @@ export default function AssessmentFlow() {
     );
   }, [activeTour, campaignId, completeHelpTour]);
 
-  if (campaignPendingReview && maturityModel && !isLoadingDraft) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="w-full max-w-xl rounded-xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
-          <h1 className="text-2xl font-bold text-slate-950">
-            Assessment submitted
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-slate-600">
-            Your responses for {maturityModel.name} were submitted successfully.
-            You can safely close this page.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   const submitSharedSaved = async () => {
     if (!loadedAssessment?.shared || !capabilities.canSubmit || isSubmitting) return;
     if (!await shared.leave()) { setReviewError("Recover and save your unsaved practice work before submitting."); return; }
@@ -1328,12 +1320,18 @@ export default function AssessmentFlow() {
     } catch (error) { setReviewError(getApiErrorMessage(error, "Could not submit the saved assessment.")); }
     finally { setIsSubmitting(false); }
   };
-  const collaborationPanel = loadedAssessment && maturityModel ? <SharedAssessmentPanel
+  const collaborationPanel = loadedAssessment && maturityModel ? <>
+    {loadedAssessment.campaignEndsAt && <div role="status" className="border-b border-slate-200 bg-slate-50 px-5 py-2 text-sm text-slate-700">
+      {loadedAssessment.campaignName} · Deadline {new Date(loadedAssessment.campaignEndsAt).toLocaleString()}
+      {loadedAssessment.status === "DRAFT" && Date.parse(loadedAssessment.campaignEndsAt) <= Date.now() && " · This draft is read-only until the campaign creator extends its deadline. Saved content remains available."}
+      {loadedAssessment.status === "CHANGES_REQUESTED" && " · Returned corrections and resubmission remain available after the deadline."}
+    </div>}
+    <SharedAssessmentPanel
     assessment={loadedAssessment} model={maturityModel} user={user || null} activePractice={activePracticeStep} shared={shared}
     onRefresh={snapshot => refreshSharedSnapshot(snapshot, shared.lease?.practiceId)} onSubmit={() => void submitSharedSaved()}
     beforeConvert={async () => { setIsConverting(true); return capabilities.canEditResponses ? autosave.flush() : true; }}
     onConversionFinished={() => setIsConverting(false)} submitting={isSubmitting}
-  /> : null;
+  /></> : null;
 
   if (
     pathname === "/assessment" &&
@@ -1348,7 +1346,7 @@ export default function AssessmentFlow() {
         <AssessmentDashboard
           routeContext={capabilities.canEvaluate ? { ...routeContext, tab: "evaluation" } : routeContext}
           model={maturityModel}
-          onEditProfiling={!campaignId && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage : capabilities.canEditResponses) ? () => { setProfilingAnswers(loadedAssessment.profiling?.answers ?? {}); setReferenceDate(loadedAssessment.referenceDate || evidenceToday()); setProfilingRevision(loadedAssessment.metadataRevision || 0); setProfilingOpen(true); } : undefined}
+          onEditProfiling={(!campaignId || loadedAssessment?.shared) && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage && capabilities.canSubmit : capabilities.canEditResponses) ? () => { setProfilingAnswers(loadedAssessment.profiling?.answers ?? {}); setReferenceDate(loadedAssessment.referenceDate || evidenceToday()); setProfilingRevision(loadedAssessment.metadataRevision || 0); setProfilingOpen(true); } : undefined}
           lockedPracticeKeys={new Set(practiceSteps.filter((step) => enforceNavigationPrerequisites && modulePrerequisiteStates.get(step.module)?.locked).map((step) => step.key))}
           practiceSteps={practiceSteps}
           warningPracticeKeys={warningPracticeKeys}
@@ -1400,7 +1398,7 @@ export default function AssessmentFlow() {
             void (capabilities.canEditEvaluation ? evaluation.flush() : autosave.retry());
           }}
         />
-        {!campaignId && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage : capabilities.canEditResponses) && (
+        {(!campaignId || loadedAssessment?.shared) && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage && capabilities.canSubmit : capabilities.canEditResponses) && (
           <AssessmentProfilingDialog
             open={profilingOpen}
             config={maturityModel.targetProfiles}

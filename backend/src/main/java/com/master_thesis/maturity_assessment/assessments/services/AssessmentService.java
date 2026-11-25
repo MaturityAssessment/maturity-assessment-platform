@@ -653,6 +653,8 @@ public class AssessmentService {
 
         Assessment assessment = participant.getAssessment();
         if (assessment == null) {
+            assessmentAccess.lockActor(participant.getUser());
+            com.master_thesis.maturity_assessment.campaigns.services.CampaignPolicy.requireStart(participant.getCampaign());
             assessment = new Assessment();
             assessment.setUser(participant.getUser());
             assessment.setCampaign(participant.getCampaign());
@@ -667,6 +669,7 @@ public class AssessmentService {
 
         AssessmentResponse response = convertToResponse(assessment);
         enrichModelMetadata(response);
+        viewerPermissions(response, assessment, participant.getUser());
         return response;
     }
 
@@ -1069,6 +1072,8 @@ public class AssessmentService {
                     "Only a draft or returned assessment can be modified."
             );
         }
+        assessmentAccess.lockActor(participant.getUser());
+        com.master_thesis.maturity_assessment.campaigns.services.CampaignPolicy.requireEditable(assessment);
         return assessment;
     }
 
@@ -1264,7 +1269,7 @@ public class AssessmentService {
 
     private void applyProfiling(Assessment assessment, AssessmentRequest request, MaturityModel model,
                                 boolean campaign, boolean submitting) {
-        if (campaign) return;
+        if (campaign && !assessment.isShared()) return;
         var config = model.getTargetProfiles();
         if (config == null) {
             if (request.getProfilingAnswers() != null && !request.getProfilingAnswers().isEmpty()) {
@@ -1414,6 +1419,7 @@ public class AssessmentService {
     }
 
     private Assessment requireReadableAssessment(Long id, User user) {
+        com.master_thesis.maturity_assessment.organizations.OrganizationAuthorization.requireDataAccess(user);
         boolean isCuratorOrAdmin = RoleUtils.hasRequiredRole(user.getRole(), UserRole.CURATOR);
         Assessment assessment;
         if (isCuratorOrAdmin) {
@@ -2655,7 +2661,7 @@ public class AssessmentService {
         response.setName(assessment.getName());
         response.setContext(assessment.getContext());
         if (assessment.getUser() != null) { response.setUserId(assessment.getUser().getId()); response.setUserEmail(assessment.getUser().getEmail()); }
-        if (assessment.getCampaign() != null) { response.setCampaignId(assessment.getCampaign().getId()); response.setCampaignName(assessment.getCampaign().getName()); }
+        if (assessment.getCampaign() != null) { response.setCampaignId(assessment.getCampaign().getId()); response.setCampaignEndsAt(assessment.getCampaign().getEndsAt()); response.setCampaignName(assessment.getCampaign().getName()); }
         if (assessment.getCampaignParticipant() != null) response.setCampaignParticipantId(assessment.getCampaignParticipant().getId());
         response.setProfiling(assessment.getProfiling());
         response.setTargetProfileComparison(assessment.getTargetProfileComparison());
@@ -2699,7 +2705,7 @@ public class AssessmentService {
         }
 
         if (assessment.getCampaign() != null) {
-            response.setCampaignId(assessment.getCampaign().getId());
+            response.setCampaignId(assessment.getCampaign().getId()); response.setCampaignEndsAt(assessment.getCampaign().getEndsAt());
             response.setCampaignName(assessment.getCampaign().getName());
         }
         if (assessment.getCampaignParticipant() != null) {

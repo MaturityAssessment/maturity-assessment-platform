@@ -42,8 +42,24 @@ public class CampaignParticipant {
     @JoinColumn(name = "campaign_id", nullable = false)
     private Campaign campaign;
 
-    @Column(nullable = false, length = 255)
+    @Column(length = 255)
     private String email;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id")
+    private com.master_thesis.maturity_assessment.organizations.Organization organization;
+
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "invitation_status", nullable = false, length = 16)
+    @org.hibernate.annotations.ColumnDefault("'PENDING'")
+    private CampaignInvitationStatus invitationStatus = CampaignInvitationStatus.PENDING;
+
+    private Instant resolvedAt;
+
+    @jakarta.persistence.ElementCollection
+    @jakarta.persistence.CollectionTable(name = "campaign_invitation_recipients", joinColumns = @JoinColumn(name = "assignment_id"))
+    @Column(name = "email", nullable = false)
+    private java.util.Set<String> invitedEmails = new java.util.LinkedHashSet<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")

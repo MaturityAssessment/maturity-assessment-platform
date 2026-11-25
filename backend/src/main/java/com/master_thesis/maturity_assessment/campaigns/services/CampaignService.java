@@ -5,15 +5,23 @@ import com.master_thesis.maturity_assessment.assessments.models.AssessmentStatus
 import com.master_thesis.maturity_assessment.assessments.models.DimensionResult;
 import com.master_thesis.maturity_assessment.assessments.repository.AssessmentRepository;
 import com.master_thesis.maturity_assessment.assessments.repository.DimensionResultRepository;
+import com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess;
+import com.master_thesis.maturity_assessment.assessments.shared.CollaborationGrantRepository;
+import com.master_thesis.maturity_assessment.assessments.shared.ModuleAssignmentRepository;
+import com.master_thesis.maturity_assessment.assessments.shared.PracticeSession;
+import com.master_thesis.maturity_assessment.assessments.shared.PracticeSessionRepository;
 import com.master_thesis.maturity_assessment.auth.models.User;
-import com.master_thesis.maturity_assessment.campaigns.email.CampaignInvitationsCreatedEvent;
+import com.master_thesis.maturity_assessment.auth.models.UserApprovalStatus;
 import com.master_thesis.maturity_assessment.campaigns.dto.CampaignDetailResponse;
 import com.master_thesis.maturity_assessment.campaigns.dto.CampaignInvitationResponse;
 import com.master_thesis.maturity_assessment.campaigns.dto.CampaignParticipantResponse;
-import com.master_thesis.maturity_assessment.campaigns.dto.CampaignSummaryResponse;
 import com.master_thesis.maturity_assessment.campaigns.dto.CampaignResultsResponse;
+import com.master_thesis.maturity_assessment.campaigns.dto.CampaignSummaryResponse;
 import com.master_thesis.maturity_assessment.campaigns.dto.CreateCampaignRequest;
+import com.master_thesis.maturity_assessment.campaigns.email.CampaignInvitationsCreatedEvent;
 import com.master_thesis.maturity_assessment.campaigns.models.Campaign;
+import com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus;
+import com.master_thesis.maturity_assessment.campaigns.models.CampaignMode;
 import com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipant;
 import com.master_thesis.maturity_assessment.campaigns.repository.CampaignParticipantRepository;
 import com.master_thesis.maturity_assessment.campaigns.repository.CampaignRepository;
@@ -21,11 +29,7 @@ import com.master_thesis.maturity_assessment.config.IllegalOperationException;
 import com.master_thesis.maturity_assessment.config.ResourceNotFoundException;
 import com.master_thesis.maturity_assessment.maturity_models.models.MaturityModel;
 import com.master_thesis.maturity_assessment.maturity_models.repository.MaturityModelRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.master_thesis.maturity_assessment.organizations.OrganizationAuthorization;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,6 +40,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -51,6 +59,11 @@ public class CampaignService {
     private final MaturityModelRepository maturityModelRepository;
     private final com.master_thesis.maturity_assessment.auth.services.AccountProvisioningService provisioning;
     private final ApplicationEventPublisher eventPublisher;
+    private final CampaignAssignmentService assignmentService;
+    private final AssessmentAccess access;
+    private final PracticeSessionRepository sessions;
+    private final ModuleAssignmentRepository moduleAssignments;
+    private final CollaborationGrantRepository collaborationGrants;
 
     @Transactional(readOnly = true)
     public List<CampaignSummaryResponse> getCampaignsCreatedBy(User creator) {
@@ -90,7 +103,28 @@ public class CampaignService {
                         || assessment.getStatus() == AssessmentStatus.COMPLETED)
                 .count());
         response.setEvaluatedParticipantCount(evaluatedAssessments.size());
-        java.util.OptionalDouble overallAverage = evaluatedAssessments.stream()
+        List<Assessment> included = evaluatedAssessments.stream().filter(a -> usable(a.getScoreState(), a.getOverallAverage())).toList();
+        response.setRequestedAssignmentCount(response.getParticipantCount());
+        response.setSubmittedAssessmentCount(response.getSubmittedParticipantCount());
+        response.setCompletedAssessmentCount(evaluatedAssessments.size());
+        response.setReturnedAssessmentCount(campaignAssessments.stream().filter(a -> a.getStatus() == AssessmentStatus.CHANGES_REQUESTED).count());
+        response.setIncludedResultCount(included.size());
+        response.setWithheldResultCount(evaluatedAssessments.stream().filter(a -> "withheld".equals(a.getScoreState())).count());
+        response.setUnavailableResultCount(evaluatedAssessments.size() - included.size() - response.getWithheldResultCount());
+        response.setCompletionRate(response.getParticipantCount() == 0 ? 0 : (double)evaluatedAssessments.size() / response.getParticipantCount());
+        List<CampaignParticipant> targets = participantRepository.findWithAssessmentByCampaignId(campaignId);
+        response.setParticipatingOrganizationCount(targets.stream().filter(t -> t.getOrganization() != null && t.getInvitationStatus() == CampaignInvitationStatus.ACCEPTED).count());
+        Set<String> invited = new HashSet<>();
+        Set<Long> active = new HashSet<>();
+        targets.forEach(t -> invited.addAll(t.getInvitedEmails()));
+        for (Assessment a : campaignAssessments) {
+            if (a.isShared()) {
+                moduleAssignments.findByAssessmentIdOrderByIdAsc(a.getId()).stream().filter(m -> access.canRead(a, m.getUser())).forEach(m -> active.add(m.getUser().getId()));
+                collaborationGrants.findByAssessmentIdOrderByIdAsc(a.getId()).stream().filter(g -> g.getEmail() != null).forEach(g -> invited.add(g.getEmail().toLowerCase(Locale.ROOT)));
+            } else if (a.getUser() != null && a.getUser().hasOrganizationDataAccess()) active.add(a.getUser().getId());
+        }
+        response.setInvitedPeopleCount(invited.size()); response.setActiveCollaboratorCount(active.size());
+        java.util.OptionalDouble overallAverage = included.stream()
                 .map(Assessment::getOverallAverage)
                 .filter(java.util.Objects::nonNull)
                 .mapToDouble(Double::doubleValue)
@@ -115,6 +149,8 @@ public class CampaignService {
     public CampaignDetailResponse createCampaign(CreateCampaignRequest request, User creator) {
         requirePersistedUser(creator);
         validateRequest(request);
+        creator = access.lockActor(creator);
+        assignmentService.validateTargets(request.getMode(), request.getParticipantEmails(), request.getOrganizationIds());
 
         MaturityModel model = maturityModelRepository.findById(request.getMaturityModelId())
                 .orElseThrow(() -> new ResourceNotFoundException("Maturity model not found"));
@@ -125,9 +161,11 @@ public class CampaignService {
             );
         }
 
-        List<String> normalizedEmails = normalizeParticipantEmails(request.getParticipantEmails());
+        List<String> normalizedEmails = request.getMode() == CampaignMode.INDIVIDUAL
+                ? normalizeParticipantEmails(request.getParticipantEmails()) : List.of();
 
         Campaign campaign = new Campaign();
+        campaign.setMode(request.getMode());
         campaign.setName(request.getName().trim());
         campaign.setEndsAt(request.getEndsAt());
         campaign.setMaturityModel(model);
@@ -135,11 +173,15 @@ public class CampaignService {
         Campaign savedCampaign = campaignRepository.save(campaign);
 
         List<CampaignInvitationsCreatedEvent.Invitation> invitations = new ArrayList<>();
-        List<CampaignParticipant> participants = normalizedEmails.stream().sorted()
+        List<CampaignParticipant> participants = savedCampaign.getMode() == CampaignMode.SHARED_ORGANIZATION
+                ? assignmentService.organizationTargets(savedCampaign, request.getOrganizationIds()) : normalizedEmails.stream().sorted()
                 .map(email -> newParticipant(savedCampaign, email, invitations))
                 .toList();
         List<CampaignParticipant> savedParticipants = participantRepository.saveAll(participants);
         savedCampaign.setParticipants(new ArrayList<>(savedParticipants));
+        invitations.clear();
+        for (CampaignParticipant target : savedParticipants) for (String email : target.getInvitedEmails())
+            invitations.add(invitationFor(target, email));
 
         eventPublisher.publishEvent(new CampaignInvitationsCreatedEvent(
                 savedCampaign.getName(),
@@ -157,12 +199,15 @@ public class CampaignService {
         requirePersistedUser(creator);
         Campaign campaign = campaignRepository.findByIdAndCreatedById(campaignId, creator.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
+        campaignRepository.lockById(campaignId).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
         if (assessmentRepository.existsByCampaignId(campaignId)) {
             throw new IllegalOperationException(
                     "CAMPAIGN_HAS_ASSESSMENTS",
                     "Campaigns with participant assessments cannot be deleted."
             );
         }
+        participantRepository.deleteAll(participantRepository.findWithAssessmentByCampaignId(campaignId));
+        participantRepository.flush();
         campaignRepository.delete(campaign);
     }
 
@@ -187,9 +232,77 @@ public class CampaignService {
                     "Invitations cannot be issued after the campaign has ended."
             );
         }
-        participant.setRevokedAt(null);
+        if (participant.getRevokedAt() != null || participant.getInvitationStatus() == CampaignInvitationStatus.DECLINED
+                || participant.getInvitationStatus() == CampaignInvitationStatus.REVOKED)
+            throw new IllegalOperationException("CAMPAIGN_REQUEST_CLOSED", "Closed requests cannot be reissued in the initial campaign flow.");
         participantRepository.save(participant);
         return new CampaignInvitationResponse(participant.getId(), campaignId);
+    }
+
+    public record Deadline(java.time.Instant endsAt) {}
+    public record Targets(List<String> participantEmails, List<Long> organizationIds) {}
+
+    @Transactional
+    public CampaignDetailResponse extend(Long id, Deadline request, User actor) {
+        requirePersistedUser(actor);
+        Campaign c = campaignRepository.lockById(id).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
+        requireCreator(c, actor);
+        if (request == null || request.endsAt() == null || !request.endsAt().isAfter(c.getEndsAt()) || !request.endsAt().isAfter(Instant.now()))
+            throw new IllegalOperationException("INVALID_CAMPAIGN_END", "Choose a future deadline later than the current deadline.");
+        if (CampaignPolicy.expired(c)) for (Assessment a : assessmentRepository.findByCampaignIdOrderByCreatedAtDescIdDesc(id)) {
+            assessmentRepository.lockIdentity(a.getId());
+            if (a.getStatus() == AssessmentStatus.DRAFT) sessions.findByAssessmentId(a.getId()).forEach(PracticeSession::close);
+        }
+        access.lockActor(actor); c.setEndsAt(request.endsAt());
+        return toDetail(c, participantRepository.findWithAssessmentByCampaignId(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CampaignParticipantResponse> preview(Long id, Targets request, User actor) {
+        requirePersistedUser(actor);
+        Campaign c = campaignRepository.findByIdAndCreatedById(id, actor.getId()).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
+        CampaignPolicy.requireStart(c);
+        return prepareTargets(c, request).stream().map(CampaignAssignmentService::summary).toList();
+    }
+
+    @Transactional
+    public CampaignDetailResponse addTargets(Long id, Targets request, User actor) {
+        requirePersistedUser(actor);
+        Campaign c = campaignRepository.lockById(id).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
+        requireCreator(c, actor); access.lockActor(actor); CampaignPolicy.requireStart(c);
+        List<CampaignParticipant> targets = prepareTargets(c, request);
+        participantRepository.saveAllAndFlush(targets);
+        List<CampaignInvitationsCreatedEvent.Invitation> emails = new ArrayList<>();
+        for (CampaignParticipant target : targets) for (String email : target.getInvitedEmails())
+            emails.add(invitationFor(target, email));
+        eventPublisher.publishEvent(new CampaignInvitationsCreatedEvent(c.getName(), c.getMaturityModel().getName(), c.getMaturityModel().getVersion(), c.getEndsAt(), emails));
+        return toDetail(c, participantRepository.findWithAssessmentByCampaignId(id));
+    }
+
+    private List<CampaignParticipant> prepareTargets(Campaign c, Targets request) {
+        if (request == null) throw new IllegalOperationException("INVALID_TARGETS", "Targets are required.");
+        assignmentService.validateTargets(c.getMode(), request.participantEmails(), request.organizationIds());
+        List<CampaignParticipant> targets = c.getMode() == CampaignMode.SHARED_ORGANIZATION
+            ? assignmentService.organizationTargets(c, request.organizationIds())
+            : normalizeParticipantEmails(request.participantEmails()).stream().map(email -> newParticipant(c, email, new ArrayList<>())).toList();
+        List<CampaignParticipant> existing = participantRepository.findWithAssessmentByCampaignId(c.getId());
+        if (existing.size() + targets.size() > 1000) throw new IllegalOperationException("TOO_MANY_TARGETS", "A campaign supports at most 1,000 assignments.");
+        for (CampaignParticipant target : targets) if (existing.stream().anyMatch(old -> target.getOrganization() != null
+                ? old.getOrganization() != null && old.getOrganization().getId().equals(target.getOrganization().getId())
+                : target.getEmail().equalsIgnoreCase(old.getEmail())))
+            throw new IllegalOperationException("DUPLICATE_ASSIGNMENT", "This target already has an assignment in the campaign.");
+        return targets;
+    }
+    private static void requireCreator(Campaign c, User actor) {
+        if (!c.getCreatedBy().getId().equals(actor.getId())) throw new ResourceNotFoundException("Campaign not found");
+    }
+
+    private static CampaignInvitationsCreatedEvent.Invitation invitationFor(CampaignParticipant target, String email) {
+        User recipient = target.getUser();
+        return new CampaignInvitationsCreatedEvent.Invitation(email, target.getCampaign().getId(),
+            recipient != null && recipient.getApprovalStatus() != UserApprovalStatus.APPROVED,
+            recipient != null && recipient.isInitialCredentialsPending(), recipient == null && target.getOrganization() == null,
+            target.getId(), target.getOrganization() != null);
     }
 
     private CampaignParticipant newParticipant(
@@ -200,10 +313,11 @@ public class CampaignService {
         CampaignParticipant participant = new CampaignParticipant();
         participant.setCampaign(campaign);
         participant.setEmail(email);
+        participant.getInvitedEmails().add(email);
         User user = provisioning.findInvitee(email);
         participant.setUser(user);
         invitations.add(new CampaignInvitationsCreatedEvent.Invitation(email, campaign.getId(),
-                user != null && user.getApprovalStatus() != com.master_thesis.maturity_assessment.auth.models.UserApprovalStatus.APPROVED,
+                user != null && user.getApprovalStatus() != UserApprovalStatus.APPROVED,
                 user != null && user.isInitialCredentialsPending(), user == null));
         return participant;
     }
@@ -270,6 +384,7 @@ public class CampaignService {
     private CampaignSummaryResponse toSummary(Campaign campaign) {
         CampaignSummaryResponse response = new CampaignSummaryResponse();
         response.setId(campaign.getId());
+        response.setMode(campaign.getMode());
         response.setName(campaign.getName());
         response.setEndsAt(campaign.getEndsAt());
         response.setMaturityModelId(campaign.getMaturityModel().getId());
@@ -279,7 +394,7 @@ public class CampaignService {
         response.setCompletedParticipantCount(
                 participantRepository.countCompletedByCampaignId(
                         campaign.getId(),
-                        List.of(AssessmentStatus.PENDING_REVIEW, AssessmentStatus.COMPLETED)
+                        List.of(AssessmentStatus.COMPLETED)
                 )
         );
         response.setCreatedAt(campaign.getCreatedAt());
@@ -292,6 +407,7 @@ public class CampaignService {
     ) {
         CampaignDetailResponse response = new CampaignDetailResponse();
         response.setId(campaign.getId());
+        response.setMode(campaign.getMode());
         response.setName(campaign.getName());
         response.setEndsAt(campaign.getEndsAt());
         response.setMaturityModelId(campaign.getMaturityModel().getId());
@@ -304,21 +420,7 @@ public class CampaignService {
     }
 
     private CampaignParticipantResponse toParticipant(CampaignParticipant participant) {
-        CampaignParticipantResponse response = new CampaignParticipantResponse();
-        response.setId(participant.getId());
-        response.setEmail(participant.getEmail());
-        response.setCompleted(participant.hasCompleted());
-        response.setRevokedAt(participant.getRevokedAt());
-        response.setCreatedAt(participant.getCreatedAt());
-
-        Assessment assessment = participant.getAssessment();
-        if (assessment != null) {
-            response.setAssessmentId(assessment.getId());
-            response.setAssessmentStatus(
-                    assessment.getStatus() != null ? assessment.getStatus().name() : null
-            );
-        }
-        return response;
+        return CampaignAssignmentService.summary(participant);
     }
 
     private List<CampaignResultsResponse.MaturityLevelResult> buildMaturityLevelResults(
@@ -326,10 +428,9 @@ public class CampaignService {
     ) {
         Map<String, Long> counts = assessments.stream()
                 .collect(java.util.stream.Collectors.groupingBy(
-                        assessment -> assessment.getOverallMaturityLevel() == null
-                                || assessment.getOverallMaturityLevel().isBlank()
-                                ? ("withheld".equals(assessment.getScoreState()) ? "Withheld" : "Not available")
-                                : assessment.getOverallMaturityLevel(),
+                        assessment -> "withheld".equals(assessment.getScoreState()) ? "Withheld"
+                                : !usable(assessment.getScoreState(), assessment.getOverallAverage()) || assessment.getOverallMaturityLevel() == null || assessment.getOverallMaturityLevel().isBlank()
+                                ? "Not available" : assessment.getOverallMaturityLevel(),
                         LinkedHashMap::new,
                         java.util.stream.Collectors.counting()
                 ));
@@ -358,7 +459,9 @@ public class CampaignService {
                     result.getDimensionId(),
                     ignored -> new DimensionAccumulator(result.getDimensionName())
             );
-            if (result.getAverageScore() != null) {
+            if ("withheld".equals(result.getScoreState())) accumulator.withheldCount++;
+            else if (!usable(result.getScoreState(), result.getAverageScore())) accumulator.unavailableCount++;
+            if (usable(result.getScoreState(), result.getAverageScore())) {
                 accumulator.totalScore += result.getAverageScore();
                 accumulator.responseCount += 1;
             }
@@ -370,6 +473,8 @@ public class CampaignService {
                     result.setDimensionId(entry.getKey());
                     result.setDimensionName(entry.getValue().name);
                     result.setResponseCount(entry.getValue().responseCount);
+                    result.setWithheldResultCount(entry.getValue().withheldCount);
+                    result.setUnavailableResultCount(entry.getValue().unavailableCount);
                     result.setAverageScore(entry.getValue().responseCount == 0
                             ? null
                             : entry.getValue().totalScore / entry.getValue().responseCount);
@@ -386,8 +491,12 @@ public class CampaignService {
         result.setParticipantId(participant != null ? participant.getId() : null);
         result.setEmail(participant != null ? participant.getEmail() : "Unknown participant");
         result.setAssessmentId(assessment.getId());
-        result.setOverallScore(assessment.getOverallAverage());
-        result.setOverallMaturityLevel("withheld".equals(assessment.getScoreState()) ? "Withheld" : assessment.getOverallMaturityLevel());
+        if (participant != null && participant.getOrganization() != null) {
+            result.setOrganizationId(participant.getOrganization().getId()); result.setOrganizationName(participant.getOrganization().getName());
+        }
+        result.setScoreState("withheld".equals(assessment.getScoreState()) ? "withheld" : usable(assessment.getScoreState(), assessment.getOverallAverage()) ? "computed" : "unavailable");
+        result.setOverallScore(usable(assessment.getScoreState(), assessment.getOverallAverage()) ? assessment.getOverallAverage() : null);
+        result.setOverallMaturityLevel("withheld".equals(assessment.getScoreState()) ? "Withheld" : usable(assessment.getScoreState(), assessment.getOverallAverage()) ? assessment.getOverallMaturityLevel() : "Not available");
         result.setEvaluatedAt(assessment.getUpdatedAt());
         return result;
     }
@@ -396,13 +505,20 @@ public class CampaignService {
         private final String name;
         private double totalScore;
         private long responseCount;
+        private long withheldCount;
+        private long unavailableCount;
 
         private DimensionAccumulator(String name) {
             this.name = name;
         }
     }
 
+    private static boolean usable(String state, Double score) {
+        return score != null && Double.isFinite(score) && (state == null || "computed".equals(state));
+    }
+
     private void requirePersistedUser(User user) {
+        OrganizationAuthorization.requireDataAccess(user);
         if (user == null || user.getId() == null) {
             throw new IllegalOperationException("USER_REQUIRED", "Authenticated user is required.");
         }

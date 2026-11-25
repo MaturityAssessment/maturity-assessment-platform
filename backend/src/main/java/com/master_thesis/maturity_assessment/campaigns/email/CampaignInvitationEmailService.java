@@ -59,8 +59,8 @@ public class CampaignInvitationEmailService {
             CampaignInvitationsCreatedEvent.Invitation invitation
     ) {
         String assessmentLink = frontendBaseUrl()
-                + "/assessment?campaignId="
-                + invitation.campaignId();
+                + (invitation.organizationTarget() ? "/dashboard?campaignAssignmentId=" + invitation.assignmentId()
+                    : "/assessment?campaignId=" + invitation.campaignId() + (invitation.assignmentId() == null ? "" : "&assignmentId=" + invitation.assignmentId()));
         String modelVersion = event.maturityModelVersion() == null
                 ? ""
                 : " (version " + event.maturityModelVersion() + ")";
@@ -69,7 +69,7 @@ public class CampaignInvitationEmailService {
         message.setFrom(properties.getFrom().trim());
         message.setTo(invitation.email());
         message.setSubject("Assessment invitation: " + singleLine(event.campaignName()));
-        message.setText("""
+        message.setText((invitation.organizationTarget() ? "An administrator of your organization must accept participation from Dashboard before its shared assessment starts.\n\n" : "") + """
                 Hello,
 
                 You have been invited to complete a maturity assessment.

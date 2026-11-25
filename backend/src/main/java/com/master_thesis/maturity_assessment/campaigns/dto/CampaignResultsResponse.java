@@ -8,6 +8,17 @@ import java.util.List;
 @Data
 public class CampaignResultsResponse {
     private Long campaignId;
+    private long requestedAssignmentCount;
+    private long participatingOrganizationCount;
+    private long invitedPeopleCount;
+    private long activeCollaboratorCount;
+    private long submittedAssessmentCount;
+    private long returnedAssessmentCount;
+    private long completedAssessmentCount;
+    private long includedResultCount;
+    private long withheldResultCount;
+    private long unavailableResultCount;
+    private double completionRate;
     private long participantCount;
     private long submittedParticipantCount;
     private long evaluatedParticipantCount;
@@ -29,11 +40,16 @@ public class CampaignResultsResponse {
         private String dimensionName;
         private Double averageScore;
         private long responseCount;
+        private long withheldResultCount;
+        private long unavailableResultCount;
     }
 
     @Data
     public static class ParticipantResult {
         private Long participantId;
+        private Long organizationId;
+        private String organizationName;
+        private String scoreState;
         private String email;
         private Long assessmentId;
         private Double overallScore;

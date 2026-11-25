@@ -5,25 +5,21 @@ import { useParams, useRouter } from "next/navigation";
 import { BarChart3, LayoutDashboard, Users } from "lucide-react";
 import apiClient from "@/api/axios";
 import type {
-  AssessmentResponse,
   CampaignDetail,
   CampaignInvitationResponse,
-  CampaignParticipant,
   CampaignResults,
   MaturityModel,
 } from "@/api/types";
 import { Badge, PageLoading, TopNavbar } from "@/components";
 import { useAuth } from "@/context";
 import { cn } from "@/lib/utils";
-import { buildPracticeSteps } from "../../assessment/assessmentRoutes";
-import { buildAssessmentResultsExportData } from "../../assessment/assessmentResultsExport";
 import { isCampaignExpired } from "../campaignForm";
+import CampaignManagement from "./CampaignManagement";
 import CampaignOverviewTab from "./CampaignOverviewTab";
 import CampaignParticipantsTab from "./CampaignParticipantsTab";
 import CampaignResultsTab from "./CampaignResultsTab";
 
 type CampaignTab = "overview" | "participants" | "results";
-type ExportFormat = "pdf" | "xlsx";
 
 export default function CampaignDetailPage() {
   const params = useParams<{ id: string }>();
@@ -38,9 +34,8 @@ export default function CampaignDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [issuingParticipantId, setIssuingParticipantId] = useState<number | null>(null);
   const [copiedParticipantId, setCopiedParticipantId] = useState<number | null>(null);
-  const [exportingParticipant, setExportingParticipant] = useState<string | null>(null);
   const [exportingAggregate, setExportingAggregate] = useState(false);
-  const canManage = user?.role === "CURATOR" || user?.role === "ADMIN";
+  const canManage = Boolean(user);
 
   const loadCampaign = useCallback(async () => {
     setLoading(true);
@@ -98,8 +93,9 @@ export default function CampaignDetailPage() {
       const response = await apiClient.post<CampaignInvitationResponse>(
         `/api/v1/campaigns/${params.id}/participants/${participantId}/invitation`
       );
-      const invitationUrl = new URL("/filipevm/assessment", window.location.origin);
-      invitationUrl.searchParams.set("campaignId", String(response.data.campaignId));
+      const invitationUrl = new URL(campaign?.mode === "SHARED_ORGANIZATION" ? "/filipevm/dashboard" : "/filipevm/assessment", window.location.origin);
+      if (campaign?.mode === "SHARED_ORGANIZATION") invitationUrl.searchParams.set("campaignAssignmentId", String(participantId));
+      else { invitationUrl.searchParams.set("campaignId", String(response.data.campaignId)); invitationUrl.searchParams.set("assignmentId", String(participantId)); }
       try {
         await navigator.clipboard.writeText(invitationUrl.toString());
       } catch {
@@ -114,44 +110,6 @@ export default function CampaignDetailPage() {
       );
     } finally {
       setIssuingParticipantId(null);
-    }
-  };
-
-  const exportParticipantResults = async (
-    participant: CampaignParticipant,
-    format: ExportFormat
-  ) => {
-    if (
-      !participant.assessmentId ||
-      participant.assessmentStatus !== "COMPLETED" ||
-      !maturityModel
-    ) {
-      return;
-    }
-
-    const exportKey = `${participant.id}:${format}`;
-    setExportingParticipant(exportKey);
-    setActionError(null);
-    try {
-      const assessmentResponse = await apiClient.get<AssessmentResponse>(
-        `/api/v1/assessments/${participant.assessmentId}`
-      );
-      const exportData = buildAssessmentResultsExportData(
-        { ...assessmentResponse.data, userEmail: participant.email },
-        maturityModel,
-        buildPracticeSteps(maturityModel)
-      );
-      const { exportAssessmentResults } = await import(
-        "../../assessment/assessmentResultsExportClient"
-      );
-      await exportAssessmentResults(exportData, format);
-    } catch (exportError) {
-      console.error("Failed to export participant results:", exportError);
-      setActionError(
-        `Could not export results for ${participant.email}. Please try again.`
-      );
-    } finally {
-      setExportingParticipant(null);
     }
   };
 
@@ -222,7 +180,7 @@ export default function CampaignDetailPage() {
                 Campaign workspace
               </p>
               <p className="mt-2 text-sm text-slate-600">
-                Ends {new Date(campaign.endsAt).toLocaleString()} · {campaign.participants.length} participant{campaign.participants.length === 1 ? "" : "s"}
+                Ends {new Date(campaign.endsAt).toLocaleString()} · {campaign.participants.length} assignment{campaign.participants.length === 1 ? "" : "s"}
               </p>
             </div>
             <p className="text-xs text-slate-500">Campaign #{campaign.id}</p>
@@ -230,7 +188,7 @@ export default function CampaignDetailPage() {
 
           <nav className="flex gap-7 overflow-x-auto" aria-label="Campaign sections" role="tablist">
             <CampaignTabButton tab="overview" label="Overview" icon={LayoutDashboard} activeTab={activeTab} onSelect={setActiveTab} />
-            <CampaignTabButton tab="participants" label="Participants" icon={Users} count={campaign.participants.length} activeTab={activeTab} onSelect={setActiveTab} />
+            <CampaignTabButton tab="participants" label="Assignments" icon={Users} count={campaign.participants.length} activeTab={activeTab} onSelect={setActiveTab} />
             <CampaignTabButton tab="results" label="Results" icon={BarChart3} count={results.evaluatedParticipantCount} activeTab={activeTab} onSelect={setActiveTab} />
           </nav>
         </div>
@@ -244,6 +202,7 @@ export default function CampaignDetailPage() {
           </div>
         )}
 
+        <CampaignManagement campaign={campaign} onChanged={loadCampaign} />
         {activeTab === "overview" ? (
           <CampaignOverviewTab campaign={campaign} results={results} />
         ) : activeTab === "participants" ? (
@@ -251,9 +210,7 @@ export default function CampaignDetailPage() {
             campaign={campaign}
             issuingParticipantId={issuingParticipantId}
             copiedParticipantId={copiedParticipantId}
-            exportingParticipant={exportingParticipant}
             onCopyInvitation={(participantId) => void copyInvitationLink(participantId)}
-            onExport={(participant, format) => void exportParticipantResults(participant, format)}
           />
         ) : (
           <CampaignResultsTab

@@ -44,6 +44,7 @@ public class AssessmentResponse {
     private String userEmail; // User email (populated when fetching all assessments)
     private Long userId; // User ID (populated when fetching all assessments)
     private Long campaignId;
+    private java.time.Instant campaignEndsAt;
     private String campaignName;
     private Long campaignParticipantId;
 }

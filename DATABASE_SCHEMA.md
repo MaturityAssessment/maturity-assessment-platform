@@ -437,15 +437,16 @@ in the question configuration.
 ### 10. campaigns
 
 Stores a creator-owned invitation campaign pinned to one exact maturity-model
-version. A future campaign API will restrict creation to curators/admins.
+version. Approved users with active organization access may create campaigns; management remains creator-only.
 
 | Column              | Type         | Constraints           | Description |
 | ------------------- | ------------ | --------------------- | ----------- |
 | id                  | BIGSERIAL    | PRIMARY KEY           | Campaign ID |
 | name                | VARCHAR(150) | NOT NULL, nonblank    | Display name |
-| ends_at             | TIMESTAMPTZ  | NOT NULL              | Exact campaign expiry instant |
+| ends_at             | TIMESTAMPTZ  | NOT NULL              | Exact campaign expiry instant; extensions only |
+| mode                | VARCHAR(24)  | NOT NULL              | INDIVIDUAL or SHARED_ORGANIZATION, fixed at creation |
 | maturity_model_id   | BIGINT       | FOREIGN KEY, NOT NULL | Exact maturity-model version |
-| created_by_user_id  | BIGINT       | FOREIGN KEY, NOT NULL | Creating curator/admin |
+| created_by_user_id  | BIGINT       | FOREIGN KEY, NOT NULL | Campaign creator account |
 | created_at          | TIMESTAMPTZ  | NOT NULL              | Creation instant |
 | updated_at          | TIMESTAMPTZ  | NOT NULL              | Last update instant |
 
@@ -456,15 +457,17 @@ restricted while the campaign exists.
 
 ### 11. campaign_participants
 
-Stores campaign memberships for authenticated platform users. `CampaignParticipant`
-is the entity name for this relationship, rather than a separate user type.
+Stores individual or organization assignment requests. The historical `CampaignParticipant` entity and participant IDs remain compatible; each row requests exactly one fresh assessment.
 
 | Column                | Type         | Constraints           | Description |
 | --------------------- | ------------ | --------------------- | ----------- |
 | id                    | BIGSERIAL    | PRIMARY KEY           | Participant ID |
 | campaign_id           | BIGINT       | FOREIGN KEY, NOT NULL | Owning campaign |
-| email                 | VARCHAR(255) | NOT NULL, trimmed     | Normalized invitation email |
-| user_id               | BIGINT       | FOREIGN KEY, nullable until claim | Fixed-affiliation user account; absent for an unclaimed email invitation |
+| email                 | VARCHAR(255) | Nullable, trimmed     | Individual target email; null for organization targets |
+| organization_id       | BIGINT       | FOREIGN KEY, nullable | Organization target; mutually exclusive with email |
+| invitation_status     | VARCHAR(16)  | NOT NULL              | PENDING, ACCEPTED, DECLINED, REVOKED or EXPIRED |
+| resolved_at           | TIMESTAMPTZ  | Nullable              | Invitation decision instant |
+| user_id               | BIGINT       | FOREIGN KEY, nullable until claim | Individual recipient or accepting organization administrator; absent before claim/acceptance |
 | revoked_at            | TIMESTAMPTZ  |                       | Optional invitation revocation |
 | created_at            | TIMESTAMPTZ  | NOT NULL              | Creation instant |
 | updated_at            | TIMESTAMPTZ  | NOT NULL              | Last update instant |
@@ -506,9 +509,7 @@ Stores saved drafts and submitted maturity assessments.
 - `(campaign_id, maturity_model_id)` → `campaigns(id, maturity_model_id)` ON DELETE RESTRICT
 - `(campaign_participant_id, campaign_id)` → `campaign_participants(id, campaign_id)` ON DELETE RESTRICT
 
-Exactly one respondent source is required: either `user_id`, or both campaign
-columns. Composite foreign keys prevent campaign/model and
-campaign/participant mismatches.
+Every assessment retains its creator `user_id`. Campaign assessments additionally require both campaign columns. Composite foreign keys prevent campaign/model, campaign/assignment and assignment/creator mismatches; shared campaign creators are receiving organization administrators.
 
 ---
 
@@ -743,7 +744,7 @@ scores retain null actuals; any failed target takes precedence. See the
 [assessment contract](backend/docs/api/reference/assessments.md#assessment-profiling-and-target-comparison).
 
 V60 adds these columns without backfilling or changing historical results.
-Campaigns remain unprofiled. No new tables/foreign keys are needed: profiling
+Individual campaigns retain their legacy unprofiled workflow. Shared organization campaigns use shared assessment profiling. No new tables/foreign keys are needed: profiling
 identities belong to an immutable model version.
 
 ## Organizations and membership (V61)
@@ -808,3 +809,14 @@ the creator as every editor. Heartbeats are not logged.
 See the [API](backend/docs/api/reference/shared-assessments.md),
 [release procedure](backend/docs/operations/shared-assessments-release.md) and
 [execution contract](docs/plans/shared-assessments-execution.md).
+
+
+## Campaign assignments and reporting V64
+
+V64 preserves existing campaign/participant/assessment/evidence/audit IDs. Existing campaigns become individual and separate same-organization respondents stay separate. Each assignment has an individual email or an organization target. Unique campaign/email, campaign/user and campaign/organization constraints prevent duplicate targets; the retained unique assessment/participant key prevents duplicate launches.
+
+`campaign_invitation_recipients(assignment_id,email)` stores the unique normalized campaign delivery recipients for people counts, with a cascading assignment foreign key. Existing individual recipients are backfilled in place. Reporting keeps requested assignments, participating organizations and unique people separate; shared results contribute once without employee weighting. Final-result summaries contain no response content.
+
+Triggers enforce fixed campaign mode/model, extensions-only deadlines, immutable assignment targets/account binding, and assessment/assignment shared-mode and assessed-organization consistency. Existing assessments cannot be attached or moved between campaigns. Pending invitation expiry follows the current deadline; stored accepted/declined/revoked decisions remain separate from lifecycle state.
+
+The existing practice-session table serves campaign shared work. Draft leases expire at or before the campaign deadline; cleanup clears retained expired tokens, and extension cannot revive them. Returned work remains editable with the same assignments and correction rules. See [campaign API contracts](backend/docs/api/reference/campaigns.md) and the [V64 release procedure](backend/docs/operations/campaign-assignments-release.md).

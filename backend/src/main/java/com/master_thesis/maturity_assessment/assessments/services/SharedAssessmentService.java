@@ -7,11 +7,16 @@ import com.master_thesis.maturity_assessment.assessments.repository.AssessmentRe
 import com.master_thesis.maturity_assessment.assessments.shared.*;
 import com.master_thesis.maturity_assessment.auth.models.User;
 import com.master_thesis.maturity_assessment.auth.repository.UserRepository;
+import com.master_thesis.maturity_assessment.campaigns.services.CampaignPolicy;
 import com.master_thesis.maturity_assessment.config.ResourceNotFoundException;
-import com.master_thesis.maturity_assessment.maturity_models.models.Practice;
 import com.master_thesis.maturity_assessment.maturity_models.models.Module;
+import com.master_thesis.maturity_assessment.maturity_models.models.Practice;
 import com.master_thesis.maturity_assessment.maturity_models.repository.*;
 import com.master_thesis.maturity_assessment.organizations.*;
+import java.io.IOException;
+import java.time.*;
+import java.util.*;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -20,10 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-import java.io.IOException;
-import java.time.*;
-import java.util.*;
-import java.util.stream.Collectors;
+
 import static com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.*;
 
 @Service @RequiredArgsConstructor @Transactional(rollbackFor = Exception.class)
@@ -72,6 +74,21 @@ public class SharedAssessmentService {
         audit.assessmentChanged(assessment, actor, new AssessmentAuditService.State(true, assessment.getReferenceDate(), AssessmentStatus.DRAFT), null);
         assessmentService.updateSharedMetadata(assessment, new Metadata(0, request.name(), request.context(), assessment.getReferenceDate(), null), actor);
         record(assessment, actor, "SHARED_ASSESSMENT_CREATED", "ASSESSMENT", assessment.getId(), request.name(), Map.of());
+        return detail(assessment, actor);
+    }
+
+    /** Called only after the receiving organization administrator accepts its locked assignment. */
+    public AssessmentResponse launchCampaign(com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipant assignment, User actor) {
+        access.requireManagerForOrganization(assignment.getOrganization().getId(), actor);
+        CampaignPolicy.requireStart(assignment.getCampaign());
+        if (assignment.getAssessment() != null) return detail(assignment.getAssessment(), actor);
+        Assessment assessment = new Assessment(); assessment.setUser(actor); assessment.setShared(true);
+        assessment.setAssessedOrganization(assignment.getOrganization()); assessment.setCampaign(assignment.getCampaign());
+        assessment.setCampaignParticipant(assignment); assessment.setMaturityModelId(assignment.getCampaign().getMaturityModel().getId());
+        assessment.setStatus(AssessmentStatus.DRAFT); assessment.setIsCompleted(false); assessment.setName(assignment.getCampaign().getName());
+        assessment = assessments.saveAndFlush(assessment); assignment.setAssessment(assessment);
+        audit.assessmentChanged(assessment, actor, new AssessmentAuditService.State(true, assessment.getReferenceDate(), AssessmentStatus.DRAFT), null);
+        record(assessment, actor, "CAMPAIGN_PARTICIPATION_ACCEPTED", "ASSESSMENT", assessment.getId(), assignment.getCampaign().getName(), Map.of("assignmentId", assignment.getId()));
         return detail(assessment, actor);
     }
 
@@ -139,6 +156,7 @@ public class SharedAssessmentService {
 
     public Invitation invite(Long id, User actor, Invite request) {
         Assessment assessment = managed(id, actor);
+        editable(assessment);
         if ((request.email() == null || request.email().isBlank()) == (request.organizationId() == null))
             throw bad("Specify either an individual email or an organization.");
         CollaborationGrant grant = new CollaborationGrant(); grant.setAssessment(assessment);
@@ -209,14 +227,14 @@ public class SharedAssessmentService {
             PracticeSession created = new PracticeSession(); created.setAssessment(assessment); created.setPracticeId(practiceId); return created;
         });
         if (session.active(now)) throw conflict("This practice is being edited by " + session.getEditor().getName() + ".");
-        session.setEditor(actor); session.setToken(UUID.randomUUID().toString()); session.setExpiresAt(now.plusSeconds(Math.max(30, leaseSeconds)));
+        session.setEditor(actor); session.setToken(UUID.randomUUID().toString()); session.setExpiresAt(CampaignPolicy.leaseExpiry(assessment, Math.max(30, leaseSeconds)));
         sessions.saveAndFlush(session); return lease(session);
     }
 
     public Lease heartbeat(Long id, Long practiceId, User actor, Token token) {
         Assessment assessment = locked(id); actor = access.lockActor(actor); editablePractice(assessment, practiceId, actor);
         PracticeSession session = requireLease(id, practiceId, actor, token.token());
-        session.setExpiresAt(Instant.now().plusSeconds(Math.max(30, leaseSeconds))); return lease(session);
+        session.setExpiresAt(CampaignPolicy.leaseExpiry(assessment, Math.max(30, leaseSeconds))); return lease(session);
     }
 
     public void release(Long id, Long practiceId, User actor, Token token) {
@@ -247,7 +265,7 @@ public class SharedAssessmentService {
         request.setRespondentUpdatedResponseKeys(updates);
         assessmentService.saveSharedPractice(assessment, practice, request, actor);
         var savedEvidence = evidenceService.synchronizeSharedPractice(assessment, practice, actor, evidence, files, fileKeys);
-        session.setRevision(session.getRevision() + 1); session.setExpiresAt(Instant.now().plusSeconds(Math.max(30, leaseSeconds)));
+        session.setRevision(session.getRevision() + 1); session.setExpiresAt(CampaignPolicy.leaseExpiry(assessment, Math.max(30, leaseSeconds)));
         assessments.flush();
         AssessmentResponse response = detail(assessment, actor);
         Map<Long, EvidenceDTO> scoped = savedEvidence.stream().collect(Collectors.toMap(EvidenceDTO::getId, item -> item));
@@ -312,8 +330,7 @@ public class SharedAssessmentService {
     private Assessment locked(Long id) { return assessments.findSharedByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Assessment not found")); }
     private static void requireShared(Assessment assessment) { if (!assessment.isShared()) throw bad("This assessment is individual work."); }
     private static void editable(Assessment assessment) {
-        if (assessment.getStatus() != AssessmentStatus.DRAFT && assessment.getStatus() != AssessmentStatus.CHANGES_REQUESTED)
-            throw conflict("This assessment is submitted. Unsaved work was not included; editing is closed.");
+        CampaignPolicy.requireEditable(assessment);
     }
     private Invitation invitation(CollaborationGrant g) {
         String status = g.getStatus() == CollaborationGrant.Status.PENDING && !g.getExpiresAt().isAfter(Instant.now()) ? "EXPIRED" : g.getStatus().name();

@@ -30,7 +30,7 @@ import java.util.List;
 @RequestMapping("/api/v1/campaigns")
 @RequiredArgsConstructor
 @CrossOrigin(origins = "*")
-@PreAuthorize("hasAnyRole('CURATOR', 'ADMIN')")
+@PreAuthorize("isAuthenticated()")
 public class CampaignController {
 
     private final CampaignService campaignService;
@@ -77,6 +77,22 @@ public class CampaignController {
                         getCurrentUser()
                 )
         );
+    }
+
+    @org.springframework.web.bind.annotation.ModelAttribute
+    public void privateResponse(jakarta.servlet.http.HttpServletResponse response) { response.setHeader("Cache-Control", "no-store"); }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/deadline")
+    public CampaignDetailResponse extend(@PathVariable Long id, @RequestBody CampaignService.Deadline request) {
+        return campaignService.extend(id, request, getCurrentUser());
+    }
+    @PostMapping("/{id}/assignments/preview")
+    public java.util.List<com.master_thesis.maturity_assessment.campaigns.dto.CampaignParticipantResponse> preview(@PathVariable Long id, @RequestBody CampaignService.Targets request) {
+        return campaignService.preview(id, request, getCurrentUser());
+    }
+    @PostMapping("/{id}/assignments")
+    public CampaignDetailResponse addTargets(@PathVariable Long id, @RequestBody CampaignService.Targets request) {
+        return campaignService.addTargets(id, request, getCurrentUser());
     }
 
     private User getCurrentUser() {

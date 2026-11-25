@@ -16,6 +16,13 @@ import java.util.Optional;
 
 @Repository
 public interface CampaignParticipantRepository extends JpaRepository<CampaignParticipant, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from CampaignParticipant p where p.id = :id")
+    Optional<CampaignParticipant> lockById(Long id);
+
+    @Query("select p from CampaignParticipant p where (p.organization is null and (p.user.id = :userId or (p.user is null and lower(p.email) = lower(:email)))) or p.organization.id = :organizationId order by p.createdAt desc")
+    List<CampaignParticipant> incoming(Long userId, String email, Long organizationId);
+
     List<CampaignParticipant> findByCampaignIdOrderByCreatedAtAsc(Long campaignId);
 
     @EntityGraph(attributePaths = "assessment")
@@ -46,7 +53,7 @@ public interface CampaignParticipantRepository extends JpaRepository<CampaignPar
     void deleteByUserId(Long userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM CampaignParticipant p WHERE p.campaign.id = :campaignId AND lower(p.email) = lower(:email) AND (p.user IS NULL OR p.user.id = :userId)")
+    @Query("SELECT p FROM CampaignParticipant p WHERE p.campaign.id = :campaignId AND p.organization IS NULL AND (p.user.id = :userId OR (p.user IS NULL AND lower(p.email) = lower(:email)))")
     Optional<CampaignParticipant> findClaimable(@Param("campaignId") Long campaignId, @Param("email") String email, @Param("userId") Long userId);
 
     @EntityGraph(attributePaths = { "campaign", "campaign.maturityModel", "user" })

@@ -35,6 +35,11 @@ public class Campaign {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(nullable = false, length = 24, updatable = false)
+    @org.hibernate.annotations.ColumnDefault("'INDIVIDUAL'")
+    private CampaignMode mode = CampaignMode.INDIVIDUAL;
+
     @Column(nullable = false, length = 150)
     private String name;
 

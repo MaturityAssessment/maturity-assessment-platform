@@ -111,6 +111,8 @@ class AssessmentServiceLifecycleTest {
 
         user = new User();
         user.setId(USER_ID);
+        var organization = new com.master_thesis.maturity_assessment.organizations.Organization(); organization.setId(1L);
+        user.setOrganization(organization); user.setOrganizationAccess(com.master_thesis.maturity_assessment.organizations.OrganizationAccess.ACTIVE);
 
         lenient().when(assessmentRepository.save(any(Assessment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -682,6 +684,7 @@ class AssessmentServiceLifecycleTest {
         MaturityModel model = model(true);
         Campaign campaign = new Campaign();
         campaign.setId(41L);
+        campaign.setEndsAt(java.time.Instant.now().plusSeconds(3600));
         campaign.setMaturityModel(model);
         CampaignParticipant participant = new CampaignParticipant();
         participant.setId(51L);
@@ -1762,6 +1765,7 @@ class AssessmentServiceLifecycleTest {
     void allAssessmentListIdentifiesCampaignAssessments() {
         Campaign campaign = new Campaign();
         campaign.setId(41L);
+        campaign.setEndsAt(java.time.Instant.now().plusSeconds(3600));
         campaign.setName("Quarterly security review");
 
         CampaignParticipant participant = new CampaignParticipant();
