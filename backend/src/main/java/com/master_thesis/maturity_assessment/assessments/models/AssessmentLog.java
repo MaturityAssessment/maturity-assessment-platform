@@ -16,6 +16,9 @@ import java.time.Instant;
 @Getter
 @Setter
 public class AssessmentLog {
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "consumed_by_id", updatable = false)
+    private Long consumedById;
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

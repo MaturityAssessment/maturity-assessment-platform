@@ -173,7 +173,7 @@ export default function AssessmentFlow() {
   const completedAssessment =
     loadedAssessment?.status === "COMPLETED" ||
     Boolean(loadedAssessment?.isCompleted);
-  const capabilities = assessmentCapabilities(loadedAssessment, user, campaignId);
+  const capabilities = assessmentCapabilities(loadedAssessment, user, campaignId, searchParams.get("mode") === "evaluation");
   const evaluation = useEvaluation(loadedAssessment, maturityModel, capabilities.canEvaluate, capabilities.canEditEvaluation);
   const visibleDashboardTab = dashboardTab === "evaluation" && !capabilities.canEvaluate ? "overview" : dashboardTab;
   useEffect(() => {
@@ -1324,9 +1324,7 @@ export default function AssessmentFlow() {
         ? `Editors are active: ${current.data.practices.map(p => p.editorName).join(", ")}. Submit the latest saved content? Unsaved work will not be included and their editing sessions will close.`
         : "Submit the latest saved assessment for your organization? Editing will close.")) return;
       const response = await apiClient.post<AssessmentResponse>(`/api/v1/assessments/${loadedAssessment.id}/shared-submit`, { acknowledgeActiveEditors: active });
-      refreshSharedSnapshot(response.data);
-      setDashboardTab(response.data.isCompleted ? "results" : "overview"); setAssessmentStep("dashboard");
-      router.push(buildAssessmentOverviewHref(routeContext), { scroll: false });
+      router.push(`/dashboard?submitted=${response.data.isCompleted || response.data.status === "COMPLETED" ? "completed" : "pending"}&assessmentId=${response.data.id}`);
     } catch (error) { setReviewError(getApiErrorMessage(error, "Could not submit the saved assessment.")); }
     finally { setIsSubmitting(false); }
   };

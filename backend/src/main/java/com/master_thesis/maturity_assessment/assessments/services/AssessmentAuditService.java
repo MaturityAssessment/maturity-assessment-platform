@@ -28,6 +28,9 @@ public class AssessmentAuditService {
     private final QuestionRepository questionRepository;
     private final ObjectMapper mapper;
 
+    @org.springframework.beans.factory.annotation.Value("${app.audit.consolidation-millis:5000}")
+    private long consolidationMillis = 5000;
+
     public enum Category { ALL, LIFECYCLE, RESPONDENT, EVALUATOR, EVIDENCE }
 
     public record State(boolean created, LocalDate referenceDate, AssessmentStatus status) {}
@@ -277,7 +280,28 @@ public class AssessmentAuditService {
         entry.setBeforeValue(before);
         entry.setAfterValue(after);
         entry.setOccurredAt(Instant.now());
+        repository.lockAssessment(assessment.getId());
+        AssessmentLog previous = repository.findTopByAssessmentIdOrderByIdDesc(assessment.getId()).orElse(null);
+        boolean consolidate = canConsolidate(previous, entry, consolidationMillis);
+        if (consolidate) entry.setBeforeValue(previous.getBeforeValue());
         repository.save(entry);
+        if (consolidate) repository.consume(previous.getId(), entry.getId());
+    }
+
+    static boolean canConsolidate(AssessmentLog previous, AssessmentLog current, long thresholdMillis) {
+        if (previous == null || thresholdMillis <= 0 || previous.getConsumedById() != null) return false;
+        Set<String> edits = Set.of("ANSWER_ADDED", "ANSWER_CHANGED", "ANSWER_REMOVED", "JUSTIFICATION_CHANGED",
+            "EVIDENCE_ADDED", "EVIDENCE_CHANGED", "EVIDENCE_REMOVED", "QUESTION_REVIEW_CHANGED", "EVALUATOR_REMARKS_CHANGED", "REFERENCE_DATE_CHANGED", "SHARED_DETAILS_CHANGED");
+        Set<String> answers = Set.of("ANSWER_ADDED", "ANSWER_CHANGED", "ANSWER_REMOVED", "JUSTIFICATION_CHANGED");
+        Set<String> evidence = Set.of("EVIDENCE_ADDED", "EVIDENCE_CHANGED", "EVIDENCE_REMOVED");
+        boolean sameItemKind = Objects.equals(previous.getAction(), current.getAction())
+            || answers.contains(previous.getAction()) && answers.contains(current.getAction())
+            || evidence.contains(previous.getAction()) && evidence.contains(current.getAction());
+        long elapsed = java.time.Duration.between(previous.getOccurredAt(), current.getOccurredAt()).toMillis();
+        return sameItemKind && elapsed >= 0 && elapsed < thresholdMillis && edits.contains(previous.getAction()) && edits.contains(current.getAction())
+            && Objects.equals(previous.getActorUserId(), current.getActorUserId())
+            && Objects.equals(previous.getActorRole(), current.getActorRole())
+            && Objects.equals(previous.getTargetType(), current.getTargetType()) && Objects.equals(previous.getTargetId(), current.getTargetId());
     }
 
     @Transactional(readOnly = true)

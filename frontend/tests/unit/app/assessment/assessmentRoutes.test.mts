@@ -234,3 +234,9 @@ test("evaluation context survives overview, practice and module navigation and r
   const token = "123";
   assert.deepEqual(readAssessmentRouteContext(`?campaignId=${token}&tab=review`), { campaignId: token, tab: "review" });
 });
+
+test("explicit evaluator mode survives tab and practice navigation", () => {
+ const context = { draftId: 41, mode: "evaluation" as const, tab: "logs" as const };
+ assert.deepEqual(readAssessmentRouteContext("?draftId=41&mode=evaluation&tab=logs"), context);
+ assert.match(buildAssessmentPracticeHref(buildPracticeSteps(model)[0], context), /mode=evaluation/);
+});

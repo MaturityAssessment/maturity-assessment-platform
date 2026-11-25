@@ -4,6 +4,7 @@ import type { AssessmentPracticeStep } from "./AssessmentStep";
 const ASSESSMENT_ROOT = "/assessment";
 
 export type AssessmentRouteContext = {
+  mode?: "evaluation";
   draftId?: number;
   campaignId?: string;
   tab?: "overview" | "review" | "results" | "discussion" | "logs" | "evaluation";
@@ -164,6 +165,7 @@ export function replaceAssessmentPathContext(
     search.set("campaignId", context.campaignId);
   }
 
+  if (context?.mode === "evaluation") search.set("mode", "evaluation");
   if (context?.tab) search.set("tab", context.tab);
   const query = search.toString();
   return query ? `${pathname}?${query}` : pathname;
@@ -177,7 +179,7 @@ export function readAssessmentRouteContext(
 
   const tabValue = params.get("tab");
   const tab = ["overview", "review", "results", "discussion", "logs", "evaluation"].includes(tabValue || "") ? tabValue as AssessmentRouteContext["tab"] : undefined;
-  const tabContext = tab ? { tab } : {};
+  const tabContext = { ...(tab ? { tab } : {}), ...(params.get("mode") === "evaluation" ? { mode: "evaluation" as const } : {}) };
   const campaignId = params.get("campaignId")?.trim();
   const exactDraftId = readPositiveInteger(params.get("draftId"));
   if (campaignId && /^[1-9][0-9]*$/.test(campaignId)) {

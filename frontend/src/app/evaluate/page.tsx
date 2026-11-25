@@ -120,7 +120,7 @@ export default function Evaluate() {
                 models={models}
                 deletingAssessmentId={deletingAssessmentId}
                 onReview={(assessmentId) =>
-                  router.push(`/assessment?draftId=${assessmentId}&tab=evaluation`)
+                  router.push(`/assessment?draftId=${assessmentId}&mode=evaluation&tab=evaluation`)
                 }
                 onDelete={(assessmentId) => {
                   setDeleteError(null);

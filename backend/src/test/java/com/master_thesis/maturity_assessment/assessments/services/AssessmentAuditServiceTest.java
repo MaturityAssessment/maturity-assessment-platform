@@ -39,6 +39,25 @@ class AssessmentAuditServiceTest {
         when(questions.findById(1001L)).thenReturn(Optional.of(question));
     }
 
+    @Test void consolidationRequiresImmediateSameActorSameItemAndStrictFiveSecondWindow() {
+        AssessmentLog previous = new AssessmentLog(), current = new AssessmentLog();
+        for (var entry : List.of(previous, current)) {
+            entry.setActorUserId(7L); entry.setActorRole("RESPONDENT"); entry.setTargetType("QUESTION");
+            entry.setTargetId(1001L); entry.setAction("ANSWER_CHANGED");
+        }
+        previous.setOccurredAt(Instant.parse("2026-11-25T12:00:00Z"));
+        current.setOccurredAt(previous.getOccurredAt().plusMillis(4999));
+        assertTrue(AssessmentAuditService.canConsolidate(previous, current, 5000));
+        current.setOccurredAt(previous.getOccurredAt().plusSeconds(5));
+        assertFalse(AssessmentAuditService.canConsolidate(previous, current, 5000));
+        current.setOccurredAt(previous.getOccurredAt().plusSeconds(1)); current.setActorUserId(8L);
+        assertFalse(AssessmentAuditService.canConsolidate(previous, current, 5000));
+        current.setActorUserId(7L); current.setTargetId(1002L);
+        assertFalse(AssessmentAuditService.canConsolidate(previous, current, 5000));
+        current.setTargetId(1001L); previous.setAction("ASSESSMENT_CREATED");
+        assertFalse(AssessmentAuditService.canConsolidate(previous, current, 5000));
+    }
+
     @Test
     void recordsActorTargetUtcTimeAndIndependentBeforeAfterSnapshots() {
         QuestionEvaluation row = row(0);

@@ -173,3 +173,22 @@ coverage; a real multi-session browser smoke test remains in the release procedu
 This completes the accepted standalone implementation with these verification
 limits recorded. New campaign capabilities remain explicitly deferred. Neither
 that campaign plan nor a production rollout is claimed as complete.
+
+## Smoke-test corrections
+
+Shared submission now redirects to Dashboard and reuses the existing review/results
+status popup. Platform administrator/curator roles no longer implicitly activate
+evaluator UI: Evaluations links explicitly carry `mode=evaluation`, retained across
+assessment navigation. Ordinary Dashboard links open reading/respondent mode.
+
+The user selected a five-second audit consolidation threshold. V63 retains older
+snapshots with a transactional supersession link instead of erasing them. Only
+immediately consecutive content edits by the same actor/role to the same target
+consolidate; another user's edit or a lifecycle event breaks the chain. Visible
+history retains the original before-value and latest after-value. Apply V63 before
+running the updated backend; no live migration was performed by this correction.
+
+Correction verification: 53 focused backend tests passed, covering actual V62/V63
+SQL, concurrent collaboration, audit consolidation and retained legacy audit
+behavior. All 53 frontend test files, type checking, changed-source lint and diff
+whitespace checks passed. V63 has only been exercised against disposable data.

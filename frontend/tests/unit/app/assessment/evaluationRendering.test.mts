@@ -76,7 +76,7 @@ test("Evaluation panel exposes review actions only while editable, keeping remar
 });
 test("legacy evaluator page redirects into the shared Evaluation tab", () => {
   const Page = load(resolve(sourceRoot, "app/evaluate/[id]/page.tsx")).default;
-  assert.throws(() => Page({ params: { id: "41" } }), /redirect:\/assessment\?draftId=41&tab=evaluation/);
+  assert.throws(() => Page({ params: { id: "41" } }), /redirect:\/assessment\?draftId=41&mode=evaluation&tab=evaluation/);
 });
 
 test("review queue prioritizes outstanding questions and explains missing requirements", () => {

@@ -631,3 +631,14 @@ and persisted-only submission. Exact detail adds assessed-organization identity,
 shared mode, creator/campaign context and viewer-specific permissions. Personal
 by-model draft lookups exclude shared work. Legacy snapshot, direct evidence
 mutation, reset and deletion routes cannot mutate shared work.
+
+## Consecutive activity consolidation (V63)
+
+Immediately consecutive content edits to the same target by the same user and
+actor role consolidate when the gap is strictly less than five seconds
+(`app.audit.consolidation-millis`, default `5000`). Another actor, target or lifecycle
+entry breaks the chain. The new visible entry retains the original before-value
+and latest after-value. Its insertion and the older entry's `consumed_by_id` link
+commit together; rollback leaves the prior entry visible. Original snapshots are
+retained in storage. Both filtered and unfiltered history omit consumed entries
+before pagination. Existing history is not retroactively consolidated.

@@ -33,10 +33,14 @@ class SharedAssessmentsMigrationTest {
             INSERT INTO evidence VALUES (60,40,'retained/blob.pdf'), (61,41,'campaign/blob.pdf');
             INSERT INTO assessment_logs VALUES (70,40,2,'ANSWER_CHANGED'), (71,41,2,'ASSESSMENT_SUBMITTED');
             """);
+        sql.execute("ALTER TABLE assessment_logs ADD COLUMN occurred_at timestamptz DEFAULT now()");
         return connection;
     }
     void migrate(Connection connection) throws Exception {
         try (var input = getClass().getResourceAsStream("/db/migration/V62__shared_assessments.sql")) {
+            assertNotNull(input); connection.createStatement().execute(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        try (var input = getClass().getResourceAsStream("/db/migration/V63__consolidate_consecutive_audit_edits.sql")) {
             assertNotNull(input); connection.createStatement().execute(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
         }
     }

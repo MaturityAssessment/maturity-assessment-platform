@@ -109,6 +109,24 @@ class SharedAssessmentIntegrationTest {
     void deny(int status, org.junit.jupiter.api.function.Executable action) { assertEquals(status, assertThrows(ResponseStatusException.class, action).getStatusCode().value()); }
     String bearer(User actor) { return "Bearer " + jwt.generateAccessToken(actor); }
 
+    @Autowired AssessmentAuditService audit;
+    @Test void consecutiveAuditEditsConsolidateWithoutCrossingAnotherActorsEdit() {
+        Long id = create();
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            var assessment = assessments.findById(id).orElseThrow();
+            audit.record(assessment, first, "ANSWER_CHANGED", "QUESTION", q1, "Question", json.valueToTree("original"), json.valueToTree("first"));
+            audit.record(assessment, first, "ANSWER_CHANGED", "QUESTION", q1, "Question", json.valueToTree("first"), json.valueToTree("latest"));
+            assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM assessment_logs WHERE assessment_id=? AND target_type='QUESTION' AND consumed_by_id IS NULL", Integer.class, id));
+            audit.record(assessment, second, "ANSWER_CHANGED", "QUESTION", q1, "Question", json.valueToTree("latest"), json.valueToTree("other user"));
+            audit.record(assessment, first, "ANSWER_CHANGED", "QUESTION", q1, "Question", json.valueToTree("other user"), json.valueToTree("returned"));
+        });
+        var edits = assessmentService.getLogs(id, admin, 0).entries().stream().filter(e -> e.getTargetType().equals("QUESTION")).toList();
+        assertEquals(3, edits.size());
+        assertEquals("original", edits.getLast().getBeforeValue().asText());
+        assertEquals("latest", edits.getLast().getAfterValue().asText());
+        assertEquals(second.getId(), edits.get(1).getActorUserId());
+    }
+
     @Test void authorityMatrixSeparatesReadersManagersAndAssignees() throws Exception {
         Long id = create(); assign(id, first, second);
         deny(403, () -> shared.create(first, new Create(modelId, "No", null)));

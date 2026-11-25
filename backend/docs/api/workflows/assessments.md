@@ -148,3 +148,12 @@ standard flow, which still authorizes every read. See the
 Organization-mode campaign launches, new assignment identities, deadline changes
 and creator reporting remain in the campaign plan; existing individual campaign
 behavior is preserved.
+
+## Submission and evaluator entry
+
+Successful shared submission returns to Dashboard with the existing submission
+status popup: pending-review guidance for manual models, or a results action for
+automatically completed work. Opening submitted work from Dashboard is a reading
+experience even for platform administrators. Entering from Evaluations explicitly
+sets `mode=evaluation`; navigation preserves this mode independently of the active
+tab. Backend evaluator-role authorization remains mandatory.

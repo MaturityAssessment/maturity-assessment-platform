@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "AUDIT_TEST_DB_URL", matches = ".+")
 @SpringBootTest(properties = {
         "spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false", "spring.jpa.show-sql=false",
-        "jwt.secret=test-only-secret-key-at-least-32-bytes-long", "logging.level.root=WARN", "debug=false"})
+        "jwt.secret=test-only-secret-key-at-least-32-bytes-long", "logging.level.root=WARN", "debug=false", "app.audit.consolidation-millis=0"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AssessmentAuditIntegrationTest {
     @Autowired OrganizationRepository organizations;
@@ -63,7 +63,7 @@ class AssessmentAuditIntegrationTest {
             }
         }
         // The current entity also includes the context snapshots added by V62.
-        jdbc.execute("ALTER TABLE assessment_logs ADD COLUMN actor_organization_id bigint, ADD COLUMN assessed_organization_id bigint, ADD COLUMN campaign_id bigint");
+        jdbc.execute("ALTER TABLE assessment_logs ADD COLUMN actor_organization_id bigint, ADD COLUMN assessed_organization_id bigint, ADD COLUMN campaign_id bigint, ADD COLUMN consumed_by_id bigint");
     }
 
     @DynamicPropertySource

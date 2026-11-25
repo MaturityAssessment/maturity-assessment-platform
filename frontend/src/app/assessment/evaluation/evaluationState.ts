@@ -5,8 +5,9 @@ export function assessmentCapabilities(
   assessment: AssessmentResponse | null,
   user: Pick<UserDTO, "id" | "role"> | null | undefined,
   campaignId?: string | null,
+  evaluationMode = false,
 ) {
-  const evaluator = !campaignId && (user?.role === "CURATOR" || user?.role === "ADMIN");
+  const evaluator = evaluationMode && !campaignId && (user?.role === "CURATOR" || user?.role === "ADMIN");
   const submitted = !!assessment && (["PENDING_REVIEW", "CHANGES_REQUESTED", "COMPLETED"].includes(assessment.status || "") || assessment.isCompleted);
   const canEvaluate = !!(evaluator && submitted);
   const canEditEvaluation = canEvaluate && assessment?.status === "PENDING_REVIEW" && !assessment.isCompleted;

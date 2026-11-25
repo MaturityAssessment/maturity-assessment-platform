@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assessmentCapabilities, mergeAgentReviews, reviewNeedsAttention } from "../../../../src/app/assessment/evaluation/evaluationState.ts";
+import { assessmentCapabilities as resolveCapabilities, mergeAgentReviews, reviewNeedsAttention } from "../../../../src/app/assessment/evaluation/evaluationState.ts";
 import type { AssessmentResponse, AgentEvaluationDraftResponse } from "../../../../src/api/types.ts";
 import type { EvaluationQuestion, QuestionReviewDraft } from "../../../../src/app/assessment/evaluation/types.ts";
+
+const assessmentCapabilities: typeof resolveCapabilities = (assessment, user, campaignId, evaluationMode = true) => resolveCapabilities(assessment, user, campaignId, evaluationMode);
 
 const assessment = { id: 1, userId: 10, status: "PENDING_REVIEW", isCompleted: false } as AssessmentResponse;
 const admin = { id: 20, role: "ADMIN" as const };
@@ -65,4 +67,10 @@ test("server permissions distinguish organization readers, contributors and admi
   assert.equal(manager.canManage, true); assert.equal(manager.canSubmit, true); assert.equal(manager.canEditResponses, false);
   const contributor = assessmentCapabilities({ ...draft, permissions: { ...draft.permissions!, canEditResponses: true, assignedModuleIds: [7] } }, respondent);
   assert.equal(contributor.canEditResponses, true); assert.equal(contributor.canSubmit, false); assert.equal(contributor.canManage, false);
+});
+
+ test("administrator assessment reads require explicit evaluator entry", () => {
+  assert.equal(resolveCapabilities(assessment, admin).canEvaluate, false);
+  assert.equal(resolveCapabilities(assessment, admin, null, true).canEvaluate, true);
+  assert.equal(resolveCapabilities(assessment, respondent, null, true).canEvaluate, false);
 });
