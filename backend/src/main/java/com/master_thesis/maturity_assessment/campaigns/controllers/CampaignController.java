@@ -34,6 +34,7 @@ import java.util.List;
 public class CampaignController {
 
     private final CampaignService campaignService;
+    private final com.master_thesis.maturity_assessment.campaigns.services.CampaignProfileService profiles;
 
     @GetMapping
     public ResponseEntity<List<CampaignSummaryResponse>> getMyCampaigns() {
@@ -93,6 +94,12 @@ public class CampaignController {
     @PostMapping("/{id}/assignments")
     public CampaignDetailResponse addTargets(@PathVariable Long id, @RequestBody CampaignService.Targets request) {
         return campaignService.addTargets(id, request, getCurrentUser());
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/{id}/profile")
+    public CampaignDetailResponse profile(@PathVariable Long id, @RequestBody com.master_thesis.maturity_assessment.campaigns.services.CampaignProfileService.Update request) {
+        profiles.update(id, getCurrentUser(), request);
+        return campaignService.getCampaign(id, getCurrentUser());
     }
 
     private User getCurrentUser() {

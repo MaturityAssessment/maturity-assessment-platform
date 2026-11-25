@@ -196,8 +196,8 @@ export default function AssessmentDashboard({
     <EvidenceLifecyclePanel assessment={assessment} referenceDate={referenceDate} onReferenceDateChange={onReferenceDateChange}
       readOnly={readOnly} practiceSteps={practiceSteps} routeContext={routeContext} refreshingError={freshnessError} pending={saveStatus !== "saved"} />
   ) : null;
-  const targetProfileContent = !routeContext?.campaignId && !assessment.campaignId && model.targetProfiles ? (
-    <AssessmentTargetProfileSummary profiling={assessment.profiling} onEdit={onEditProfiling} />
+  const targetProfileContent = (assessment.campaignId || model.targetProfiles) ? (
+    <AssessmentTargetProfileSummary profiling={assessment.profiling} onEdit={onEditProfiling} campaignOwned={Boolean(assessment.campaignId)} />
   ) : null;
 
   return (

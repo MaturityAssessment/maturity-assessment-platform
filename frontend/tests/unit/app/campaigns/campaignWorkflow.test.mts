@@ -22,7 +22,7 @@ function harness(file: string, props: any, responses: { get?: Function; post?: F
     post: async (url: string, data: any) => { requests.push({method:"POST",url,data}); return {data:await responses.post?.(url,data)}; } };
   const exports: any={};
   const output=ts.transpileModule(readFileSync(new URL(`../../../../src/${file}`,import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
-  const customRequire=(id: string): any => id === "react" ? react : id === "next/navigation" ? {useRouter:()=>({push:(url:string)=>routes.push(url)})} : id === "@/api/axios" ? api : id === "@/api/organizations" ? {organizationError:(e:any)=>e.message} : id === "@/components" ? {Modal:()=>null} : id === "./campaignForm" ? { parseParticipantEmails:(input:string)=>({emails:input.split("\n").filter(Boolean),invalidEmails:[],duplicateEmails:[]}),toCampaignEndIso:(input:string)=>new Date(input).toISOString(),toLocalDateTimeInput:(date:Date)=>date.toISOString().slice(0,16) } : require(id);
+  const customRequire=(id: string): any => id === "react" ? react : id === "next/navigation" ? {useRouter:()=>({push:(url:string)=>routes.push(url)})} : id === "@/api/axios" ? api : id === "@/api/organizations" ? {organizationError:(e:any)=>e.message} : id === "./CampaignProfileEditor" ? {__esModule:true,default:()=>null} : id === "@/components" ? {Modal:()=>null} : id === "./campaignForm" ? { parseParticipantEmails:(input:string)=>({emails:input.split("\n").filter(Boolean),invalidEmails:[],duplicateEmails:[]}),toCampaignEndIso:(input:string)=>new Date(input).toISOString(),toLocalDateTimeInput:(date:Date)=>date.toISOString().slice(0,16) } : require(id);
   new Function("require","exports","window",output)(customRequire,exports,{location:{search:""},addEventListener(){},removeEventListener(){}});
   let tree:any;
   const render=()=> { index=0; tree=exports.default(props); const pending=effects.splice(0); pending.forEach(fn=>fn()); return tree; };
@@ -66,4 +66,38 @@ test("campaign XLSX exports consume summary values and retain unavailable states
   new Function("require","exports",output)((id:string)=>id==="xlsx"?xlsx:require(id),exports);
   exports.exportCampaignResults({name:"Campaign",mode:"SHARED_ORGANIZATION"},{requestedAssignmentCount:2,participatingOrganizationCount:2,invitedPeopleCount:2,activeCollaboratorCount:6,returnedAssessmentCount:0,completionRate:1,includedResultCount:1,withheldResultCount:1,unavailableResultCount:0,submittedParticipantCount:2,evaluatedParticipantCount:2,overallAverage:1,participants:[{participantId:12,organizationName:"Guest",assessmentId:41,scoreState:"withheld",overallScore:null}],dimensions:[],maturityLevels:[],questionEvaluations:{secret:"Do not export"},evidence:["secret.pdf"]},5);
   assert.ok(written);const json=JSON.stringify(sheets);assert.doesNotMatch(json,/Do not export|secret.pdf|questionEvaluations/);assert.match(json,/Withheld/);assert.match(json,/Active collaborators/);assert.match(json,/Requested assignments/);assert.match(json,/Guest/);
+});
+
+test("campaign profile editor supports existing and custom profiles with normalized target scores",()=>{
+  const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/campaigns/CampaignProfileEditor.tsx",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+  new Function("require","exports",output)(require,exports);
+  const model={targetProfiles:{profiles:[{id:"existing",name:"Existing target"}]},levels:[{number:1,name:"Initial"}],dimensions:[{id:"D",name:"Dimension",modules:[]}]};let selected:any;
+  let tree=exports.default({model,value:null,onChange:(v:any)=>{selected=v;}});
+  elements(tree).find(e=>e.type==="select").props.onChange({target:{value:"existing"}});assert.equal(selected.existingProfileId,"existing");
+  elements(tree).find(e=>e.type==="select").props.onChange({target:{value:"custom"}});assert.equal(selected.customProfile.requirements.length,0);
+  tree=exports.default({model,value:selected,onChange:(v:any)=>{selected=v;}});
+  elements(tree).find(e=>e.type==="input"&&e.props.type==="checkbox").props.onChange({target:{checked:true}});
+  assert.equal(selected.customProfile.requirements[0].minimumScore,0.5);
+  tree=exports.default({model,value:selected,onChange:(v:any)=>{selected=v;}});
+  elements(tree).find(e=>e.type==="input"&&e.props.type==="number").props.onChange({target:{value:"75"}});
+  assert.equal(selected.customProfile.requirements[0].minimumScore,0.75);
+});
+test("missing-profile submission requires confirmation and supports cancelling without submitting",()=>{
+  const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/assessment/assessmentProfile.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+  new Function("require","exports",output)((id:string)=>id==="@/lib/targetProfiles"?{profilingPath:()=>({selection:{profileId:null}})}:require(id),exports);
+  let prompts=0;const confirm=(message:string)=>{prompts++;assert.match(message,/no profile evaluation/);return false;};
+  assert.equal(exports.confirmMissingProfile(false,confirm),false);assert.equal(prompts,1);
+  assert.equal(exports.confirmMissingProfile(false,()=>true),true);
+  assert.equal(exports.confirmMissingProfile(true,confirm),true);assert.equal(prompts,1);
+  assert.equal(exports.hasTargetProfile({campaignId:7,targetProfile:{id:"inherited"}}),true);
+  assert.equal(exports.hasTargetProfile({campaignId:7,profiling:{complete:true,profileId:"old-local-profile"}}),false);
+});
+test("assessment exports omit profiling evaluation when no profile comparison exists",async()=>{
+  const sheets:string[]=[];
+  const xlsx={utils:{book_new:()=>({}),aoa_to_sheet:()=>({}),json_to_sheet:()=>({}),book_append_sheet:(_b:any,_s:any,name:string)=>sheets.push(name)},writeFile(){}};
+  const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/assessment/assessmentResultsExportClient.tsx",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+  new Function("require","exports",output)((id:string)=>id==="xlsx"?xlsx:id==="@react-pdf/renderer"?{StyleSheet:{create:(styles:any)=>styles}}:id==="@/lib/targetProfiles"?{targetReasonLabel:()=>"",targetStatusLabel:()=>"Met"}:id==="./assessmentResultsExport"?{getAssessmentExportFileName:()=>"results.xlsx"}:require(id),exports);
+  const data={modelName:"Model",dimensions:[],answers:[],elementResults:[],scoreDistribution:[],profiling:{complete:false,answers:{}},targetProfileComparison:null};
+  await exports.exportAssessmentResults(data,"xlsx");assert.equal(sheets.includes("Target profile"),false);assert.equal(sheets.includes("Results"),true);
+  await exports.exportAssessmentResults({...data,targetProfileComparison:{status:"MET",profileName:"Selected",requirements:[]}},"xlsx");assert.equal(sheets.includes("Target profile"),true);
 });

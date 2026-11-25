@@ -40,6 +40,10 @@ public class Assessment {
     @Column(name = "element_results", columnDefinition = "jsonb")
     private List<AssessmentElementResult> elementResults;
 
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "target_profile", columnDefinition = "jsonb")
+    private com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.TargetProfile targetProfile;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

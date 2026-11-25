@@ -110,7 +110,7 @@ Campaign expiry makes unsubmitted drafts read-only and blocks initial submission
 | --- | --- |
 | Assessed subject | A shared assessment has a stable assessed-organization reference, distinct from creator and collaborators. Direct creation uses the administrator's own organization. |
 | Module setup | New collaborative work starts with explicit module assignments. Unassigned modules remain readable but not editable; administrators can assign themselves or other eligible users. |
-| Global context and profiling | Organization administrators manage assessment name, context and shared profiling. Apply revision protection and existing first-submission profiling locks; global metadata permissions do not authorize module edits. |
+| Global context and profiling | Organization administrators manage assessment name and context, plus profiling for standalone shared work. Campaign profiles are managed by the campaign creator and inherited. Apply revision protection and existing first-submission profiling locks; global metadata permissions do not authorize module edits. |
 | Editing session implementation | Use server-managed practice leases with atomic acquisition, session tokens, heartbeat, release and expiry. Enforce one active practice editor and one active practice editing session per user. |
 | Lease recovery | Use a short configurable timeout after missed heartbeats. Navigating away releases after saving; a closed/disconnected browser eventually expires. No takeover of a valid active lease in the initial scope. |
 | Stale sessions | Check lease ownership and content revision on writes. Expired/revoked sessions cannot save. Keep unsaved client content available for recovery after the user reacquires access. |
@@ -160,3 +160,6 @@ Verification should exercise competing lease acquisitions, different-practice sa
 ## Current source references
 
 [Assessment model](../../backend/src/main/java/com/master_thesis/maturity_assessment/assessments/models/Assessment.java), [assessment workflow and full-snapshot contract](../../backend/docs/api/workflows/assessments.md), [assessment service](../../backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java), [assessment editor](../../frontend/src/app/assessment/AssessmentFlow.tsx), [autosave](../../frontend/src/app/assessment/useAssessmentAutosave.ts), [audit model](../../backend/src/main/java/com/master_thesis/maturity_assessment/assessments/models/AssessmentLog.java).
+
+
+Campaign profile follow-up (25 November 2026): all shared submissions permit a missing profile after explicit confirmation. The server requires `acknowledgeMissingProfile`; the result retains normal maturity scoring and omits target-profile evaluation. Shared campaign profiling is inherited from the creator's campaign configuration, rather than selected by the host administrator. See [campaign profile rules](campaign-assignments-and-reporting.md#confirmed-campaign-profiles-and-optional-profiling).

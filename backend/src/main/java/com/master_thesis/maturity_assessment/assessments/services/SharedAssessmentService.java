@@ -84,8 +84,9 @@ public class SharedAssessmentService {
         if (assignment.getAssessment() != null) return detail(assignment.getAssessment(), actor);
         Assessment assessment = new Assessment(); assessment.setUser(actor); assessment.setShared(true);
         assessment.setAssessedOrganization(assignment.getOrganization()); assessment.setCampaign(assignment.getCampaign());
-        assessment.setCampaignParticipant(assignment); assessment.setMaturityModelId(assignment.getCampaign().getMaturityModel().getId());
+        assessment.setCampaignParticipant(assignment); assessment.setTargetProfile(assignment.getCampaign().getTargetProfile()); assessment.setMaturityModelId(assignment.getCampaign().getMaturityModel().getId());
         assessment.setStatus(AssessmentStatus.DRAFT); assessment.setIsCompleted(false); assessment.setName(assignment.getCampaign().getName());
+        if (assessment.getTargetProfile() != null) assessment.setProfiling(new AssessmentProfiling(true, Map.of(), assessment.getTargetProfile().id(), assessment.getTargetProfile().name()));
         assessment = assessments.saveAndFlush(assessment); assignment.setAssessment(assessment);
         audit.assessmentChanged(assessment, actor, new AssessmentAuditService.State(true, assessment.getReferenceDate(), AssessmentStatus.DRAFT), null);
         record(assessment, actor, "CAMPAIGN_PARTICIPATION_ACCEPTED", "ASSESSMENT", assessment.getId(), assignment.getCampaign().getName(), Map.of("assignmentId", assignment.getId()));
@@ -283,7 +284,7 @@ public class SharedAssessmentService {
         evidenceWorkflow.validateRequiredEvidence(persisted, evidence);
         AssessmentResponse before = detail(assessment, actor); before.setEvidence(evidence);
         assessmentService.validateModulePrerequisiteAccess(persisted, before, null, true);
-        assessmentService.submitShared(assessment, actor);
+        assessmentService.submitShared(assessment, actor, request.acknowledgeMissingProfile());
         sessions.findByAssessmentId(id).forEach(PracticeSession::close);
         assessment.setMetadataRevision(assessment.getMetadataRevision() + 1);
         return detail(assessment, actor);

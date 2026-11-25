@@ -16,6 +16,7 @@ import com.master_thesis.maturity_assessment.assessments.dto.QuestionEvaluationR
 import com.master_thesis.maturity_assessment.assessments.dto.QuestionEvaluationResponse;
 import com.master_thesis.maturity_assessment.assessments.dto.QuestionResponseRequest;
 import com.master_thesis.maturity_assessment.assessments.models.Assessment;
+import com.master_thesis.maturity_assessment.assessments.models.AssessmentProfiling;
 import com.master_thesis.maturity_assessment.assessments.models.AssessmentStatus;
 import com.master_thesis.maturity_assessment.assessments.models.DimensionResult;
 import com.master_thesis.maturity_assessment.assessments.models.Evidence;
@@ -658,6 +659,8 @@ public class AssessmentService {
             assessment = new Assessment();
             assessment.setUser(participant.getUser());
             assessment.setCampaign(participant.getCampaign());
+            assessment.setTargetProfile(participant.getCampaign().getTargetProfile());
+            if (assessment.getTargetProfile() != null) assessment.setProfiling(new AssessmentProfiling(true, Map.of(), assessment.getTargetProfile().id(), assessment.getTargetProfile().name()));
             assessment.setCampaignParticipant(participant);
             assessment.setMaturityModelId(participant.getCampaign().getMaturityModel().getId());
             initializeDraftState(assessment);
@@ -1269,9 +1272,15 @@ public class AssessmentService {
 
     private void applyProfiling(Assessment assessment, AssessmentRequest request, MaturityModel model,
                                 boolean campaign, boolean submitting) {
-        if (campaign && !assessment.isShared()) return;
+        if (assessment.getCampaign() != null) {
+            var selected = assessment.getTargetProfile();
+            assessment.setProfiling(selected == null ? null : new AssessmentProfiling(true, Map.of(), selected.id(), selected.name()));
+            if (submitting) requireProfileConfirmation(assessment, request);
+            return;
+        }
         var config = model.getTargetProfiles();
         if (config == null) {
+            if (submitting) requireProfileConfirmation(assessment, request);
             if (request.getProfilingAnswers() != null && !request.getProfilingAnswers().isEmpty()) {
                 throw new IllegalOperationException("INVALID_TARGET_PROFILES", "This model version has no profiling questions.");
             }
@@ -1283,19 +1292,30 @@ public class AssessmentService {
         if (resolveAssessmentStatus(assessment) == AssessmentStatus.CHANGES_REQUESTED) {
             Map<String, String> locked = previous == null ? Map.of() : previous.answers();
             if (!locked.equals(answers)) throw new IllegalOperationException("PROFILING_LOCKED", "Profiling answers are locked after first submission.");
-            // Legacy submissions without profiling must remain correctable.
+            if (submitting) requireProfileConfirmation(assessment, request);
             return;
         }
         var resolved = com.master_thesis.maturity_assessment.maturity_models.services.TargetProfiles.resolve(config, answers);
-        if (submitting && !resolved.complete()) throw new IllegalOperationException("PROFILING_INCOMPLETE", "Complete the profiling questions before submitting this assessment.");
+
         assessment.setProfiling(resolved);
+        if (submitting) requireProfileConfirmation(assessment, request);
+    }
+
+    private void requireProfileConfirmation(Assessment assessment, AssessmentRequest request) {
+        if ((assessment.getProfiling() == null || !assessment.getProfiling().complete() || assessment.getProfiling().profileId() == null)
+                && !request.isAcknowledgeMissingProfile())
+            throw new IllegalOperationException("PROFILE_CONFIRMATION_REQUIRED", "No target profile is selected. Confirm submission with a maturity result and no profile evaluation.");
     }
 
     private void snapshotTargetComparison(Assessment assessment, MaturityModel model, int level) {
-        if (assessment.getCampaign() != null || model == null) return;
+        if (model == null) return;
+        if (assessment.getProfiling() == null || !assessment.getProfiling().complete() || assessment.getProfiling().profileId() == null) {
+            assessment.setTargetProfileComparison(null); return;
+        }
+        var config = assessment.getCampaign() != null ? com.master_thesis.maturity_assessment.campaigns.services.CampaignProfileService.configuration(assessment.getTargetProfile()) : model.getTargetProfiles();
         assessment.setTargetProfileComparison(
                 com.master_thesis.maturity_assessment.maturity_models.services.TargetProfiles.compare(
-                        model.getTargetProfiles(), assessment.getProfiling(), assessment.getElementResults(),
+                        config, assessment.getProfiling(), assessment.getElementResults(),
                         assessment.getOverallMaturityLevel() == null || assessment.getOverallPercentageScore() == null
                                 || !"computed".equals(assessment.getScoreState()) ? null : level));
     }
@@ -1479,8 +1499,9 @@ public class AssessmentService {
         assessment.setUpdatedAt(java.time.LocalDateTime.now());
     }
 
-    AssessmentResponse submitShared(Assessment assessment, User actor) {
-        return submitAssessment(persistedSharedRequest(assessment), actor, null, assessment);
+    AssessmentResponse submitShared(Assessment assessment, User actor, boolean acknowledgeMissingProfile) {
+        AssessmentRequest request = persistedSharedRequest(assessment); request.setAcknowledgeMissingProfile(acknowledgeMissingProfile);
+        return submitAssessment(request, actor, null, assessment);
     }
 
     void updateSharedMetadata(Assessment assessment, com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Metadata metadata, User actor) {
@@ -2654,6 +2675,7 @@ public class AssessmentService {
         AssessmentResponse response = new AssessmentResponse();
         AssessmentStatus status = resolveAssessmentStatus(assessment);
         response.setId(assessment.getId());
+        response.setTargetProfile(assessment.getTargetProfile());
         response.setShared(assessment.isShared());
         response.setAssessedOrganizationId(assessment.getAssessedOrganization() == null ? null : assessment.getAssessedOrganization().getId());
         response.setAssessedOrganizationName(assessment.getAssessedOrganization() == null ? null : assessment.getAssessedOrganization().getName());
@@ -2664,7 +2686,7 @@ public class AssessmentService {
         if (assessment.getCampaign() != null) { response.setCampaignId(assessment.getCampaign().getId()); response.setCampaignEndsAt(assessment.getCampaign().getEndsAt()); response.setCampaignName(assessment.getCampaign().getName()); }
         if (assessment.getCampaignParticipant() != null) response.setCampaignParticipantId(assessment.getCampaignParticipant().getId());
         response.setProfiling(assessment.getProfiling());
-        response.setTargetProfileComparison(assessment.getTargetProfileComparison());
+        response.setTargetProfileComparison(assessment.getProfiling() != null && assessment.getProfiling().complete() && assessment.getProfiling().profileId() != null ? assessment.getTargetProfileComparison() : null);
         response.setOverallAverage(assessment.getOverallAverage());
         response.setCoverage(assessment.getCoverage());
         response.setIncludedCount(assessment.getIncludedCount());

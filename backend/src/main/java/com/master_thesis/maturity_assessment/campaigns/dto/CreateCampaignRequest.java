@@ -31,4 +31,6 @@ public class CreateCampaignRequest {
 
     @Size(max = 1_000)
     private List<@NotNull Long> organizationIds;
+    private com.master_thesis.maturity_assessment.campaigns.services.CampaignProfileService.Selection profile;
+
 }

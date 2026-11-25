@@ -25,3 +25,10 @@ Confirm the creator sees progress/final summaries without another organization's
 Exercise competing practice entry, independent saves, active-editor submission, expiry during editing, stale retries after extension, evaluator return after expiry and correction/resubmission in both modes. Verify six contributors in two accepted organization assignments report six active collaborators and at most two assessment results. Export XLSX with computed, withheld and unavailable final results and compare every count/denominator with the UI and API.
 
 Browser smoke testing and production upgrade rehearsal remain release operations even when automated API, concurrency, SQL and frontend checks pass.
+
+
+## Campaign profiles V65
+
+Apply V65 before running the profile follow-up backend. It adds nullable JSON profile snapshots to campaigns/assessments and a campaign profile revision, without rewriting IDs, content or stored final results. Deploy frontend/backend together because every missing-profile submission now requires explicit acknowledgement. Historical stored no-profile comparisons remain intact; responses omit evaluation when no actual profile is selected.
+
+Smoke-test selecting an existing model profile and creating a custom profile in both campaign modes. Confirm all existing drafts and later assignments inherit it, respondents have read-only profile context and model definitions stay unchanged. Submit one assessment and verify subsequent campaign profile edits are refused. For standalone and campaign work with no profile, test both cancelling and accepting the confirmation: cancellation must retain editable work, acceptance must produce normal maturity results with no profile evaluation. Evidence, deadline and required-answer failures must still block submission independently.

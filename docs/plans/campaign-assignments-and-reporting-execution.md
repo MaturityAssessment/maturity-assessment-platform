@@ -90,3 +90,20 @@ Full repository lint retains eight pre-existing `@next/next/no-assign-module-var
 
 No application database migration, deployment, external invitation delivery or production data change was performed. The accepted implementation is reviewable in the workspace, with these verification limits recorded.
 
+
+
+## Campaign profile follow-up
+
+The user confirmed on 25 November 2026 that campaign creators may either select an existing model profile or create a campaign-specific profile, and that missing profiles must never prevent confirmed submission in any assessment type. Reuse the implemented target-profile engine and extend its campaign integration. This supersedes the earlier organization-admin profiling rule for campaign work.
+
+Requirements: campaign profiles are creator-managed, validated against the exact pinned model, copied to all existing drafts and later assignments, and independent of model configuration. Both campaign modes use the inherited profile for final comparison; respondents cannot override it. Creator updates use revision protection and serialize with launch/submission. As an implementation default, profiles become fixed at the first assessment submission, preserving submitted history.
+
+All submit/resubmit routes require explicit `acknowledgeMissingProfile` when no profile applies, including unfinished profiling, a no-profile branch or a model without profiles. UI cancellation retains editable work; confirmation supplies the acknowledgement. Normal scoring/maturity output, required answers, evidence, corrections and deadlines remain intact. Missing profiles produce no profile evaluation in result DTOs, screens or assessment PDF/XLSX exports. Valid profile comparisons remain unchanged.
+
+Definition of done: creation and management support existing/custom/no-profile selections; both campaign modes inherit profiles; authorization, stale revisions, submitted-profile locking, model isolation and custom-target validation are enforced server-side. All assessment types support confirmed missing-profile submission. V65 preserves existing identities/content/results. Relevant regression, persistence, API, UI-handler, export, type/lint/build checks pass, with existing verification limits retained.
+
+Delivered: V65 stores campaign/assessment profile snapshots and a campaign profile revision. Campaign creation and `PUT /campaigns/{id}/profile` validate and propagate definitions without model edits. Shared and individual respondent launch serialize against configuration changes. Campaign profile context is visible read-only in the usual assessment flow. Standalone profiling remains editable before submission; inherited campaign profiling is managed by the creator. All submission paths enforce confirmation, and no-profile comparison output is omitted without rewriting historical stored results.
+
+Verification: clean backend regression **569 passed**, zero failures/errors, 24 conditional skips (593 total); additional target-profile/branching/gating persistence and startup **9 passed**. Includes four actual V64/V65 SQL migration fixtures and 45 shared/campaign application tests, with new profile propagation, existing/custom selection, immutable model, authorization, stale revision, submitted lock, missing-profile confirmation and no-evaluation coverage. All **54 frontend test files**, type checking, changed-source lint, and production build passed. Frontend tests execute the production profile editor, confirmation helper and summary/assessment exporters; legacy full-repository lint errors and browser/baseline limitations documented above remain. The production build uses `--no-lint`; changed source passes lint separately.
+
+V65 has only run against disposable fixtures. No application database migration, deployment or external invitation delivery was performed. Deploy frontend/backend together because missing-profile submissions now require acknowledgement in the request contract. See the [release follow-up](../../backend/docs/operations/campaign-assignments-release.md#campaign-profiles-v65).

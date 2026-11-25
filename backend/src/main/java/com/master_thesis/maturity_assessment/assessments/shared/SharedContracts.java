@@ -26,6 +26,8 @@ public final class SharedContracts {
         @Override public String toString() { return "PracticeWrite[token=<redacted>, revision=" + revision + "]"; }
     }
     public record PracticeSaved(AssessmentResponse assessment, Lease lease) {}
-    public record Submit(boolean acknowledgeActiveEditors) {}
+    public record Submit(boolean acknowledgeActiveEditors, boolean acknowledgeMissingProfile) {
+        public Submit(boolean acknowledgeActiveEditors) { this(acknowledgeActiveEditors, false); }
+    }
     public record State(List<Assignment> assignments, List<Person> eligiblePeople, List<Invitation> invitations, List<Occupancy> practices) {}
 }

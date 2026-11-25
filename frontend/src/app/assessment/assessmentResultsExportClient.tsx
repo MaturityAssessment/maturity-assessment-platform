@@ -62,7 +62,7 @@ function exportWorkbook(data: AssessmentResultsExportData) {
   summarySheet["!cols"] = [{ wch: 30 }, { wch: 90 }];
   XLSX.utils.book_append_sheet(workbook, summarySheet, "Results");
 
-  if (data.profiling || data.targetProfileComparison) {
+  if (data.targetProfileComparison) {
     const comparison = data.targetProfileComparison;
     const sheet = XLSX.utils.aoa_to_sheet([
       ["Target profile", data.profiling?.profileName || comparison?.profileName || "No profile applies"],
@@ -207,7 +207,7 @@ function AssessmentResultsDocument({
           )}
         </View>
 
-        {(data.profiling || data.targetProfileComparison) && <View>
+        {data.targetProfileComparison && <View>
           <SectionTitle>Target profile comparison</SectionTitle>
           <Text style={styles.tableCell}>{data.profiling?.profileName || data.targetProfileComparison?.profileName || "No profile applies"} — {data.targetProfileComparison ? targetStatusLabel(data.targetProfileComparison.status) : "Not evaluated"}</Text>
           {data.targetProfileComparison?.reason && <Text style={styles.tableCell}>{targetReasonLabel(data.targetProfileComparison.reason)}</Text>}

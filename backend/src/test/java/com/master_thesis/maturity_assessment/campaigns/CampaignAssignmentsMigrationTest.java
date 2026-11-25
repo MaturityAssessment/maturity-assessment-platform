@@ -52,6 +52,16 @@ class CampaignAssignmentsMigrationTest {
         var before = c.setSavepoint(); SQLException failure = assertThrows(SQLException.class, () -> c.createStatement().execute(command));
         assertTrue(failure.getSQLState().startsWith("23"), failure.toString()); c.rollback(before);
     }
+    @Test void campaignProfileMigrationPreservesExistingIdentitiesAndResults() throws Exception {
+        try(Connection c=fixture()) {
+            try(var input=getClass().getResourceAsStream("/db/migration/V65__campaign_target_profiles.sql")) { assertNotNull(input); c.createStatement().execute(new String(input.readAllBytes(),StandardCharsets.UTF_8)); }
+            assertEquals(2,number(c,"SELECT count(*) FROM campaigns WHERE target_profile IS NULL AND profile_revision=0"));
+            assertEquals(3,number(c,"SELECT count(*) FROM assessments WHERE target_profile IS NULL"));
+            assertEquals(1,number(c,"SELECT count(*) FROM assessments WHERE id=21 AND status='COMPLETED'"));
+            c.createStatement().execute("UPDATE campaigns SET target_profile='{\"id\":\"custom\",\"name\":\"Target\",\"requirements\":[]}',profile_revision=1 WHERE id=5");
+            assertEquals(1,number(c,"SELECT profile_revision FROM campaigns WHERE id=5"));assertEquals(2,number(c,"SELECT count(*) FROM evidence"));assertEquals(2,number(c,"SELECT count(*) FROM assessment_logs"));c.rollback();
+        }
+    }
     @Test void existingCampaignsRetainIdsSeparateInstancesContentAndUnstartedInvitations() throws Exception {
         try(Connection c=fixture()) {
             assertEquals(2,number(c,"SELECT count(*) FROM campaigns WHERE mode='INDIVIDUAL'"));

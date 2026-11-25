@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import apiClient from "@/api/axios";
+import CampaignProfileEditor, { type CampaignProfileSelection } from "./CampaignProfileEditor";
 import { Modal } from "@/components";
 import type {
   CreateCampaignRequest,
   MaturityModelSummary,
+  MaturityModel,
 } from "@/api/types";
 import {
   parseParticipantEmails,
@@ -35,6 +37,9 @@ export default function CreateCampaignModal({
   const [maturityModelId, setMaturityModelId] = useState(
     models[0]?.id?.toString() ?? ""
   );
+  const [profile, setProfile] = useState<CampaignProfileSelection>(null);
+  const [model, setModel] = useState<MaturityModel | null>(null);
+  useEffect(() => { let active = true; if (maturityModelId) void apiClient.get<MaturityModel>(`/api/v1/maturity-model/${maturityModelId}`).then(r => { if (active) setModel(r.data); }).catch(() => { if (active) setError("Could not load model profile options."); }); return () => { active = false; }; }, [maturityModelId]);
   const [mode, setMode] = useState<"INDIVIDUAL" | "SHARED_ORGANIZATION">("INDIVIDUAL");
   const [organizations, setOrganizations] = useState<{ id: number; name: string }[]>([]);
   const [organizationIds, setOrganizationIds] = useState<number[]>([]);
@@ -91,6 +96,7 @@ export default function CreateCampaignModal({
         endsAt: endInstant,
         maturityModelId: selectedModelId,
         mode,
+        profile,
         participantEmails: mode === "INDIVIDUAL" ? parsed.emails : [],
         organizationIds: mode === "SHARED_ORGANIZATION" ? organizationIds : [],
       });
@@ -142,7 +148,7 @@ export default function CreateCampaignModal({
           <select
             id="campaign-model"
             value={maturityModelId}
-            onChange={(event) => { setMaturityModelId(event.target.value); setPreview(false); }}
+            onChange={(event) => { setMaturityModelId(event.target.value); setProfile(null); setModel(null); setPreview(false); }}
             disabled={submitting || models.length === 0}
             className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
           >
@@ -195,6 +201,7 @@ export default function CreateCampaignModal({
           </p>
         </div>
 </> : <fieldset><legend className="mb-2 text-sm font-medium">Participating organizations</legend><div className="max-h-52 overflow-y-auto rounded border p-3">{organizations.map(o => <label className="flex gap-2 py-1 text-sm" key={o.id}><input type="checkbox" disabled={submitting} checked={organizationIds.includes(o.id)} onChange={e => { setOrganizationIds(ids => e.target.checked ? [...ids, o.id] : ids.filter(id => id !== o.id)); setPreview(false); }} />{o.name}</label>)}</div><p className="mt-2 text-xs text-slate-600">Each organization administrator accepts before work starts and controls its collaborators and submission.</p></fieldset>}
+        <CampaignProfileEditor model={model} value={profile} onChange={value => { setProfile(value); setPreview(false); }} disabled={submitting} />
         {preview && <div className="rounded border border-indigo-200 bg-indigo-50 p-3 text-sm" role="status"><strong>Assignment preview · {mode === "INDIVIDUAL" ? parsed.emails.length : organizationIds.length} requested assessments</strong><ul className="mt-2 max-h-40 overflow-y-auto">{(mode === "INDIVIDUAL" ? parsed.emails : organizations.filter(o => organizationIds.includes(o.id)).map(o => o.name)).map(target => <li key={target}>{target}</li>)}</ul><p className="mt-2">Model version and mode are fixed after creation. All assessments start fresh.</p></div>}
 
         <div className="flex justify-end gap-3 pt-2">

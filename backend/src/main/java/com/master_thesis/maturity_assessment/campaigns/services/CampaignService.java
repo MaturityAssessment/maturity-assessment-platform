@@ -60,6 +60,7 @@ public class CampaignService {
     private final com.master_thesis.maturity_assessment.auth.services.AccountProvisioningService provisioning;
     private final ApplicationEventPublisher eventPublisher;
     private final CampaignAssignmentService assignmentService;
+    private final CampaignProfileService profiles;
     private final AssessmentAccess access;
     private final PracticeSessionRepository sessions;
     private final ModuleAssignmentRepository moduleAssignments;
@@ -165,6 +166,7 @@ public class CampaignService {
                 ? normalizeParticipantEmails(request.getParticipantEmails()) : List.of();
 
         Campaign campaign = new Campaign();
+        campaign.setTargetProfile(profiles.resolve(model, request.getProfile()));
         campaign.setMode(request.getMode());
         campaign.setName(request.getName().trim());
         campaign.setEndsAt(request.getEndsAt());
@@ -415,6 +417,8 @@ public class CampaignService {
         response.setMaturityModelVersion(campaign.getMaturityModel().getVersion());
         response.setCreatedAt(campaign.getCreatedAt());
         response.setUpdatedAt(campaign.getUpdatedAt());
+        response.setTargetProfile(campaign.getTargetProfile()); response.setProfileRevision(campaign.getProfileRevision());
+        response.setProfileLocked(assessmentRepository.findByCampaignIdOrderByCreatedAtDescIdDesc(campaign.getId()).stream().anyMatch(a -> a.getStatus() != AssessmentStatus.DRAFT));
         response.setParticipants(participants.stream().map(this::toParticipant).toList());
         return response;
     }

@@ -17,4 +17,8 @@ public class CampaignDetailResponse {
     private Instant createdAt;
     private Instant updatedAt;
     private List<CampaignParticipantResponse> participants;
+    private com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.TargetProfile targetProfile;
+    private long profileRevision;
+    private boolean profileLocked;
+
 }

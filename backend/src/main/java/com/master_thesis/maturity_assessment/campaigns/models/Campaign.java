@@ -31,6 +31,10 @@ import java.util.List;
 @EqualsAndHashCode(exclude = { "maturityModel", "createdBy", "participants" })
 public class Campaign {
 
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "target_profile", columnDefinition = "jsonb")
+    private com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.TargetProfile targetProfile;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -56,6 +60,9 @@ public class Campaign {
 
     @OneToMany(mappedBy = "campaign", fetch = FetchType.LAZY)
     private List<CampaignParticipant> participants = new ArrayList<>();
+
+    @org.hibernate.annotations.ColumnDefault("0")
+    private long profileRevision;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

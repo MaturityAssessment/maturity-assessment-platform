@@ -642,3 +642,10 @@ and latest after-value. Its insertion and the older entry's `consumed_by_id` lin
 commit together; rollback leaves the prior entry visible. Original snapshots are
 retained in storage. Both filtered and unfiltered history omit consumed entries
 before pagination. Existing history is not retroactively consolidated.
+
+
+## Optional target profiles and submission confirmation
+
+For every standalone or campaign, individual or shared assessment, submitting without an actual selected profile requires `acknowledgeMissingProfile: true`. Multipart routes carry this boolean inside the `assessment` JSON; shared submission carries it alongside `acknowledgeActiveEditors`. Without acknowledgement the server returns `400 PROFILE_CONFIRMATION_REQUIRED` and keeps the assessment editable. Clients must ask the submitting person to confirm before setting the flag, including on resubmission.
+
+Missing/incomplete/no-match profiling no longer blocks a confirmed submission. Normal maturity scoring proceeds; `targetProfileComparison` is null when no profile applies. Valid profile comparisons are unchanged. Standalone profiling answers still lock after first submission. Campaign profile definitions are inherited from campaign configuration and cannot be overridden by respondent profiling answers. `AssessmentResponse.targetProfile` contains the inherited campaign definition; standalone selection continues to use `profiling`.

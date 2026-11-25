@@ -372,7 +372,7 @@ class AssessmentEvidenceWorkflowServiceTest {
     }
 
     private AssessmentRequest request(Map<String, Object> responses) {
-        AssessmentRequest request = new AssessmentRequest();
+        AssessmentRequest request = new AssessmentRequest(); request.setAcknowledgeMissingProfile(true);
         request.setMaturityModelId(MODEL_ID);
         Map<String, QuestionResponseRequest> questionResponses =
                 new java.util.LinkedHashMap<>();

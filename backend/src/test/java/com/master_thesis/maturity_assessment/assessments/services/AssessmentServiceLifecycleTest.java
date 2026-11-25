@@ -2058,7 +2058,7 @@ class AssessmentServiceLifecycleTest {
         QuestionResponseRequest submitted = new QuestionResponseRequest();
         submitted.setQuestionId(9999L);
         submitted.setResponse(1);
-        AssessmentRequest request = new AssessmentRequest();
+        AssessmentRequest request = new AssessmentRequest(); request.setAcknowledgeMissingProfile(true);
         request.setMaturityModelId(MODEL_ID);
         request.setQuestionResponses(Map.of("D1_M1_101_1001", submitted));
 
@@ -2161,20 +2161,29 @@ class AssessmentServiceLifecycleTest {
         assertNull(assessmentService.resetDraft(ASSESSMENT_ID, user).getProfiling());
     }
 
-    @Test void profilingIsRequiredForOrdinarySubmissionButNoMatchCanComplete() {
+    @Test void missingProfileRequiresConfirmationAndNoMatchCompletesWithoutEvaluation() {
         var model = model(true); model.setTargetProfiles(targetConfiguration()); var draft = draftAssessment();
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
         when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
                 USER_ID, MODEL_ID, AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
-        var incomplete = request(Map.of());
-        assertEquals("PROFILING_INCOMPLETE", assertThrows(IllegalOperationException.class,
+        var incomplete = request(Map.of()); incomplete.setAcknowledgeMissingProfile(false);
+        assertEquals("PROFILE_CONFIRMATION_REQUIRED", assertThrows(IllegalOperationException.class,
                 () -> assessmentService.createAssessment(incomplete, user)).getErrorCode());
         assertEquals(AssessmentStatus.DRAFT, draft.getStatus());
+        incomplete.setAcknowledgeMissingProfile(true);
         incomplete.setProfilingAnswers(Map.of("context", "other"));
         var result = assessmentService.createAssessment(incomplete, user);
         assertEquals("COMPLETED", result.getStatus());
         assertTrue(result.getProfiling().complete()); assertNull(result.getProfiling().profileId());
-        assertEquals("NO_PROFILE", result.getTargetProfileComparison().reason());
+        assertNull(result.getTargetProfileComparison());
+    }
+
+    @Test void incompleteProfilingCanBeConfirmedAndStillProducesAMaturityLevel() {
+        var model=booleanScoringModel();model.setTargetProfiles(targetConfiguration());var draft=draftAssessment();
+        when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
+        when(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(USER_ID,MODEL_ID,AssessmentStatus.DRAFT)).thenReturn(Optional.of(draft));
+        var request=request(Map.of("D1_M1_101_1001",true));request.setAcknowledgeMissingProfile(true);
+        var result=assessmentService.createAssessment(request,user);assertEquals("COMPLETED",result.getStatus());assertNotNull(result.getOverallMaturityLevel());assertNull(result.getTargetProfileComparison());assertFalse(result.getProfiling().complete());
     }
 
     @Test void automaticEvaluationSavesAuthoritativeTargetComparison() {
@@ -2230,7 +2239,7 @@ class AssessmentServiceLifecycleTest {
     }
 
     private AssessmentRequest request(Map<String, Object> responses) {
-        AssessmentRequest request = new AssessmentRequest();
+        AssessmentRequest request = new AssessmentRequest(); request.setAcknowledgeMissingProfile(true);
         request.setMaturityModelId(MODEL_ID);
         Map<String, QuestionResponseRequest> questionResponses =
                 new java.util.LinkedHashMap<>();

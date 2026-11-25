@@ -38,8 +38,11 @@ class CampaignRespondentServiceTest {
         participantRepository = mock(CampaignParticipantRepository.class);
         assessmentService = mock(AssessmentService.class);
         evidenceService = mock(EvidenceService.class);
+        var campaigns = mock(com.master_thesis.maturity_assessment.campaigns.repository.CampaignRepository.class);
+        when(campaigns.lockById(1L)).thenAnswer(call -> Optional.of(participant.getCampaign()));
         service = new CampaignRespondentService(
                 participantRepository,
+                campaigns,
                 assessmentService,
                 mock(AssessmentEvidenceWorkflowService.class),
                 evidenceService

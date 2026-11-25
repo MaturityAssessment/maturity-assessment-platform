@@ -326,6 +326,7 @@ export interface AssessmentResponse {
   campaignName?: string;
   campaignParticipantId?: number;
   campaignEndsAt?: string;
+  targetProfile?: TargetProfile | null;
   includedCount?: number | null;
   coverage?: number | null;
   scoreState?: string | null;
@@ -531,6 +532,9 @@ export interface CampaignSummary {
 }
 
 export interface CampaignDetail {
+  targetProfile: TargetProfile | null;
+  profileRevision: number;
+  profileLocked: boolean;
   mode: CampaignMode;
   id: number;
   name: string;
@@ -593,6 +597,7 @@ export interface CampaignResults {
 }
 
 export interface CreateCampaignRequest {
+  profile?: { existingProfileId?: string; customProfile?: TargetProfile } | null;
   mode?: CampaignMode;
   organizationIds?: number[];
   name: string;

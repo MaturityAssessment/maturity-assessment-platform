@@ -16,7 +16,7 @@ import {
 } from "@/api/types";
 import { getModulePrerequisiteStates } from "./assessmentModulePrerequisites";
 import { visibleAssessmentModel } from "@/lib/moduleVisibility";
-import { profilingPath } from "@/lib/targetProfiles";
+import { hasTargetProfile, confirmMissingProfile } from "./assessmentProfile";
 import apiClient from "@/api/axios";
 import { ACCESS_TOKEN_STORAGE_KEY } from "@/config/authStorage";
 import { TopNavbar } from "@/components";
@@ -499,9 +499,9 @@ export default function AssessmentFlow() {
     draftId: routeContext?.draftId ?? null,
     maturityModelId: maturityModel?.id ?? null,
     referenceDate,
-    profilingAnswers: (!campaignId || loadedAssessment?.shared) && maturityModel?.targetProfiles ? profilingAnswers : undefined,
+    profilingAnswers: !campaignId && maturityModel?.targetProfiles ? profilingAnswers : undefined,
     onSaved: saved => setLoadedAssessment(current => current?.id === saved.id ? {
-      ...current, profiling: saved.profiling, targetProfileComparison: saved.targetProfileComparison, referenceDate: saved.referenceDate, referenceDateInferred: saved.referenceDateInferred,
+      ...current, profiling: saved.profiling, targetProfile: saved.targetProfile, targetProfileComparison: saved.targetProfileComparison, referenceDate: saved.referenceDate, referenceDateInferred: saved.referenceDateInferred,
       ...(saved.shared ? { questionEvaluations: saved.questionEvaluations, updatedAt: saved.updatedAt, permissions: saved.permissions } : {}),
       historicalEvidenceValidity: saved.historicalEvidenceValidity, currentEvidenceFreshness: saved.currentEvidenceFreshness,
     } : current),
@@ -1004,15 +1004,6 @@ export default function AssessmentFlow() {
       return;
     }
 
-    if ((!campaignId || loadedAssessment?.shared) && maturityModel?.targetProfiles && loadedAssessment?.status === "DRAFT" &&
-      !profilingPath(maturityModel.targetProfiles, profilingAnswers).selection.complete) {
-      setDashboardTab("overview");
-      setAssessmentStep("dashboard");
-      setProfilingOpen(true);
-      router.push(buildAssessmentOverviewHref(routeContext), { scroll: false });
-      return;
-    }
-
     setIsPreparingReview(true);
 
     try {
@@ -1063,6 +1054,8 @@ export default function AssessmentFlow() {
       setReviewError(`Complete module prerequisites before submitting: ${lockedPrerequisiteModules.map(([module, state]) => `${module.name} requires ${state.missingPrerequisites.map((item) => item.name).join(", ")}`).join("; ")}. Your existing answers are retained.`);
       return;
     }
+    const selectedProfile = hasTargetProfile(loadedAssessment, maturityModel.targetProfiles, profilingAnswers);
+    if (!confirmMissingProfile(selectedProfile, message => window.confirm(message))) return;
     setIsSubmitting(true);
     setReviewError(null);
 
@@ -1088,8 +1081,9 @@ export default function AssessmentFlow() {
     try {
       const requestData = {
         maturityModelId: maturityModel.id,
+        acknowledgeMissingProfile: !selectedProfile,
         referenceDate,
-        profilingAnswers: (!campaignId || loadedAssessment?.shared) && maturityModel.targetProfiles ? profilingAnswers : undefined,
+        profilingAnswers: !campaignId && maturityModel.targetProfiles ? profilingAnswers : undefined,
         questionResponses: collectQuestionResponses(practiceSteps, formData),
         respondentUpdatedResponseKeys: Array.from(
           respondentUpdatedResponseKeys
@@ -1307,6 +1301,8 @@ export default function AssessmentFlow() {
 
   const submitSharedSaved = async () => {
     if (!loadedAssessment?.shared || !capabilities.canSubmit || isSubmitting) return;
+    const hasProfile = hasTargetProfile(loadedAssessment);
+    if (!confirmMissingProfile(hasProfile, message => window.confirm(message))) return;
     if (!await shared.leave()) { setReviewError("Recover and save your unsaved practice work before submitting."); return; }
     setIsSubmitting(true); setReviewError(null);
     try {
@@ -1315,7 +1311,7 @@ export default function AssessmentFlow() {
       if (!window.confirm(active
         ? `Editors are active: ${current.data.practices.map(p => p.editorName).join(", ")}. Submit the latest saved content? Unsaved work will not be included and their editing sessions will close.`
         : "Submit the latest saved assessment for your organization? Editing will close.")) return;
-      const response = await apiClient.post<AssessmentResponse>(`/api/v1/assessments/${loadedAssessment.id}/shared-submit`, { acknowledgeActiveEditors: active });
+      const response = await apiClient.post<AssessmentResponse>(`/api/v1/assessments/${loadedAssessment.id}/shared-submit`, { acknowledgeActiveEditors: active, acknowledgeMissingProfile: !hasProfile });
       router.push(`/dashboard?submitted=${response.data.isCompleted || response.data.status === "COMPLETED" ? "completed" : "pending"}&assessmentId=${response.data.id}`);
     } catch (error) { setReviewError(getApiErrorMessage(error, "Could not submit the saved assessment.")); }
     finally { setIsSubmitting(false); }
@@ -1346,7 +1342,7 @@ export default function AssessmentFlow() {
         <AssessmentDashboard
           routeContext={capabilities.canEvaluate ? { ...routeContext, tab: "evaluation" } : routeContext}
           model={maturityModel}
-          onEditProfiling={(!campaignId || loadedAssessment?.shared) && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage && capabilities.canSubmit : capabilities.canEditResponses) ? () => { setProfilingAnswers(loadedAssessment.profiling?.answers ?? {}); setReferenceDate(loadedAssessment.referenceDate || evidenceToday()); setProfilingRevision(loadedAssessment.metadataRevision || 0); setProfilingOpen(true); } : undefined}
+          onEditProfiling={!campaignId && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage && capabilities.canSubmit : capabilities.canEditResponses) ? () => { setProfilingAnswers(loadedAssessment.profiling?.answers ?? {}); setReferenceDate(loadedAssessment.referenceDate || evidenceToday()); setProfilingRevision(loadedAssessment.metadataRevision || 0); setProfilingOpen(true); } : undefined}
           lockedPracticeKeys={new Set(practiceSteps.filter((step) => enforceNavigationPrerequisites && modulePrerequisiteStates.get(step.module)?.locked).map((step) => step.key))}
           practiceSteps={practiceSteps}
           warningPracticeKeys={warningPracticeKeys}
@@ -1398,7 +1394,7 @@ export default function AssessmentFlow() {
             void (capabilities.canEditEvaluation ? evaluation.flush() : autosave.retry());
           }}
         />
-        {(!campaignId || loadedAssessment?.shared) && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage && capabilities.canSubmit : capabilities.canEditResponses) && (
+        {!campaignId && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage && capabilities.canSubmit : capabilities.canEditResponses) && (
           <AssessmentProfilingDialog
             open={profilingOpen}
             config={maturityModel.targetProfiles}

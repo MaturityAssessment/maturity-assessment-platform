@@ -212,3 +212,6 @@ Individual full-snapshot/reset/deletion and direct evidence-mutation endpoints
 reject shared work with `403`. Whole-assessment destructive shared actions are
 excluded. Organization-mode campaigns, new assignment identities, campaign deadline
 changes and creator reporting remain in the separate campaign plan.
+
+
+V65: shared submission also accepts `acknowledgeMissingProfile`. An administrator must explicitly confirm missing-profile submission; otherwise `PROFILE_CONFIRMATION_REQUIRED` is returned. This is independent of active-editor acknowledgement. Campaign profiling is inherited and managed by the campaign creator; standalone shared profiling remains host-administrator controlled. Confirmed missing profiles yield ordinary maturity results without profiling evaluation.

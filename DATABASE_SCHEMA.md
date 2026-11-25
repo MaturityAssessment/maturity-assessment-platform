@@ -820,3 +820,10 @@ V64 preserves existing campaign/participant/assessment/evidence/audit IDs. Exist
 Triggers enforce fixed campaign mode/model, extensions-only deadlines, immutable assignment targets/account binding, and assessment/assignment shared-mode and assessed-organization consistency. Existing assessments cannot be attached or moved between campaigns. Pending invitation expiry follows the current deadline; stored accepted/declined/revoked decisions remain separate from lifecycle state.
 
 The existing practice-session table serves campaign shared work. Draft leases expire at or before the campaign deadline; cleanup clears retained expired tokens, and extension cannot revive them. Returned work remains editable with the same assignments and correction rules. See [campaign API contracts](backend/docs/api/reference/campaigns.md) and the [V64 release procedure](backend/docs/operations/campaign-assignments-release.md).
+
+
+## Campaign target profile snapshots V65
+
+`campaigns.target_profile` and `assessments.target_profile` are nullable JSONB snapshots of a single `TargetProfile` definition; `campaigns.profile_revision` is a non-null bigint defaulting to zero. Creator updates atomically propagate to draft assessments and new assignments, while model-version profile configuration remains unchanged. Profile updates freeze at first campaign submission. No existing IDs, content or stored results are rewritten.
+
+Missing profiles are optional for submission with explicit acknowledgement. Assessment lifecycle/scoring persist normally; result DTOs omit target comparisons without an actual profile. Both campaign modes now use inherited campaign profiles for final comparisons.

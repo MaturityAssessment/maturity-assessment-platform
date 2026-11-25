@@ -7,6 +7,7 @@ import java.util.Map;
 
 @Data
 public class AssessmentResponse {
+    private com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.TargetProfile targetProfile;
     private boolean shared;
     private Long assessedOrganizationId;
     private String assessedOrganizationName;

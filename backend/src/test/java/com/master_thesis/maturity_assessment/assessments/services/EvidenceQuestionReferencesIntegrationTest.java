@@ -217,7 +217,7 @@ class EvidenceQuestionReferencesIntegrationTest {
     }
 
     private AssessmentRequest answers(Fixture fixture) {
-        AssessmentRequest request = new AssessmentRequest();
+        AssessmentRequest request = new AssessmentRequest(); request.setAcknowledgeMissingProfile(true);
         request.setMaturityModelId(fixture.model.getId());
         QuestionResponseRequest answer = new QuestionResponseRequest();
         answer.setQuestionId(fixture.question.getId());

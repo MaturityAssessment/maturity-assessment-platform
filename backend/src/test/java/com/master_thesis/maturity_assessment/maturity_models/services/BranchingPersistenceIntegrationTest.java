@@ -102,7 +102,7 @@ class BranchingPersistenceIntegrationTest {
         var storedRoot=stored.getQuestions().getFirst();var storedChild=stored.getQuestions().getLast();
         String prefix=model.getDimensions().getFirst().getId()+"_"+module.getCode()+"_"+stored.getId()+"_";
         var answer=new com.master_thesis.maturity_assessment.assessments.dto.QuestionResponseRequest();answer.setQuestionId(storedRoot.getId());answer.setResponse(false);
-        var request=new com.master_thesis.maturity_assessment.assessments.dto.AssessmentRequest();request.setMaturityModelId(model.getId());request.setQuestionResponses(java.util.Map.of(prefix+storedRoot.getId(),answer));
+        var request=new com.master_thesis.maturity_assessment.assessments.dto.AssessmentRequest();request.setAcknowledgeMissingProfile(true);request.setMaturityModelId(model.getId());request.setQuestionResponses(java.util.Map.of(prefix+storedRoot.getId(),answer));
         var controller=new com.master_thesis.maturity_assessment.assessments.controllers.AssessmentController(assessments,evidence,workflow,
                 org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.assessments.services.LocalAgentEvaluationService.class),mapper);
         var http=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller).build();

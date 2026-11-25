@@ -1,6 +1,6 @@
 # Target profiles — issue #18
 
-Status: implemented and validated. Campaign profiling remains out of scope.
+Status: implemented and validated. Campaign profile selection and optional-profile submission were added in the [campaign follow-up](campaign-assignments-and-reporting.md#confirmed-campaign-profiles-and-optional-profiling). The original implementation scope below is retained for context.
 
 Source: [GitHub issue #18](https://github.com/MaturityAssessment/maturity-assessment-platform/issues/18),
 read on 18 November 2026, and the user's accompanying feature description.
@@ -185,3 +185,10 @@ and assessments without a target comparison.
 Temporary services/artifacts are under /tmp and are stopped after validation.
 No application database or production model/assessment was changed. This work
 does not include committing, pushing or deploying.
+
+
+## Optional profiling and campaign follow-up
+
+The user confirmed on 25 November 2026 that all assessments may finish without a target profile after explicit confirmation. Missing, unfinished and explicit no-profile selections produce normal maturity scoring with no profiling evaluation. Valid profile comparisons and existing pre-submission editing locks remain unchanged. The server validates confirmation on every submit/resubmit route.
+
+Campaign creators may select an existing model profile directly or create a campaign-specific definition. The campaign supplies the profile to each assignment; respondents cannot override it. These definitions remain separate from model-version configuration. See the [campaign execution record](campaign-assignments-and-reporting-execution.md#campaign-profile-follow-up).

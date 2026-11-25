@@ -74,7 +74,7 @@ export default function AssessmentProfilingDialog({
           </div>
 
           <div className="shrink-0 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-7">
-            <p className="mb-4 text-xs leading-5 text-slate-500">You can do this later from Overall progress. Complete your profile before submitting; answers remain editable until then.</p>
+            <p className="mb-4 text-xs leading-5 text-slate-500">You can do this later from Overall progress. You may submit without a profile after confirmation. Answers remain editable until first submission.</p>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Button type="button" variant="ghost" onClick={onDismiss} className="text-slate-600">Skip for now</Button>
               <Button type="button" disabled={!path.selection.complete || saving} onClick={onSave}>

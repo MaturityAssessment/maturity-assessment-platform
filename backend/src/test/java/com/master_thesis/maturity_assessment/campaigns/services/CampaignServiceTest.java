@@ -77,6 +77,7 @@ class CampaignServiceTest {
                 provisioning,
                 eventPublisher,
                 mock(CampaignAssignmentService.class),
+                mock(CampaignProfileService.class),
                 access,
                 mock(com.master_thesis.maturity_assessment.assessments.shared.PracticeSessionRepository.class),
                 mock(com.master_thesis.maturity_assessment.assessments.shared.ModuleAssignmentRepository.class),

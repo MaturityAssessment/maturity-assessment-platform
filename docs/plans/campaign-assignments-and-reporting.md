@@ -45,7 +45,7 @@ All data access requires platform approval and active access in the account's ow
 | Returned work in `CHANGES_REQUESTED` | Corrections and resubmission remain permitted. |
 | Deadline extension by campaign creator | Reopens the same unsubmitted drafts for editing and first submission. |
 
-Returned work can be corrected even when an evaluator returns it after the deadline. No separate late-correction cutoff has been agreed. Existing completeness, evidence and correction rules still apply.
+Returned work can be corrected even when an evaluator returns it after the deadline. No separate late-correction cutoff has been agreed. Existing answer completeness, evidence and correction rules still apply. Missing profiles require confirmation and never prevent a confirmed submission.
 
 At expiry, close practice edit sessions on unsubmitted drafts and reject late saves. After an extension, users acquire new editing sessions; do not reactivate stale leases. Returned work follows its editable-state exception.
 
@@ -61,7 +61,7 @@ Select the exact model version, deadline and mode. Select individual invitees or
 
 ### Organization administrator
 
-Receive and accept the organization campaign invitation, creating the organization's fresh assessment. Complete shared profiling/context, select collaborators, assign modules and coordinate work. Submit after existing completeness/evidence checks. Handle any returned corrections on the same assessment.
+Receive and accept the organization campaign invitation, creating the organization's fresh assessment. Complete shared context, select collaborators, assign modules and coordinate work. The campaign creator selects or creates the campaign target profile; all assignments inherit it. Submit after existing completeness/evidence checks. Handle any returned corrections on the same assessment.
 
 ### Contributor
 
@@ -147,3 +147,14 @@ Verification should cover both modes, concurrent organization acceptance, creato
 ## Current source references
 
 [Campaign workflow](../../backend/docs/api/workflows/campaigns.md), [campaign entity](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/models/Campaign.java), [participant entity](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/models/CampaignParticipant.java), [respondent service](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignRespondentService.java), [results contract](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/dto/CampaignResultsResponse.java), [campaign UI](../../frontend/src/app/campaigns/CampaignsPanel.tsx).
+
+
+## Confirmed campaign profiles and optional profiling
+
+Confirmed on 25 November 2026: the campaign creator may select a profile from the pinned model version or create a campaign-specific profile with dimension/module targets and an optional expected maturity level. The selected definition belongs to the campaign and is copied to every existing draft and new assignment in both modes. Respondents do not answer campaign profiling questions or override the inherited profile. Campaign-specific definitions do not modify the model version.
+
+Implementation default: the creator may change or clear the profile until the first campaign assessment submission; subsequent edits are blocked to preserve submitted results. Profile changes use revision protection and serialize against launch/submission. Completed results and historical IDs remain intact.
+
+For every assessment type, a missing profile—including unfinished profiling or an explicit no-profile outcome—requires an explicit submission confirmation. Confirmed submission produces its normal maturity result without profile evaluation. Required answers, evidence, deadline and correction rules remain enforced. Existing standalone profile selection remains editable only before first submission.
+
+See the [execution follow-up](campaign-assignments-and-reporting-execution.md#campaign-profile-follow-up) for requirements and verification.

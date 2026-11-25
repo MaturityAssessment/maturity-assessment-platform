@@ -97,3 +97,12 @@ The same recipient authority declines an unstarted pending request. Replays are 
 Return the exact assessment under independent assessment-read authorization. An unstarted individual assignment may start here; shared requests require explicit administrator acceptance first. This route never creates a replacement for an existing assessment. The frontend validates campaign and assignment IDs together and preserves them through account setup and practice navigation.
 
 Shared campaign editing, profiling, staffing, evidence and submission use the existing [shared assessment API](shared-assessments.md). The creator's campaign summary endpoints are never an alternative content API.
+
+
+## Campaign target profiles
+
+V65 adds an optional `profile` to campaign creation. Send `{"existingProfileId":"small"}` to copy a profile from the exact model version, or `{"customProfile":{"id":"ignored","name":"Campaign target","description":null,"expectedLevel":2,"requirements":[{"elementType":"dimension","dimensionCode":"D","moduleCode":null,"minimumScore":0.75}]}}` to create a campaign-specific profile. The server assigns the custom identity and validates targets, visibility, normalized score limits, duplicate references and maturity levels against the pinned version. Omit/null the selection for no profile. Model definitions are never modified.
+
+Detail includes `targetProfile`, `profileRevision` and `profileLocked`. `PUT /api/v1/campaigns/{id}/profile` accepts `{"revision":0,"selection":{"existingProfileId":"small"}}`, or a custom/null selection. Creator-only updates atomically copy the profile into all existing drafts, increment revisions and supply it to future launches. Updates are blocked after any assessment has been submitted, including while returned. Respondents cannot set or replace campaign profiles through assessment metadata or save payloads.
+
+Both campaign modes support inherited target comparisons on final results. Missing campaign profiles do not prevent submission after confirmation; they produce maturity results without profile evaluation. Creator progress/results grants remain summary-only and supply no new access to responses.

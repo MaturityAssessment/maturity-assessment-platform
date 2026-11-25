@@ -71,7 +71,7 @@ class TargetProfilesPersistenceIntegrationTest {
         var dimension = model.getDimensions().getFirst(); var module = dimension.getModules().getFirst();
         var practice = module.getPractices().getFirst(); var question = practice.getQuestions().getFirst();
         var answer = new QuestionResponseRequest(); answer.setQuestionId(question.getId()); answer.setResponse(value);
-        var request = new AssessmentRequest(); request.setMaturityModelId(model.getId()); request.setProfilingAnswers(Map.of("context", "small"));
+        var request = new AssessmentRequest(); request.setAcknowledgeMissingProfile(true); request.setMaturityModelId(model.getId()); request.setProfilingAnswers(Map.of("context", "small"));
         request.setQuestionResponses(Map.of(dimension.getId() + "_" + module.getCode() + "_" + practice.getId() + "_" + question.getId(), answer));
         return request;
     }

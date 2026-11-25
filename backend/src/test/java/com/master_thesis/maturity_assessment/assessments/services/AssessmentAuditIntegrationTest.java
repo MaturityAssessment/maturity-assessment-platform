@@ -345,7 +345,7 @@ class AssessmentAuditIntegrationTest {
     private List<String> actions(Long id, User user) { return entries(id, user).stream().map(AssessmentLog::getAction).toList(); }
     private AssessmentRequest answers(Fixture f, String answer) {
         var response = new QuestionResponseRequest(); response.setQuestionId(f.questionId()); response.setResponse(answer);
-        var request = new AssessmentRequest(); request.setMaturityModelId(f.modelId()); request.setQuestionResponses(Map.of(f.key(), response));
+        var request = new AssessmentRequest(); request.setAcknowledgeMissingProfile(true); request.setMaturityModelId(f.modelId()); request.setQuestionResponses(Map.of(f.key(), response));
         return request;
     }
     private EvidenceSubmissionItemRequest note(Fixture f) {

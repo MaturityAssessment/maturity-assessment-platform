@@ -28,6 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class CampaignRespondentService {
 
     private final CampaignParticipantRepository participantRepository;
+    private final com.master_thesis.maturity_assessment.campaigns.repository.CampaignRepository campaigns;
     private final AssessmentService assessmentService;
     private final AssessmentEvidenceWorkflowService evidenceWorkflowService;
     private final EvidenceService evidenceService;
@@ -124,6 +125,7 @@ public class CampaignRespondentService {
         if (user == null || !user.hasOrganizationDataAccess() || user.isPasswordChangeRequired() || user.isProfileCompletionRequired()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account setup and approval are required.");
         }
+        if (lock) campaigns.lockById(campaignId).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
         CampaignParticipant participant = (lock
                 ? participantRepository.findClaimable(campaignId, user.getEmail(), user.getId())
                 : participantRepository.findByCampaignIdAndUserId(campaignId, user.getId()))

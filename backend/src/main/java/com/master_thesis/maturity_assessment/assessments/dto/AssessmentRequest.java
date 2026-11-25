@@ -9,6 +9,7 @@ import java.util.Set;
 @Data
 @JsonIgnoreProperties(ignoreUnknown = false)
 public class AssessmentRequest {
+    private boolean acknowledgeMissingProfile;
     private Long maturityModelId;
     private Map<String, String> profilingAnswers;
     private java.time.LocalDate referenceDate;

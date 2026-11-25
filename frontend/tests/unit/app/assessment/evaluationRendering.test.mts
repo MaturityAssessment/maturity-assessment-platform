@@ -361,7 +361,7 @@ test("lifecycle warnings appear below the chart only on overview with outdated e
 });
 
 
-test("target profile context stays inside overall progress with draft actions and campaign exclusion", () => {
+test("target profile context stays inside overall progress with draft actions and inherited campaign profiles", () => {
   const Dashboard = load(resolve(sourceRoot, "app/assessment/AssessmentDashboard.tsx")).default;
   const props = { model: { ...model, targetProfiles: {} }, practiceSteps: [], formData: {}, evidenceFiles: new Map(), activeTab: "overview",
     completed: false, assessment: { ...assessment, status: "DRAFT" }, onEditProfiling: noOp,
@@ -384,8 +384,8 @@ test("target profile context stays inside overall progress with draft actions an
   assert.match(render({ assessment: { ...props.assessment, profiling: { ...profiling, profileId: null, profileName: null } } }), /No target profile applies/);
   assert.doesNotMatch(render({ onEditProfiling: undefined, assessment: { ...props.assessment, profiling } }), /Review answers/);
   assert.doesNotMatch(render({ model }), /Target profile/);
-  assert.doesNotMatch(render({ routeContext: { campaignId: "invitation" } }), /Target profile/);
-  assert.doesNotMatch(render({ assessment: { ...props.assessment, campaignId: 12 } }), /Target profile/);
+  assert.match(render({ routeContext: { campaignId: "invitation" } }), /Target profile/);
+  assert.match(render({ model, onEditProfiling: undefined, assessment: { ...props.assessment, campaignId: 12, profiling } }), /Small organization/);
 });
 
 test("fresh module and upcoming practices show neutral progress instead of missing answers", () => {
