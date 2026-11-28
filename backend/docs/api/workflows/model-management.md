@@ -44,15 +44,24 @@ controls structural order; Questions row order controls questions within each
 practice. Levels are ordered by their explicit `number`. Child rows join using
 `dimensionId`, `moduleCode`, and `practiceCode`; changing a code requires updating
 child references and dependency codes. Codes are unique among
-siblings and may repeat in different branches. Added items must lead to at least
-one question. Delete child rows when deleting their parent; duplicate or
-unreferenced structure rows are rejected rather than discarded.
+siblings and may repeat in different branches. Empty branches are imported for
+completion in the editor; every branch must lead to a question before saving.
+Delete child rows when deleting their parent. Duplicate identifiers and broken or
+ambiguous references abort the whole import with sheet/cell diagnostics.
 
 Scoring mappings use JSON arrays; gating thresholds use numeric percentage cells;
-examples and allowed values are in `Instructions`. Blank or omitted newer
-columns retain legacy application defaults. Invalid edits produce a validation
-message before saving. Review the imported model, choose a domain, then save it
-as a new inactive model or a new inactive version of the model being edited.
+examples and allowed values are in `Instructions`. Omitted optional columns retain
+application defaults. Supplied blank numeric settings, missing text and readable
+out-of-range values stay unchanged as normal blocking editor issues. Malformed
+values are reported in a persistent cell/field/value error table; a failure keeps
+the current draft and comparison baseline intact. Auxiliary sheets are named in
+warnings, and populated unknown columns are rejected rather than silently lost.
+
+Import into an existing model always warns before replacing the draft's structure,
+scoring and release notes. Omitted items become removals; shared name, description
+and domain remain unchanged. Review all differences before saving a new inactive
+version. Existing versions and assessments are unchanged. A new-model import opens
+the editor for review, domain selection, corrections and an explicit save.
 
 For conditional questions, use `dependsOnQuestionCode` and the optional
 `dependencyCondition` JSON column on Questions. Conditions select boolean

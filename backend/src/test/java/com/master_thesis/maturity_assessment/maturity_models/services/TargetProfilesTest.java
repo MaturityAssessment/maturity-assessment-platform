@@ -109,16 +109,37 @@ class TargetProfilesTest {
         for (int index = 0; index < 20; index++) profiles.add(new TargetProfile("unicode_" + index,
                 "Organização " + index, "🙂".repeat(2000), List.of(), null));
         var source = model(new TargetProfileConfiguration(1, original.rootQuestionId(), original.questions(), profiles));
-        var excel = new MaturityModelExcelService(new CsvParsingService(MAPPER), MAPPER);
+        var excel = new MaturityModelExcelService(MAPPER);
         var imported = excel.parseExcelWorkbook(new java.io.ByteArrayInputStream(excel.exportMaturityModelToXlsx(source)));
         assertTrue(imported.isSuccess(), imported.getErrorDetails());
         assertEquals(source.getTargetProfiles(), imported.getMaturityModel().getTargetProfiles());
     }
     @Test void excelRoundTripPreservesRoutingAndRequirements() throws Exception {
         var source = model(configuration());
-        var excel = new MaturityModelExcelService(new CsvParsingService(MAPPER), MAPPER);
+        var excel = new MaturityModelExcelService(MAPPER);
         var imported = excel.parseExcelWorkbook(new java.io.ByteArrayInputStream(excel.exportMaturityModelToXlsx(source)));
         assertTrue(imported.isSuccess(), imported.getErrorDetails());
         assertEquals(source.getTargetProfiles(), imported.getMaturityModel().getTargetProfiles());
+    }
+
+    @Test void excelImportPreservesEditableProfileValuesWhileSaveRemainsStrict() throws Exception {
+        var original = configuration();
+        var profiles = new ArrayList<>(original.profiles());
+        profiles.set(0, new TargetProfile(profiles.getFirst().id(), "", "", List.of(new Requirement("dimension", "D1", null, 2.0)), null));
+        var source = model(new TargetProfileConfiguration(1, original.rootQuestionId(), original.questions(), profiles));
+        var excel = new MaturityModelExcelService(MAPPER);
+        var imported = excel.parseExcelWorkbook(new java.io.ByteArrayInputStream(excel.exportMaturityModelToXlsx(source)));
+        assertTrue(imported.isSuccess(), imported.getErrorDetails());
+        assertEquals("", imported.getMaturityModel().getTargetProfiles().profiles().getFirst().name());
+        assertEquals(2.0, imported.getMaturityModel().getTargetProfiles().profiles().getFirst().requirements().getFirst().minimumScore());
+        assertThrows(IllegalOperationException.class, () -> TargetProfiles.validate(imported.getMaturityModel()));
+    }
+
+    @Test void excelImportRejectsBrokenProfileReferencesWithSourceLocation() throws Exception {
+        var source = model(profile(List.of(new Requirement("dimension", "MISSING", null, .5)), null));
+        var excel = new MaturityModelExcelService(MAPPER);
+        var imported = excel.parseExcelWorkbook(new java.io.ByteArrayInputStream(excel.exportMaturityModelToXlsx(source)));
+        assertFalse(imported.isSuccess()); assertNull(imported.getMaturityModel());
+        assertTrue(imported.getIssues().stream().anyMatch(i -> i.code().equals("INVALID_TARGET_PROFILES") && i.sheet().equals("TargetProfiles") && i.cell().equals("A2") && i.value().contains("MISSING")));
     }
 }

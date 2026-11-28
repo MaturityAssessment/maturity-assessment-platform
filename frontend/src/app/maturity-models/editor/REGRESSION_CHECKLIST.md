@@ -7,6 +7,16 @@ or question configuration.
 
 - Start a new model manually and from a valid `.xlsx` workbook.
 - Reject non-`.xlsx` files and show workbook parsing failures.
+- Import incomplete fields, empty branches and invalid scores/weights without
+  changing them; normal editor issues prevent saving and show Excel cell/row sources.
+- Report malformed JSON, unsupported types, unreadable numbers, duplicate identifiers
+  and broken/ambiguous references in a persistent error table. Abort without replacing
+  the current draft or baseline. Retry the same file after both failure and success.
+- Warn before every import during version editing, even with a clean draft: omitted
+  items become removals and saving creates a new inactive version. Preserve shared
+  name, description and domain; review additions/removals/scoring changes explicitly.
+- Preserve supplied codes and mapping thresholds during import and draft restoration.
+- Prevent overlapping imports and edits/saves during parsing.
 - Load an existing model for version editing with public codes editable.
 - Resume and discard browser drafts for both new and existing models.
 - Autosave dirty documents under the existing user/model key after 500 ms.
@@ -148,7 +158,8 @@ or question configuration.
 - Open assessment answers stop at 10,000 characters and show a live count.
 - Evidence descriptions stop at 500 characters and evidence URLs at 1,000.
 - Evaluator insight stops at 2,000 characters.
-- Spreadsheet imports and direct API requests exceeding a limit are rejected with a clear validation error.
+- Spreadsheet imports preserve overlong text as blocking editor issues; direct model
+  writes exceeding a limit remain rejected with a clear validation error.
 
 ## Shared model settings
 

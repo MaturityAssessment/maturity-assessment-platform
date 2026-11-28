@@ -169,12 +169,12 @@ function withoutLegacyGating<T extends object>(item: T): T {
 
 export function hydrateDocument(
   raw: MaturityModelEditorDocument,
-  // Kept for compatibility with existing editor initialization call sites.
-  _lockCodes: boolean
+  preserveSavedCodes: boolean,
+  preserveImportedValues = Boolean(raw.workbookSources)
 ): MaturityModelEditorDocument {
   const levels = (raw.levels ?? DEFAULT_LEVELS).map((level, index) => ({
     ...level,
-    number: index + 1,
+    number: preserveImportedValues ? level.number : index + 1,
   }));
   const document: MaturityModelEditorDocument = {
     ...raw,
@@ -187,7 +187,7 @@ export function hydrateDocument(
       description: dimension.description ?? "",
       clientKey: dimension.clientKey || key(),
       codeLocked: false,
-      weight: dimension.weight ?? 1,
+      weight: dimension.weight ?? (preserveImportedValues ? NaN : 1),
       aggregationRule:
         dimension.aggregationRule ?? DEFAULT_AGGREGATION_RULE,
       minimumCoverage: dimension.minimumCoverage ?? 0,
@@ -197,7 +197,9 @@ export function hydrateDocument(
       scoreLimits: structuredClone(dimension.scoreLimits ?? []),
       completionGatingMetadata: dimension.completionGatingMetadata ? { ...dimension.completionGatingMetadata } : undefined,
       mappingRules:
-        dimension.mappingRules?.length === levels.length
+        preserveImportedValues && dimension.mappingRules != null
+          ? dimension.mappingRules.map(rule => ({ ...rule }))
+          : dimension.mappingRules?.length === levels.length
           ? dimension.mappingRules.map((rule, index) => ({
               levelNumber: index + 1,
               minimumScore: rule.minimumScore,
@@ -215,7 +217,7 @@ export function hydrateDocument(
         substitutesModuleCodes: [...(module.substitutesModuleCodes ?? [])],
         clientKey: module.clientKey || key(),
         codeLocked: false,
-        weight: module.weight ?? 1,
+        weight: module.weight ?? (preserveImportedValues ? NaN : 1),
         aggregationRule: module.aggregationRule ?? DEFAULT_AGGREGATION_RULE,
         minimumCoverage: module.minimumCoverage ?? 0,
         minimumIncludedCount: module.minimumIncludedCount ?? 0,
@@ -231,7 +233,7 @@ export function hydrateDocument(
             ? [{ code: "supporting-evidence", name: "Supporting evidence", instructions: "Use the document approval date or reporting-period end.", required: true, format: "ANY" as const }] : []).map(item => ({ ...item, frequency: item.frequency ?? "adhoc", maxAgeDays: item.maxAgeDays ?? null })),
           clientKey: practice.clientKey || key(),
           codeLocked: false,
-          weight: practice.weight ?? 1,
+          weight: practice.weight ?? (preserveImportedValues ? NaN : 1),
           aggregationRule:
             practice.aggregationRule ?? DEFAULT_AGGREGATION_RULE,
           minimumCoverage: practice.minimumCoverage ?? 0,
@@ -244,20 +246,20 @@ export function hydrateDocument(
             ...question,
             clientKey: question.clientKey || key(),
             codeLocked: false,
-            weight: question.weight ?? 1,
+            weight: question.weight ?? (preserveImportedValues ? NaN : 1),
             help: question.help ?? "",
             choices: question.choices?.map((choice) => ({ ...choice, ...(["multiple_choice", "multiple_selection"].includes(question.type) ? { id: choice.id || key() } : {}) })),
             required: question.required ?? false,
             booleanCorrectAnswer: question.booleanCorrectAnswer ?? true,
             allowNotApplicable: question.allowNotApplicable ?? false,
             notApplicableScore: question.notApplicableScore ?? null,
-            scalePointCount: question.scalePointCount ?? 5,
+            scalePointCount: question.scalePointCount ?? (preserveImportedValues ? NaN : 5),
             scaleMinLabel: question.scaleMinLabel ?? "",
             scaleMaxLabel: question.scaleMaxLabel ?? "",
             scaleHighPointIsMaximum:
               question.scaleHighPointIsMaximum ?? true,
-            rangeMin: question.rangeMin ?? 0,
-            rangeMax: question.rangeMax ?? 100,
+            rangeMin: question.rangeMin ?? (preserveImportedValues ? NaN : 0),
+            rangeMax: question.rangeMax ?? (preserveImportedValues ? NaN : 100),
             rangeHighValueIsMaximum:
               question.rangeHighValueIsMaximum ?? true,
           })),
@@ -265,6 +267,8 @@ export function hydrateDocument(
       })),
     })),
   };
+  // Supplied codes, thresholds, and missing numeric values must remain visible on import.
+  if (preserveImportedValues || preserveSavedCodes) return document;
   const beforeRenumber = structuredClone(document);
   // Initialize prefixes once; subsequent structural edits renumber only siblings.
   document.dimensions = renumberSiblingCodes(document.dimensions, "D").items;

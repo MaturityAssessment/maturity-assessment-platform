@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false"})
 @EnabledIfEnvironmentVariable(named = "BRANCHING_PERSISTENCE_TEST", matches = "true")
-@Import({com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class, MaturityModelService.class,MaturityModelExcelService.class,CsvParsingService.class,BranchingPersistenceIntegrationTest.Json.class,
+@Import({com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class, MaturityModelService.class,MaturityModelExcelService.class,BranchingPersistenceIntegrationTest.Json.class,
         com.master_thesis.maturity_assessment.assessments.services.AssessmentService.class,
         com.master_thesis.maturity_assessment.assessments.services.AssessmentEvidenceWorkflowService.class,
         com.master_thesis.maturity_assessment.assessments.services.AssessmentAuditService.class,

@@ -28,7 +28,7 @@ import static org.mockito.Mockito.*;
 
 class MaturityModelExcelWorkflowTest {
     private final ObjectMapper mapper = new ObjectMapper();
-    private final MaturityModelExcelService excel = new MaturityModelExcelService(new CsvParsingService(mapper), mapper);
+    private final MaturityModelExcelService excel = new MaturityModelExcelService(mapper);
 
     private MaturityModelService modelService() {
         MaturityModelService service = new MaturityModelService();
@@ -241,15 +241,17 @@ class MaturityModelExcelWorkflowTest {
     }
 
     @Test
-    void zeroQuestionWeightIsAcceptedOnlyForOptionalQuestions() throws Exception {
+    void zeroQuestionWeightLoadsForBothRequiredAndOptionalQuestions() throws Exception {
         for (boolean required : List.of(false, true)) {
             byte[] bytes = edit(excel.exportMaturityModelToXlsx(model()), workbook -> {
                 set(workbook, "Questions", 1, "questionWeight", "0");
                 set(workbook, "Questions", 1, "questionRequired", Boolean.toString(required));
             });
             var parsed = excel.parseExcelWorkbook(new ByteArrayInputStream(bytes));
-            assertEquals(!required, parsed.isSuccess(), parsed.getErrorDetails());
-            if (!required) {
+            assertTrue(parsed.isSuccess(), parsed.getErrorDetails());
+            if (required) assertThrows(com.master_thesis.maturity_assessment.config.IllegalOperationException.class,
+                    () -> modelService().prepareEditorDocument(parsed.getMaturityModel()));
+            {
                 assertEquals(0.0, parsed.getMaturityModel().getDimensions().getFirst().getModules().getFirst()
                         .getPractices().getFirst().getQuestions().getFirst().getWeight());
             }
@@ -262,9 +264,7 @@ class MaturityModelExcelWorkflowTest {
                 new String[]{"Practices", "practiceConditionalGatingRules", "[{\"version\":1,\"effect\":\"withheld\",\"when\":{\"kind\":\"and\",\"conditions\":[{\"kind\":\"children\",\"quantifier\":\"any\",\"selection\":{\"codes\":[\"Q1_APD\"]},\"where\":{\"kind\":\"and\",\"conditions\":[{\"kind\":\"comparison\",\"field\":\"score\",\"operator\":\"<\",\"right\":{\"kind\":\"literal\",\"value\":0.5}}]}}]}}]", "full identifiers"},
                 new String[]{"Model", "modelAggregationRule", "invalid", "modelAggregationRule"},
                 new String[]{"Dimensions", "dimensionMappingRules", "not JSON", "dimensionMappingRules"},
-                new String[]{"Practices", "practiceMinimumCoverage", "101", "practiceMinimumCoverage"},
                 new String[]{"Questions", "questionBooleanCorrectAnswer", "maybe", "questionBooleanCorrectAnswer"},
-                new String[]{"Questions", "questionWeight", "-1", "questionWeight"},
                 new String[]{"Levels", "number", "1.4", "level numbers"},
                 new String[]{"Questions", "practiceCode", "MISSING", "practice not found"})) {
             byte[] bytes = edit(excel.exportMaturityModelToXlsx(model()), workbook -> set(workbook, change[0], 1, change[1], change[2]));
@@ -276,7 +276,7 @@ class MaturityModelExcelWorkflowTest {
     }
 
     @Test
-    void duplicateOrUnreferencedStructureRows_areRejectedInsteadOfDiscarded() throws Exception {
+    void duplicateRowsAreRejectedAndUnreferencedBranchesRemainEditable() throws Exception {
         for (boolean duplicate : List.of(true, false)) {
             byte[] bytes = edit(excel.exportMaturityModelToXlsx(model()), workbook -> {
                 Sheet practices = workbook.getSheet("Practices");
@@ -285,8 +285,14 @@ class MaturityModelExcelWorkflowTest {
                 if (!duplicate) set(workbook, "Practices", added.getRowNum(), "practiceCode", "P_ORPHAN");
             });
             var parsed = excel.parseExcelWorkbook(new ByteArrayInputStream(bytes));
-            assertFalse(parsed.isSuccess());
-            assertTrue(parsed.getErrorDetails().contains("duplicate or unreferenced"));
+            if (duplicate) {
+                assertFalse(parsed.isSuccess());
+                assertTrue(parsed.getIssues().stream().anyMatch(issue -> issue.code().equals("DUPLICATE_IDENTIFIER")));
+            } else {
+                assertTrue(parsed.isSuccess(), parsed.getErrorDetails());
+                assertTrue(parsed.getMaturityModel().getDimensions().getFirst().getModules().getFirst().getPractices().stream()
+                        .anyMatch(practice -> practice.getCode().equals("P_ORPHAN") && practice.getQuestions().isEmpty()));
+            }
         }
     }
 
@@ -313,7 +319,10 @@ class MaturityModelExcelWorkflowTest {
                     new String[]{"Practices", "practiceWeight", "practiceAggregationRule", "practiceMinimumCoverage", "practiceMinimumIncludedCount", "practiceRequiresEvidence"},
                     new String[]{"Questions", "questionBooleanCorrectAnswer"})) {
                 for (Cell cell : workbook.getSheet(columns[0]).getRow(0)) {
-                    if (java.util.Arrays.asList(columns).subList(1, columns.length).contains(cell.getStringCellValue())) cell.setBlank();
+                    if (java.util.Arrays.asList(columns).subList(1, columns.length).contains(cell.getStringCellValue())) {
+                        int column = cell.getColumnIndex();
+                        for (Row row : workbook.getSheet(columns[0])) if (row.getCell(column) != null) row.getCell(column).setBlank();
+                    }
                 }
             }
         });

@@ -9,7 +9,7 @@ type NoticeProps = {
   type: NoticeType;
   message: string;
   onDismiss: () => void;
-  durationMs?: number;
+  durationMs?: number | null;
 };
 
 const defaultDuration: Record<NoticeType, number> = {
@@ -25,6 +25,7 @@ export default function Notice({
   durationMs,
 }: NoticeProps) {
   useEffect(() => {
+    if (durationMs === null) return;
     const timeout = window.setTimeout(
       onDismiss,
       durationMs ?? defaultDuration[type]

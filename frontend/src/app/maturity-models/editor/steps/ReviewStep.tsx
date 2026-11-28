@@ -110,6 +110,7 @@ export default function ReviewStep({
               }`}
             >
               {issue.message}
+              {issue.source && <span className="mt-1 block text-xs opacity-80">Excel source: {issue.source}</span>}
             </button>
           ))}
           {!issues.length && (

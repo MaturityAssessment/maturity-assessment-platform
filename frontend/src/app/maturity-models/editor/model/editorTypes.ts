@@ -23,11 +23,13 @@ export type EditorIssue = {
   field?: string;
   tab?: string;
   questionKey?: string;
+  source?: string;
 };
 
 export type EditorNotice = {
   type: NoticeType;
   message: string;
+  details?: import("@/api/types").WorkbookImportIssue[];
 };
 
 export type EditorEntryChoice = "manual" | "excel" | null;

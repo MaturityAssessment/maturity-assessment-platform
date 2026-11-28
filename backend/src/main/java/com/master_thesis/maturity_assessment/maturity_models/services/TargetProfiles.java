@@ -25,12 +25,21 @@ public final class TargetProfiles {
     }
 
     public static void validate(MaturityModelDTO model) {
+        validate(model, false);
+    }
+
+    /** Check schema and references while retaining values the editor can correct. */
+    public static void validateForImport(MaturityModelDTO model) {
+        validate(model, true);
+    }
+
+    private static void validate(MaturityModelDTO model, boolean editable) {
         var config = model.getTargetProfiles();
         if (config == null) return;
         require(config.version() == 1, "Unsupported target-profile configuration version.");
-        require(config.profiles() != null && !config.profiles().isEmpty() && config.profiles().size() <= 128,
+        require(config.profiles() != null && (editable || !config.profiles().isEmpty() && config.profiles().size() <= 128),
                 "Define between 1 and 128 target profiles, or remove profiling.");
-        require(config.questions() != null && !config.questions().isEmpty() && config.questions().size() <= 128,
+        require(config.questions() != null && (editable || !config.questions().isEmpty() && config.questions().size() <= 128),
                 "Define between 1 and 128 profiling questions.");
         Map<String, ProfilingQuestion> questions = new LinkedHashMap<>();
         Set<String> profiles = new HashSet<>();
@@ -38,21 +47,21 @@ public final class TargetProfiles {
         if (model.getDimensions() != null) for (var dimension : model.getDimensions()) {
             available.add(key("dimension", dimension.getId(), null));
             if (dimension.getModules() != null) for (var module : dimension.getModules()) {
-                if (!Boolean.FALSE.equals(module.getVisible())) available.add(key("module", dimension.getId(), module.getCode()));
+                if (editable || !Boolean.FALSE.equals(module.getVisible())) available.add(key("module", dimension.getId(), module.getCode()));
             }
         }
         Set<Integer> levels = new HashSet<>();
         if (model.getLevels() != null) model.getLevels().forEach(level -> levels.add(level.getNumber()));
         for (var profile : config.profiles()) {
             require(profile != null && identity(profile.id()) && profiles.add(profile.id()), "Profile IDs must be unique stable identities.");
-            require(text(profile.name(), 200), "Every profile needs a name of at most 200 characters.");
-            require(profile.description() == null || profile.description().length() <= 4000, "Profile descriptions must be at most 4,000 characters.");
+            require(editable || text(profile.name(), 200), "Every profile needs a name of at most 200 characters.");
+            require(editable || profile.description() == null || profile.description().length() <= 4000, "Profile descriptions must be at most 4,000 characters.");
             require(profile.expectedLevel() == null || levels.contains(profile.expectedLevel()), "The expected level must belong to the model's maturity scale.");
-            require(profile.requirements() != null && profile.requirements().size() <= 2048, "Invalid profile requirements.");
+            require(profile.requirements() != null && (editable || profile.requirements().size() <= 2048), "Invalid profile requirements.");
             Set<String> targets = new HashSet<>();
             for (var target : profile.requirements()) {
                 require(target != null && Set.of("dimension", "module").contains(Objects.toString(target.elementType(), "")), "Target a dimension or a module.");
-                require(target.minimumScore() != null && Double.isFinite(target.minimumScore()) && target.minimumScore() >= 0 && target.minimumScore() <= 1,
+                require(editable || target.minimumScore() != null && Double.isFinite(target.minimumScore()) && target.minimumScore() >= 0 && target.minimumScore() <= 1,
                         "Target scores must be between 0 and 1.");
                 require(text(target.dimensionCode(), 100) && ("module".equals(target.elementType()) ? text(target.moduleCode(), 100) : target.moduleCode() == null), "Invalid target reference.");
                 String reference = key(target.elementType(), target.dimensionCode(), target.moduleCode());
@@ -63,13 +72,13 @@ public final class TargetProfiles {
         for (var question : config.questions()) {
             require(question != null && identity(question.id()) && questions.putIfAbsent(question.id(), question) == null,
                     "Profiling question IDs must be unique stable identities.");
-            require(text(question.text(), 1000), "Every profiling question needs text of at most 1,000 characters.");
-            require(question.options() != null && question.options().size() >= 2 && question.options().size() <= 32,
+            require(editable || text(question.text(), 1000), "Every profiling question needs text of at most 1,000 characters.");
+            require(question.options() != null && (editable || question.options().size() >= 2 && question.options().size() <= 32),
                     "Each profiling question needs between 2 and 32 options.");
             Set<String> options = new HashSet<>();
             for (var option : question.options()) {
                 require(option != null && identity(option.id()) && options.add(option.id()), "Option IDs must be unique within their question.");
-                require(text(option.label(), 200), "Every profiling option needs a label of at most 200 characters.");
+                require(editable || text(option.label(), 200), "Every profiling option needs a label of at most 200 characters.");
             }
         }
         require(questions.containsKey(config.rootQuestionId()), "Select a valid first profiling question.");

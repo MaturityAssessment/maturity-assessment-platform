@@ -2,7 +2,6 @@ package com.master_thesis.maturity_assessment.maturity_models.repository;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.master_thesis.maturity_assessment.maturity_models.models.*;
-import com.master_thesis.maturity_assessment.maturity_models.services.CsvParsingService;
 import com.master_thesis.maturity_assessment.maturity_models.services.MaturityModelExcelService;
 import com.master_thesis.maturity_assessment.maturity_models.services.MaturityModelService;
 import jakarta.persistence.EntityManager;
@@ -36,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
         "spring.flyway.enabled=false"
 })
 @EnabledIfEnvironmentVariable(named = "MODEL_EXCEL_INTEGRATION_TEST", matches = "true")
-@Import({MaturityModelService.class, MaturityModelExcelService.class, CsvParsingService.class,
+@Import({MaturityModelService.class, MaturityModelExcelService.class,
         MaturityModelExcelPersistenceIntegrationTest.JsonConfiguration.class})
 class MaturityModelExcelPersistenceIntegrationTest {
     @TestConfiguration

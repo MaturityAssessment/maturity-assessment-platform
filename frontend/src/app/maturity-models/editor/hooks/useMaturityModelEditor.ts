@@ -2,7 +2,7 @@
 
 import { MODULE_PREREQUISITE_ORDER_MESSAGE } from "../model/modulePrerequisites";
 
-import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import apiClient from "@/api/axios";
 import type {
@@ -53,6 +53,7 @@ import {
   type StructureEditorCommands,
 } from "../model/editorTypes";
 import { validateDocument } from "../model/editorValidation";
+import { EDIT_VERSION_IMPORT_WARNING, prepareWorkbookImport, workbookImportNotice } from "../model/editorImport";
 import {
   createInitialEditorState,
   editorReducer,
@@ -83,6 +84,7 @@ export function useMaturityModelEditor(
     createInitialEditorState
   );
   const [domains, setDomains] = useState<Domain[]>([]);
+  const importPending = useRef(false);
   const [lastRevert, setLastRevert] = useState<{ before: MaturityModelEditorDocument; after: MaturityModelEditorDocument } | null>(null);
 
   const draftKey = useMemo(
@@ -452,6 +454,7 @@ export function useMaturityModelEditor(
 
   const importWorkbook = useCallback(
     async (file: File) => {
+      if (importPending.current || state.saving) return false;
       if (!file.name.toLowerCase().endsWith(".xlsx")) {
         dispatch({
           type: "notice",
@@ -460,14 +463,15 @@ export function useMaturityModelEditor(
         return false;
       }
       if (
-        editing &&
-        state.dirty &&
+        (editing || state.dirty) &&
         !window.confirm(
-          "Importing will replace the current unsaved editor draft. Continue?"
+          editing ? `${EDIT_VERSION_IMPORT_WARNING}\n\nContinue importing?`
+            : "Importing will replace your current unsaved draft. Continue?"
         )
       ) {
         return false;
       }
+      importPending.current = true;
       dispatch({ type: "importing", importing: true });
       dispatch({ type: "notice", notice: null });
       try {
@@ -481,47 +485,31 @@ export function useMaturityModelEditor(
             "/api/v1/maturity-model/editor/parse-upload",
             body
           );
-        if (!response.data.success || !response.data.document) {
-          throw new Error(
-            response.data.errorDetails || response.data.message
-          );
-        }
-        const imported = hydrateDocument(
-          response.data.document as MaturityModelEditorDocument,
-          editing
-        );
-        if (editing && state.document) {
-          imported.name = state.document.name;
-          imported.description = state.document.description;
-          imported.domainId = state.document.domainId;
-        }
-        const reconciled = editing ? reconcileDocument(imported, state.document, state.baseline) : imported;
+        if (!response.data.success || !response.data.document) throw { response };
+        const reconciled = prepareWorkbookImport(response.data, editing, state.document, state.baseline);
         dispatch({ type: "initialize", document: reconciled, dirty: true, provenance: editing ? "import" : "source" });
         dispatch({ type: "entryChoice", entryChoice: "manual" });
         dispatch({
           type: "notice",
           notice: {
-            type: "warning",
-            message:
-              response.data.warnings?.join(" ") ||
-              "Workbook loaded. Review it before saving.",
+            type: response.data.warnings?.length || editing ? "warning" : "success",
+            message: ["Workbook loaded. Check the editor issues and review the changes before saving.",
+              ...(response.data.warnings ?? []), ...(editing ? [EDIT_VERSION_IMPORT_WARNING] : [])].join(" "),
           },
         });
         return true;
       } catch (error: any) {
         dispatch({
           type: "notice",
-          notice: {
-            type: "error",
-            message: errorMessage(error, "Could not load this workbook."),
-          },
+          notice: workbookImportNotice(error),
         });
         return false;
       } finally {
+        importPending.current = false;
         dispatch({ type: "importing", importing: false });
       }
     },
-    [editing, state.dirty, state.document, state.baseline]
+    [editing, state.dirty, state.document, state.baseline, state.saving]
   );
 
   const selectIssue = useCallback((issue: EditorIssue) => {
@@ -540,7 +528,7 @@ export function useMaturityModelEditor(
   }, []);
 
   const save = useCallback(async () => {
-    if (!state.document) return;
+    if (!state.document || state.saving || importPending.current) return;
     if (errors.length) {
       dispatch({
         type: "notice",
@@ -596,6 +584,7 @@ export function useMaturityModelEditor(
     router,
     sourceModelId,
     state.document,
+    state.saving,
   ]);
 
   const cancel = useCallback(() => {

@@ -1,17 +1,16 @@
 "use client";
 
 import { useRef, type ChangeEvent } from "react";
-import { TopNavbar, Notice, type NoticeType } from "@/components";
+import { TopNavbar } from "@/components";
+import type { EditorNotice } from "./model/editorTypes";
+import EditorNoticeView from "./components/EditorNoticeView";
 import {
   DocumentArrowUpIcon,
   PlusIcon,
 } from "@heroicons/react/24/outline";
 
 type MaturityModelEditorEntryChoiceProps = {
-  notice: {
-    type: NoticeType;
-    message: string;
-  } | null;
+  notice: EditorNotice | null;
   importing: boolean;
   onSelectManual: () => void;
   onCancel: () => void;
@@ -31,6 +30,7 @@ export default function MaturityModelEditorEntryChoice({
 
   const handleImportChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (file) onImportFile(file);
   };
 
@@ -45,6 +45,7 @@ export default function MaturityModelEditorEntryChoice({
           <button
             type="button"
             onClick={onSelectManual}
+            disabled={importing}
             className="rounded-xl border-2 border-gray-200 bg-white p-8 text-left shadow-sm transition hover:border-blue-400 hover:shadow-md"
           >
             <PlusIcon className="h-9 w-9 text-blue-600" />
@@ -66,8 +67,8 @@ export default function MaturityModelEditorEntryChoice({
               Start from Excel
             </h2>
             <p className="mt-2 text-sm leading-6 text-gray-600">
-              Parse a workbook into the editor, then inspect and correct it
-              before saving.
+              Use the platform template or an exported workbook. Review and
+              correct the imported content in the editor before saving.
             </p>
             <span className="mt-4 block text-sm font-medium text-blue-600">
               {importing ? "Loading workbook..." : "Choose workbook"}
@@ -75,11 +76,7 @@ export default function MaturityModelEditorEntryChoice({
           </button>
         </div>
         {notice && (
-          <Notice
-            type={notice.type}
-            message={notice.message}
-            onDismiss={onDismissNotice}
-          />
+          <EditorNoticeView notice={notice} onDismiss={onDismissNotice} />
         )}
         <a
           href="/filipevm/templates/maturity-model-template.xlsx"

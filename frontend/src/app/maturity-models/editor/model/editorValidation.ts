@@ -14,6 +14,7 @@ import type { EditorIssue, Selection } from "./editorTypes";
 import { TEXT_LIMITS } from "../../../../config/textLimits.ts";
 import { moduleRelationshipIssues } from "./moduleRelationships.ts";
 import { hasGatingThresholdIssues } from "./gatingRules.ts";
+import { locateWorkbookIssues } from "./editorImport.ts";
 
 function validCode(code: string) {
   return /^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(code.trim());
@@ -107,6 +108,8 @@ export function validateDocument(
         field: `level-${index}-name`,
       });
     }
+    if (level.name.length > TEXT_LIMITS.name) add({ step: "scale", severity: "error", message: `Level ${index + 1} name must be ${TEXT_LIMITS.name} characters or fewer.`, field: `level-${index}-name` });
+    if ((level.description?.length ?? 0) > TEXT_LIMITS.description) add({ step: "scale", severity: "error", message: `Level ${index + 1} description must be ${TEXT_LIMITS.description} characters or fewer.`, field: `level-${index}-description` });
   });
 
   if (!document.dimensions.length) {
@@ -172,6 +175,7 @@ export function validateDocument(
         severity: "error",
         message: `Dimension ${dimensionIndex + 1} needs a name.`,
         selection: dimensionSelection,
+        field: `dimension-${dimension.clientKey}-name`,
       });
     }
     const mappingRules = dimension.mappingRules ?? [];
@@ -192,6 +196,7 @@ export function validateDocument(
         severity: "error",
         message: `Dimension ${dimensionIndex + 1} mapping thresholds must start at 0% and increase for every level.`,
         selection: dimensionSelection,
+        field: `dimension-${dimension.clientKey}-mapping-rules`,
       });
     }
     for (const message of [...conditionalGatingIssues(dimension.conditionalGatingRules, gatingChildren(document, dimension.clientKey)), ...scoreLimitIssues(dimension)]) {
@@ -252,6 +257,7 @@ export function validateDocument(
           severity: "error",
           message: `Module ${moduleIndex + 1} needs a name.`,
           selection: moduleSelection,
+          field: `module-${module.clientKey}-name`,
         });
       }
       if (!module.practices.length) {
@@ -311,6 +317,7 @@ export function validateDocument(
             severity: "error",
             message: `Practice ${practiceIndex + 1} needs a name.`,
             selection: practiceSelection,
+            field: `practice-${practice.clientKey}-name`,
           });
         }
         if (!practice.questions.length) {
@@ -361,6 +368,9 @@ export function validateDocument(
               field: `question-${question.clientKey}-text`,
             });
           }
+          if (!["boolean", "likert", "multiple_choice", "multiple_selection", "open_answer", "numeric", "percentage"].includes(question.type)) {
+            add({ step: "structure", severity: "error", message: "Select an answer type for this question.", selection: practiceSelection, field: `question-${question.clientKey}-type` });
+          }
           if (question.allowNotApplicable && (typeof question.notApplicableScore !== "number"
             || !Number.isFinite(question.notApplicableScore) || question.notApplicableScore < 0 || question.notApplicableScore > 1)) {
             add({ step: "structure", severity: "error", message: "N/A requires a score between 0 and 1.", selection: practiceSelection, field: `question-${question.clientKey}-not-applicable-score` });
@@ -383,6 +393,7 @@ export function validateDocument(
               severity: "error",
               message: `${question.code || `Question ${questionIndex + 1}`} has invalid answer options.`,
               selection: practiceSelection,
+              field: `question-${question.clientKey}-choices`,
             });
           }
           if (
@@ -396,6 +407,7 @@ export function validateDocument(
               severity: "error",
               message: `${question.code} must have between 2 and 100 scale points.`,
               selection: practiceSelection,
+              field: `question-${question.clientKey}-scale-point-count`,
             });
           }
           if (
@@ -408,6 +420,7 @@ export function validateDocument(
               severity: "error",
               message: `${question.code} needs integer bounds with the minimum below the maximum.`,
               selection: practiceSelection,
+              field: `question-${question.clientKey}-range-min`,
             });
           }
           if (!question.dependsOnQuestionCode && question.dependencyCondition) {
@@ -490,6 +503,34 @@ export function validateDocument(
         "This is a large model. Review the structure carefully before saving.",
     });
   }
+  // Text fields normally enforce these limits while typing. Imported content and
+  // restored drafts need the same checks without truncating the supplied text.
+  const checkText = (value: string | undefined, maximum: number, label: string, field: string, selection: Selection, questionKey?: string) => {
+    if ((value?.length ?? 0) > maximum) add({ step: "structure", severity: "error", message: `${label} must be ${maximum} characters or fewer.`, field, selection, questionKey });
+  };
+  for (const dimension of document.dimensions) {
+    const selection: Selection = { type: "dimension", key: dimension.clientKey };
+    checkText(dimension.name, TEXT_LIMITS.name, "Dimension name", `dimension-${dimension.clientKey}-name`, selection);
+    checkText(dimension.description, TEXT_LIMITS.description, "Dimension description", `dimension-${dimension.clientKey}-description`, selection);
+    for (const modelModule of dimension.modules) {
+      const moduleSelection: Selection = { type: "module", key: modelModule.clientKey };
+      checkText(modelModule.name, TEXT_LIMITS.name, "Module name", `module-${modelModule.clientKey}-name`, moduleSelection);
+      checkText(modelModule.description, TEXT_LIMITS.description, "Module description", `module-${modelModule.clientKey}-description`, moduleSelection);
+      for (const practice of modelModule.practices) {
+        const practiceSelection: Selection = { type: "practice", key: practice.clientKey };
+        checkText(practice.name, TEXT_LIMITS.name, "Practice name", `practice-${practice.clientKey}-name`, practiceSelection);
+        checkText(practice.description, TEXT_LIMITS.description, "Practice description", `practice-${practice.clientKey}-description`, practiceSelection);
+        for (const question of practice.questions) {
+          checkText(question.text, TEXT_LIMITS.questionText, "Question text", `question-${question.clientKey}-text`, practiceSelection, question.clientKey);
+          checkText(question.help, TEXT_LIMITS.shortGuidance, "Question guidance", `question-${question.clientKey}-help`, practiceSelection, question.clientKey);
+          if (question.type === "likert") for (const endpoint of ["scaleMinLabel", "scaleMaxLabel"] as const)
+            checkText(question[endpoint], TEXT_LIMITS.scaleLabel, "Scale endpoint label", `question-${question.clientKey}-${endpoint === "scaleMinLabel" ? "scale-min-label" : "scale-max-label"}`, practiceSelection, question.clientKey);
+          if (["multiple_choice", "multiple_selection"].includes(question.type) && question.choices?.some(choice => choice.label.length > TEXT_LIMITS.name))
+            add({ step: "structure", severity: "error", message: `Answer option labels must be ${TEXT_LIMITS.name} characters or fewer.`, field: `question-${question.clientKey}-choices`, selection: practiceSelection, questionKey: question.clientKey });
+        }
+      }
+    }
+  }
   targetProfileIssues(document).forEach(issue => add({ ...issue, step: "profiles" }));
-  return issues;
+  return locateWorkbookIssues(document, issues);
 }

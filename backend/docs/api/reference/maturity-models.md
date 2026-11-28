@@ -118,6 +118,59 @@ workbook export preserves these options and their order.
 | `document` | Editor document on success; null on failure |
 | `warnings` | Array of strings to review before saving |
 | `errorDetails` | Error explanation, usually null on success |
+| `issues` | Parse failures with `code`, `sheet`, one-based `row`, column letter, A1 `cell`, `field`, original `value`, and corrective `message` |
+| `sources` | On success, original row and property-to-cell locations keyed by document paths such as `dimensions.0.modules.0.practices.0.questions.0` |
+
+Import checks whether the workbook can be represented faithfully. It does **not**
+apply save-time validation. Blank required text, missing numeric settings, empty
+branches, invalid weights, and scores outside their valid range are preserved in
+the editor. The normal editor issues identify what must be corrected before saving,
+with Excel source locations. A successful parse does not mean the document is ready
+to save. Nothing is persisted by this endpoint.
+
+Required sheets and headers follow the template. Column order may change; blank
+rows are ignored, text cells are trimmed, and row order within each structure sheet is preserved. Levels
+are ordered by their explicit numbers, which must be distinct and contiguous from
+1 to N. If both the Levels sheet and legacy `modelLevels` are empty, import uses
+the standard five levels and returns a warning. Absent optional columns use editor
+defaults; a supplied blank weight, scale point count, or numeric bound remains
+missing. Blank aggregation rules use `WEIGHTED_AVERAGE`; blank gating thresholds
+use zero; documented boolean defaults remain supported. Missing item codes are
+generated deterministically without replacing supplied codes.
+
+Malformed JSON, unsupported types/values, unreadable or nonfinite numbers,
+invalid booleans, duplicate identifiers/headers, incompatible question settings,
+and broken, conflicting, or ambiguous references abort the entire import. No
+partial document is returned. Identifiers are matched without case sensitivity;
+name joins are accepted only when unique within the parent. If both an identifier
+and a redundant name are supplied, they must identify the same item. Populated
+unknown columns also abort rather than discarding their contents. Additional
+auxiliary sheets are ignored with a warning naming each sheet. Formulas are
+evaluated locally; Excel errors and unsupported formulas are reported at their
+source cell. Numeric cells are read from their underlying values, independently
+of currency, percentage, or grouping display formats. Legacy `questionRanges`
+conversion produces an explicit warning to review the resulting linear scoring.
+
+For example, an unreadable weight returns an issue like:
+
+```json
+{
+  "code": "INVALID_NUMBER",
+  "sheet": "Questions",
+  "row": 10,
+  "column": "F",
+  "cell": "F10",
+  "field": "questionWeight",
+  "value": "heavy",
+  "message": "Use a finite number."
+}
+```
+
+When used while editing an existing model, the frontend warns before replacement,
+including when the draft is clean. Import replaces draft structure, scoring, and
+release notes; absent workbook items become removals. Shared name, description,
+and domain are preserved. The review screen shows changes before saving a new
+inactive version. A failed import leaves the draft and comparison baseline intact.
 
 **Errors:** `400` for empty/wrong-type/invalid workbooks, using this same response
 shape with `success: false`; `500` for processing failures; request-size `413` may

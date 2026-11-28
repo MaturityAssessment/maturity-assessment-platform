@@ -83,8 +83,9 @@ backend/
 │   │   │   │   │   ├── QuestionDTO.java
 │   │   │   │   │   ├── DomainDTO.java
 │   │   │   │   │   ├── CreateDomainRequest.java
-│   │   │   │   │   ├── CsvMaturityModelRow.java
-│   │   │   │   │   └── CsvUploadResponse.java
+│   │   │   │   │   ├── WorkbookImportIssue.java
+│   │   │   │   │   ├── WorkbookImportSource.java
+│   │   │   │   │   └── WorkbookParseResult.java
 │   │   │   │   ├── models/
 │   │   │   │   │   ├── MaturityModel.java
 │   │   │   │   │   ├── MaturityLevel.java
@@ -101,7 +102,7 @@ backend/
 │   │   │   │       ├── MaturityModelService.java
 │   │   │   │       ├── MaturityScoringService.java
 │   │   │   │       ├── DomainService.java
-│   │   │   │       └── CsvParsingService.java
+│   │   │   │       └── MaturityModelWorkbookParser.java
 │   │   │   │
 │   │   │   ├── config/                    # Configuration Classes
 │   │   │   │   ├── SecurityConfig.java

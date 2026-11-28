@@ -2,8 +2,7 @@ package com.master_thesis.maturity_assessment.maturity_models.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.master_thesis.maturity_assessment.maturity_models.dto.CsvMaturityModelRow;
-import com.master_thesis.maturity_assessment.maturity_models.dto.CsvUploadResponse;
+import com.master_thesis.maturity_assessment.maturity_models.dto.WorkbookParseResult;
 import com.master_thesis.maturity_assessment.maturity_models.dto.DimensionDTO;
 import com.master_thesis.maturity_assessment.maturity_models.dto.MaturityLevelDTO;
 import com.master_thesis.maturity_assessment.maturity_models.dto.MaturityModelDTO;
@@ -12,26 +11,18 @@ import com.master_thesis.maturity_assessment.maturity_models.dto.PracticeDTO;
 import com.master_thesis.maturity_assessment.maturity_models.dto.QuestionDTO;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 import java.util.stream.Stream;
 
 @Service
@@ -53,44 +44,44 @@ public class MaturityModelExcelService {
     public static final String SHEET_QUESTIONS = "Questions";
 
     /** Written to exported workbooks and required on import (plus optional legacy columns). */
-    private static final List<String> MODEL_HEADERS = List.of(
+    static final List<String> MODEL_HEADERS = List.of(
             "modelName", "modelDescription", "modelAutoEvaluated"
     );
     /** Legacy exports may include modelIsActive; it is ignored on import (models from file are always inactive). */
-    private static final List<String> MODEL_OPTIONAL_HEADERS = List.of("modelLevels", "modelIsActive", "modelAggregationRule", "modelChangelogMarkdown");
+    static final List<String> MODEL_OPTIONAL_HEADERS = List.of("modelLevels", "modelIsActive", "modelAggregationRule", "modelChangelogMarkdown");
     private static final List<String> MODEL_EXPORT_HEADERS = List.of("modelName", "modelDescription", "modelAutoEvaluated", "modelAggregationRule", "modelChangelogMarkdown");
 
-    private static final List<String> LEVELS_HEADERS = List.of("number", "name");
-    private static final List<String> LEVELS_OPTIONAL_HEADERS = List.of("description");
+    static final List<String> LEVELS_HEADERS = List.of("number", "name");
+    static final List<String> LEVELS_OPTIONAL_HEADERS = List.of("description");
 
-    private static final List<String> DIMENSION_HEADERS = List.of("dimensionId", "dimensionName");
-    private static final List<String> DIMENSION_OPTIONAL_HEADERS = List.of("dimensionDescription", "dimensionWeight", "dimensionAggregationRule", "dimensionMappingRules", "dimensionMinimumCoverage", "dimensionMinimumIncludedCount", "dimensionChildStateGatingRules", "dimensionConditionalGatingRules", "dimensionCompletionGatingMetadata", "dimensionScoreLimits");
+    static final List<String> DIMENSION_HEADERS = List.of("dimensionId", "dimensionName");
+    static final List<String> DIMENSION_OPTIONAL_HEADERS = List.of("dimensionDescription", "dimensionWeight", "dimensionAggregationRule", "dimensionMappingRules", "dimensionMinimumCoverage", "dimensionMinimumIncludedCount", "dimensionChildStateGatingRules", "dimensionConditionalGatingRules", "dimensionCompletionGatingMetadata", "dimensionScoreLimits");
     private static final List<String> DIMENSION_EXPORT_HEADERS = Stream.concat(DIMENSION_HEADERS.stream(), DIMENSION_OPTIONAL_HEADERS.stream()).toList();
 
-    private static final List<String> MODULE_HEADERS = List.of(
+    static final List<String> MODULE_HEADERS = List.of(
             "dimensionId", "moduleCode", "moduleName", "moduleDescription"
     );
-    private static final List<String> MODULE_OPTIONAL_HEADERS = List.of(
+    static final List<String> MODULE_OPTIONAL_HEADERS = List.of(
             "dimensionName", "moduleWeight", "moduleAggregationRule", "moduleMinimumCoverage", "moduleMinimumIncludedCount", "moduleVisible", "modulePrerequisites", "moduleCoRequisites", "moduleMutex", "moduleMandatoryBadge", "moduleReinforces", "moduleSubstitutes", "moduleChildStateGatingRules", "moduleConditionalGatingRules", "moduleCompletionGatingMetadata", "moduleScoreLimits"
     );
     private static final List<String> MODULE_EXPORT_HEADERS = Stream.concat(MODULE_HEADERS.stream(), Stream.of("moduleWeight", "moduleAggregationRule", "moduleMinimumCoverage", "moduleMinimumIncludedCount", "moduleVisible", "modulePrerequisites", "moduleCoRequisites", "moduleMutex", "moduleMandatoryBadge", "moduleReinforces", "moduleSubstitutes", "moduleChildStateGatingRules", "moduleConditionalGatingRules", "moduleCompletionGatingMetadata", "moduleScoreLimits")).toList();
 
-    private static final List<String> PRACTICE_HEADERS = List.of(
+    static final List<String> PRACTICE_HEADERS = List.of(
             "dimensionId", "moduleCode", "practiceName", "practiceDescription"
     );
-    private static final List<String> PRACTICE_OPTIONAL_HEADERS = List.of(
+    static final List<String> PRACTICE_OPTIONAL_HEADERS = List.of(
             "practiceCode", "practiceId", "dimensionName", "moduleName", "practiceWeight", "practiceRequiresEvidence", "practiceAggregationRule", "practiceMinimumCoverage", "practiceMinimumIncludedCount", "practiceEvidenceRequirements", "practiceChildStateGatingRules", "practiceConditionalGatingRules", "practiceCompletionGatingMetadata", "practiceScoreLimits"
     );
     private static final List<String> PRACTICE_EXPORT_HEADERS = List.of(
             "dimensionId", "moduleCode", "practiceCode", "practiceName", "practiceDescription", "practiceRequiresEvidence", "practiceWeight", "practiceAggregationRule", "practiceMinimumCoverage", "practiceMinimumIncludedCount", "practiceEvidenceRequirements", "practiceChildStateGatingRules", "practiceConditionalGatingRules", "practiceCompletionGatingMetadata", "practiceScoreLimits"
     );
 
-    private static final List<String> QUESTION_HEADERS = List.of(
+    static final List<String> QUESTION_HEADERS = List.of(
             "dimensionId", "moduleCode",
             "questionWeight", "questionText", "questionType",
             "questionChoices"
     );
-    private static final List<String> QUESTION_OPTIONAL_HEADERS = List.of(
+    static final List<String> QUESTION_OPTIONAL_HEADERS = List.of(
             "practiceCode", "practiceId", "questionCode", "dependsOnQuestionCode",
             "dimensionName", "moduleName", "practiceName",
             "questionHelp", "questionRequired", "questionRanges",
@@ -111,562 +102,10 @@ public class MaturityModelExcelService {
                             "questionRangeHighValueIsMaximum", "questionRanges", "questionBooleanCorrectAnswer", "dependencyCondition", "questionAllowNotApplicable", "questionNotApplicableScore", "branchingRule", "questionHiddenScore"))
     ).toList();
 
-    private final CsvParsingService csvParsingService;
     private final ObjectMapper objectMapper;
-    private final DataFormatter dataFormatter = new DataFormatter();
 
-    public CsvUploadResponse parseExcelWorkbook(InputStream inputStream) {
-        try (Workbook workbook = WorkbookFactory.create(inputStream)) {
-            List<String> sheetErrors = validateSheetsPresent(workbook);
-            if (!sheetErrors.isEmpty()) {
-                return new CsvUploadResponse(false, "Validation failed", null, String.join("; ", sheetErrors));
-            }
-
-            Sheet modelSheet = workbook.getSheet(SHEET_MODEL);
-            Map<String, Integer> modelCols = readHeaderRowFlexible(
-                    modelSheet.getRow(0), MODEL_HEADERS, MODEL_OPTIONAL_HEADERS);
-            if (modelCols == null) {
-                return new CsvUploadResponse(false, "Validation failed", null,
-                        "Model sheet: missing required headers: " + String.join(", ", MODEL_HEADERS));
-            }
-            Row modelDataRow = findFirstDataRow(modelSheet, 1);
-            if (modelDataRow == null) {
-                return new CsvUploadResponse(false, "Validation failed", null, "Model sheet: no data row");
-            }
-            Map<String, String> modelData = readRowAsMap(modelDataRow, modelCols);
-            if (readAllDataRows(modelSheet, modelCols, 1).size() != 1) {
-                return new CsvUploadResponse(false, "Validation failed", null, "Model sheet must contain exactly one data row");
-            }
-
-            Sheet levelsSheet = workbook.getSheet(SHEET_LEVELS);
-            Map<String, Integer> levelsCols = readHeaderRowFlexible(
-                    levelsSheet.getRow(0), LEVELS_HEADERS, LEVELS_OPTIONAL_HEADERS);
-            if (levelsCols == null) {
-                return new CsvUploadResponse(false, "Validation failed", null,
-                        "Levels sheet: missing required headers: " + String.join(", ", LEVELS_HEADERS));
-            }
-            List<MaturityLevelDTO> levelsFromSheet = readLevelsData(levelsSheet, levelsCols);
-
-            String modelLevelsCell = blankToEmpty(modelData.get("modelLevels"));
-            String resolvedLevelsJson;
-            try {
-                resolvedLevelsJson = resolveLevelsJson(levelsFromSheet, modelLevelsCell);
-            } catch (JsonProcessingException e) {
-                return new CsvUploadResponse(false, "Validation failed", null, "Levels sheet: " + e.getMessage());
-            }
-
-            Sheet dimSheet = workbook.getSheet(SHEET_DIMENSIONS);
-            Map<String, Integer> dimCols = readHeaderRowFlexible(
-                    dimSheet.getRow(0), DIMENSION_HEADERS, DIMENSION_OPTIONAL_HEADERS);
-            if (dimCols == null) {
-                return new CsvUploadResponse(false, "Validation failed", null,
-                        "Dimensions sheet: missing required headers: " + String.join(", ", DIMENSION_HEADERS));
-            }
-            List<Map<String, String>> dimensionRows = readAllDataRows(dimSheet, dimCols, 1);
-
-            Sheet modSheet = workbook.getSheet(SHEET_MODULES);
-            Map<String, Integer> modCols = readHeaderRowFlexible(
-                    modSheet.getRow(0), MODULE_HEADERS, MODULE_OPTIONAL_HEADERS);
-            if (modCols == null) {
-                return new CsvUploadResponse(false, "Validation failed", null,
-                        "Modules sheet: missing required headers: " + String.join(", ", MODULE_HEADERS));
-            }
-            List<Map<String, String>> moduleRows = readAllDataRows(modSheet, modCols, 1);
-
-            Sheet prSheet = workbook.getSheet(SHEET_PRACTICES);
-            Map<String, Integer> prCols = readHeaderRowFlexible(
-                    prSheet.getRow(0), PRACTICE_HEADERS, PRACTICE_OPTIONAL_HEADERS);
-            if (prCols == null) {
-                return new CsvUploadResponse(false, "Validation failed", null,
-                        "Practices sheet: missing required headers: " + String.join(", ", PRACTICE_HEADERS));
-            }
-            if (!prCols.containsKey("practiceCode") && !prCols.containsKey("practiceId")) {
-                return new CsvUploadResponse(false, "Validation failed", null,
-                        "Practices sheet: practiceCode is required (legacy practiceId is also accepted).");
-            }
-            List<Map<String, String>> practiceRows = readAllDataRows(prSheet, prCols, 1);
-
-            Sheet qSheet = workbook.getSheet(SHEET_QUESTIONS);
-            Map<String, Integer> qCols = readHeaderRowFlexible(
-                    qSheet.getRow(0), QUESTION_HEADERS, QUESTION_OPTIONAL_HEADERS);
-            if (qCols == null) {
-                return new CsvUploadResponse(false, "Validation failed", null,
-                        "Questions sheet: missing required headers: " + String.join(", ", QUESTION_HEADERS));
-            }
-            if (!qCols.containsKey("practiceCode") && !qCols.containsKey("practiceId")) {
-                return new CsvUploadResponse(false, "Validation failed", null,
-                        "Questions sheet: practiceCode is required (legacy practiceId is also accepted).");
-            }
-
-            List<CsvMaturityModelRow> denormalized = new ArrayList<>();
-            List<Integer> excelRows = new ArrayList<>();
-            List<String> joinErrors = new ArrayList<>();
-            Set<Map<String, String>> usedDimensions = Collections.newSetFromMap(new IdentityHashMap<>());
-            Set<Map<String, String>> usedModules = Collections.newSetFromMap(new IdentityHashMap<>());
-            Set<Map<String, String>> usedPractices = Collections.newSetFromMap(new IdentityHashMap<>());
-
-            for (int r = 1; r <= qSheet.getLastRowNum(); r++) {
-                Row row = qSheet.getRow(r);
-                if (row == null || isRowEmpty(row, qCols)) {
-                    continue;
-                }
-                Map<String, String> q = readRowAsMap(row, qCols);
-                int excelRowOneBased = r + 1;
-
-                Map<String, String> dim = findDimensionRow(q, dimensionRows, excelRowOneBased, joinErrors);
-                if (dim == null) {
-                    continue;
-                }
-                Map<String, String> mod = findModuleRow(q, dim, moduleRows, excelRowOneBased, joinErrors);
-                if (mod == null) {
-                    continue;
-                }
-                Map<String, String> pr = findPracticeRow(q, dim, mod, practiceRows, excelRowOneBased, joinErrors);
-                if (pr == null) {
-                    continue;
-                }
-                usedDimensions.add(dim);
-                usedModules.add(mod);
-                usedPractices.add(pr);
-
-                CsvMaturityModelRow m = new CsvMaturityModelRow();
-                m.setDimensionSortOrder(dimensionRows.indexOf(dim));
-                m.setModuleSortOrder(moduleRows.indexOf(mod));
-                m.setPracticeSortOrder(practiceRows.indexOf(pr));
-                m.setModelName(modelData.get("modelName"));
-                m.setModelDescription(modelData.get("modelDescription"));
-                m.setModelAutoEvaluated(modelData.get("modelAutoEvaluated"));
-                m.setModelAggregationRule(modelData.get("modelAggregationRule"));
-                m.setModelChangelogMarkdown(modelData.get("modelChangelogMarkdown"));
-                m.setModelLevels(resolvedLevelsJson);
-
-                m.setDimensionId(dim.get("dimensionId"));
-                m.setDimensionName(dim.get("dimensionName"));
-                m.setDimensionDescription(dim.get("dimensionDescription"));
-                m.setDimensionWeight(dim.get("dimensionWeight"));
-                m.setDimensionAggregationRule(dim.get("dimensionAggregationRule"));
-                m.setDimensionMappingRules(dim.get("dimensionMappingRules"));
-                m.setDimensionMinimumCoverage(dim.get("dimensionMinimumCoverage"));
-                m.setDimensionMinimumIncludedCount(dim.get("dimensionMinimumIncludedCount"));
-                m.setDimensionChildStateGatingRules(dim.get("dimensionChildStateGatingRules"));
-                m.setDimensionConditionalGatingRules(dim.get("dimensionConditionalGatingRules"));
-                m.setDimensionScoreLimits(dim.get("dimensionScoreLimits"));
-                m.setDimensionCompletionGatingMetadata(dim.get("dimensionCompletionGatingMetadata"));
-
-                m.setModuleCode(mod.get("moduleCode"));
-                m.setModuleName(mod.get("moduleName"));
-                m.setModuleDescription(mod.get("moduleDescription"));
-                m.setModuleWeight(mod.get("moduleWeight"));
-                m.setModuleVisible(mod.get("moduleVisible"));
-                m.setModulePrerequisites(mod.get("modulePrerequisites"));
-                m.setModuleCoRequisites(mod.get("moduleCoRequisites"));
-                m.setModuleMutex(mod.get("moduleMutex"));
-                m.setModuleMandatoryBadge(mod.get("moduleMandatoryBadge"));
-                m.setModuleReinforces(mod.get("moduleReinforces"));
-                m.setModuleSubstitutes(mod.get("moduleSubstitutes"));
-                m.setModuleAggregationRule(mod.get("moduleAggregationRule"));
-                m.setModuleMinimumCoverage(mod.get("moduleMinimumCoverage"));
-                m.setModuleMinimumIncludedCount(mod.get("moduleMinimumIncludedCount"));
-                m.setModuleChildStateGatingRules(mod.get("moduleChildStateGatingRules"));
-                m.setModuleConditionalGatingRules(mod.get("moduleConditionalGatingRules"));
-                m.setModuleScoreLimits(mod.get("moduleScoreLimits"));
-                m.setModuleCompletionGatingMetadata(mod.get("moduleCompletionGatingMetadata"));
-
-                m.setPracticeId(pr.get("practiceId"));
-                m.setPracticeCode(pr.get("practiceCode"));
-                m.setPracticeName(pr.get("practiceName"));
-                m.setPracticeDescription(pr.get("practiceDescription"));
-                m.setPracticeWeight(pr.get("practiceWeight"));
-                m.setPracticeAggregationRule(pr.get("practiceAggregationRule"));
-                m.setPracticeMinimumCoverage(pr.get("practiceMinimumCoverage"));
-                m.setPracticeMinimumIncludedCount(pr.get("practiceMinimumIncludedCount"));
-                m.setPracticeChildStateGatingRules(pr.get("practiceChildStateGatingRules"));
-                m.setPracticeConditionalGatingRules(pr.get("practiceConditionalGatingRules"));
-                m.setPracticeScoreLimits(pr.get("practiceScoreLimits"));
-                m.setPracticeCompletionGatingMetadata(pr.get("practiceCompletionGatingMetadata"));
-
-                m.setQuestionWeight(q.get("questionWeight"));
-                m.setQuestionCode(q.get("questionCode"));
-                m.setDependsOnQuestionCode(q.get("dependsOnQuestionCode"));
-                m.setDependencyCondition(q.get("dependencyCondition"));
-                m.setBranchingRule(q.get("branchingRule"));
-                m.setQuestionHiddenScore(q.get("questionHiddenScore"));
-                m.setQuestionText(q.get("questionText"));
-                m.setQuestionType(q.get("questionType"));
-                m.setQuestionHelp(q.get("questionHelp"));
-                m.setPracticeRequiresEvidence(pr.get("practiceRequiresEvidence"));
-                m.setPracticeEvidenceRequirements(pr.get("practiceEvidenceRequirements"));
-                m.setQuestionRequired(q.get("questionRequired"));
-                m.setQuestionBooleanCorrectAnswer(q.get("questionBooleanCorrectAnswer"));
-                m.setQuestionAllowNotApplicable(q.get("questionAllowNotApplicable"));
-                m.setQuestionNotApplicableScore(q.get("questionNotApplicableScore"));
-                m.setQuestionChoices(q.get("questionChoices"));
-                m.setQuestionLikertScaleMax(q.get("questionLikertScaleMax"));
-                m.setQuestionScalePointCount(q.get("questionScalePointCount"));
-                m.setQuestionScaleMinLabel(q.get("questionScaleMinLabel"));
-                m.setQuestionScaleMaxLabel(q.get("questionScaleMaxLabel"));
-                m.setQuestionScaleHighPointIsMaximum(q.get("questionScaleHighPointIsMaximum"));
-                m.setQuestionRangeMin(q.get("questionRangeMin"));
-                m.setQuestionRangeMax(q.get("questionRangeMax"));
-                m.setQuestionRangeHighValueIsMaximum(q.get("questionRangeHighValueIsMaximum"));
-                m.setQuestionRanges(q.get("questionRanges"));
-
-                denormalized.add(m);
-                excelRows.add(excelRowOneBased);
-            }
-
-            checkUnusedRows(SHEET_DIMENSIONS, dimensionRows, usedDimensions, joinErrors);
-            checkUnusedRows(SHEET_MODULES, moduleRows, usedModules, joinErrors);
-            checkUnusedRows(SHEET_PRACTICES, practiceRows, usedPractices, joinErrors);
-            if (!joinErrors.isEmpty()) {
-                return new CsvUploadResponse(false, "Validation failed", null, String.join("; ", joinErrors));
-            }
-
-            if (denormalized.isEmpty()) {
-                return new CsvUploadResponse(false, "Validation failed", null, "Questions sheet has no data rows");
-            }
-
-            int[] rowNumbers = excelRows.stream().mapToInt(Integer::intValue).toArray();
-            CsvUploadResponse parsed = csvParsingService.parseDenormalizedRows(denormalized, rowNumbers);
-            Sheet profilingSheet = workbook.getSheet("TargetProfiles");
-            if (parsed.isSuccess() && profilingSheet != null) {
-                if (profilingSheet.getLastRowNum() > 4096) throw new IllegalArgumentException("TargetProfiles sheet is too large.");
-                StringBuilder json = new StringBuilder();
-                for (int row = 1; row <= profilingSheet.getLastRowNum(); row++) {
-                    Row part = profilingSheet.getRow(row);
-                    if (part == null || part.getCell(0) == null) throw new IllegalArgumentException("Missing TargetProfiles JSON chunk.");
-                    json.append(part.getCell(0).getStringCellValue());
-                }
-                parsed.getMaturityModel().setTargetProfiles(objectMapper.readValue(json.toString(),
-                        com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.class));
-                TargetProfiles.validate(parsed.getMaturityModel());
-            }
-            return parsed;
-        } catch (Exception e) {
-            return new CsvUploadResponse(false, "Failed to read Excel file", null, e.getMessage());
-        }
-    }
-
-    private static void checkUnusedRows(String sheet, List<Map<String, String>> rows,
-                                        Set<Map<String, String>> used, List<String> errors) {
-        for (Map<String, String> row : rows) {
-            if (!used.contains(row)) {
-                errors.add(sheet + " sheet: duplicate or unreferenced item " + row
-                        + ". Every item must lead to at least one question.");
-            }
-        }
-    }
-
-    private String resolveLevelsJson(List<MaturityLevelDTO> levelsFromSheet, String modelLevelsCell)
-            throws JsonProcessingException {
-        if (!levelsFromSheet.isEmpty()) {
-            return objectMapper.writeValueAsString(levelsFromSheet);
-        }
-        return modelLevelsCell;
-    }
-
-    private List<String> validateSheetsPresent(Workbook workbook) {
-        Set<String> names = new LinkedHashSet<>();
-        for (int i = 0; i < workbook.getNumberOfSheets(); i++) {
-            names.add(workbook.getSheetAt(i).getSheetName());
-        }
-        List<String> missing = new ArrayList<>();
-        for (String required : List.of(SHEET_MODEL, SHEET_LEVELS, SHEET_DIMENSIONS, SHEET_MODULES, SHEET_PRACTICES,
-                SHEET_QUESTIONS)) {
-            if (!names.contains(required)) {
-                missing.add("Missing sheet: " + required);
-            }
-        }
-        return missing;
-    }
-
-    /**
-     * Requires every name in {@code required} to appear in row 1; includes any of {@code optional}
-     * that also appear. Unknown header names on the sheet are ignored for the returned map.
-     */
-    private Map<String, Integer> readHeaderRowFlexible(
-            Row headerRow, List<String> required, List<String> optional) {
-        if (headerRow == null) {
-            return null;
-        }
-        Map<String, Integer> full = new LinkedHashMap<>();
-        int last = headerRow.getLastCellNum();
-        if (last < 0) {
-            last = 0;
-        }
-        for (int c = 0; c <= last; c++) {
-            Cell cell = headerRow.getCell(c);
-            if (cell == null) {
-                continue;
-            }
-            String h = dataFormatter.formatCellValue(cell).trim();
-            if (!h.isEmpty()) {
-                if (full.put(h, c) != null) {
-                    throw new IllegalArgumentException("Duplicate header: " + h);
-                }
-            }
-        }
-        for (String req : required) {
-            if (!full.containsKey(req)) {
-                return null;
-            }
-        }
-        Set<String> allowed = new LinkedHashSet<>(required);
-        allowed.addAll(optional);
-        Map<String, Integer> out = new LinkedHashMap<>();
-        for (String key : allowed) {
-            if (full.containsKey(key)) {
-                out.put(key, full.get(key));
-            }
-        }
-        return out;
-    }
-
-    private Row findFirstDataRow(Sheet sheet, int startRowIndex) {
-        for (int r = startRowIndex; r <= sheet.getLastRowNum(); r++) {
-            Row row = sheet.getRow(r);
-            if (row != null && !isBlankRowGeneric(row)) {
-                return row;
-            }
-        }
-        return null;
-    }
-
-    private boolean isBlankRowGeneric(Row row) {
-        int first = row.getFirstCellNum();
-        int last = row.getLastCellNum();
-        if (first < 0 || last < 0) {
-            return true;
-        }
-        for (int c = first; c <= last; c++) {
-            Cell cell = row.getCell(c);
-            if (cell != null && !dataFormatter.formatCellValue(cell).trim().isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private boolean isRowEmpty(Row row, Map<String, Integer> cols) {
-        for (int col : cols.values()) {
-            Cell cell = row.getCell(col);
-            if (cell != null && !dataFormatter.formatCellValue(cell).trim().isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private Map<String, String> readRowAsMap(Row row, Map<String, Integer> colByName) {
-        Map<String, String> map = new LinkedHashMap<>();
-        for (Map.Entry<String, Integer> e : colByName.entrySet()) {
-            Cell cell = row.getCell(e.getValue());
-            map.put(e.getKey(), cell == null ? "" : dataFormatter.formatCellValue(cell).trim());
-        }
-        return map;
-    }
-
-    private List<Map<String, String>> readAllDataRows(Sheet sheet, Map<String, Integer> cols, int startRowIndex) {
-        List<Map<String, String>> out = new ArrayList<>();
-        for (int r = startRowIndex; r <= sheet.getLastRowNum(); r++) {
-            Row row = sheet.getRow(r);
-            if (row == null || isRowEmpty(row, cols)) {
-                continue;
-            }
-            out.add(readRowAsMap(row, cols));
-        }
-        return out;
-    }
-
-    private List<MaturityLevelDTO> readLevelsData(Sheet sheet, Map<String, Integer> cols) {
-        List<MaturityLevelDTO> list = new ArrayList<>();
-        for (int r = 1; r <= sheet.getLastRowNum(); r++) {
-            Row row = sheet.getRow(r);
-            if (row == null || isRowEmpty(row, cols)) {
-                continue;
-            }
-            Map<String, String> m = readRowAsMap(row, cols);
-            String numStr = m.get("number");
-            String name = m.get("name");
-            if (isBlank(numStr) && isBlank(name)) {
-                continue;
-            }
-            MaturityLevelDTO level = new MaturityLevelDTO();
-            if (!isBlank(numStr)) {
-                try {
-                    double d = Double.parseDouble(numStr.trim());
-                    if (!Double.isFinite(d) || d != Math.rint(d) || d < 1 || d > 12) {
-                        throw new NumberFormatException();
-                    }
-                    level.setNumber((int) d);
-                } catch (NumberFormatException e) {
-                    level.setNumber(null);
-                }
-            }
-            level.setName(name);
-            String desc = m.get("description");
-            level.setDescription(isBlank(desc) ? null : desc);
-            list.add(level);
-        }
-        return list;
-    }
-
-    private Map<String, String> findDimensionRow(
-            Map<String, String> q,
-            List<Map<String, String>> dimensionRows,
-            int excelRow,
-            List<String> errors
-    ) {
-        String qId = blankToEmpty(q.get("dimensionId"));
-        String qName = blankToEmpty(q.get("dimensionName"));
-        if (isBlank(qId) && isBlank(qName)) {
-            errors.add("Row " + excelRow + ": dimensionId or dimensionName is required");
-            return null;
-        }
-        for (Map<String, String> d : dimensionRows) {
-            if (!isBlank(qId) && qId.equals(blankToEmpty(d.get("dimensionId")))) {
-                return d;
-            }
-        }
-        if (!isBlank(qId)) {
-            errors.add("Row " + excelRow + ": dimension not found for dimensionId=" + qId);
-            return null;
-        }
-        for (Map<String, String> d : dimensionRows) {
-            if (qName.equals(blankToEmpty(d.get("dimensionName")))) {
-                return d;
-            }
-        }
-        errors.add("Row " + excelRow + ": dimension not found for dimensionName=" + qName);
-        return null;
-    }
-
-    private Map<String, String> findModuleRow(
-            Map<String, String> q,
-            Map<String, String> dim,
-            List<Map<String, String>> moduleRows,
-            int excelRow,
-            List<String> errors
-    ) {
-        String qCode = blankToEmpty(q.get("moduleCode"));
-        String qModName = blankToEmpty(q.get("moduleName"));
-        if (isBlank(qCode) && isBlank(qModName)) {
-            errors.add("Row " + excelRow + ": moduleCode or moduleName is required");
-            return null;
-        }
-        String dimId = blankToEmpty(dim.get("dimensionId"));
-        String dimName = blankToEmpty(dim.get("dimensionName"));
-
-        for (Map<String, String> m : moduleRows) {
-            if (!dimensionRowMatches(m, dimId, dimName)) {
-                continue;
-            }
-            if (!isBlank(qCode) && qCode.equals(blankToEmpty(m.get("moduleCode")))) {
-                return m;
-            }
-        }
-        if (!isBlank(qCode)) {
-            errors.add("Row " + excelRow + ": module not found for dimension and moduleCode=" + qCode);
-            return null;
-        }
-        for (Map<String, String> m : moduleRows) {
-            if (!dimensionRowMatches(m, dimId, dimName)) {
-                continue;
-            }
-            if (qModName.equals(blankToEmpty(m.get("moduleName")))) {
-                return m;
-            }
-        }
-        errors.add("Row " + excelRow + ": module not found for dimension and moduleName=" + qModName);
-        return null;
-    }
-
-    private boolean dimensionRowMatches(Map<String, String> m, String dimId, String dimName) {
-        String mDimId = blankToEmpty(m.get("dimensionId"));
-        String mDimName = blankToEmpty(m.get("dimensionName"));
-        if (!isBlank(dimId)) {
-            return dimId.equals(mDimId);
-        }
-        return dimName.equals(mDimName);
-    }
-
-    private Map<String, String> findPracticeRow(
-            Map<String, String> q,
-            Map<String, String> dim,
-            Map<String, String> mod,
-            List<Map<String, String>> practiceRows,
-            int excelRow,
-            List<String> errors
-    ) {
-        String qPrCode = blankToEmpty(q.get("practiceCode"));
-        String qPrId = blankToEmpty(q.get("practiceId"));
-        String qPrName = blankToEmpty(q.get("practiceName"));
-        if (isBlank(qPrCode) && isBlank(qPrId) && isBlank(qPrName)) {
-            errors.add("Row " + excelRow + ": practiceCode, legacy practiceId, or practiceName is required");
-            return null;
-        }
-        String dimId = blankToEmpty(dim.get("dimensionId"));
-        String dimName = blankToEmpty(dim.get("dimensionName"));
-        String modCode = blankToEmpty(mod.get("moduleCode"));
-        String modName = blankToEmpty(mod.get("moduleName"));
-
-        for (Map<String, String> p : practiceRows) {
-            if (!dimensionRowMatches(p, dimId, dimName)) {
-                continue;
-            }
-            if (!moduleRowMatches(p, modCode, modName)) {
-                continue;
-            }
-            if (!isBlank(qPrCode) && qPrCode.equalsIgnoreCase(blankToEmpty(p.get("practiceCode")))) {
-                return p;
-            }
-        }
-        if (!isBlank(qPrCode)) {
-            errors.add("Row " + excelRow + ": practice not found for practiceCode=" + qPrCode);
-            return null;
-        }
-        for (Map<String, String> p : practiceRows) {
-            if (!dimensionRowMatches(p, dimId, dimName) || !moduleRowMatches(p, modCode, modName)) {
-                continue;
-            }
-            if (!isBlank(qPrId) && qPrId.equals(blankToEmpty(p.get("practiceId")))) {
-                return p;
-            }
-        }
-        if (!isBlank(qPrId)) {
-            errors.add("Row " + excelRow + ": practice not found for practiceId=" + qPrId);
-            return null;
-        }
-        for (Map<String, String> p : practiceRows) {
-            if (!dimensionRowMatches(p, dimId, dimName)) {
-                continue;
-            }
-            if (!moduleRowMatches(p, modCode, modName)) {
-                continue;
-            }
-            if (qPrName.equals(blankToEmpty(p.get("practiceName")))) {
-                return p;
-            }
-        }
-        errors.add("Row " + excelRow + ": practice not found for practiceName=" + qPrName);
-        return null;
-    }
-
-    private boolean moduleRowMatches(Map<String, String> p, String modCode, String modName) {
-        String pCode = blankToEmpty(p.get("moduleCode"));
-        String pName = blankToEmpty(p.get("moduleName"));
-        if (!isBlank(modCode)) {
-            return modCode.equals(pCode);
-        }
-        return modName.equals(pName);
-    }
-
-    private static String blankToEmpty(String s) {
-        return s == null ? "" : s.trim();
-    }
-
-    private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
+    public WorkbookParseResult parseExcelWorkbook(InputStream inputStream) {
+        return new MaturityModelWorkbookParser(objectMapper).parse(inputStream);
     }
 
     public byte[] exportMaturityModelToXlsx(MaturityModelDTO model) throws IOException {
@@ -930,13 +369,16 @@ public class MaturityModelExcelService {
         Sheet sheet = workbook.createSheet("Instructions");
         List<String> lines = List.of(
                 "Edit data on the six model sheets; keep their names and column headers. Optional newer columns may be omitted in older workbooks.",
-                "Use one row on Model. Imported models are inactive; choose a domain in the editor and review before saving as a new model or version.",
+                "Use one row on Model. Import opens an unsaved editor draft; choose a domain, correct the editor issues, then save an inactive model or version.",
                 "Levels: define 2 to 12 levels numbered 1..N. Description is optional.",
                 "Join items using dimensionId, moduleCode and practiceCode. Codes must be unique among siblings. If changing a code, update all child references and dependencies.",
                 "moduleCoRequisites and moduleMutex are optional JSON arrays of other module codes in the same dimension. Co-requisites share visibility; mutex modules cannot both be visible. Define a pair once or on both modules.",
                 "Informational editor badges: moduleMandatoryBadge is true/false; moduleReinforces and moduleSubstitutes are JSON arrays of sibling module codes. These notes add no visibility, completion, or scoring constraints.",
                 "modulePrerequisites is an optional JSON array of earlier module codes in the same dimension. Visible modules require visible prerequisites.",
-                "Sheet row order determines dimension, module, practice and question order. Every dimension/module/practice must lead to a question. Remove child rows when deleting an item.",
+                "Sheet row order determines dimension, module, practice and question order. Empty branches are imported and must be completed or removed in the editor before saving. Remove child rows when deleting their parent.",
+                "Blank required text, missing numeric settings and out-of-range values remain editable and are reported by normal editor validation. Invalid numbers/booleans, malformed or unsupported JSON, unknown question types, duplicate identifiers and broken/ambiguous references abort the whole import with cell locations.",
+                "When importing into an existing model, the workbook replaces draft structure, scoring and release notes. Omitted items become removals. Name, description and domain stay unchanged. Review all differences before saving a new inactive version; saved versions and assessments are unchanged.",
+                "Populated columns outside the template abort import. Instructions and other auxiliary sheets are not model data; extra sheet names are reported as warnings. Supported formulas are evaluated locally; replace failing formulas with values.",
                 "Aggregation rules: AVERAGE, WEIGHTED_AVERAGE, MINIMUM, MAXIMUM, SUM, MEDIAN. Empty values use the application defaults. Weights must be positive; optional questions may have zero weight.",
                 "dimensionMappingRules: JSON array, one threshold per level, starting at zero, strictly increasing within 0..1. Example: [{\"levelNumber\":1,\"minimumScore\":0},{\"levelNumber\":2,\"minimumScore\":0.5}].",
                 "Gating thresholds: minimumCoverage and minimumIncludedCount are percentages from 0 to 100 (default 0, disabled). Coverage gates only weighted mean. A failed minimum withholds the element from parent aggregation.",

@@ -222,6 +222,13 @@ public class MaturityModelService {
                 return toEditorDocument(source);
         }
 
+        /** Workbook parsing has already checked representation; unfinished content stays editable. */
+        public MaturityModelEditorDTO prepareImportedEditorDocument(MaturityModelDTO source) {
+                MaturityModelEditorDTO document = toEditorDocument(source);
+                document.setChangelogMarkdown(source.getChangelogMarkdown() == null ? "" : source.getChangelogMarkdown());
+                return document;
+        }
+
         public MaturityModelDTO createFromEditor(MaturityModelEditorDTO editor) {
                 return createFromEditor(editor, null);
         }

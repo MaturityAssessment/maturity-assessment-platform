@@ -1,6 +1,8 @@
 import { useRef, type ChangeEvent, type ReactNode } from "react";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
-import { TopNavbarWithTabs, Notice } from "@/components";
+import { TopNavbarWithTabs } from "@/components";
+import EditorNoticeView from "./EditorNoticeView";
+import { EDIT_VERSION_IMPORT_WARNING } from "../model/editorImport";
 import {
   EDITOR_STEPS,
   type EditorNotice,
@@ -45,9 +47,8 @@ export default function EditorChrome({
 
   const handleImportChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && (await onImportFile(file))) {
-      event.target.value = "";
-    }
+    event.target.value = "";
+    if (file) await onImportFile(file);
   };
 
   return (
@@ -108,7 +109,7 @@ export default function EditorChrome({
             <button
               type="button"
               onClick={() => importInput.current?.click()}
-              disabled={importing}
+              disabled={importing || saving}
               className="hidden rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60 sm:inline-flex"
             >
               {importing ? "Importing..." : "Import Excel"}
@@ -119,20 +120,16 @@ export default function EditorChrome({
 
       <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
         {notice && (
-          <Notice
-            type={notice.type}
-            message={notice.message}
-            onDismiss={onDismissNotice}
-          />
+          <EditorNoticeView notice={notice} onDismiss={onDismissNotice} />
         )}
-
+        {editing && <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{EDIT_VERSION_IMPORT_WARNING}</p>}
 
         <div
           role="tabpanel"
           id={`model-editor-panel-${step}`}
           aria-labelledby={`model-editor-tab-${step}`}
         >
-          {children}
+          <fieldset disabled={importing || saving} className="min-w-0">{children}</fieldset>
         </div>
       </main>
 
@@ -171,7 +168,7 @@ export default function EditorChrome({
               <button
                 type="button"
                 onClick={() => void onSave()}
-                disabled={saving}
+                disabled={saving || importing}
                 className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {saving

@@ -4,7 +4,7 @@ import com.master_thesis.maturity_assessment.auth.models.User;
 import com.master_thesis.maturity_assessment.maturity_models.dto.MaturityModelDTO;
 import com.master_thesis.maturity_assessment.maturity_models.dto.UpdateMaturityModelSettingsRequest;
 import com.master_thesis.maturity_assessment.maturity_models.dto.MaturityModelSummaryDTO;
-import com.master_thesis.maturity_assessment.maturity_models.dto.CsvUploadResponse;
+import com.master_thesis.maturity_assessment.maturity_models.dto.WorkbookParseResult;
 import com.master_thesis.maturity_assessment.maturity_models.dto.MaturityModelEditorDTO;
 import com.master_thesis.maturity_assessment.maturity_models.dto.MaturityModelEditorImportResponse;
 import com.master_thesis.maturity_assessment.maturity_models.services.MaturityModelExcelService;
@@ -118,20 +118,19 @@ public class MaturityModelController {
                     false, "Invalid file type", null, new ArrayList<>(), "Please upload an Excel file (.xlsx)."));
         }
         try {
-            CsvUploadResponse parsed = maturityModelExcelService.parseExcelWorkbook(file.getInputStream());
+            WorkbookParseResult parsed = maturityModelExcelService.parseExcelWorkbook(file.getInputStream());
             if (!parsed.isSuccess() || parsed.getMaturityModel() == null) {
-                return ResponseEntity.badRequest().body(new MaturityModelEditorImportResponse(
-                        false, parsed.getMessage(), null, new ArrayList<>(), parsed.getErrorDetails()));
+                var response = new MaturityModelEditorImportResponse(
+                        false, parsed.getMessage(), null, parsed.getWarnings(), parsed.getErrorDetails());
+                response.setIssues(parsed.getIssues());
+                return ResponseEntity.badRequest().body(response);
             }
             parsed.getMaturityModel().setDomainId(domainId);
-            MaturityModelEditorDTO document = maturityModelService.prepareEditorDocument(parsed.getMaturityModel());
-            if (parsed.getMaturityModel().getChangelogMarkdown() != null) {
-                document.setChangelogMarkdown(parsed.getMaturityModel().getChangelogMarkdown());
-            }
-            List<String> warnings = new ArrayList<>();
-            warnings.add("Review generated item codes and imported content before saving.");
-            return ResponseEntity.ok(new MaturityModelEditorImportResponse(
-                    true, "Workbook loaded into the editor.", document, warnings, null));
+            MaturityModelEditorDTO document = maturityModelService.prepareImportedEditorDocument(parsed.getMaturityModel());
+            var response = new MaturityModelEditorImportResponse(
+                    true, "Workbook loaded into the editor.", document, parsed.getWarnings(), null);
+            response.setSources(parsed.getSources());
+            return ResponseEntity.ok(response);
         } catch (IllegalOperationException e) {
             return ResponseEntity.badRequest().body(new MaturityModelEditorImportResponse(
                     false, "Workbook validation failed", null, new ArrayList<>(), e.getMessage()));

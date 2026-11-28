@@ -5,6 +5,7 @@ import AggregationRuleField from "../components/AggregationRuleField";
 import ChildWeightField from "../components/ChildWeightField";
 import { TEXT_LIMITS } from "@/config/textLimits";
 import { defaultMappingRules } from "../model/editorDocument";
+import { removeWorkbookLevelSource } from "../model/editorImport";
 
 export default function ScaleStep({
   document,
@@ -33,6 +34,7 @@ export default function ScaleStep({
     onChange({
       ...document,
       levels,
+      workbookSources: removeWorkbookLevelSource(document.workbookSources, removedIndex),
       targetProfiles: document.targetProfiles ? { ...document.targetProfiles, profiles: document.targetProfiles.profiles.map(profile => ({ ...profile, expectedLevel: profile.expectedLevel == null ? null : profile.expectedLevel === removedIndex + 1 ? -1 : profile.expectedLevel > removedIndex + 1 ? profile.expectedLevel - 1 : profile.expectedLevel })) } : null,
       dimensions: document.dimensions.map((dimension) => ({
         ...dimension,

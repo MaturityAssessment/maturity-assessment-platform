@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false", "app.evidence.upload-dir=/tmp/issue18-evidence"})
 @EnabledIfEnvironmentVariable(named = "TARGET_PROFILES_PERSISTENCE_TEST", matches = "true")
-@Import({com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class, MaturityModelService.class, MaturityModelExcelService.class, CsvParsingService.class, TargetProfilesPersistenceIntegrationTest.Json.class,
+@Import({com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class, MaturityModelService.class, MaturityModelExcelService.class,  TargetProfilesPersistenceIntegrationTest.Json.class,
         AssessmentService.class, AssessmentEvidenceWorkflowService.class, AssessmentAuditService.class,
         EvidenceLifecycleService.class, EvidenceService.class, FileStorageService.class, MaturityScoringService.class})
 class TargetProfilesPersistenceIntegrationTest {

@@ -674,13 +674,6 @@ export interface MaturityModelForm {
   dimensions: DimensionForm[];
 }
 
-export interface CsvUploadResponse {
-  success: boolean;
-  message: string;
-  maturityModel?: MaturityModel;
-  errorDetails?: string;
-}
-
 export type ModelEditorQuestionType = Question["type"];
 
 export interface ModelEditorQuestion {
@@ -775,6 +768,8 @@ export interface ModelEditorDimension {
 }
 
 export interface MaturityModelEditorDocument {
+  /** Browser draft metadata; excluded from model writes. */
+  workbookSources?: Record<string, WorkbookImportSource>;
   targetProfiles?: TargetProfileConfiguration | null;
   name: string;
   description: string;
@@ -806,6 +801,25 @@ export interface MaturityModelEditorImportResponse {
   };
   warnings?: string[];
   errorDetails?: string;
+  issues?: WorkbookImportIssue[];
+  sources?: Record<string, WorkbookImportSource>;
+}
+
+export interface WorkbookImportSource {
+  sheet: string;
+  row: number;
+  cells: Record<string, string>;
+}
+
+export interface WorkbookImportIssue {
+  code: string;
+  sheet?: string;
+  row?: number;
+  column?: string;
+  cell?: string;
+  field?: string;
+  value?: string;
+  message: string;
 }
 
 export interface CreateUserRequest {

@@ -1,7 +1,7 @@
 package com.master_thesis.maturity_assessment.maturity_models.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.master_thesis.maturity_assessment.maturity_models.dto.CsvUploadResponse;
+import com.master_thesis.maturity_assessment.maturity_models.dto.WorkbookParseResult;
 import com.master_thesis.maturity_assessment.maturity_models.dto.DimensionDTO;
 import com.master_thesis.maturity_assessment.maturity_models.dto.MaturityLevelDTO;
 import com.master_thesis.maturity_assessment.maturity_models.dto.MaturityModelDTO;
@@ -29,8 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class MaturityModelExcelServiceTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final CsvParsingService csvParsingService = new CsvParsingService(objectMapper);
-    private final MaturityModelExcelService excelService = new MaturityModelExcelService(csvParsingService, objectMapper);
+    private final MaturityModelExcelService excelService = new MaturityModelExcelService(objectMapper);
 
     @Test
     void combinedScoreLimitsRoundTripThroughWorkbookAtEveryScope() throws Exception {
@@ -141,7 +140,7 @@ class MaturityModelExcelServiceTest {
         model.setLevels(sampleFiveLevels());
 
         byte[] xlsx = excelService.exportMaturityModelToXlsx(model);
-        CsvUploadResponse parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
+        WorkbookParseResult parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
 
         assertTrue(parsed.isSuccess(), parsed.getErrorDetails());
         assertNotNull(parsed.getMaturityModel());
@@ -303,7 +302,7 @@ class MaturityModelExcelServiceTest {
         MaturityModelDTO model = buildSampleModel();
         model.getDimensions().getFirst().getModules().getFirst().getPractices().getFirst()
                 .getQuestions().getFirst().setType("evidence");
-        CsvUploadResponse parsed = excelService.parseExcelWorkbook(
+        WorkbookParseResult parsed = excelService.parseExcelWorkbook(
                 new ByteArrayInputStream(excelService.exportMaturityModelToXlsx(model)));
         assertFalse(parsed.isSuccess());
         assertTrue(parsed.getErrorDetails().contains("questionType"), parsed.getErrorDetails());
@@ -369,7 +368,7 @@ class MaturityModelExcelServiceTest {
         model.setDimensions(List.of(dimension));
 
         byte[] xlsx = excelService.exportMaturityModelToXlsx(model);
-        CsvUploadResponse parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
+        WorkbookParseResult parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
         assertTrue(parsed.isSuccess(), parsed.getErrorDetails());
         assertFalse(Boolean.TRUE.equals(parsed.getMaturityModel().getIsActive()));
         QuestionDTO out = parsed.getMaturityModel().getDimensions().get(0).getModules().get(0).getPractices().get(0).getQuestions().get(0);
@@ -430,7 +429,7 @@ class MaturityModelExcelServiceTest {
         model.setDimensions(List.of(dimension));
 
         byte[] xlsx = excelService.exportMaturityModelToXlsx(model);
-        CsvUploadResponse parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
+        WorkbookParseResult parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
         assertTrue(parsed.isSuccess(), parsed.getErrorDetails());
         assertFalse(Boolean.TRUE.equals(parsed.getMaturityModel().getIsActive()));
         QuestionDTO out = parsed.getMaturityModel().getDimensions().get(0).getModules().get(0).getPractices().get(0).getQuestions().get(0);
@@ -487,7 +486,7 @@ class MaturityModelExcelServiceTest {
         model.setDimensions(List.of(dimension));
 
         byte[] xlsx = excelService.exportMaturityModelToXlsx(model);
-        CsvUploadResponse parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
+        WorkbookParseResult parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
         assertTrue(parsed.isSuccess(), parsed.getErrorDetails());
         assertFalse(Boolean.TRUE.equals(parsed.getMaturityModel().getIsActive()));
         QuestionDTO out = parsed.getMaturityModel().getDimensions().get(0).getModules().get(0).getPractices().get(0).getQuestions().get(0);
@@ -512,13 +511,13 @@ class MaturityModelExcelServiceTest {
             h.createCell(last).setCellValue("dimensionName");
             Row data = mod.getRow(1);
             if (data != null) {
-                data.createCell(last).setCellValue("legacy-redundant-name");
+                data.createCell(last).setCellValue(model.getDimensions().getFirst().getName());
             }
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             wb.write(bos);
             xlsx = bos.toByteArray();
         }
-        CsvUploadResponse parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
+        WorkbookParseResult parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
         assertTrue(parsed.isSuccess(), parsed.getErrorDetails());
     }
 
@@ -538,7 +537,7 @@ class MaturityModelExcelServiceTest {
             wb.write(bos);
             xlsx = bos.toByteArray();
         }
-        CsvUploadResponse parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
+        WorkbookParseResult parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
         assertTrue(parsed.isSuccess(), parsed.getErrorDetails());
         assertFalse(Boolean.TRUE.equals(parsed.getMaturityModel().getIsActive()));
     }
@@ -551,7 +550,7 @@ class MaturityModelExcelServiceTest {
             wb.write(bos);
             bad = bos.toByteArray();
         }
-        CsvUploadResponse parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(bad));
+        WorkbookParseResult parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(bad));
         assertFalse(parsed.isSuccess());
         assertNotNull(parsed.getErrorDetails());
         assertTrue(parsed.getErrorDetails().contains("Missing sheet"));
@@ -602,7 +601,7 @@ class MaturityModelExcelServiceTest {
             xlsx = bos.toByteArray();
         }
 
-        CsvUploadResponse parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
+        WorkbookParseResult parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
         assertFalse(parsed.isSuccess());
         assertNotNull(parsed.getErrorDetails());
         assertTrue(parsed.getErrorDetails().contains("practice not found"));
@@ -640,7 +639,7 @@ class MaturityModelExcelServiceTest {
 
         byte[] xlsx = excelService.exportMaturityModelToXlsx(model);
 
-        CsvUploadResponse parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
+        WorkbookParseResult parsed = excelService.parseExcelWorkbook(new ByteArrayInputStream(xlsx));
         assertTrue(parsed.isSuccess(), parsed.getErrorDetails());
         assertEquals(5, parsed.getMaturityModel().getLevels().size());
         assertEquals("Not Implemented", parsed.getMaturityModel().getLevels().get(0).getName());
