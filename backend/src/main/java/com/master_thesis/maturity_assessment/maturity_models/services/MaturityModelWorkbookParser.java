@@ -61,6 +61,9 @@ final class MaturityModelWorkbookParser {
             Table modulesTable = table(workbook, SHEET_MODULES, MODULE_HEADERS, MODULE_OPTIONAL_HEADERS);
             Table practicesTable = table(workbook, SHEET_PRACTICES, PRACTICE_HEADERS, PRACTICE_OPTIONAL_HEADERS);
             Table questionsTable = table(workbook, SHEET_QUESTIONS, QUESTION_HEADERS, QUESTION_OPTIONAL_HEADERS);
+            boolean keyedWorkbook = dimensionsTable.keyed;
+            for (Table table : List.of(modulesTable, practicesTable, questionsTable)) if (table.keyed != keyedWorkbook)
+                error("MIXED_WORKBOOK_FORMAT", table.name, 1, null, null, "", "Use workbook key headers consistently on all four structure sheets.");
             for (Table table : List.of(practicesTable, questionsTable)) {
                 if (!table.columns.containsKey("practiceCode") && !table.columns.containsKey("practiceId")) {
                     error("MISSING_HEADER", table.name, 1, null, "practiceCode", "",
@@ -81,6 +84,7 @@ final class MaturityModelWorkbookParser {
             SourceRow overview = modelTable.rows.isEmpty() ? modelTable.row(1) : modelTable.rows.getFirst();
             MaturityModelDTO model = readBean(overview, MaturityModelDTO.class, "model");
             model.setIsActive(false);
+            model.setStableIdentityMatching(keyedWorkbook);
             sources.put("model", overview.source());
             List<MaturityLevelDTO> levels = new ArrayList<>();
             Map<MaturityLevelDTO, SourceRow> levelRows = new IdentityHashMap<>();
@@ -182,6 +186,12 @@ final class MaturityModelWorkbookParser {
             }
             for (var parent : practices) duplicate(questions, parent, "questionCode");
             if (!issues.isEmpty()) return failure();
+            if (keyedWorkbook) for (var item : StreamItems.concat(dimensions, modules, practices, questions)) {
+                String field = item.value instanceof DimensionDTO ? "dimensionId" : item.value instanceof ModuleDTO ? "moduleCode"
+                        : item.value instanceof PracticeDTO ? "practiceCode" : "questionCode";
+                if (item.row.text(field).contains(".")) item.row.fail(field, "INVALID_WORKBOOK_KEY", "Workbook keys cannot contain dots; dots separate elements in full reference paths.");
+            }
+            if (!issues.isEmpty()) return failure();
             generateCodes(dimensions, DimensionDTO::getId, DimensionDTO::setId, "D");
             for (var parent : dimensions) generateCodes(children(modules, parent), ModuleDTO::getCode, ModuleDTO::setCode, "M");
             for (var parent : modules) generateCodes(children(practices, parent), PracticeDTO::getCode, PracticeDTO::setCode, "P");
@@ -214,6 +224,35 @@ final class MaturityModelWorkbookParser {
             validateRuleReferences(dimensions, modules, practices, questions);
             readTargetProfiles(workbook, model);
             if (!issues.isEmpty()) return failure();
+            Set<String> identities = new HashSet<>();
+            for (var item : StreamItems.concat(dimensions, modules, practices, questions)) {
+                String key = item.row.text("elementKey");
+                if (!key.isBlank()) try {
+                    if (!java.util.UUID.fromString(key).toString().equals(key) || !identities.add(key)) throw new IllegalArgumentException();
+                } catch (IllegalArgumentException exception) {
+                    item.row.fail("elementKey", "INVALID_ELEMENT_IDENTITY", "Use an unchanged exported UUID identity once, or leave it empty for a new element.");
+                }
+            }
+            if (!issues.isEmpty()) return failure();
+            if (keyedWorkbook) {
+                Map<String, String> codes = new LinkedHashMap<>();
+                Map<String, Set<String>> siblingCodes = new LinkedHashMap<>();
+                for (var item : StreamItems.concat(dimensions, modules, practices, questions)) {
+                    String supplied = item.row.text("publicCode");
+                    String code = supplied.isBlank() ? WorkbookCodeMapping.generatedCode(item.path, item.row.text(
+                            item.value instanceof DimensionDTO ? "dimensionName" : item.value instanceof ModuleDTO ? "moduleName"
+                                    : item.value instanceof PracticeDTO ? "practiceName" : "questionText")) : supplied;
+                    if (!code.matches("[A-Za-z][A-Za-z0-9_-]{0,63}")) item.row.fail("publicCode", "INVALID_PUBLIC_CODE",
+                            "Leave publicCode blank to generate a label, or use a letter followed by up to 63 letters, numbers, underscores or hyphens.");
+                    String scope = item.path.substring(0, item.path.lastIndexOf('.'));
+                    if (!siblingCodes.computeIfAbsent(scope, key -> new HashSet<>()).add(code.toLowerCase(Locale.ROOT)))
+                        item.row.fail("publicCode", "DUPLICATE_PUBLIC_CODE", "This public code collides with another label in the same parent. Change or clear the override.");
+                    codes.put(item.path, code);
+                    if (!supplied.isBlank()) item.row.fields.put("code", item.row.cell("publicCode"));
+                }
+                if (!issues.isEmpty()) return failure();
+                WorkbookCodeMapping.apply(model, codes, mapper);
+            }
             var result = new WorkbookParseResult(true, "Workbook loaded into the editor.", model, null);
             result.setSources(sources); result.setWarnings(warnings);
             return result;
@@ -230,10 +269,18 @@ final class MaturityModelWorkbookParser {
             error("MISSING_SHEET", name, null, null, null, "", "Missing sheet: " + name); return table;
         }
         Set<String> allowed = new LinkedHashSet<>(required); allowed.addAll(optional);
+        if (Set.of(SHEET_DIMENSIONS, SHEET_MODULES, SHEET_PRACTICES, SHEET_QUESTIONS).contains(name)) {
+            allowed.add("publicCode"); allowed.add("elementKey");
+        }
         Row header = table.sheet.getRow(0);
         if (header != null) for (Cell cell : header) {
             String value = formatter.formatCellValue(cell).trim();
             if (value.isBlank()) continue;
+            String actual = value;
+            for (String field : allowed) if (!field.equals(workbookHeader(field)) && workbookHeader(field).equals(value)) {
+                value = field; table.keyed = true; break;
+            }
+            table.displayFields.put(value, actual);
             if (table.columns.putIfAbsent(value, cell.getColumnIndex()) != null)
                 error("DUPLICATE_HEADER", name, 1, cell.getColumnIndex(), value, value, "Duplicate header: " + value);
         }
@@ -265,6 +312,7 @@ final class MaturityModelWorkbookParser {
         for (var entry : properties.entrySet()) {
             String property = entry.getKey(); JavaType fieldType = entry.getValue();
             String header = prefix.isEmpty() ? property : prefix + Character.toUpperCase(property.charAt(0)) + property.substring(1);
+            if (property.equals("elementKey")) header = "elementKey";
             for (var alias : ALIASES.entrySet()) if (alias.getValue().equals(property)) header = alias.getKey();
             if (Set.of("id", "practiceId", "maturityModelId", "moduleId", "dimensionId", "sortOrder", "isActive", "domainId").contains(property)
                     && !(type == DimensionDTO.class && property.equals("id"))) continue;
@@ -273,7 +321,8 @@ final class MaturityModelWorkbookParser {
             if (header.equals("practiceId") || header.equals("modelLevels")) continue;
             String raw = row.text(header);
             Object value;
-            if (fieldType.hasRawClass(String.class)) value = raw.isBlank() &&
+            if (property.equals("elementKey")) value = raw.isBlank() ? null : raw;
+            else if (fieldType.hasRawClass(String.class)) value = raw.isBlank() &&
                     (Set.of("help", "scaleMinLabel", "scaleMaxLabel").contains(property)
                             || property.equals("description") && type != MaturityModelDTO.class) ? null : raw;
             else if (fieldType.hasRawClass(Boolean.class)) {
@@ -444,7 +493,7 @@ final class MaturityModelWorkbookParser {
         }
     }
     private void validateModuleReferences(List<Item<ModuleDTO>> modules) {
-        for (var item : modules) for (String field : List.of("modulePrerequisites", "moduleCoRequisites", "moduleMutex", "moduleReinforces", "moduleSubstitutes")) {
+        for (var item : modules) for (String field : List.of("modulePrerequisites", "moduleCoRequisites", "moduleMutex")) {
             List<String> refs = switch (field) {
                 case "modulePrerequisites" -> item.value.getPrerequisiteModuleCodes();
                 case "moduleCoRequisites" -> item.value.getCoRequisiteModuleCodes();
@@ -581,8 +630,15 @@ final class MaturityModelWorkbookParser {
     }
 
     private record Item<T>(SourceRow row, T value, String path, Item<?> parent) {}
+    private static final class StreamItems {
+        @SafeVarargs static List<Item<?>> concat(List<? extends Item<?>>... lists) {
+            List<Item<?>> result = new ArrayList<>(); for (var list : lists) result.addAll(list); return result;
+        }
+    }
     private final class Table {
         final String name; final Sheet sheet;
+        boolean keyed;
+        final Map<String, String> displayFields = new LinkedHashMap<>();
         final Map<String, Integer> columns = new LinkedHashMap<>();
         final List<SourceRow> rows = new ArrayList<>();
         Table(String name, Sheet sheet) { this.name = name; this.sheet = sheet; }
@@ -624,7 +680,7 @@ final class MaturityModelWorkbookParser {
         }
         void fail(String field, String code, String message) {
             Cell cell = get(field);
-            error(code, table.name, index + 1, table.columns.get(field), field,
+            error(code, table.name, index + 1, table.columns.get(field), table.displayFields.getOrDefault(field, field),
                     cell == null ? "" : formatter.formatCellValue(cell), message);
         }
         WorkbookImportSource source() { return new WorkbookImportSource(table.name, index + 1, fields); }

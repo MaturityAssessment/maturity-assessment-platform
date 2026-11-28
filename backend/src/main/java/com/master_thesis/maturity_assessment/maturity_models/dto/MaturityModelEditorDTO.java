@@ -8,11 +8,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ID-free write/read contract used by the maturity-model editor.
+ * Database-ID-free write/read contract used by the maturity-model editor.
  * Database primary keys and foreign keys deliberately do not cross this boundary.
+ * elementKey is an opaque logical identity retained across versions, independent of codes.
  */
 @Data
 public class MaturityModelEditorDTO {
+    private Boolean stableIdentityMatching;
     private com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration targetProfiles;
 
     private String name;
@@ -26,6 +28,7 @@ public class MaturityModelEditorDTO {
 
     @Data
     public static class EditorDimensionDTO {
+        private String elementKey;
         private String code;
         private String name;
         private String description;
@@ -46,6 +49,7 @@ public class MaturityModelEditorDTO {
 
     @Data
     public static class EditorModuleDTO {
+        private String elementKey;
         private Boolean visible = true;
         private List<String> prerequisiteModuleCodes = new ArrayList<>();
         private List<String> coRequisiteModuleCodes = new ArrayList<>();
@@ -73,6 +77,7 @@ public class MaturityModelEditorDTO {
 
     @Data
     public static class EditorPracticeDTO {
+        private String elementKey;
         private List<EvidenceRequirement> evidenceRequirements = new ArrayList<>();
         private Boolean requiresEvidence = false;
         private String code;
@@ -94,6 +99,7 @@ public class MaturityModelEditorDTO {
 
     @Data
     public static class EditorQuestionDTO {
+        private String elementKey;
         private String code;
         private Double weight;
         private String text;

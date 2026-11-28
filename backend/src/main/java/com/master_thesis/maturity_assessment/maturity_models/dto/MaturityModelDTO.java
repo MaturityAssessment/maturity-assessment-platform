@@ -7,6 +7,7 @@ import com.master_thesis.maturity_assessment.maturity_models.models.AggregationR
 
 @Data
 public class MaturityModelDTO {
+    private Boolean stableIdentityMatching;
     private Long id; // Optional for creation, required for updates
 
     private com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration targetProfiles;

@@ -46,7 +46,7 @@ class MaturityModelWorkbookImportTest {
     private WorkbookParseResult parse(Consumer<Workbook> edit) throws Exception { return excel.parseExcelWorkbook(new ByteArrayInputStream(workbook(edit))); }
     private Cell cell(Workbook book, String sheet, int row, String field) {
         Sheet target = book.getSheet(sheet);
-        for (Cell header : target.getRow(0)) if (field.equals(header.getStringCellValue())) {
+        for (Cell header : target.getRow(0)) if (MaturityModelExcelService.workbookHeader(field).equals(header.getStringCellValue())) {
             Row data = target.getRow(row); if (data == null) data = target.createRow(row);
             return data.getCell(header.getColumnIndex(), Row.MissingCellPolicy.CREATE_NULL_AS_BLANK);
         }
@@ -115,7 +115,7 @@ class MaturityModelWorkbookImportTest {
     void unrepresentableValuesAbortWithCellFieldAndOriginalValue(String sheet, String field, String value, String code) throws Exception {
         var result = parse(book -> set(book, sheet, field, value));
         assertFalse(result.isSuccess()); assertNull(result.getMaturityModel());
-        var issue = result.getIssues().stream().filter(i -> i.code().equals(code) && field.equals(i.field())).findFirst().orElseThrow();
+        var issue = result.getIssues().stream().filter(i -> i.code().equals(code) && MaturityModelExcelService.workbookHeader(field).equals(i.field())).findFirst().orElseThrow();
         assertEquals(sheet, issue.sheet()); assertEquals(2, issue.row()); assertNotNull(issue.column()); assertEquals(issue.column() + "2", issue.cell());
         assertEquals(value, issue.value()); assertTrue(result.getErrorDetails().contains(sheet + "!" + issue.cell()));
     }

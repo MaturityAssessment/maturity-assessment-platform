@@ -3,7 +3,7 @@ import type { EditorIssue, EditorNotice } from "./editorTypes";
 import { hydrateDocument } from "./editorDocument.ts";
 import { reconcileDocument } from "./editorChanges.ts";
 
-export const EDIT_VERSION_IMPORT_WARNING = "Importing replaces this draft’s structure, scoring, and release notes. Items absent from the workbook will be removed from the draft. The model’s name, description, and domain are preserved. Review all additions, removals, and scoring changes before saving a new inactive version. Existing saved versions and assessments stay unchanged.";
+export const EDIT_VERSION_IMPORT_WARNING = "Importing replaces this draft’s structure, scoring, and release notes. Items absent from the workbook will be removed from the draft. The model’s name, description, and domain are preserved. Retain the hidden identity column when editing an exported workbook; elements without an identity are treated as new. Review all additions, removals, and scoring changes before saving a new inactive version. Existing saved versions and assessments stay unchanged.";
 
 /** Apply only a completely parsed response. Failed imports never produce a replacement document. */
 export function prepareWorkbookImport(

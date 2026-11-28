@@ -49,6 +49,43 @@ class MaturityModelExcelPersistenceIntegrationTest {
     @Autowired private EntityManager entityManager;
 
     @Test
+    void workbookCodeRenamesPreserveIdentityAcrossPersistedVersionsAndCreationClonesGetNewIdentity() throws Exception {
+        var imported = excel.parseExcelWorkbook(Files.newInputStream(Path.of("../frontend/public/templates/maturity-model-template.xlsx")));
+        Domain domain = new Domain(); domain.setName("Identity integration " + UUID.randomUUID()); domain.setIconKey("layers"); domain.setColorKey("blue");
+        domain = domains.saveAndFlush(domain); imported.getMaturityModel().setDomainId(domain.getId());
+        var original = models.createFromEditor(models.prepareEditorDocument(imported.getMaturityModel()));
+        byte[] edited;
+        try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(excel.exportMaturityModelToXlsx(original)));
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            for (String name : List.of("Dimensions", "Modules", "Practices", "Questions")) {
+                var sheet = workbook.getSheet(name); int column = -1;
+                for (var header : sheet.getRow(0)) if (header.getStringCellValue().equals("publicCode")) column = header.getColumnIndex();
+                for (var row : sheet) if (row.getRowNum() > 0) row.getCell(column).setCellValue("RENAMED_" + row.getRowNum());
+            }
+            workbook.write(out); edited = out.toByteArray();
+        }
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "model.xlsx", "", edited);
+        var controller = new com.master_thesis.maturity_assessment.maturity_models.controllers.MaturityModelController(models, excel);
+        var response = controller.parseEditorUpload(file, domain.getId(), original.getId());
+        assertEquals(200, response.getStatusCode().value(), response.getBody().getErrorDetails());
+        var version = models.createVersionFromEditor(original.getId(), response.getBody().getDocument());
+        entityManager.flush(); entityManager.clear();
+        var saved = models.getMaturityModelById(version.getId());
+        var beforeD = original.getDimensions().getFirst(); var afterD = saved.getDimensions().getFirst();
+        assertEquals(beforeD.getElementKey(), afterD.getElementKey()); assertEquals("RENAMED_1", afterD.getId());
+        var beforeM = beforeD.getModules().getFirst(); var afterM = afterD.getModules().getFirst();
+        assertEquals(beforeM.getElementKey(), afterM.getElementKey()); assertNotEquals(beforeM.getId(), afterM.getId());
+        var beforeP = beforeM.getPractices().getFirst(); var afterP = afterM.getPractices().getFirst();
+        assertEquals(beforeP.getElementKey(), afterP.getElementKey()); assertNotEquals(beforeP.getId(), afterP.getId());
+        var beforeQ = beforeP.getQuestions().getFirst(); var afterQ = afterP.getQuestions().getFirst();
+        assertEquals(beforeQ.getElementKey(), afterQ.getElementKey()); assertNotEquals(beforeQ.getId(), afterQ.getId());
+        assertEquals("RENAMED_1", afterP.getQuestions().getLast().getDependsOnQuestionCode());
+        assertEquals(beforeD.getId(), models.getMaturityModelById(original.getId()).getDimensions().getFirst().getId());
+        var cloned = models.createFromEditor(response.getBody().getDocument());
+        assertNotEquals(afterD.getElementKey(), cloned.getDimensions().getFirst().getElementKey());
+    }
+
+    @Test
     void persistedModel_canBeExportedEditedAndImportedAsANewVersion() throws Exception {
         var parsed = excel.parseExcelWorkbook(Files.newInputStream(Path.of("../frontend/public/templates/maturity-model-template.xlsx")));
         assertTrue(parsed.isSuccess(), parsed.getErrorDetails());

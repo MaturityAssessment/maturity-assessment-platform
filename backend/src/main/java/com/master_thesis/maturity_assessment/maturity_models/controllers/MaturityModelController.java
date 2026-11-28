@@ -103,11 +103,16 @@ public class MaturityModelController {
         return ResponseEntity.ok(maturityModelService.createVersionFromEditor(id, editor, getCurrentUser()));
     }
 
+    public ResponseEntity<MaturityModelEditorImportResponse> parseEditorUpload(MultipartFile file, Long domainId) {
+        return parseEditorUpload(file, domainId, null);
+    }
+
     @PostMapping("/editor/parse-upload")
     @PreAuthorize("hasAnyRole('CURATOR', 'ADMIN')")
     public ResponseEntity<MaturityModelEditorImportResponse> parseEditorUpload(
             @RequestParam("file") MultipartFile file,
-            @RequestParam(value = "domainId", required = false) Long domainId) {
+            @RequestParam(value = "domainId", required = false) Long domainId,
+            @RequestParam(value = "sourceModelId", required = false) Long sourceModelId) {
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().body(new MaturityModelEditorImportResponse(
                     false, "No file provided", null, new ArrayList<>(), "Please select an Excel file."));
@@ -117,8 +122,9 @@ public class MaturityModelController {
             return ResponseEntity.badRequest().body(new MaturityModelEditorImportResponse(
                     false, "Invalid file type", null, new ArrayList<>(), "Please upload an Excel file (.xlsx)."));
         }
+        WorkbookParseResult parsed = null;
         try {
-            WorkbookParseResult parsed = maturityModelExcelService.parseExcelWorkbook(file.getInputStream());
+            parsed = maturityModelExcelService.parseExcelWorkbook(file.getInputStream());
             if (!parsed.isSuccess() || parsed.getMaturityModel() == null) {
                 var response = new MaturityModelEditorImportResponse(
                         false, parsed.getMessage(), null, parsed.getWarnings(), parsed.getErrorDetails());
@@ -126,11 +132,19 @@ public class MaturityModelController {
                 return ResponseEntity.badRequest().body(response);
             }
             parsed.getMaturityModel().setDomainId(domainId);
-            MaturityModelEditorDTO document = maturityModelService.prepareImportedEditorDocument(parsed.getMaturityModel());
+            MaturityModelEditorDTO document = maturityModelService.prepareImportedEditorDocument(parsed.getMaturityModel(), sourceModelId);
             var response = new MaturityModelEditorImportResponse(
                     true, "Workbook loaded into the editor.", document, parsed.getWarnings(), null);
             response.setSources(parsed.getSources());
             return ResponseEntity.ok(response);
+        } catch (com.master_thesis.maturity_assessment.maturity_models.services.ElementIdentities.IdentityException e) {
+            var source = parsed == null ? null : parsed.getSources().get(e.path);
+            String cell = source == null ? null : source.cells().get("elementKey");
+            var response = new MaturityModelEditorImportResponse(false, "Workbook validation failed", null, new ArrayList<>(), e.getMessage());
+            response.setIssues(List.of(new com.master_thesis.maturity_assessment.maturity_models.dto.WorkbookImportIssue(
+                    "INVALID_ELEMENT_IDENTITY", source == null ? null : source.sheet(), source == null ? null : source.row(),
+                    cell == null ? null : cell.replaceAll("[0-9]", ""), cell, "elementKey", e.key, e.getMessage())));
+            return ResponseEntity.badRequest().body(response);
         } catch (IllegalOperationException e) {
             return ResponseEntity.badRequest().body(new MaturityModelEditorImportResponse(
                     false, "Workbook validation failed", null, new ArrayList<>(), e.getMessage()));

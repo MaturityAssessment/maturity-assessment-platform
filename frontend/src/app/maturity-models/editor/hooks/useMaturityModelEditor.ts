@@ -477,6 +477,7 @@ export function useMaturityModelEditor(
       try {
         const body = new FormData();
         body.append("file", file);
+        if (sourceModelId) body.append("sourceModelId", sourceModelId);
         if (state.document?.domainId) {
           body.append("domainId", String(state.document.domainId));
         }
@@ -509,7 +510,7 @@ export function useMaturityModelEditor(
         dispatch({ type: "importing", importing: false });
       }
     },
-    [editing, state.dirty, state.document, state.baseline, state.saving]
+    [editing, state.dirty, state.document, state.baseline, state.saving, sourceModelId]
   );
 
   const selectIssue = useCallback((issue: EditorIssue) => {

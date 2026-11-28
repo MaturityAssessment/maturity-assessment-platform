@@ -10,6 +10,7 @@ import com.master_thesis.maturity_assessment.maturity_models.dto.PracticeDTO;
 import com.master_thesis.maturity_assessment.maturity_models.dto.QuestionChoiceDTO;
 import com.master_thesis.maturity_assessment.maturity_models.dto.QuestionDTO;
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -93,8 +94,7 @@ class MaturityModelExcelServiceTest {
         try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(bytes)); var output = new ByteArrayOutputStream()) {
             for (String sheet : List.of("Dimensions", "Modules", "Practices")) {
                 var header = workbook.getSheet(sheet).getRow(0);
-                int column = header.getLastCellNum() - 1;
-                assertTrue(header.getCell(column).getStringCellValue().endsWith("ScoreLimits"));
+                int column = java.util.stream.StreamSupport.stream(header.spliterator(), false).filter(c -> c.getStringCellValue().endsWith("ScoreLimits")).findFirst().orElseThrow().getColumnIndex();
                 for (Row row : workbook.getSheet(sheet)) if (row.getCell(column) != null) row.removeCell(row.getCell(column));
             }
             workbook.write(output);
@@ -286,13 +286,13 @@ class MaturityModelExcelServiceTest {
                     List.of("modelName", "modelDescription", "modelAutoEvaluated", "modelAggregationRule", "modelChangelogMarkdown"),
                     headerRowValues(wb.getSheet(MaturityModelExcelService.SHEET_MODEL), fmt));
             assertEquals(
-                    List.of("dimensionId", "moduleCode", "moduleName", "moduleDescription", "moduleWeight", "moduleAggregationRule", "moduleMinimumCoverage", "moduleMinimumIncludedCount", "moduleVisible", "modulePrerequisites", "moduleCoRequisites", "moduleMutex", "moduleMandatoryBadge", "moduleReinforces", "moduleSubstitutes", "moduleChildStateGatingRules", "moduleConditionalGatingRules", "moduleCompletionGatingMetadata", "moduleScoreLimits"),
+                    List.of("dimensionKey", "moduleKey", "moduleName", "moduleDescription", "moduleWeight", "moduleAggregationRule", "moduleMinimumCoverage", "moduleMinimumIncludedCount", "moduleVisible", "modulePrerequisites", "moduleCoRequisites", "moduleMutex", "moduleMandatoryBadge", "moduleReinforces", "moduleSubstitutes", "moduleChildStateGatingRules", "moduleConditionalGatingRules", "moduleCompletionGatingMetadata", "moduleScoreLimits", "publicCode", "elementKey"),
                     headerRowValues(wb.getSheet(MaturityModelExcelService.SHEET_MODULES), fmt));
             assertEquals(
-                    List.of("dimensionId", "moduleCode", "practiceCode", "practiceName", "practiceDescription", "practiceRequiresEvidence", "practiceWeight", "practiceAggregationRule", "practiceMinimumCoverage", "practiceMinimumIncludedCount", "practiceEvidenceRequirements", "practiceChildStateGatingRules", "practiceConditionalGatingRules", "practiceCompletionGatingMetadata", "practiceScoreLimits"),
+                    List.of("dimensionKey", "moduleKey", "practiceKey", "practiceName", "practiceDescription", "practiceRequiresEvidence", "practiceWeight", "practiceAggregationRule", "practiceMinimumCoverage", "practiceMinimumIncludedCount", "practiceEvidenceRequirements", "practiceChildStateGatingRules", "practiceConditionalGatingRules", "practiceCompletionGatingMetadata", "practiceScoreLimits", "publicCode", "elementKey"),
                     headerRowValues(wb.getSheet(MaturityModelExcelService.SHEET_PRACTICES), fmt));
             assertEquals(
-                    MaturityModelExcelService.QUESTION_EXPORT_HEADERS,
+                    java.util.stream.Stream.concat(MaturityModelExcelService.QUESTION_EXPORT_HEADERS.stream().map(MaturityModelExcelService::workbookHeader), java.util.stream.Stream.of("publicCode", "elementKey")).toList(),
                     headerRowValues(wb.getSheet(MaturityModelExcelService.SHEET_QUESTIONS), fmt));
         }
     }
@@ -712,7 +712,18 @@ class MaturityModelExcelServiceTest {
             return;
         }
         MaturityModelDTO model = buildOfficialTemplateModel();
-        byte[] bytes = excelService.exportMaturityModelToXlsx(model);
+        byte[] bytes;
+        try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(excelService.exportMaturityModelToXlsx(model)));
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            for (String name : List.of("Dimensions", "Modules", "Practices", "Questions")) {
+                Sheet sheet = workbook.getSheet(name);
+                for (Cell header : sheet.getRow(0)) if (java.util.Set.of("publicCode", "elementKey").contains(header.getStringCellValue())) {
+                    sheet.setColumnHidden(header.getColumnIndex(), true);
+                    for (Row row : sheet) if (row.getRowNum() > 0 && row.getCell(header.getColumnIndex()) != null) row.getCell(header.getColumnIndex()).setBlank();
+                }
+            }
+            workbook.write(output); bytes = output.toByteArray();
+        }
         Path out = Path.of("../frontend/public/templates/maturity-model-template.xlsx").toAbsolutePath().normalize();
         Files.createDirectories(out.getParent());
         Files.write(out, bytes);

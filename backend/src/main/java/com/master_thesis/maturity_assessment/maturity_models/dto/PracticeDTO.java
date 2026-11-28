@@ -7,6 +7,7 @@ import com.master_thesis.maturity_assessment.maturity_models.models.AggregationR
 
 @Data
 public class PracticeDTO {
+    private String elementKey;
     private List<EvidenceRequirement> evidenceRequirements = new java.util.ArrayList<>();
     private Boolean requiresEvidence = false;
     private Long id; // Optional for creation, required for updates

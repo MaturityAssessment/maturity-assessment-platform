@@ -16,6 +16,13 @@ or question configuration.
   items become removals and saving creates a new inactive version. Preserve shared
   name, description and domain; review additions/removals/scoring changes explicitly.
 - Preserve supplied codes and mapping thresholds during import and draft restoration.
+- Current workbooks use simple reference keys and optional public-code overrides.
+  Generated labels preserve dependencies, gating/limit snapshots, evidence groups,
+  module relationships and target profiles. Legacy code-header files still load.
+- Exported hidden element identities survive code/name changes, reordering and
+  version saves. New-model creation generates fresh identities. Duplicate, foreign
+  or wrong-type identities fail at their source cell. External current workbooks
+  without identities show additions/removals rather than guessed matches.
 - Prevent overlapping imports and edits/saves during parsing.
 - Load an existing model for version editing with public codes editable.
 - Resume and discard browser drafts for both new and existing models.

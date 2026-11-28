@@ -90,7 +90,8 @@ for the source version. Existing assessments retain their original model IDs.
 Parse an Excel workbook into an editable document without saving a model.
 
 **Access:** Curator/admin. **Request:** `multipart/form-data`, required `file`
-with a nonempty `.xlsx` filename (case-insensitive), and optional numeric `domainId`.
+with a nonempty `.xlsx` filename (case-insensitive), optional numeric `domainId`,
+and optional numeric `sourceModelId` when editing a saved version.
 
 ```bash
 curl --fail-with-body "$API_ORIGIN/api/v1/maturity-model/editor/parse-upload" \
@@ -136,7 +137,30 @@ the standard five levels and returns a warning. Absent optional columns use edit
 defaults; a supplied blank weight, scale point count, or numeric bound remains
 missing. Blank aggregation rules use `WEIGHTED_AVERAGE`; blank gating thresholds
 use zero; documented boolean defaults remain supported. Missing item codes are
-generated deterministically without replacing supplied codes.
+generated deterministically without replacing supplied public-code overrides.
+
+Current workbooks use `dimensionKey`, `moduleKey`, `practiceKey`, `questionKey`,
+and `dependsOnQuestionKey` as file-local reference keys. Keys need no platform prefix
+or public-code syntax; dots are reserved for full reference paths. The optional
+`publicCode` column overrides generated labels. Blank cells generate codes such as
+`D01_G` or `Q01_AP`; the template hides this optional column. Exports preserve labels.
+Explicit overrides must satisfy public-code syntax and be unique within their
+parent; invalid/colliding overrides abort before references could become ambiguous.
+Module relationships use sibling keys; question dependencies, branching and evidence
+groups use local question keys. Conditional gating and score-limit snapshots use
+full workbook-key paths. Target profiles use dimension/module keys. Import resolves
+and translates all references, so editing `publicCode` requires no reference changes.
+Legacy code headers retain their old semantics; do not mix formats across sheets.
+
+Exports also contain hidden `elementKey` UUID columns. These are stable logical
+identities, independent of database IDs, public codes and positions. Preserve them
+when editing an exported source version; leave them blank on additions. When
+`sourceModelId` is provided, each identity must belong to that source version and
+element type and occur only once. Invalid identities abort with cell diagnostics.
+Current workbooks without identities are additions, even if public codes coincide.
+New-model import discards exported identities; creation assigns fresh platform
+identities. Version saves preserve valid existing identities and assign fresh
+identities to additions. Legacy workbook comparison retains its code matching fallback.
 
 Malformed JSON, unsupported types/values, unreadable or nonfinite numbers,
 invalid booleans, duplicate identifiers/headers, incompatible question settings,

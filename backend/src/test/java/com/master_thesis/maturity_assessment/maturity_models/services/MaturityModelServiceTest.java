@@ -582,7 +582,7 @@ class MaturityModelServiceTest {
         second.setCode("SECOND");
         second.setName("Second module");
         second.setPrerequisiteModuleCodes(List.of(first.getCode().toLowerCase()));
-        second.setPractices(first.getPractices());
+        second.setPractices(first.getPractices().stream().map(p -> new ObjectMapper().convertValue(p, PracticeDTO.class)).toList());
         dimension.setModules(List.of(first, second));
         when(domainRepository.findById(domain.getId())).thenReturn(Optional.of(domain));
         when(maturityModelRepository.saveAndFlush(any(MaturityModel.class))).thenAnswer(invocation -> {
@@ -596,6 +596,7 @@ class MaturityModelServiceTest {
         var editor = service.prepareEditorDocument(original);
         assertEquals(List.of(first.getCode()), editor.getDimensions().getFirst().getModules().get(1).getPrerequisiteModuleCodes());
         MaturityModel source = existingModel(10L, 10L, 1, domain);
+        source.setDimensions(ReflectionTestUtils.<MaturityModel>invokeMethod(service, "convertFromDTO", original).getDimensions());
         when(maturityModelRepository.findById(10L)).thenReturn(Optional.of(source));
         when(maturityModelRepository.findByBaseModelIdOrderByVersionAsc(10L)).thenReturn(List.of(source));
         var next = service.createVersionFromEditor(10L, editor);
@@ -635,7 +636,7 @@ class MaturityModelServiceTest {
         var second = new ModuleDTO();
         second.setCode("SECOND");
         second.setName("Second");
-        second.setPractices(first.getPractices());
+        second.setPractices(first.getPractices().stream().map(p -> new ObjectMapper().convertValue(p, PracticeDTO.class)).toList());
         second.setPrerequisiteModuleCodes(List.of(first.getCode(), first.getCode().toLowerCase()));
         dimension.setModules(List.of(first, second));
         assertEquals("INVALID_MODULE_PREREQUISITES", assertThrows(IllegalOperationException.class,
@@ -655,7 +656,7 @@ class MaturityModelServiceTest {
         var second = new ModuleDTO();
         second.setCode("SECOND");
         second.setName("Second module");
-        second.setPractices(first.getPractices());
+        second.setPractices(first.getPractices().stream().map(p -> new ObjectMapper().convertValue(p, PracticeDTO.class)).toList());
         second.setPrerequisiteModuleCodes(List.of(first.getCode()));
         dimension.setModules(List.of(first, second));
         var error = assertThrows(IllegalOperationException.class, () -> service.createMaturityModel(dto));
@@ -669,8 +670,8 @@ class MaturityModelServiceTest {
         var dto = updateDto(domain.getId(), null);
         var dimension = dto.getDimensions().getFirst();
         var first = dimension.getModules().getFirst();
-        var second = new ModuleDTO(); second.setCode("SECOND"); second.setName("Second"); second.setPractices(first.getPractices());
-        var third = new ModuleDTO(); third.setCode("THIRD"); third.setName("Third"); third.setPractices(first.getPractices()); third.setVisible(false);
+        var second = new ModuleDTO(); second.setCode("SECOND"); second.setName("Second"); second.setPractices(first.getPractices().stream().map(p -> new ObjectMapper().convertValue(p, PracticeDTO.class)).toList());
+        var third = new ModuleDTO(); third.setCode("THIRD"); third.setName("Third"); third.setPractices(first.getPractices().stream().map(p -> new ObjectMapper().convertValue(p, PracticeDTO.class)).toList()); third.setVisible(false);
         first.setCoRequisiteModuleCodes(List.of("second")); second.setMutexModuleCodes(List.of("THIRD"));
         dimension.setModules(List.of(first, second, third));
         when(domainRepository.findById(domain.getId())).thenReturn(Optional.of(domain));
@@ -713,7 +714,7 @@ class MaturityModelServiceTest {
         first.setVisible(false); first.setMandatoryBadge(true);
         first.setReinforcesModuleCodes(List.of("SECOND"));
         first.setSubstitutesModuleCodes(List.of("SECOND", "HISTORICAL_NOTE"));
-        var second = new ModuleDTO(); second.setCode("SECOND"); second.setName("Second"); second.setPractices(first.getPractices());
+        var second = new ModuleDTO(); second.setCode("SECOND"); second.setName("Second"); second.setPractices(first.getPractices().stream().map(p -> new ObjectMapper().convertValue(p, PracticeDTO.class)).toList());
         dto.getDimensions().getFirst().setModules(List.of(first, second));
         when(domainRepository.findById(domain.getId())).thenReturn(Optional.of(domain));
         List<MaturityModel> saved = new ArrayList<>();

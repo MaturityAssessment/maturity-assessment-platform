@@ -174,6 +174,7 @@ public class MaturityModelService {
                         );
                 }
 
+                ElementIdentities.newModel(maturityModelDTO);
                 prepareAndValidatePublicCodes(maturityModelDTO);
                 validateTextLengths(maturityModelDTO);
                 validateMaturityModelLevels(maturityModelDTO);
@@ -224,6 +225,12 @@ public class MaturityModelService {
 
         /** Workbook parsing has already checked representation; unfinished content stays editable. */
         public MaturityModelEditorDTO prepareImportedEditorDocument(MaturityModelDTO source) {
+                return prepareImportedEditorDocument(source, null);
+        }
+
+        public MaturityModelEditorDTO prepareImportedEditorDocument(MaturityModelDTO source, Long sourceVersionId) {
+                if (sourceVersionId == null) ElementIdentities.elements(source).forEach(e -> e.assign().accept(null));
+                else ElementIdentities.version(source, getMaturityModelById(sourceVersionId), false);
                 MaturityModelEditorDTO document = toEditorDocument(source);
                 document.setChangelogMarkdown(source.getChangelogMarkdown() == null ? "" : source.getChangelogMarkdown());
                 return document;
@@ -302,6 +309,7 @@ public class MaturityModelService {
         private MaturityModelDTO convertToDTO(MaturityModel model) {
                 MaturityModelDTO dto = new MaturityModelDTO();
                 dto.setId(model.getId());
+                dto.setStableIdentityMatching(true);
                 dto.setName(model.getName());
                 dto.setDescription(model.getDescription());
                 dto.setChangelogMarkdown(model.getChangelogMarkdown());
@@ -330,7 +338,7 @@ public class MaturityModelService {
                 }
 
                 // Convert dimensions
-                List<DimensionDTO> dimensionDTOs = model.getDimensions().stream()
+                List<DimensionDTO> dimensionDTOs = (model.getDimensions() == null ? List.<Dimension>of() : model.getDimensions()).stream()
                                 .map(this::convertDimensionToDTO)
                                 .collect(Collectors.toList());
                 dto.setDimensions(dimensionDTOs);
@@ -428,6 +436,7 @@ public class MaturityModelService {
 
         private DimensionDTO convertDimensionToDTO(Dimension dimension) {
                 DimensionDTO dto = new DimensionDTO();
+                dto.setElementKey(dimension.getElementKey());
                 dto.setId(dimension.getDimensionId());
                 dto.setName(dimension.getName());
                 dto.setDescription(dimension.getDescription());
@@ -459,6 +468,7 @@ public class MaturityModelService {
                         int sortOrder,
                         int levelCount) {
                 Dimension dimension = new Dimension();
+                dimension.setElementKey(dto.getElementKey());
                 // Generate dimensionId if not provided or empty
                 String dimensionId = dto.getId() != null && !dto.getId().trim().isEmpty()
                                 ? dto.getId()
@@ -493,6 +503,7 @@ public class MaturityModelService {
 
         private ModuleDTO convertModuleToDTO(Module module) {
                 ModuleDTO dto = new ModuleDTO();
+                dto.setElementKey(module.getElementKey());
                 dto.setId(module.getId());
                 if (module.getDimension() != null) {
                         dto.setDimensionId(module.getDimension().getId());
@@ -530,6 +541,7 @@ public class MaturityModelService {
 
         private Module convertModuleFromDTO(ModuleDTO dto, Dimension dimension, int sortOrder) {
                 Module module = new Module();
+                module.setElementKey(dto.getElementKey());
                 // Generate code if not provided or empty
                 String code = dto.getCode() != null && !dto.getCode().trim().isEmpty()
                                 ? dto.getCode()
@@ -568,6 +580,7 @@ public class MaturityModelService {
 
         private QuestionDTO convertQuestionToDTO(Question question) {
                 QuestionDTO dto = new QuestionDTO();
+                dto.setElementKey(question.getElementKey());
                 dto.setId(question.getId()); // Use numeric database ID
                 dto.setCode(question.getCode());
                 dto.setSortOrder(question.getSortOrder());
@@ -622,6 +635,7 @@ public class MaturityModelService {
 
         private PracticeDTO convertPracticeToDTO(Practice practice) {
                 PracticeDTO dto = new PracticeDTO();
+                dto.setElementKey(practice.getElementKey());
                 dto.setId(practice.getId()); // Use numeric database ID
                 dto.setCode(practice.getCode());
                 if (practice.getModule() != null) {
@@ -653,6 +667,7 @@ public class MaturityModelService {
 
         private Practice convertPracticeFromDTO(PracticeDTO dto, Module module) {
                 Practice practice = new Practice();
+                practice.setElementKey(dto.getElementKey());
                 // Don't set ID - let Hibernate generate new IDs for new entities
                 // This is important when creating new model versions
                 practice.setCode(dto.getCode());
@@ -729,6 +744,7 @@ public class MaturityModelService {
 
         private Question convertQuestionFromDTO(QuestionDTO dto, Practice practice, int sortOrder) {
                 Question question = new Question();
+                question.setElementKey(dto.getElementKey());
                 // Don't set ID - let Hibernate generate new IDs for new entities
                 // This is important when creating new model versions
                 question.setDependencyCondition(dto.getDependencyCondition());
@@ -794,6 +810,7 @@ public class MaturityModelService {
 
         private MaturityModelEditorDTO toEditorDocument(MaturityModelDTO source) {
                 MaturityModelEditorDTO editor = new MaturityModelEditorDTO();
+                editor.setStableIdentityMatching(source.getStableIdentityMatching());
                 editor.setName(source.getName());
                 editor.setDescription(source.getDescription());
                 // Editing creates a new immutable version, so its release notes start empty.
@@ -807,6 +824,7 @@ public class MaturityModelService {
                 List<MaturityModelEditorDTO.EditorDimensionDTO> dimensions = new ArrayList<>();
                 for (DimensionDTO dimension : source.getDimensions() == null ? List.<DimensionDTO>of() : source.getDimensions()) {
                         var editorDimension = new MaturityModelEditorDTO.EditorDimensionDTO();
+                        editorDimension.setElementKey(dimension.getElementKey());
                         editorDimension.setCode(dimension.getId());
                         editorDimension.setName(dimension.getName());
                         editorDimension.setDescription(dimension.getDescription());
@@ -822,6 +840,7 @@ public class MaturityModelService {
                         List<MaturityModelEditorDTO.EditorModuleDTO> modules = new ArrayList<>();
                         for (ModuleDTO module : dimension.getModules() == null ? List.<ModuleDTO>of() : dimension.getModules()) {
                                 var editorModule = new MaturityModelEditorDTO.EditorModuleDTO();
+                                editorModule.setElementKey(module.getElementKey());
                                 editorModule.setCode(module.getCode());
                                 editorModule.setVisible(!Boolean.FALSE.equals(module.getVisible()));
                                 editorModule.setPrerequisiteModuleCodes(module.getPrerequisiteModuleCodes());
@@ -844,6 +863,7 @@ public class MaturityModelService {
                                 for (PracticeDTO practice : module.getPractices() == null
                                                 ? List.<PracticeDTO>of() : module.getPractices()) {
                                         var editorPractice = new MaturityModelEditorDTO.EditorPracticeDTO();
+                                        editorPractice.setElementKey(practice.getElementKey());
                                         editorPractice.setCode(practice.getCode());
                                         editorPractice.setRequiresEvidence(practice.getRequiresEvidence());
                                         editorPractice.setEvidenceRequirements(practice.getEvidenceRequirements());
@@ -861,6 +881,7 @@ public class MaturityModelService {
                                         for (QuestionDTO question : practice.getQuestions() == null
                                                         ? List.<QuestionDTO>of() : practice.getQuestions()) {
                                                 var editorQuestion = new MaturityModelEditorDTO.EditorQuestionDTO();
+                                                editorQuestion.setElementKey(question.getElementKey());
                                                 editorQuestion.setCode(question.getCode());
                                                 editorQuestion.setWeight(question.getWeight());
                                                 editorQuestion.setText(question.getText());
@@ -915,6 +936,7 @@ public class MaturityModelService {
                 for (var editorDimension : editor.getDimensions() == null
                                 ? List.<MaturityModelEditorDTO.EditorDimensionDTO>of() : editor.getDimensions()) {
                         DimensionDTO dimension = new DimensionDTO();
+                        dimension.setElementKey(editorDimension.getElementKey());
                         dimension.setId(editorDimension.getCode());
                         dimension.setName(editorDimension.getName());
                         dimension.setDescription(editorDimension.getDescription());
@@ -931,6 +953,7 @@ public class MaturityModelService {
                         for (var editorModule : editorDimension.getModules() == null
                                         ? List.<MaturityModelEditorDTO.EditorModuleDTO>of() : editorDimension.getModules()) {
                                 ModuleDTO module = new ModuleDTO();
+                                module.setElementKey(editorModule.getElementKey());
                                 module.setCode(editorModule.getCode());
                                 module.setVisible(!Boolean.FALSE.equals(editorModule.getVisible()));
                                 module.setPrerequisiteModuleCodes(editorModule.getPrerequisiteModuleCodes());
@@ -954,6 +977,7 @@ public class MaturityModelService {
                                                 ? List.<MaturityModelEditorDTO.EditorPracticeDTO>of()
                                                 : editorModule.getPractices()) {
                                         PracticeDTO practice = new PracticeDTO();
+                                        practice.setElementKey(editorPractice.getElementKey());
                                         practice.setCode(editorPractice.getCode());
                                         practice.setRequiresEvidence(Boolean.TRUE.equals(editorPractice.getRequiresEvidence()));
                                         practice.setEvidenceRequirements(editorPractice.getEvidenceRequirements());
@@ -972,6 +996,7 @@ public class MaturityModelService {
                                                         ? List.<MaturityModelEditorDTO.EditorQuestionDTO>of()
                                                         : editorPractice.getQuestions()) {
                                                 QuestionDTO question = new QuestionDTO();
+                                                question.setElementKey(editorQuestion.getElementKey());
                                                 question.setCode(editorQuestion.getCode());
                                                 question.setWeight(editorQuestion.getWeight());
                                                 question.setText(editorQuestion.getText());
@@ -1747,6 +1772,7 @@ public class MaturityModelService {
                 maturityModelDTO.setName(existingModel.getName());
                 maturityModelDTO.setDescription(existingModel.getDescription());
                 maturityModelDTO.setDomainId(existingModel.getDomain() != null ? existingModel.getDomain().getId() : null);
+                ElementIdentities.version(maturityModelDTO, convertToDTO(existingModel), true);
                 prepareAndValidatePublicCodes(maturityModelDTO);
                 validateTextLengths(maturityModelDTO);
                 validateMaturityModelLevels(maturityModelDTO);

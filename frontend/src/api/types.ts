@@ -677,6 +677,7 @@ export interface MaturityModelForm {
 export type ModelEditorQuestionType = Question["type"];
 
 export interface ModelEditorQuestion {
+  elementKey?: string | null;
   clientKey: string;
   code: string;
   codeLocked?: boolean;
@@ -703,6 +704,7 @@ export interface ModelEditorQuestion {
 }
 
 export interface ModelEditorPractice {
+  elementKey?: string | null;
   requiresEvidence?: boolean;
   evidenceRequirements?: EvidenceRequirement[];
   clientKey: string;
@@ -722,6 +724,7 @@ export interface ModelEditorPractice {
 }
 
 export interface ModelEditorModule {
+  elementKey?: string | null;
   /** Earlier modules in this dimension; all must be complete to unlock this module. */
   prerequisiteModuleCodes?: string[];
   /** Symmetric visibility relationships within the same dimension. */
@@ -750,6 +753,7 @@ export interface ModelEditorModule {
 }
 
 export interface ModelEditorDimension {
+  elementKey?: string | null;
   clientKey: string;
   code: string;
   codeLocked?: boolean;
@@ -768,6 +772,7 @@ export interface ModelEditorDimension {
 }
 
 export interface MaturityModelEditorDocument {
+  stableIdentityMatching?: boolean | null;
   /** Browser draft metadata; excluded from model writes. */
   workbookSources?: Record<string, WorkbookImportSource>;
   targetProfiles?: TargetProfileConfiguration | null;

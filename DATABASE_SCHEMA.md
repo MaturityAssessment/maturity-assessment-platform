@@ -1,5 +1,13 @@
 # Database Schema Documentation
 
+Model element identity (V67): `dimensions`, `modules`, `practices`, and `questions`
+each have an indexed, non-null `element_key VARCHAR(36)` with a UUID default.
+This logical identity is independent of the row's primary key and public code.
+New model lineages receive fresh keys; immutable versions retain existing keys
+while receiving new database row IDs. Writes check uniqueness and source-version/type
+ownership. Migration backfills existing rows independently; historical continuity
+is not inferred from mutable codes or positions.
+
 ## Overview
 
 The Maturity Assessment Platform uses **PostgreSQL** as its database management system. Versioned changes and data backfills are managed by **Flyway**. Hibernate validates the schema at normal startup.

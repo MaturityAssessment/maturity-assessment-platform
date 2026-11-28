@@ -6,6 +6,7 @@ import com.master_thesis.maturity_assessment.maturity_models.models.AggregationR
 
 @Data
 public class DimensionDTO {
+    private String elementKey;
     private String id; // Optional for creation, required for updates
 
     private String name;

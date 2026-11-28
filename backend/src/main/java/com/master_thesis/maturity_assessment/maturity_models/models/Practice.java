@@ -29,6 +29,16 @@ public class Practice {
     @Column(name = "requires_evidence", nullable = false)
     private Boolean requiresEvidence = false;
 
+    /** Stable logical identity across immutable model versions; never a database primary key. */
+    @org.hibernate.annotations.ColumnDefault("gen_random_uuid()::text")
+    @Column(name = "element_key", nullable = false, length = 36)
+    private String elementKey;
+
+    @PrePersist
+    void ensureElementKey() {
+        if (elementKey == null) elementKey = java.util.UUID.randomUUID().toString();
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

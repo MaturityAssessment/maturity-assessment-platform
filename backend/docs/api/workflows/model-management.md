@@ -42,9 +42,12 @@ managed by the editor and save endpoint.
 Keep sheet names and column headers. Dimension/module/practice sheet row order
 controls structural order; Questions row order controls questions within each
 practice. Levels are ordered by their explicit `number`. Child rows join using
-`dimensionId`, `moduleCode`, and `practiceCode`; changing a code requires updating
-child references and dependency codes. Codes are unique among
-siblings and may repeat in different branches. Empty branches are imported for
+`dimensionKey`, `moduleKey`, and `practiceKey`; dependencies use `questionKey`.
+These workbook keys need no platform prefix and are separate from optional
+`publicCode` overrides. Leave public codes blank to generate labels. Keys are unique
+among siblings and may repeat in different branches. JSON references use workbook
+keys, so public-code changes require no reference changes. Legacy code-header
+workbooks remain supported. Empty branches are imported for
 completion in the editor; every branch must lead to a question before saving.
 Delete child rows when deleting their parent. Duplicate identifiers and broken or
 ambiguous references abort the whole import with sheet/cell diagnostics.
@@ -62,6 +65,13 @@ scoring and release notes. Omitted items become removals; shared name, descripti
 and domain remain unchanged. Review all differences before saving a new inactive
 version. Existing versions and assessments are unchanged. A new-model import opens
 the editor for review, domain selection, corrections and an explicit save.
+
+Exports include hidden `elementKey` identities. Preserve them when editing that
+source version, even when names, codes, positions or parents change. Leave them
+blank for additions. The editor sends `sourceModelId` to validate identity ownership
+before replacing the draft. External current workbooks without identities show
+additions/removals rather than guessed matches. Creating a new model always generates
+fresh identities. Migration V67 adds the persisted identity columns.
 
 For conditional questions, use `dependsOnQuestionCode` and the optional
 `dependencyCondition` JSON column on Questions. Conditions select boolean

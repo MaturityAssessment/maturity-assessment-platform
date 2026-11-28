@@ -109,6 +109,7 @@ class MaturityModelExcelWorkflowTest {
         assertTrue(response.getBody().isSuccess(), response.getBody().getErrorDetails());
         MaturityModelEditorDTO imported = response.getBody().getDocument();
         expected.setDomainId(8L);
+        expected.setStableIdentityMatching(true);
         assertEquals(expected, imported);
 
         DomainRepository domains = mock(DomainRepository.class);
@@ -415,8 +416,12 @@ class MaturityModelExcelWorkflowTest {
     private static void set(Workbook workbook, String sheetName, int row, String header, String value) {
         Sheet sheet = workbook.getSheet(sheetName);
         for (Cell cell : sheet.getRow(0)) {
-            if (header.equals(cell.getStringCellValue())) {
+            if (MaturityModelExcelService.workbookHeader(header).equals(cell.getStringCellValue())) {
                 sheet.getRow(row).getCell(cell.getColumnIndex(), Row.MissingCellPolicy.CREATE_NULL_AS_BLANK).setCellValue(value);
+                if (List.of("dimensionId", "moduleCode", "practiceCode", "questionCode").contains(header)) {
+                    for (Cell attribute : sheet.getRow(0)) if (attribute.getStringCellValue().equals("publicCode"))
+                        sheet.getRow(row).getCell(attribute.getColumnIndex(), Row.MissingCellPolicy.CREATE_NULL_AS_BLANK).setCellValue(value);
+                }
                 return;
             }
         }

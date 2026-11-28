@@ -6,6 +6,7 @@ import java.util.List;
 
 @Data
 public class QuestionDTO {
+    private String elementKey;
     private Long id; // Database primary key (unique identifier)
     private Long practiceId; // FK to parent Practice
     private String code; // Stable public code within the model

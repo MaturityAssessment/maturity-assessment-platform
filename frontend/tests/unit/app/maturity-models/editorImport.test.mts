@@ -99,6 +99,41 @@ test("version imports preserve identity and reconcile retained items while repor
   assert.deepEqual(current, baseline);
 });
 
+test("stable identities match renamed elements at all four levels without fabricated removals", () => {
+  const baseline = completeDocument(); baseline.stableIdentityMatching = true;
+  const d = baseline.dimensions[0], m = d.modules[0], p = m.practices[0], q = p.questions[0];
+  for (const item of [d, m, p, q]) item.elementKey = crypto.randomUUID();
+  const incoming = structuredClone(baseline);
+  const items = [incoming.dimensions[0], incoming.dimensions[0].modules[0], incoming.dimensions[0].modules[0].practices[0], incoming.dimensions[0].modules[0].practices[0].questions[0]];
+  items.forEach((item, i) => { item.code = `RENAMED_${i}`; item.clientKey = crypto.randomUUID(); });
+  const imported = prepareWorkbookImport(response(incoming), true, baseline, baseline);
+  const after = [imported.dimensions[0], imported.dimensions[0].modules[0], imported.dimensions[0].modules[0].practices[0], imported.dimensions[0].modules[0].practices[0].questions[0]];
+  [d, m, p, q].forEach((item, i) => { assert.equal(after[i].clientKey, item.clientKey); assert.equal(after[i].elementKey, item.elementKey); });
+  const changes = compareDocuments(baseline, imported, "import", []);
+  assert.equal(changes.counts.added, 0); assert.equal(changes.counts.removed, 0); assert.equal(changes.counts.updated, 4);
+  assert.equal(serializeDocument(imported).dimensions[0].elementKey, d.elementKey);
+});
+
+test("a new-format external workbook without identities is additions even when codes coincide", () => {
+  const baseline = completeDocument(); const incoming = structuredClone(baseline); incoming.stableIdentityMatching = true;
+  const imported = prepareWorkbookImport(response(incoming), true, baseline, baseline);
+  assert.notEqual(imported.dimensions[0].clientKey, baseline.dimensions[0].clientKey);
+  const changes = compareDocuments(baseline, imported, "import", []);
+  assert.ok(changes.counts.added); assert.ok(changes.counts.removed);
+});
+
+test("stable identity follows an element moved to another parent and metadata stays out of the review", () => {
+  const baseline = completeDocument(); baseline.stableIdentityMatching = true;
+  baseline.dimensions[0].modules[0].elementKey = crypto.randomUUID();
+  const incoming = structuredClone(baseline);
+  const moved = incoming.dimensions[0].modules.pop()!;
+  incoming.dimensions.push({ ...structuredClone(incoming.dimensions[0]), code: "D02_OTHER", clientKey: crypto.randomUUID(), modules: [moved] });
+  const imported = prepareWorkbookImport(response(incoming), true, baseline, baseline);
+  assert.equal(imported.dimensions[1].modules[0].clientKey, baseline.dimensions[0].modules[0].clientKey);
+  const unchanged = structuredClone(baseline); unchanged.dimensions[0].elementKey = crypto.randomUUID();
+  assert.equal(compareDocuments(baseline, unchanged, "source", []).counts.updated, 0);
+});
+
 test("opening and reimporting a saved model with legacy codes does not invent removals or renames", () => {
   const saved = completeDocument();
   saved.dimensions[0].code = "dimension_1"; saved.dimensions[0].modules[0].code = "PM_CORE";
@@ -197,6 +232,7 @@ test("failed imports keep draft and baseline intact, show structured diagnostics
     h.fail(undefined);
     assert.equal(await h.render().importWorkbook(file), true); assert.equal(h.requests.length, 2);
     assert.equal(h.state().provenance, "import"); assert.equal(h.state().baseline, baseline);
+    assert.equal(h.requests[0][1].get("sourceModelId"), "7");
   } finally { h.dispose(); }
 });
 

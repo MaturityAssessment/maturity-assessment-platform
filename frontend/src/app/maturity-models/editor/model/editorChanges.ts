@@ -42,7 +42,7 @@ type Fields = Record<string, SemanticField>;
 function fields(item: Item, siblings: Item[], references?: Map<string, Item>): Fields {
   const result: Fields = {};
   const raw = item as unknown as Record<string, unknown>;
-  const ignored = new Set(["clientKey", "codeLocked", "modules", "practices", "questions"]);
+  const ignored = new Set(["elementKey", "clientKey", "codeLocked", "modules", "practices", "questions"]);
   const q = "type" in item ? item : null;
   const reference = (code: string | undefined, candidates: Item[]) => candidates.find(i => i.code.toLowerCase() === code?.toLowerCase());
   for (const [key, original] of Object.entries(raw)) {
@@ -142,21 +142,42 @@ export function compareDocuments(baseline: MaturityModelEditorDocument | null, c
   const notes = changed(plainFields({ changelogMarkdown: baseline?.changelogMarkdown ?? "" }), plainFields({ changelogMarkdown: current.changelogMarkdown }));
   const counts = { updated: 0, added: 0, removed: 0, order: 0 };
   [...overviewEntries, ...scale, ...structure].forEach(e => counts[e.status]++);
-  return { isNew: !baseline, overview: overviewEntries, scale, structure, releaseNotes: group("notes", "Release notes", notes)[0] ?? null, counts, limitation: provenance === "source" ? undefined : provenance === "import" ? "Workbook items are matched by code within their parent. Changed codes or parents can appear as removals and additions." : "This older browser draft was matched by code. Renamed or reordered items may appear as removals and additions." };
+  return { isNew: !baseline, overview: overviewEntries, scale, structure, releaseNotes: group("notes", "Release notes", notes)[0] ?? null, counts, limitation: provenance === "source" ? undefined : provenance === "import" ? current.stableIdentityMatching ? "Workbook elements are matched by stable identity. Elements without an exported identity are additions; moved elements may appear under both their old and new parents." : "This legacy workbook is matched by code within each parent. Changed codes or parents can appear as removals and additions." : "This older browser draft was matched by code. Renamed or reordered items may appear as removals and additions." };
 }
 
-/** Reconcile only unique exact codes under matched parents; never infer identity from wording. */
+/** Use stable identities; only legacy workbooks fall back to unique codes within their parent. */
 export function reconcileDocument(incoming: MaturityModelEditorDocument, current: MaturityModelEditorDocument | null, baseline: MaturityModelEditorDocument | null): MaturityModelEditorDocument {
   const result = structuredClone(incoming);
   const used = new Set<string>();
+  const byIdentity = new Map<string, Item[]>();
+  const collect = (items: Item[]) => items.forEach(item => {
+    if (item.elementKey) {
+      const existing = byIdentity.get(item.elementKey) ?? [];
+      // Prefer current editor identity when baseline contains the same logical item.
+      if (!existing.some(candidate => candidate.clientKey === item.clientKey)) existing.push(item);
+      byIdentity.set(item.elementKey, existing);
+    }
+    collect(children(item));
+  });
+  collect(current?.dimensions ?? []); collect(baseline?.dimensions ?? []);
+  const incomingKeys = new Map<string, number>();
+  const count = (items: Item[]) => items.forEach(item => {
+    if (item.elementKey) incomingKeys.set(item.elementKey, (incomingKeys.get(item.elementKey) ?? 0) + 1);
+    count(children(item));
+  });
+  count(result.dimensions);
   function reconcile(items: Item[], first: Item[], second: Item[]) {
     for (const item of items) {
       const unique = (pool: Item[]) => { const matches = pool.filter(i => i.code === item.code); return matches.length === 1 && items.filter(i => i.code === item.code).length === 1 ? matches[0] : undefined; };
-      const a = unique(first); const b = unique(second);
-      const match = a && !used.has(a.clientKey) ? a : b && !used.has(b.clientKey) ? b : undefined;
+      const sameKind = (candidate: Item) => locationItem(candidate).kind === locationItem(item).kind;
+      const candidates = item.elementKey ? (byIdentity.get(item.elementKey) ?? []).filter(sameKind) : [];
+      const identity = incomingKeys.get(item.elementKey ?? "") === 1 ? candidates.find(candidate => !used.has(candidate.clientKey)) : undefined;
+      const a = !item.elementKey && !incoming.stableIdentityMatching ? unique(first) : undefined;
+      const b = !item.elementKey && !incoming.stableIdentityMatching ? unique(second) : undefined;
+      const match = identity ?? (a && !used.has(a.clientKey) ? a : b && !used.has(b.clientKey) ? b : undefined);
       item.clientKey = match?.clientKey ?? crypto.randomUUID();
       used.add(item.clientKey);
-      reconcile(children(item), a ? children(a) : [], b ? children(b) : []);
+      reconcile(children(item), match ? children(match) : [], b ? children(b) : []);
     }
   }
   reconcile(result.dimensions, current?.dimensions ?? [], baseline?.dimensions ?? []);

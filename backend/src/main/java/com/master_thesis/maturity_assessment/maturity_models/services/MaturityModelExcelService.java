@@ -154,7 +154,7 @@ public class MaturityModelExcelService {
         Row h = sheet.createRow(0);
         List<String> headers = List.of("number", "name", "description");
         for (int i = 0; i < headers.size(); i++) {
-            h.createCell(i).setCellValue(headers.get(i));
+            h.createCell(i).setCellValue(workbookHeader(headers.get(i)));
         }
         if (model.getLevels() == null) {
             return;
@@ -173,6 +173,7 @@ public class MaturityModelExcelService {
     private void writeDimensionsSheet(Workbook workbook, MaturityModelDTO model) {
         Sheet sheet = workbook.createSheet(SHEET_DIMENSIONS);
         writeHeaderRow(sheet, DIMENSION_EXPORT_HEADERS);
+        writeIdentityHeaders(sheet, DIMENSION_EXPORT_HEADERS.size());
         if (model.getDimensions() == null) {
             return;
         }
@@ -191,12 +192,14 @@ public class MaturityModelExcelService {
                 row.createCell(9).setCellValue(writeJson(dim.getConditionalGatingRules()));
                 row.createCell(10).setCellValue(dim.getCompletionGatingMetadata() == null ? "" : writeJson(dim.getCompletionGatingMetadata()));
                 row.createCell(11).setCellValue(writeJson(dim.getScoreLimits()));
+                writeIdentity(row, DIMENSION_EXPORT_HEADERS.size(), dim.getId(), dim.getElementKey());
         }
     }
 
     private void writeModulesSheet(Workbook workbook, MaturityModelDTO model) {
         Sheet sheet = workbook.createSheet(SHEET_MODULES);
         writeHeaderRow(sheet, MODULE_EXPORT_HEADERS);
+        writeIdentityHeaders(sheet, MODULE_EXPORT_HEADERS.size());
         if (model.getDimensions() == null) {
             return;
         }
@@ -226,6 +229,7 @@ public class MaturityModelExcelService {
                 row.createCell(16).setCellValue(writeJson(mod.getConditionalGatingRules()));
                 row.createCell(17).setCellValue(mod.getCompletionGatingMetadata() == null ? "" : writeJson(mod.getCompletionGatingMetadata()));
                 row.createCell(18).setCellValue(writeJson(mod.getScoreLimits()));
+                writeIdentity(row, MODULE_EXPORT_HEADERS.size(), mod.getCode(), mod.getElementKey());
             }
         }
     }
@@ -233,6 +237,7 @@ public class MaturityModelExcelService {
     private void writePracticesSheet(Workbook workbook, MaturityModelDTO model) {
         Sheet sheet = workbook.createSheet(SHEET_PRACTICES);
         writeHeaderRow(sheet, PRACTICE_EXPORT_HEADERS);
+        writeIdentityHeaders(sheet, PRACTICE_EXPORT_HEADERS.size());
         if (model.getDimensions() == null) {
             return;
         }
@@ -262,6 +267,7 @@ public class MaturityModelExcelService {
                 row.createCell(12).setCellValue(writeJson(pr.getConditionalGatingRules()));
                 row.createCell(13).setCellValue(pr.getCompletionGatingMetadata() == null ? "" : writeJson(pr.getCompletionGatingMetadata()));
                 row.createCell(14).setCellValue(writeJson(pr.getScoreLimits()));
+                    writeIdentity(row, PRACTICE_EXPORT_HEADERS.size(), pr.getCode(), pr.getElementKey());
                 }
             }
         }
@@ -270,6 +276,7 @@ public class MaturityModelExcelService {
     private void writeQuestionsSheet(Workbook workbook, MaturityModelDTO model) {
         Sheet sheet = workbook.createSheet(SHEET_QUESTIONS);
         writeHeaderRow(sheet, QUESTION_EXPORT_HEADERS);
+        writeIdentityHeaders(sheet, QUESTION_EXPORT_HEADERS.size());
         if (model.getDimensions() == null) {
             return;
         }
@@ -343,6 +350,7 @@ public class MaturityModelExcelService {
                         }
                         row.createCell(20).setCellValue(writeJson(condition));
                         row.createCell(23).setCellValue(writeJson(q.getBranchingRule()));
+                        writeIdentity(row, QUESTION_EXPORT_HEADERS.size(), resolveQuestionCode(q), q.getElementKey());
                         if (q.getHiddenScore() != null) row.createCell(24).setCellValue(q.getHiddenScore());
                         row.createCell(21).setCellValue(Boolean.TRUE.equals(q.getAllowNotApplicable()));
                         if (Boolean.TRUE.equals(q.getAllowNotApplicable()) && q.getNotApplicableScore() != null) {
@@ -368,10 +376,12 @@ public class MaturityModelExcelService {
     private void writeInstructionsSheet(Workbook workbook) {
         Sheet sheet = workbook.createSheet("Instructions");
         List<String> lines = List.of(
+                "publicCode is optional: leave it blank to generate the platform label. elementKey is a hidden platform identity on exports; preserve it when editing that source version, and leave it blank on new elements. Never copy an identity onto another element.",
+                "References inside conditional gating and score-limit snapshots use full workbook-key paths (dimensionKey.moduleKey.practiceKey.questionKey). Other module/question references remain local to their dimension/practice. Public-code changes do not require changing these workbook references.",
                 "Edit data on the six model sheets; keep their names and column headers. Optional newer columns may be omitted in older workbooks.",
                 "Use one row on Model. Import opens an unsaved editor draft; choose a domain, correct the editor issues, then save an inactive model or version.",
                 "Levels: define 2 to 12 levels numbered 1..N. Description is optional.",
-                "Join items using dimensionId, moduleCode and practiceCode. Codes must be unique among siblings. If changing a code, update all child references and dependencies.",
+                "Join rows with dimensionKey, moduleKey, practiceKey and questionKey. These are workbook reference keys, not public codes; choose simple keys without dots, unique among siblings. Parent/dependency columns and JSON references use these keys.",
                 "moduleCoRequisites and moduleMutex are optional JSON arrays of other module codes in the same dimension. Co-requisites share visibility; mutex modules cannot both be visible. Define a pair once or on both modules.",
                 "Informational editor badges: moduleMandatoryBadge is true/false; moduleReinforces and moduleSubstitutes are JSON arrays of sibling module codes. These notes add no visibility, completion, or scoring constraints.",
                 "modulePrerequisites is an optional JSON array of earlier module codes in the same dimension. Visible modules require visible prerequisites.",
@@ -401,8 +411,30 @@ public class MaturityModelExcelService {
     private static void writeHeaderRow(Sheet sheet, List<String> headers) {
         Row h = sheet.createRow(0);
         for (int i = 0; i < headers.size(); i++) {
-            h.createCell(i).setCellValue(headers.get(i));
+            h.createCell(i).setCellValue(workbookHeader(headers.get(i)));
         }
+    }
+
+    static String workbookHeader(String legacy) {
+        return switch (legacy) {
+            case "dimensionId" -> "dimensionKey";
+            case "moduleCode" -> "moduleKey";
+            case "practiceCode" -> "practiceKey";
+            case "questionCode" -> "questionKey";
+            case "dependsOnQuestionCode" -> "dependsOnQuestionKey";
+            default -> legacy;
+        };
+    }
+
+    private static void writeIdentityHeaders(Sheet sheet, int column) {
+        sheet.getRow(0).createCell(column).setCellValue("publicCode");
+        sheet.getRow(0).createCell(column + 1).setCellValue("elementKey");
+        sheet.setColumnHidden(column + 1, true);
+    }
+
+    private static void writeIdentity(Row row, int column, String code, String identity) {
+        row.createCell(column).setCellValue(nullToEmpty(code));
+        row.createCell(column + 1).setCellValue(nullToEmpty(identity));
     }
 
     private static String nullToEmpty(String s) {
