@@ -465,9 +465,9 @@ Stores individual or organization assignment requests. The historical `CampaignP
 | campaign_id           | BIGINT       | FOREIGN KEY, NOT NULL | Owning campaign |
 | email                 | VARCHAR(255) | Nullable, trimmed     | Individual target email; null for organization targets |
 | organization_id       | BIGINT       | FOREIGN KEY, nullable | Organization target; mutually exclusive with email |
-| invitation_status     | VARCHAR(16)  | NOT NULL              | PENDING, ACCEPTED, DECLINED, REVOKED or EXPIRED |
+| invitation_status     | VARCHAR(16)  | NOT NULL              | PENDING, ACCEPTED, DECLINED, REVOKED, EXPIRED or ACCOUNT_REJECTED |
 | resolved_at           | TIMESTAMPTZ  | Nullable              | Invitation decision instant |
-| user_id               | BIGINT       | FOREIGN KEY, nullable until claim | Individual recipient or accepting organization administrator; absent before claim/acceptance |
+| user_id               | BIGINT       | FOREIGN KEY, nullable before recipient registration/acceptance | Individual recipient or accepting organization administrator; known individuals bind at issuance, unknown recipients at registration |
 | revoked_at            | TIMESTAMPTZ  |                       | Optional invitation revocation |
 | created_at            | TIMESTAMPTZ  | NOT NULL              | Creation instant |
 | updated_at            | TIMESTAMPTZ  | NOT NULL              | Last update instant |
@@ -744,8 +744,9 @@ scores retain null actuals; any failed target takes precedence. See the
 [assessment contract](backend/docs/api/reference/assessments.md#assessment-profiling-and-target-comparison).
 
 V60 adds these columns without backfilling or changing historical results.
-Individual campaigns retain their legacy unprofiled workflow. Shared organization campaigns use shared assessment profiling. No new tables/foreign keys are needed: profiling
-identities belong to an immutable model version.
+Standalone profiling identities belong to an immutable model version. V65 supersedes
+the earlier campaign profiling behavior: both campaign modes inherit campaign-owned
+profile snapshots; campaign respondents cannot replace them with local profiling answers.
 
 ## Organizations and membership (V61)
 
@@ -827,3 +828,44 @@ The existing practice-session table serves campaign shared work. Draft leases ex
 `campaigns.target_profile` and `assessments.target_profile` are nullable JSONB snapshots of a single `TargetProfile` definition; `campaigns.profile_revision` is a non-null bigint defaulting to zero. Creator updates atomically propagate to draft assessments and new assignments, while model-version profile configuration remains unchanged. Profile updates freeze at first campaign submission. No existing IDs, content or stored results are rewritten.
 
 Missing profiles are optional for submission with explicit acknowledgement. Assessment lifecycle/scoring persist normally; result DTOs omit target comparisons without an actual profile. Both campaign modes now use inherited campaign profiles for final comparisons.
+
+
+## Retained account rejection V66
+
+`users.approval_status` includes `REJECTED`. `rejected_at` and `rejected_by_user_id`
+retain the decision time and administrator ID snapshot. Rejected users keep their
+primary key, unique normalized email, fixed organization and contribution links.
+A database trigger prevents their deletion, email release, decision alteration or
+implicit reactivation. Application rejection also increments the credential version
+and deletes persisted refresh tokens. Audit attribution is not reassigned to a
+shared ghost identity.
+
+`campaign_participants.recipient_rejected` is a non-null boolean defaulting to
+false. Rejection marks personal targets and changes pending invitation status to
+`ACCOUNT_REJECTED`; earlier resolved decisions and assessment identity remain.
+Email-only requests can make their first account binding to the retained rejected
+user, while V64 still forbids clearing/replacing an established binding. Invitation
+recipients remain for historical unique-person counts. Campaign DTOs expose a
+rejected-recipient label with null email; this does not erase internal provenance.
+Pending personal collaboration and organization invitations also support
+`ACCOUNT_REJECTED`. Organization targets are unaffected by individual rejection.
+
+A transaction-scoped PostgreSQL advisory barrier permits concurrent invitation
+writers and excludes them during rejection. Writers acquire the shared barrier
+before row locks; rejection acquires the exclusive barrier before organization and
+user locks. Delayed email delivery rechecks rejection under the shared barrier in
+a new transaction. No existing IDs or completed results are rewritten by V66.
+
+
+Personal invitation recipient identity is fixed once known. V66 adds nullable
+`recipient_user_id` to collaboration and organization invitations, separately from
+the account that accepted a grant. Known recipients bind at issuance; registration
+binds outstanding email-only personal requests atomically before other invitation
+writers resume. First binding is allowed; database triggers reject detachment or
+replacement. Accepted grants retain their existing acceptance identity.
+
+Registration uses the exclusive identity barrier so it cannot miss concurrently
+issued email-only requests. An email edit/removal closes legacy unbound pending
+invitations addressed to the old email; a replacement account cannot rediscover
+those closed invitations by email. No historical owner is inferred by migration
+from an email alone. Invitations to genuinely unknown recipients remain supported.

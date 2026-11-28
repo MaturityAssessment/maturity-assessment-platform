@@ -59,6 +59,11 @@ public class AdminController {
     @org.springframework.beans.factory.annotation.Autowired
     private com.master_thesis.maturity_assessment.organizations.OrganizationService organizations;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.AccountRejectionService rejection;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
+
     @PostMapping("/{id}/reset-password")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> resetPassword(@PathVariable Long id) {
@@ -111,13 +116,19 @@ public class AdminController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<UserDTO> updateUser(
             @PathVariable Long id,
             @RequestBody UpdateUserRequest request) {
         
-        User user = userRepository.findById(id).orElse(null);
+        identities.invitations();
+        User user = userRepository.findByIdForUpdate(id).orElse(null);
         if (user == null) {
             return ResponseEntity.notFound().build();
+        }
+
+        if (user.getApprovalStatus() == UserApprovalStatus.REJECTED) {
+            throw new IllegalOperationException("REJECTED_ACCOUNT_RETAINED", "Rejected accounts retain their identity and reserved email.");
         }
 
         if (request.getPassword() != null) {
@@ -128,11 +139,12 @@ public class AdminController {
         // Update email if provided
         if (request.getEmail() != null && !request.getEmail().isEmpty()) {
             // Check if email is already taken by another user
-            User existingUser = userRepository.findByEmail(request.getEmail());
+            User existingUser = userRepository.findByEmailIgnoreCase(request.getEmail()).orElse(null);
             if (existingUser != null && !existingUser.getId().equals(id)) {
                 return ResponseEntity.badRequest().build();
             }
-            user.setEmail(request.getEmail());
+            if (!user.getEmail().equalsIgnoreCase(request.getEmail().trim())) identities.closeUnboundInvitations(user.getEmail());
+            user.setEmail(com.master_thesis.maturity_assessment.organizations.OrganizationService.normalizeEmail(request.getEmail()));
         }
 
         // Update role if provided
@@ -149,6 +161,9 @@ public class AdminController {
     @PreAuthorize("hasRole('ADMIN')")
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+        // Removal of a registration is rejection, including when it has no bound requests yet.
+        // Take the exclusive barrier before any organization/user row lock.
+        identities.rejection();
         User currentUser = getCurrentUser();
         if (currentUser == null) {
             return ResponseEntity.status(401).build();
@@ -163,6 +178,15 @@ public class AdminController {
             return ResponseEntity.notFound().build();
         }
 
+        User target = userRepository.findById(id).orElseThrow();
+        if (target.getApprovalStatus() == UserApprovalStatus.PENDING) {
+            rejection.reject(id, currentUser.getId());
+            return ResponseEntity.ok().build();
+        }
+        if (target.getApprovalStatus() == UserApprovalStatus.REJECTED) {
+            throw new IllegalOperationException("REJECTED_ACCOUNT_RETAINED", "Rejected accounts retain their identity and reserved email.");
+        }
+
         organizations.guardAccountRemoval(id);
 
         if (participants.existsByUserId(id)) {
@@ -174,6 +198,7 @@ public class AdminController {
             assessmentRepository.deleteAll(userAssessments);
         }
 
+        identities.closeUnboundInvitations(target.getEmail());
         userRepository.deleteById(id);
         return ResponseEntity.ok().build();
     }
@@ -197,19 +222,7 @@ public class AdminController {
             return ResponseEntity.badRequest().build();
         }
 
-        organizations.guardAccountRemoval(id);
-        User user = userRepository.findByIdForUpdate(id).orElse(null);
-        if (user == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        if (user.getApprovalStatus() != UserApprovalStatus.PENDING) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        participants.deleteByUserId(id);
-        participants.flush();
-        userRepository.delete(user);
+        rejection.reject(id, currentUser.getId());
         return ResponseEntity.ok().build();
     }
 
@@ -235,6 +248,7 @@ public class AdminController {
         dto.setInformativeRole(user.getInformativeRole());
         dto.setRole(user.getRole());
         dto.setApprovalStatus(user.getApprovalStatus());
+        dto.setRejectedAt(user.getRejectedAt()); dto.setRejectedByUserId(user.getRejectedByUserId());
         dto.setHelpBalloonsEnabled(user.isHelpBalloonsEnabled());
         dto.setCompletedHelpTours(
                 user.getCompletedHelpTours() == null

@@ -56,6 +56,7 @@ public class JwtUtils {
     public String generateAccessToken(UserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
         if (userDetails instanceof User user) {
+            claims.put("userId", user.getId());
             claims.put("passwordVersion", user.getPasswordVersion());
         }
         return createToken(claims, userDetails.getUsername(), accessTokenExpiration);
@@ -83,6 +84,10 @@ public class JwtUtils {
     public Boolean validateToken(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
         if (userDetails instanceof User user) {
+            Number identity = extractClaim(token, claims -> claims.get("userId", Number.class));
+            if (identity == null || user.getId() == null || identity.longValue() != user.getId()) {
+                return false;
+            }
             Number version = extractClaim(token, claims -> claims.get("passwordVersion", Number.class));
             long tokenVersion = version == null ? 0 : version.longValue();
             if (tokenVersion != user.getPasswordVersion()) {

@@ -14,7 +14,7 @@ Save a complete draft snapshot using the [multipart assessment format](assessmen
 
 ## POST /api/v1/campaign-response/{campaignId}/submit
 
-Submit using the same multipart format. Returns `200` with `COMPLETED` for automatic models or `PENDING_REVIEW` for manual models. Missing required answers/evidence return `400`; repeated submission or unresolved corrections return `409`.
+Submit using the same multipart format. Without an inherited campaign profile, require explicit confirmation and include `acknowledgeMissingProfile: true` inside the `assessment` JSON, including on resubmission; otherwise `400 PROFILE_CONFIRMATION_REQUIRED` is returned. Cancelling confirmation sends no submission. See [profile confirmation](assessments.md#optional-target-profiles-and-submission-confirmation). Returns `200` with `COMPLETED` for automatic models or `PENDING_REVIEW` for manual models. Missing required answers/evidence return `400`; repeated submission or unresolved corrections return `409`.
 
 ## GET /api/v1/campaign-response/{campaignId}/evidence/{evidenceId}/download
 

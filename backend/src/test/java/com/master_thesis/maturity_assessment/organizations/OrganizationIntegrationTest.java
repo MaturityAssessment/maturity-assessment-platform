@@ -40,6 +40,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class OrganizationIntegrationTest {
     @Autowired OrganizationService service;
+    @Autowired AccountRejectionService rejection;
+    @Autowired AccountIdentityLock identityLock;
+    @Autowired RefreshTokenService refreshTokens;
+    @Autowired InvitationDeliveryPolicy delivery;
+    @Autowired CampaignAssignmentService campaignAssignments;
+    @Autowired com.master_thesis.maturity_assessment.assessments.services.SharedAssessmentService shared;
     @Autowired OrganizationRepository organizations;
     @Autowired OrganizationInvitationRepository invitations;
     @Autowired UserRepository users;
@@ -341,5 +347,189 @@ class OrganizationIntegrationTest {
         assertEquals(recipient.getId(), participants.findById(invited.getId()).orElseThrow().getUser().getId());
         assertEquals(recipient.getId(), assessments.findById(session.getAssessment().getId()).orElseThrow().getUser().getId());
         assertEquals("Recipient", reload(recipient).getOrganizationName());
+    }
+
+    User platformAdministrator() {
+        User admin = member(organization("Rejection host"), true); admin.setRole(UserRole.ADMIN);
+        return users.saveAndFlush(admin);
+    }
+    Long reviewCampaign(User admin, String email) {
+        MaturityModel model = new MaturityModel(); model.setName("Rejection model"); model.setIsActive(true);
+        model = models.saveAndFlush(model);
+        var request = new com.master_thesis.maturity_assessment.campaigns.dto.CreateCampaignRequest();
+        request.setName("Rejection campaign"); request.setEndsAt(Instant.now().plusSeconds(3600));
+        request.setMaturityModelId(model.getId()); request.setParticipantEmails(List.of(email));
+        return campaigns.createCampaign(request, admin).getId();
+    }
+    void assertClosed(Long campaign, Long account, User admin) throws Exception {
+        CampaignParticipant row = participants.findByCampaignIdOrderByCreatedAtAsc(campaign).getFirst();
+        assertEquals(account, row.getUser().getId()); assertTrue(row.isRecipientRejected());
+        assertEquals(CampaignInvitationStatus.ACCOUNT_REJECTED, row.getInvitationStatus());
+        assertEquals(1, campaigns.getCampaignResults(campaign, admin).getRequestedAssignmentCount());
+        assertEquals(1, campaigns.getCampaignResults(campaign, admin).getInvitedPeopleCount());
+        var detail = campaigns.getCampaign(campaign, admin).getParticipants().getFirst();
+        assertNull(detail.getEmail()); assertEquals("Rejected account", detail.getDisplayName());
+        String body = http.perform(get("/api/v1/campaigns/" + campaign)
+            .header("Authorization", "Bearer " + jwt.generateAccessToken(admin)))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertFalse(body.contains(reload(users.findById(account).orElseThrow()).getEmail()));
+        assertThrows(RuntimeException.class, () -> campaigns.reissueInvitation(campaign, row.getId(), admin));
+        assertThrows(RuntimeException.class, () -> campaignAssignments.open(row.getId(), admin));
+        assertThrows(RuntimeException.class, () -> campaignAssignments.decide(row.getId(), admin, true));
+        assertEquals(0, assessments.count());
+    }
+    @Test void rejectionRetainsAccountAssignmentCountsAndAuditWhileReservingEmail() throws Exception {
+        User admin = platformAdministrator();
+        User pending = service.register(registration("pending@example.test", admin.getOrganization().getId(), null, null));
+        Long campaign = reviewCampaign(admin, pending.getEmail());
+        Long assignment = participants.findByCampaignIdOrderByCreatedAtAsc(campaign).getFirst().getId();
+        String refresh = refreshTokens.createRefreshToken(pending).getToken();
+        String bearer = jwt.generateAccessToken(pending);
+        http.perform(patch("/api/v1/admin/users/" + pending.getId() + "/reject")
+            .header("Authorization", "Bearer " + jwt.generateAccessToken(admin))).andExpect(status().isOk());
+        User stored = reload(pending); assertEquals(UserApprovalStatus.REJECTED, stored.getApprovalStatus());
+        assertEquals(admin.getId(), stored.getRejectedByUserId()); assertNotNull(stored.getRejectedAt());
+        assertEquals(1, stored.getPasswordVersion()); assertFalse(stored.isEnabled());
+        assertTrue(participants.existsById(assignment)); assertClosed(campaign, pending.getId(), admin);
+        assertFalse(refreshTokens.validateRefreshToken(refresh));
+        http.perform(get("/api/v1/assessments").header("Authorization", "Bearer " + bearer)).andExpect(status().isUnauthorized());
+        assertThrows(ResponseStatusException.class, () -> service.register(registration(" PENDING@EXAMPLE.TEST ", admin.getOrganization().getId(), null, null)));
+        var create = new com.master_thesis.maturity_assessment.auth.dto.CreateUserRequest();
+        create.setName("Replacement"); create.setEmail("PENDING@EXAMPLE.TEST"); create.setOrganizationId(admin.getOrganization().getId());
+        assertThrows(ResponseStatusException.class, () -> adminUsers.createUser(create));
+        assertThrows(ResponseStatusException.class, () -> provisioning.approve(pending.getId()));
+        assertThrows(com.master_thesis.maturity_assessment.config.IllegalOperationException.class, () -> passwords.resetPassword(pending.getId()));
+        http.perform(delete("/api/v1/admin/users/" + pending.getId()).header("Authorization", "Bearer " + jwt.generateAccessToken(admin)))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("REJECTED_ACCOUNT_RETAINED"));
+        http.perform(put("/api/v1/admin/users/" + pending.getId()).header("Authorization", "Bearer " + jwt.generateAccessToken(admin))
+            .contentType("application/json").content("{\"email\":\"released@example.test\"}"))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("REJECTED_ACCOUNT_RETAINED"));
+        java.time.Instant decision = stored.getRejectedAt(); rejection.reject(pending.getId(), admin.getId());
+        assertEquals(decision, reload(pending).getRejectedAt());
+        var sent = new java.util.concurrent.atomic.AtomicBoolean(); delivery.deliver(pending.getEmail(), () -> sent.set(true)); assertFalse(sent.get());
+    }
+    @Test void emailOnlyRequestsAndLaterRequestsForRejectedRecipientsStayClosed() throws Exception {
+        User admin = platformAdministrator(); Long campaign = reviewCampaign(admin, "future@example.test");
+        User pending = service.register(registration("future@example.test", admin.getOrganization().getId(), null, null));
+        assertEquals(pending.getId(),participants.findByCampaignIdOrderByCreatedAtAsc(campaign).getFirst().getUser().getId());
+        rejection.reject(pending.getId(), admin.getId()); assertClosed(campaign, pending.getId(), admin);
+        Long later = reviewCampaign(admin, pending.getEmail()); assertClosed(later, pending.getId(), admin);
+        http.perform(get("/api/v1/admin/users?approvalStatus=REJECTED").header("Authorization", "Bearer " + jwt.generateAccessToken(admin)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(pending.getId()));
+    }
+    @Test void ordinaryPendingAccountDeletionUsesRetainedRejection() throws Exception {
+        User admin = platformAdministrator();
+        User pending = service.register(registration("removed@example.test", admin.getOrganization().getId(), null, null));
+        http.perform(delete("/api/v1/admin/users/" + pending.getId()).header("Authorization", "Bearer " + jwt.generateAccessToken(admin)))
+            .andExpect(status().isOk());
+        assertEquals(UserApprovalStatus.REJECTED, reload(pending).getApprovalStatus());
+    }
+    @Test void rejectionClosesPersonalCollaborationAndMembershipButPreservesOrganizationTargets() {
+        User admin = platformAdministrator();
+        User pending = service.register(registration("collaborator@example.test", admin.getOrganization().getId(), null, null));
+        String membership = token(service.invite(admin, pending.getEmail()));
+        Long campaign = reviewCampaign(admin, "other@example.test");
+        Long model = campaigns.getCampaign(campaign, admin).getMaturityModelId();
+        Long assessment = shared.create(admin, new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Create(model,"Shared review",null)).getId();
+        var grant = shared.invite(assessment, admin, new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Invite(pending.getEmail(), null));
+        var request = new com.master_thesis.maturity_assessment.campaigns.dto.CreateCampaignRequest(); request.setName("Organization request");
+        request.setMode(CampaignMode.SHARED_ORGANIZATION); request.setOrganizationIds(List.of(admin.getOrganization().getId()));
+        request.setMaturityModelId(model); request.setEndsAt(Instant.now().plusSeconds(3600));
+        Long organizationCampaign = campaigns.createCampaign(request, admin).getId();
+        rejection.reject(pending.getId(), admin.getId());
+        assertEquals(OrganizationInvitation.Status.ACCOUNT_REJECTED, service.preview(membership).status());
+        assertThrows(ResponseStatusException.class, () -> service.accept(reload(pending), membership));
+        assertEquals("ACCOUNT_REJECTED", jdbc.queryForObject("SELECT status FROM assessment_collaboration_grants WHERE id=?",String.class,grant.id()));
+        assertThrows(ResponseStatusException.class, () -> shared.invite(assessment,admin,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Invite(pending.getEmail(),null)));
+        var target = participants.findByCampaignIdOrderByCreatedAtAsc(organizationCampaign).getFirst();
+        assertFalse(target.isRecipientRejected()); assertEquals(CampaignInvitationStatus.PENDING,target.getInvitationStatus());
+        assertNotNull(campaignAssignments.decide(target.getId(),admin,true).getAssessmentId());
+    }
+    @Test void invitationWritersAndRejectionSerializeInBothOrders() throws Exception {
+        User admin = platformAdministrator();
+        User pending = service.register(registration("race@example.test",admin.getOrganization().getId(),null,null));
+        CountDownLatch issued = new CountDownLatch(1), release = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var issuing = pool.submit(() -> new org.springframework.transaction.support.TransactionTemplate(transactions).execute(status -> {
+                Long campaign = reviewCampaign(admin,pending.getEmail()); issued.countDown(); awaitReview(release); return campaign;
+            }));
+            assertTrue(issued.await(10,TimeUnit.SECONDS));
+            var rejecting = pool.submit(() -> rejection.reject(pending.getId(),admin.getId()));
+            try { assertThrows(TimeoutException.class, () -> rejecting.get(200,TimeUnit.MILLISECONDS)); }
+            finally { release.countDown(); }
+            Long campaign = issuing.get(15,TimeUnit.SECONDS); rejecting.get(15,TimeUnit.SECONDS); assertClosed(campaign,pending.getId(),admin);
+        } finally { release.countDown(); }
+        User next = service.register(registration("race-after@example.test",admin.getOrganization().getId(),null,null));
+        CountDownLatch rejected = new CountDownLatch(1), finish = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var rejecting = pool.submit(() -> new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(status -> {
+                rejection.reject(next.getId(),admin.getId()); rejected.countDown(); awaitReview(finish);
+            }));
+            assertTrue(rejected.await(10,TimeUnit.SECONDS)); var issuing = pool.submit(() -> reviewCampaign(admin,next.getEmail()));
+            try { assertThrows(TimeoutException.class, () -> issuing.get(200,TimeUnit.MILLISECONDS)); }
+            finally { finish.countDown(); }
+            rejecting.get(15,TimeUnit.SECONDS); assertClosed(issuing.get(15,TimeUnit.SECONDS),next.getId(),admin);
+        } finally { finish.countDown(); }
+    }
+    @Test void approvalAndRejectionRaceMakesOneDecisionWithoutGrantingRejectedAccess() throws Exception {
+        User admin = platformAdministrator(); User pending = service.register(registration("decision@example.test",admin.getOrganization().getId(),null,null));
+        CountDownLatch start = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var approve = pool.submit(() -> { start.await(); try { provisioning.approve(pending.getId()); return true; } catch(ResponseStatusException e) { return false; } });
+            var reject = pool.submit(() -> { start.await(); try { rejection.reject(pending.getId(),admin.getId()); return true; } catch(ResponseStatusException e) { return false; } });
+            start.countDown(); assertNotEquals(approve.get(15,TimeUnit.SECONDS),reject.get(15,TimeUnit.SECONDS));
+        }
+        User stored = reload(pending); assertNotEquals(UserApprovalStatus.PENDING,stored.getApprovalStatus());
+        if(stored.getApprovalStatus()==UserApprovalStatus.REJECTED) assertFalse(stored.hasOrganizationDataAccess());
+    }
+    void awaitReview(CountDownLatch latch) {
+        try { if(!latch.await(15,TimeUnit.SECONDS)) throw new AssertionError("Review transaction timed out"); }
+        catch(InterruptedException e) { Thread.currentThread().interrupt(); throw new RuntimeException(e); }
+    }
+
+    @Test void rejectionAlsoSerializesWithTargetAdditionAndPersonalInvitationIssuance() throws Exception {
+        User admin=platformAdministrator();Long campaign=reviewCampaign(admin,"other@example.test");
+        Long model=campaigns.getCampaign(campaign,admin).getMaturityModelId();
+        Long assessment=shared.create(admin,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Create(model,"Race",null)).getId();
+        for(int operation=0;operation<3;operation++) {
+            User pending=service.register(registration("writer-"+operation+"@example.test",admin.getOrganization().getId(),null,null));
+            final int kind=operation;CountDownLatch written=new CountDownLatch(1),release=new CountDownLatch(1);
+            try(var pool=Executors.newFixedThreadPool(2)) {
+                var writer=pool.submit(()->new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(status->{
+                    if(kind==0) campaigns.addTargets(campaign,new CampaignService.Targets(List.of(pending.getEmail()),null),admin);
+                    if(kind==1) shared.invite(assessment,admin,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Invite(pending.getEmail(),null));
+                    if(kind==2) service.invite(admin,pending.getEmail());
+                    written.countDown();awaitReview(release);
+                }));
+                assertTrue(written.await(10,TimeUnit.SECONDS));var reject=pool.submit(()->rejection.reject(pending.getId(),admin.getId()));
+                try { assertThrows(TimeoutException.class,()->reject.get(200,TimeUnit.MILLISECONDS)); }
+                finally { release.countDown(); }
+                writer.get(15,TimeUnit.SECONDS);reject.get(15,TimeUnit.SECONDS);
+            } finally { release.countDown(); }
+            if(kind==0) assertTrue(participants.findByCampaignIdAndUserId(campaign,pending.getId()).orElseThrow().isRecipientRejected());
+            if(kind==1) assertEquals("ACCOUNT_REJECTED",jdbc.queryForObject("SELECT status FROM assessment_collaboration_grants WHERE email=?",String.class,pending.getEmail()));
+            if(kind==2) assertEquals("ACCOUNT_REJECTED",jdbc.queryForObject("SELECT status FROM organization_invitations WHERE email=?",String.class,pending.getEmail()));
+        }
+    }
+
+    @Test void pendingPersonalInvitationsFollowAccountIdentityAcrossEmailChangesAndReuse() throws Exception {
+        User admin=platformAdministrator(); User orgAdmin=member(organization("Recipient organization"),true);
+        User intended=member(orgAdmin.getOrganization(),false);String originalAddress=intended.getEmail();
+        String originalToken=jwt.generateAccessToken(intended);String membership=token(service.invite(orgAdmin,originalAddress));
+        Long campaign=reviewCampaign(admin,originalAddress);Long model=campaigns.getCampaign(campaign,admin).getMaturityModelId();
+        Long assessment=shared.create(admin,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Create(model,"Identity",null)).getId();
+        var invitation=shared.invite(assessment,admin,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Invite(originalAddress,null));
+        http.perform(put("/api/v1/admin/users/"+intended.getId()).header("Authorization","Bearer "+jwt.generateAccessToken(admin))
+            .contentType("application/json").content("{\"email\":\"changed@example.test\"}")).andExpect(status().isOk());
+        User replacement=service.register(registration(originalAddress,null,"Replacement organization",null));replacement=provisioning.approve(replacement.getId());
+        User other=replacement;assertFalse(jwt.validateToken(originalToken,other));
+        assertTrue(shared.incoming(reload(intended)).stream().anyMatch(i->i.id().equals(invitation.id())));
+        assertTrue(shared.incoming(other).isEmpty());
+        assertThrows(ResponseStatusException.class,()->shared.decide(invitation.id(),other,true));
+        assertThrows(ResponseStatusException.class,()->service.accept(other,membership));
+        assertThrows(ResponseStatusException.class,()->responses.openAssessment(campaign,other));
+        shared.decide(invitation.id(),reload(intended),true);service.accept(reload(intended),membership);
+        http.perform(get("/api/v1/assessments/"+assessment).header("Authorization","Bearer "+jwt.generateAccessToken(other)))
+            .andExpect(status().isForbidden());
     }
 }

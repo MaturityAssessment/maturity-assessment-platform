@@ -25,6 +25,8 @@ public class UserDTO {
     private String organizationName;
     private UserRole role;
     private UserApprovalStatus approvalStatus;
+    private java.time.Instant rejectedAt;
+    private Long rejectedByUserId;
     private boolean helpBalloonsEnabled;
     private Map<String, Integer> completedHelpTours;
     private Map<String, Integer> dismissedHelpTourPrompts;

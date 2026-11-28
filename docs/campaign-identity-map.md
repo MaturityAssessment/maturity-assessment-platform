@@ -1,6 +1,6 @@
 # Campaign identity and legacy-code map
 
-Updated against repository source on 2026-11-25. This is a source audit, not a
+Updated against repository source on 2026-11-28. This is a source audit, not a
 verification that any particular deployed database has applied its migrations.
 
 ## Current account model
@@ -11,7 +11,7 @@ are independent. A campaign invitation reuses an existing account by normalized
 email, or remains an unclaimed email invitation until the recipient registers with
 a fixed organization. No email-only account is created.
 
-`CampaignParticipant` retains the stable assignment identity. Individual targets bind their invited account; organization targets bind the receiving administrator who accepts and creates the fresh shared assessment. `user_id` is nullable before claim/acceptance. Email and organization targets are mutually exclusive; one assessment belongs to each assignment.
+`CampaignParticipant` retains the stable assignment identity. Individual targets bind their invited account; organization targets bind the receiving administrator who accepts and creates the fresh shared assessment. `user_id` is nullable before registration/claim for individual targets and before acceptance for organization targets. Email and organization targets are mutually exclusive; one assessment belongs to each assignment.
 Normal platform approval, organization access and password/profile setup gates
 apply to all campaign data. Membership survives password changes and retains
 campaign-specific revocation and associated assessment identity.
@@ -22,7 +22,7 @@ campaign-specific revocation and associated assessment identity.
 | Provisioning | `backend/src/main/java/com/master_thesis/maturity_assessment/auth/services/AccountProvisioningService.java` | Reuses existing accounts without changing credentials; unknown email addresses return no account. New invitees register with a fixed organization. Approval activates founders and issues initial credentials only when needed. |
 | Temporary credentials | `backend/src/main/java/com/master_thesis/maturity_assessment/auth/services/PasswordService.java` | Temporary passwords expire after 24 hours. Password change clears the required-change flag and expiry. |
 | Access gate | `backend/src/main/java/com/master_thesis/maturity_assessment/config/JwtAuthFilter.java`, `SecurityConfig.java` | Normal bearer authentication; setup restrictions enforced before application access, including campaign endpoints. |
-| Membership | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/models/CampaignParticipant.java`, `repository/CampaignParticipantRepository.java` | Optional `User` before claim; writes/opening lock an invitation matching the signed-in email and existing user link. |
+| Membership | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/models/CampaignParticipant.java`, `repository/CampaignParticipantRepository.java` | Optional `User` before claim; registration binds outstanding email-only requests; writes/opening preserve that account ID and only claim a pending legacy unbound invitation by email. |
 | Campaign creation/link recovery | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignService.java`, `email/CampaignInvitationEmailService.java` | Creates memberships; emails a campaign-ID link. `reissueInvitation` returns retained IDs without reviving declined/revoked requests; it does not rotate authentication tokens. |
 | Campaign assessment access | `backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/controllers/CampaignRespondentController.java`, `services/CampaignRespondentService.java` | Signed-in user plus active membership; wrong account denied; expiry freezes drafts while authorized reading and returned corrections continue. Separate resource routes remain intentional. |
 | Assessment ownership | `backend/src/main/java/com/master_thesis/maturity_assessment/assessments/models/Assessment.java`, `services/AssessmentService.java` | User owns the assessment; campaign assessments additionally reference a campaign and membership. Campaign overloads resolve membership scope, not another authentication type. |
@@ -52,3 +52,25 @@ references to the retired model.
 
 
 V64 adds `CampaignAssignmentService` and `/api/v1/campaign-assignments` for discovery, administrator participation decisions and exact opening. Dashboard and the standard assessment flow serve both modes. Campaign ownership supplies summary progress/results only; independent organization/collaboration/reviewer grants control content. The [campaign API](../backend/docs/api/reference/campaigns.md) defines counts and compatible participant-named aliases; [release notes](../backend/docs/operations/campaign-assignments-release.md) describe the data-preserving upgrade.
+
+
+V66 retains rejected accounts and their reserved normalized emails. Personal
+campaign requests remain, with a persisted rejected-recipient marker and concealed
+identity in campaign summaries/exports. Pending collaboration and membership
+invitations also close. Account-ID-bound access tokens prevent a later account
+from authenticating through an earlier account's email-only token. No automatic
+reactivation, ghost-account reassignment or deletion of historical targets occurs.
+
+
+Personal invitation recipient identity is fixed once known. V66 adds nullable
+`recipient_user_id` to collaboration and organization invitations, separately from
+the account that accepted a grant. Known recipients bind at issuance; registration
+binds outstanding email-only personal requests atomically before other invitation
+writers resume. First binding is allowed; database triggers reject detachment or
+replacement. Accepted grants retain their existing acceptance identity.
+
+Registration uses the exclusive identity barrier so it cannot miss concurrently
+issued email-only requests. An email edit/removal closes legacy unbound pending
+invitations addressed to the old email; a replacement account cannot rediscover
+those closed invitations by email. No historical owner is inferred by migration
+from an email alone. Invitations to genuinely unknown recipients remain supported.

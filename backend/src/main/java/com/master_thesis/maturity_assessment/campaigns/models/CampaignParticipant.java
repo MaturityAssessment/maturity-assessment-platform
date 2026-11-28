@@ -56,6 +56,10 @@ public class CampaignParticipant {
 
     private Instant resolvedAt;
 
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("false")
+    private boolean recipientRejected;
+
     @jakarta.persistence.ElementCollection
     @jakarta.persistence.CollectionTable(name = "campaign_invitation_recipients", joinColumns = @JoinColumn(name = "assignment_id"))
     @Column(name = "email", nullable = false)

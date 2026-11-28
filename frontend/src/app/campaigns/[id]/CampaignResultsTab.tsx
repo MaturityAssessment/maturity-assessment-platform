@@ -137,7 +137,7 @@ export default function CampaignResultsTab({
             <tbody className="divide-y divide-slate-100">
               {results.participants.map((participant) => (
                 <tr key={participant.assessmentId}>
-                  <td className="py-4 pr-5 text-sm font-semibold text-slate-900">{participant.organizationName || participant.email}</td>
+                  <td className="py-4 pr-5 text-sm font-semibold text-slate-900">{participant.displayName || participant.organizationName || participant.email}</td>
                   <td className="px-5 py-4 text-sm text-slate-600">#{participant.assessmentId}</td>
                   <td className="px-5 py-4 text-sm text-slate-600">{participant.overallMaturityLevel || "Not available"}</td>
                   <td className="py-4 pl-5 text-right text-sm font-semibold text-slate-800">{participant.overallScore == null ? (participant.scoreState === "withheld" ? "Withheld" : "Not available") : formatScore1ToN(participant.overallScore, scaleMax)}</td>

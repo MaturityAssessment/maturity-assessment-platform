@@ -26,6 +26,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class CampaignRespondentService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
 
     private final CampaignParticipantRepository participantRepository;
     private final com.master_thesis.maturity_assessment.campaigns.repository.CampaignRepository campaigns;
@@ -122,6 +124,7 @@ public class CampaignRespondentService {
     }
 
     private CampaignParticipant requireActiveParticipant(Long campaignId, com.master_thesis.maturity_assessment.auth.models.User user, boolean lock) {
+        if (lock) identities.invitations();
         if (user == null || !user.hasOrganizationDataAccess() || user.isPasswordChangeRequired() || user.isProfileCompletionRequired()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account setup and approval are required.");
         }
@@ -131,6 +134,8 @@ public class CampaignRespondentService {
                 : participantRepository.findByCampaignIdAndUserId(campaignId, user.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "This account is not invited to the campaign. Sign in with the invited email address."));
+        if (participant.isRecipientRejected() || participant.getInvitationStatus() == CampaignInvitationStatus.ACCOUNT_REJECTED)
+            throw new ResponseStatusException(HttpStatus.GONE, "Account registration was rejected; this request is permanently closed.");
         if (lock && participant.getUser() == null) {
             participant.setUser(user);
             participantRepository.saveAndFlush(participant);

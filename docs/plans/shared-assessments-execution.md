@@ -170,9 +170,10 @@ Browser automation was unavailable. Production hook execution, server rendering,
 route/redirect checks, compilation and actual API workflows provide automated UI
 coverage; a real multi-session browser smoke test remains in the release procedure.
 
-This completes the accepted standalone implementation with these verification
-limits recorded. New campaign capabilities remain explicitly deferred. Neither
-that campaign plan nor a production rollout is claimed as complete.
+At completion of the accepted standalone scope, these verification limits were
+recorded and new campaign capabilities remained deferred to their owning plan.
+See the subsequent campaign integration note below for its later delivery; no
+production rollout was established by the standalone verification.
 
 ## Smoke-test corrections
 
@@ -192,3 +193,12 @@ Correction verification: 53 focused backend tests passed, covering actual V62/V6
 SQL, concurrent collaboration, audit consolidation and retained legacy audit
 behavior. All 53 frontend test files, type checking, changed-source lint and diff
 whitespace checks passed. V63 has only been exercised against disposable data.
+
+
+## Subsequent campaign integration
+
+The deferrals above describe the accepted standalone scope at that time. The
+[campaign execution record](campaign-assignments-and-reporting-execution.md)
+subsequently delivered organization-mode campaigns, exact assignments, deadline
+policy/extension and creator reporting. The historical checks and release limits
+above remain unchanged.

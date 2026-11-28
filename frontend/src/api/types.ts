@@ -9,7 +9,9 @@ export interface UserDTO {
   name?: string | null;
   organizationName?: string | null;
   role: "ADMIN" | "USER" | "CURATOR";
-  approvalStatus: "PENDING" | "APPROVED";
+  approvalStatus: "PENDING" | "APPROVED" | "REJECTED";
+  rejectedAt?: string | null;
+  rejectedByUserId?: number | null;
   helpBalloonsEnabled: boolean;
   completedHelpTours: Record<string, number>;
   dismissedHelpTourPrompts: Record<string, number>;
@@ -507,7 +509,9 @@ export interface CampaignParticipant {
   endsAt?: string;
   organizationId?: number | null;
   organizationName?: string | null;
-  invitationStatus?: "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED" | "EXPIRED";
+  invitationStatus?: "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED" | "EXPIRED" | "ACCOUNT_REJECTED";
+  recipientRejected?: boolean;
+  displayName?: string;
   resolvedAt?: string | null;
   id: number;
   email: string | null;
@@ -563,6 +567,7 @@ export interface CampaignDimensionResult {
 }
 
 export interface CampaignParticipantResult {
+  displayName?: string;
   organizationId?: number | null;
   organizationName?: string | null;
   scoreState: "computed" | "withheld" | "unavailable";

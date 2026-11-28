@@ -12,6 +12,8 @@ import org.springframework.transaction.event.*;
 
 @Service @RequiredArgsConstructor @Slf4j
 public class OrganizationInvitationEmailService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.InvitationDeliveryPolicy delivery;
     private final JavaMailSender mailSender;
     private final CampaignMailProperties properties;
     @Async @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -21,7 +23,7 @@ public class OrganizationInvitationEmailService {
         mail.setSubject("Organization membership invitation");
         mail.setText("You have been invited to join " + invitation.organizationName() + ".\n\n" + invitation.url()
             + "\n\nUse the invited email address. Platform account approval is also required. This invitation cannot change an existing account's organization.");
-        try { mailSender.send(mail); }
+        try { delivery.deliver(invitation.email(), () -> mailSender.send(mail)); }
         catch (MailException e) { log.warn("Organization invitation delivery failed for invitation recipient; the administrator can copy or reissue the link."); }
     }
 }

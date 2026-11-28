@@ -31,6 +31,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @Import({SecurityConfig.class, JwtAuthFilter.class, JwtUtils.class})
 class AdminUserControllerSecurityTest {
+    @MockitoBean private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
+    @MockitoBean private com.master_thesis.maturity_assessment.auth.services.AccountRejectionService rejection;
     @MockitoBean private com.master_thesis.maturity_assessment.auth.services.AccountProvisioningService provisioning;
     @MockitoBean private com.master_thesis.maturity_assessment.organizations.OrganizationService organizations;
     @MockitoBean private com.master_thesis.maturity_assessment.campaigns.repository.CampaignParticipantRepository participants;

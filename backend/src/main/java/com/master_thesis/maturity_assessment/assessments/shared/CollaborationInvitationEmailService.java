@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.*;
 @Service @RequiredArgsConstructor @Slf4j
 public class CollaborationInvitationEmailService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.InvitationDeliveryPolicy delivery;
     private final JavaMailSender sender;
     private final CampaignMailProperties properties;
     @Async @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -19,6 +21,6 @@ public class CollaborationInvitationEmailService {
         mail.setText("You have been invited to collaborate on " + java.util.Objects.toString(invitation.assessmentName(), "an assessment")
             + ". Sign in with your own organization account and accept the invitation on your Dashboard.\n\n" + invitation.url()
             + "\n\nPlatform approval and active access in your own organization are required.");
-        try { sender.send(mail); } catch (MailException e) { log.warn("Assessment invitation delivery failed; the invitation remains available on the recipient Dashboard."); }
+        try { delivery.deliver(invitation.email(), () -> sender.send(mail)); } catch (MailException e) { log.warn("Assessment invitation delivery failed; the invitation remains available on the recipient Dashboard."); }
     }
 }

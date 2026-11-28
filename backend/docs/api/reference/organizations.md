@@ -122,3 +122,10 @@ requires platform `ADMIN`. It only works if that organization has zero active
 approved administrators and the target is an already approved member of it. This
 is an explicit succession repair, not an account reassignment or platform approval.
 Legacy migration reconciliation happens before applying V61; see the release guide.
+
+
+Personal membership invitations bind a known recipient account ID at issuance,
+and unclaimed invitations bind during registration. Another account cannot accept
+that invitation by reusing the recipient's former email. Rejection closes pending
+personal invitations with `ACCOUNT_REJECTED` and retains the rejected account and
+reserved email. Existing accepted decisions do not restore access on replay.

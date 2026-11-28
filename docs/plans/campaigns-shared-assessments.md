@@ -1,10 +1,13 @@
 # Campaigns and shared assessments planning overview
 
-Status: product specifications developed through the interview of 22 November
-2026. The organization foundation and accepted standalone shared-assessment scope
-are implemented; new campaign capabilities remain a specification draft. See the
-[shared execution contract](shared-assessments-execution.md) for requirements,
-definition of done, verification and the accepted campaign dependency boundary.
+Status: the organization foundation, standalone shared assessments and campaign
+assignments/reporting are implemented in source, including the V65 profile follow-up.
+See the [organization execution record](organizations-and-membership-execution.md),
+[shared execution record](shared-assessments-execution.md) and
+[campaign execution record](campaign-assignments-and-reporting-execution.md).
+The [consistency follow-up](major-update-consistency-review-handover.md) records
+retained account rejection, token identity and documentation corrections. Source
+completion does not establish application-database migration or deployment.
 
 Organizations establish account affiliation and data access. Collaborative assessments coordinate module assignments and practice editing. Campaigns request fresh individual or organization assessments using a common model and deadline.
 
@@ -22,11 +25,11 @@ Each plan includes implementation stages, migration and acceptance criteria. Bac
 
 The usual Dashboard and standard assessment flow are the final destination for
 personal, organization-readable and collaboration assessments. The organization
-foundation's separate assessment listing/viewer is temporary. The
+foundation's separate assessment listing/viewer was temporary and has been replaced. The
 [shared-assessments plan](shared-assessments.md#required-dashboard-and-assessment-flow-integration)
-owns dashboard integration, permission-aware standard-flow access, removal of the
-temporary list/viewer and redirects preserving existing assessment links. This is
-required for that plan's completion; it does not wait for all campaign reporting.
+delivered dashboard integration, permission-aware standard-flow access and removal
+of the temporary list/viewer. The old viewer route redirects the exact assessment
+ID into the standard flow.
 The campaign plan reuses the same dashboard/flow with exact assignment context.
 Organization administration remains on its organization page.
 
@@ -71,9 +74,9 @@ Preserve current campaigns as individual-mode campaigns and their separate asses
 
 ## Proposed defaults and implementation readiness
 
-Each plan contains a short implementation-default table covering routine decisions such as access-status screens, invitation lifecycle, lease recovery, reporting denominators and discovery. These are proposals, not interview confirmations. Exact endpoint/table names, lease timing and UI presentation are finalized during implementation design without changing the agreed permissions.
+The original plans retain their proposed defaults for access-status screens, invitation lifecycle, lease recovery, reporting denominators and discovery. Execution records document which defaults were accepted and the delivered endpoint/table names, lease timing and UI presentation. They distinguish implementation choices from interview-confirmed product rules.
 
-The work is ready for detailed task breakdown against these drafts. Product-rule changes should update the owning plan and affected cross-plan contracts before implementation. No additional features such as mixed-mode campaigns, several department targets per organization, personal response reconciliation or real-time coediting within one practice are included.
+The execution records document the delivered implementation, defaults and verification limits. Product-rule changes should update the owning plan and affected cross-plan contracts before implementation. No additional features such as mixed-mode campaigns, several department targets per organization, personal response reconciliation or real-time coediting within one practice are included.
 
 ## Continuing the interview
 

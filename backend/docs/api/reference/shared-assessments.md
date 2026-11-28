@@ -198,9 +198,13 @@ a stale lease/revision never partially changes another contributor's content.
 ## POST /api/v1/assessments/{id}/shared-submit
 
 Host administrator, editable shared work. JSON:
-`{"acknowledgeActiveEditors":false}`. No answers or evidence are read from this
+`{"acknowledgeActiveEditors":false,"acknowledgeMissingProfile":false}`. No answers or evidence are read from this
 payload. Validates and freezes latest persisted content using existing completeness,
-evidence, prerequisite, profiling and correction checks. If editors are active,
+evidence, prerequisite and correction checks. If no actual profile applies, ask the
+submitting administrator to confirm and send `acknowledgeMissingProfile: true`,
+including on resubmission. Otherwise `400 PROFILE_CONFIRMATION_REQUIRED` leaves
+work editable. Cancelling confirmation must not submit. This is independent of
+active-editor acknowledgement. See [the profile contract](assessments.md#optional-target-profiles-and-submission-confirmation). If editors are active,
 `false` returns `409` without closing their sessions; warn the administrator before
 retrying with `true`. Successful submission closes all sessions, increments metadata
 revision and returns `AssessmentResponse`: automatic models `COMPLETED`, manual
@@ -210,8 +214,15 @@ leases correct it, and only host administrators resubmit it.
 
 Individual full-snapshot/reset/deletion and direct evidence-mutation endpoints
 reject shared work with `403`. Whole-assessment destructive shared actions are
-excluded. Organization-mode campaigns, new assignment identities, campaign deadline
-changes and creator reporting remain in the separate campaign plan.
+excluded. Organization-mode campaigns reuse these operations; assignment identity, deadline
+policy and creator reporting are defined in the [campaign API](campaigns.md).
 
 
 V65: shared submission also accepts `acknowledgeMissingProfile`. An administrator must explicitly confirm missing-profile submission; otherwise `PROFILE_CONFIRMATION_REQUIRED` is returned. This is independent of active-editor acknowledgement. Campaign profiling is inherited and managed by the campaign creator; standalone shared profiling remains host-administrator controlled. Confirmed missing profiles yield ordinary maturity results without profiling evaluation.
+
+
+Personal collaboration invitations retain a recipient account ID once known,
+separate from `acceptedBy`. Known recipients bind at issuance; registration binds
+email-only invitations. Discovery/acceptance follows that ID even after an email
+change. A replacement account using the old address cannot inherit the grant.
+Pending invitations for rejected registrations close as `ACCOUNT_REJECTED`.

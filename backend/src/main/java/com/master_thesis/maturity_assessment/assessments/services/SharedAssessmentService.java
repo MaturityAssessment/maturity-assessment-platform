@@ -30,6 +30,8 @@ import static com.master_thesis.maturity_assessment.assessments.shared.SharedCon
 
 @Service @RequiredArgsConstructor @Transactional(rollbackFor = Exception.class)
 public class SharedAssessmentService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
     private final AssessmentRepository assessments;
     private final CollaborationGrantRepository grants;
     private final ModuleAssignmentRepository assignments;
@@ -156,6 +158,7 @@ public class SharedAssessmentService {
     }
 
     public Invitation invite(Long id, User actor, Invite request) {
+        identities.invitations();
         Assessment assessment = managed(id, actor);
         editable(assessment);
         if ((request.email() == null || request.email().isBlank()) == (request.organizationId() == null))
@@ -170,6 +173,9 @@ public class SharedAssessmentService {
             String normalized = request.email().trim().toLowerCase(Locale.ROOT);
             if (normalized.length() > 255 || !normalized.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) throw bad("Enter a valid email address.");
             grant.setEmail(normalized);
+            grant.setRecipientUserId(users.findByEmailIgnoreCase(normalized).map(User::getId).orElse(null));
+            if (users.findByEmailIgnoreCase(normalized).map(u -> u.getApprovalStatus() == com.master_thesis.maturity_assessment.auth.models.UserApprovalStatus.REJECTED).orElse(false))
+                throw conflict("This account registration was rejected.");
         }
         grant = grants.saveAndFlush(grant);
         String url = frontendBaseUrl.replaceAll("/+$", "") + "/dashboard";
@@ -184,20 +190,21 @@ public class SharedAssessmentService {
     @Transactional(readOnly = true)
     public List<Invitation> incoming(User actor) {
         OrganizationAuthorization.requireDataAccess(actor);
-        return grants.findByStatusAndEmailOrStatusAndOrganizationId(CollaborationGrant.Status.PENDING, email(actor),
-            CollaborationGrant.Status.PENDING, actor.getOrganization().getId()).stream()
+        return grants.pendingFor(actor.getId(), email(actor), actor.getOrganization().getId()).stream()
             .filter(g -> g.getOrganization() == null || actor.isOrganizationAdministrator()).map(this::invitation).toList();
     }
 
     public Invitation decide(Long grantId, User actor, boolean accept) {
+        identities.invitations();
         Long assessmentId = grants.assessmentIdForGrant(grantId).orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
         Assessment assessment = locked(assessmentId); actor = access.lockActor(actor);
         CollaborationGrant grant = grants.findById(grantId).orElseThrow();
         if (grant.getOrganization() != null ? !actor.isOrganizationAdministrator() || !grant.getOrganization().getId().equals(actor.getOrganization().getId())
-                : grant.getStatus() == CollaborationGrant.Status.ACCEPTED ? !actor.getId().equals(grant.getAcceptedBy()) : !email(actor).equals(grant.getEmail()))
+                : grant.getStatus() == CollaborationGrant.Status.ACCEPTED ? !actor.getId().equals(grant.getAcceptedBy()) : grant.getRecipientUserId()!=null ? !actor.getId().equals(grant.getRecipientUserId()) : !email(actor).equals(grant.getEmail()))
             throw AssessmentAccess.denied("This invitation is addressed to another recipient.");
         if (grant.getStatus() == (accept ? CollaborationGrant.Status.ACCEPTED : CollaborationGrant.Status.DECLINED)) return invitation(grant);
         if (grant.getStatus() != CollaborationGrant.Status.PENDING || !grant.getExpiresAt().isAfter(Instant.now())) throw conflict("This invitation is no longer pending.");
+        if(grant.getOrganization()==null) grant.setRecipientUserId(actor.getId());
         grant.setStatus(accept ? CollaborationGrant.Status.ACCEPTED : CollaborationGrant.Status.DECLINED); grant.setAcceptedBy(actor.getId());
         record(assessment, actor, accept ? "COLLABORATION_ACCEPTED" : "COLLABORATION_DECLINED", "COLLABORATION", grantId, "Collaboration invitation", Map.of());
         return invitation(grant);

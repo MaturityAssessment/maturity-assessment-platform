@@ -41,7 +41,7 @@ import static org.mockito.ArgumentMatchers.eq;
 @EnabledIfEnvironmentVariable(named = "PASSWORD_TEST_DB_URL", matches = ".+")
 @DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false"})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({com.master_thesis.maturity_assessment.organizations.OrganizationService.class, AccountProvisioningService.class, PasswordService.class, AdminUserService.class, RefreshTokenService.class, PasswordPersistenceIntegrationTest.Config.class})
+@Import({AccountIdentityLock.class, com.master_thesis.maturity_assessment.organizations.OrganizationService.class, AccountProvisioningService.class, PasswordService.class, AdminUserService.class, RefreshTokenService.class, PasswordPersistenceIntegrationTest.Config.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PasswordPersistenceIntegrationTest {
     @Autowired private AccountProvisioningService provisioning;

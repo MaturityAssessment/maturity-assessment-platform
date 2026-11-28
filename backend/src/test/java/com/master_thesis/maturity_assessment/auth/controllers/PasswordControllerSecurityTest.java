@@ -34,6 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @Import({SecurityConfig.class, JwtAuthFilter.class, JwtUtils.class})
 class PasswordControllerSecurityTest {
+    @MockitoBean private com.master_thesis.maturity_assessment.auth.services.AccountRejectionService rejection;
+    @MockitoBean private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
     @MockitoBean private com.master_thesis.maturity_assessment.auth.services.AccountProvisioningService provisioning;
     @MockitoBean private com.master_thesis.maturity_assessment.organizations.OrganizationService organizations;
     @MockitoBean private com.master_thesis.maturity_assessment.campaigns.repository.CampaignParticipantRepository participants;
@@ -109,7 +111,7 @@ class PasswordControllerSecurityTest {
     void legacyAdminUpdateCannotBypassGeneratedPasswordFlow() throws Exception {
         User user = new User();
         user.setId(7L);
-        when(users.findById(7L)).thenReturn(Optional.of(user));
+        when(users.findByIdForUpdate(7L)).thenReturn(Optional.of(user));
         mvc.perform(put("/api/v1/admin/users/7").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"password\":\"admin-chosen-password\"}"))
                 .andExpect(status().isBadRequest())

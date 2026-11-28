@@ -14,14 +14,19 @@ import java.util.Locale;
 @Service
 @RequiredArgsConstructor
 public class AccountProvisioningService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
     private final UserRepository users;
     private final PasswordService passwords;
     private final PasswordEmailService email;
     private final EntityManager entityManager;
 
     // An email invitation is not an account. Registration supplies its fixed affiliation.
+    @Transactional(readOnly = true)
     public User findInvitee(String address) {
-        return users.findByEmailIgnoreCase(address.trim().toLowerCase(Locale.ROOT)).orElse(null);
+        User user = users.findByEmailIgnoreCase(address.trim().toLowerCase(Locale.ROOT)).orElse(null);
+        if (user != null) entityManager.refresh(user);
+        return user;
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -36,6 +41,7 @@ public class AccountProvisioningService {
 
     @Transactional
     public User approve(Long id) {
+        identities.invitations();
         User observed = users.findById(id).orElseThrow(() -> new ResourceNotFoundException("User not found"));
         organizations.lock(observed.getOrganization().getId());
         User user = users.findByIdForUpdate(id)

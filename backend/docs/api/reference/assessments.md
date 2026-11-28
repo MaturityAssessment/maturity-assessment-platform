@@ -574,14 +574,17 @@ Draft saves accept partial paths. Send all current profiling answers: omitted/nu
 preserves saved answers, while `{}` clears a draft's path. Unknown options and
 answers outside the selected path return `400 INVALID_TARGET_PROFILES`. Prune
 later answers when changing an earlier choice. The server resolves applicability;
-clients cannot assign an arbitrary profile ID. A terminal `none` destination is a
-complete path and permits submission without a profile. Incomplete profiling on
-ordinary submission returns `400 PROFILING_INCOMPLETE`.
+clients cannot assign an arbitrary profile ID. A terminal `none` destination completes the path without selecting a profile.
+Missing, incomplete and no-match profiling require explicit
+`acknowledgeMissingProfile: true` on submission/resubmission; otherwise the server
+returns `400 PROFILE_CONFIRMATION_REQUIRED`. Confirmation preserves ordinary
+answer/evidence/deadline/correction validation.
 
 Profiling locks at first submission. Correction saves/resubmissions must omit the
 field or resend the same answers; changes return `400 PROFILING_LOCKED`. Start
-Over clears profiling and comparison. Campaigns do not require or assign profiles,
-even when their model contains configuration.
+Over clears standalone profiling and comparison. Campaigns inherit their creator-selected
+profile snapshot; respondents cannot override it with profiling answers. See
+[campaign target profiles](campaigns.md#campaign-target-profiles).
 
 `AssessmentResponse` adds nullable `profiling` and `targetProfileComparison`:
 
@@ -603,8 +606,10 @@ even when their model contains configuration.
 ```
 
 Comparison is saved with final results on automatic completion and both manual
-completion paths. It is null before completion, for unconfigured models, and for
-campaigns. Historical assessments are not recomputed.
+completion paths, including both campaign modes. It is null before completion
+and when no actual profile applies. A custom campaign profile can apply even when
+the underlying model has no standalone profiling configuration. Historical
+assessments are not recomputed.
 
 Dimension/module comparisons use final normalized element snapshots after gates
 and score limits. Overall requirements use `elementType: "overall"`, null hierarchy
@@ -616,9 +621,11 @@ omitted optional targets impose no requirement.
   the outcome is `NOT_EVALUATED`. Unavailable rows have `actual: null` and reason
   `SCORE_UNAVAILABLE` or `REVIEW_REQUIRED`; they never become zero.
 - Otherwise all configured requirements met yields `MET`.
-- No matching profile yields `NOT_EVALUATED / NO_PROFILE`; no requirements yields
-  `NOT_EVALUATED / NO_REQUIREMENTS`. Defensive reasons for unavailable definitions
-  are `PROFILING_INCOMPLETE` and `PROFILE_UNAVAILABLE`.
+- No actual profile yields `targetProfileComparison: null`; screens and exports
+  omit the comparison section. A valid profile with no requirements yields
+  `NOT_EVALUATED / NO_REQUIREMENTS`. Unavailable required scores for an actual
+  profile still produce a saved `NOT_EVALUATED` comparison. Legacy stored reason
+  values are not an instruction to block confirmed missing-profile submissions.
 
 The respondent results view and individual PDF/Excel reports include the saved
 comparison. Reports also include profiling question/answer labels.

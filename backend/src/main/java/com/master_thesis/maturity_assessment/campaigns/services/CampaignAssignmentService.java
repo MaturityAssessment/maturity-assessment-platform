@@ -20,6 +20,8 @@ import java.util.*;
 
 @Service @RequiredArgsConstructor @Transactional
 public class CampaignAssignmentService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
     private final CampaignParticipantRepository assignments;
     private final CampaignRepository campaigns;
     private final OrganizationRepository organizations;
@@ -59,6 +61,7 @@ public class CampaignAssignmentService {
     }
 
     public CampaignParticipantResponse decide(Long id, User actor, boolean accept) {
+        identities.invitations();
         // Same ordering as target/deadline changes: campaign, assignment, current actor.
         Long campaignId = assignments.findById(id).orElseThrow(() -> new ResourceNotFoundException("Assignment not found")).getCampaign().getId();
         campaigns.lockById(campaignId).orElseThrow();
@@ -71,6 +74,7 @@ public class CampaignAssignmentService {
         if (assignment.getRevokedAt() != null || assignment.getInvitationStatus() != CampaignInvitationStatus.PENDING)
             throw conflict("This campaign request is no longer pending.");
         CampaignPolicy.requireStart(assignment.getCampaign());
+        if(assignment.getOrganization()==null && assignment.getUser()==null) assignment.setUser(actor);
         assignment.setInvitationStatus(requested); assignment.setResolvedAt(Instant.now());
         if (accept) {
             assignment.setUser(actor); assignments.saveAndFlush(assignment);
@@ -83,6 +87,7 @@ public class CampaignAssignmentService {
     public AssessmentResponse open(Long id, User actor) {
         CampaignParticipant assignment = assignments.findById(id).orElseThrow(() -> new ResourceNotFoundException("Assignment not found"));
         OrganizationAuthorization.requireDataAccess(actor);
+        if (assignment.isRecipientRejected()) throw conflict("Account registration was rejected; this request is permanently closed.");
         if (assignment.getAssessment() != null) return assessments.getAssessmentById(assignment.getAssessment().getId(), actor);
         requireRecipient(assignment, actor);
         if (assignment.getOrganization() != null) throw conflict("An organization administrator must accept participation from Dashboard first.");
@@ -91,6 +96,7 @@ public class CampaignAssignmentService {
 
     private void requireRecipient(CampaignParticipant assignment, User actor) {
         OrganizationAuthorization.requireDataAccess(actor);
+        if (assignment.isRecipientRejected()) throw conflict("Account registration was rejected; this request is permanently closed.");
         if (actor.isPasswordChangeRequired() || actor.isProfileCompletionRequired()) throw AssessmentAccess.denied("Complete account setup first.");
         if (assignment.getOrganization() != null) access.requireManagerForOrganization(assignment.getOrganization().getId(), actor);
         else if (assignment.getUser() != null ? !assignment.getUser().getId().equals(actor.getId()) : !assignment.getEmail().equalsIgnoreCase(actor.getEmail()))
@@ -100,7 +106,10 @@ public class CampaignAssignmentService {
     public static CampaignParticipantResponse summary(CampaignParticipant a) {
         CampaignParticipantResponse r = new CampaignParticipantResponse();
         r.setId(a.getId()); r.setCampaignId(a.getCampaign().getId()); r.setCampaignName(a.getCampaign().getName());
-        r.setMode(a.getCampaign().getMode()); r.setEndsAt(a.getCampaign().getEndsAt()); r.setEmail(a.getEmail());
+        r.setMode(a.getCampaign().getMode()); r.setEndsAt(a.getCampaign().getEndsAt());
+        r.setRecipientRejected(a.isRecipientRejected());
+        r.setEmail(a.isRecipientRejected() ? null : a.getEmail());
+        r.setDisplayName(a.isRecipientRejected() ? "Rejected account" : a.getOrganization() != null ? a.getOrganization().getName() : a.getEmail());
         if (a.getOrganization() != null) { r.setOrganizationId(a.getOrganization().getId()); r.setOrganizationName(a.getOrganization().getName()); }
         String state = a.getRevokedAt() != null ? "REVOKED" : a.getInvitationStatus() == CampaignInvitationStatus.PENDING && CampaignPolicy.expired(a.getCampaign()) ? "EXPIRED" : a.getInvitationStatus().name();
         r.setInvitationStatus(state); r.setResolvedAt(a.getResolvedAt()); r.setCreatedAt(a.getCreatedAt()); r.setRevokedAt(a.getRevokedAt());

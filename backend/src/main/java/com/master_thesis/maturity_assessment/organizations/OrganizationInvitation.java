@@ -8,7 +8,7 @@ import java.time.Instant;
 @Entity @Table(name = "organization_invitations")
 @Getter @Setter
 public class OrganizationInvitation {
-    public enum Status { PENDING, ACCEPTED, DECLINED, REVOKED, EXPIRED }
+    public enum Status { PENDING, ACCEPTED, DECLINED, REVOKED, EXPIRED, ACCOUNT_REJECTED }
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @ManyToOne(optional = false) @JoinColumn(name = "organization_id", nullable = false)
@@ -24,4 +24,6 @@ public class OrganizationInvitation {
     @Column(nullable = false)
     private Instant expiresAt;
     private Instant resolvedAt;
+    private Long recipientUserId;
+
 }

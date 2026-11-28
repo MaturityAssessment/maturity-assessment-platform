@@ -106,3 +106,21 @@ V65 adds an optional `profile` to campaign creation. Send `{"existingProfileId":
 Detail includes `targetProfile`, `profileRevision` and `profileLocked`. `PUT /api/v1/campaigns/{id}/profile` accepts `{"revision":0,"selection":{"existingProfileId":"small"}}`, or a custom/null selection. Creator-only updates atomically copy the profile into all existing drafts, increment revisions and supply it to future launches. Updates are blocked after any assessment has been submitted, including while returned. Respondents cannot set or replace campaign profiles through assessment metadata or save payloads.
 
 Both campaign modes support inherited target comparisons on final results. Missing campaign profiles do not prevent submission after confirmation; they produce maturity results without profile evaluation. Creator progress/results grants remain summary-only and supply no new access to responses.
+
+
+## Rejected recipients
+
+An individual assignment adds `recipientRejected` and `displayName`. When the
+registration is rejected, campaign-facing DTOs retain assignment IDs/counts and
+return `email: null`, `displayName: "Rejected account"` and `recipientRejected: true`.
+Pending invitations become `ACCOUNT_REJECTED`; prior resolved decisions remain
+historical, with the rejection marker taking precedence over all actions. Screens
+and exports explain that the invitation cannot be accepted. Internal delivery
+recipients remain for the historical unique-person count.
+
+The creator can include an already rejected account as an immediately closed target;
+no actionable invitation is sent. Reissue returns the existing closed-request error.
+Acceptance/opening cannot create work or bind another account. Organization targets
+remain available to their other eligible administrators. Rejected accounts retain
+their unique email; no automatic registration, reactivation or request revival is
+provided. Requested assignment and invited-person counts do not shrink.

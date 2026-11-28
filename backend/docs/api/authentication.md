@@ -73,8 +73,7 @@ Campaign respondents use normal bearer authentication and active access in their
 own organization. Email-only invitations do not create accounts. New recipients
 register with their invited email and create/select an organization; platform and
 organization authorization then apply. Existing accounts retain identity,
-credentials, approval and affiliation. Opening the campaign attaches an unclaimed
-invitation to that exact account. Campaign links identify the campaign and never
+credentials, approval and affiliation. Registration binds outstanding invitations to the account; opening can claim a retained legacy unbound invitation only when it is still pending. Campaign links identify the campaign and never
 authorize anonymous access. See [campaign responses](reference/campaign-responses.md).
 
 
@@ -101,3 +100,32 @@ have no write rights. The server locks and refreshes the actor against membershi
 changes before shared writes. Revocation closes that user's sessions; restoration
 requires new tokens. Reviewer permissions stay separate. See
 [shared contracts](reference/shared-assessments.md).
+
+
+## Account identity and retained rejection
+
+Access tokens include the immutable `userId` and credential version. Validation
+requires both to match the loaded account; matching email alone is insufficient.
+Legacy access tokens without `userId` return `401`. Clients can use their existing
+valid, persisted refresh token to obtain an ID-bound access token; otherwise they
+must sign in again. Refresh tokens remain bound to the original account ID and
+cannot be transferred by email reuse.
+
+Rejected registrations retain their account ID and unique normalized email with
+`approvalStatus: "REJECTED"`. Rejection revokes sessions and permanently closes
+pending personal invitations. Login/refresh do not grant access; password reset
+requires an approved account. There is no automatic reactivation or email release.
+
+
+Personal invitation recipient identity is fixed once known. V66 adds nullable
+`recipient_user_id` to collaboration and organization invitations, separately from
+the account that accepted a grant. Known recipients bind at issuance; registration
+binds outstanding email-only personal requests atomically before other invitation
+writers resume. First binding is allowed; database triggers reject detachment or
+replacement. Accepted grants retain their existing acceptance identity.
+
+Registration uses the exclusive identity barrier so it cannot miss concurrently
+issued email-only requests. An email edit/removal closes legacy unbound pending
+invitations addressed to the old email; a replacement account cannot rediscover
+those closed invitations by email. No historical owner is inferred by migration
+from an email alone. Invitations to genuinely unknown recipients remain supported.

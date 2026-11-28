@@ -44,14 +44,23 @@ class PasswordTokenSecurityTest {
     }
 
     @Test
-    void legacyAccessTokensWorkOnlyUntilTheFirstPasswordChange() {
+    void legacyAccessTokensWithoutAccountIdentityRequireRenewal() {
         User user = user();
         String legacy = Jwts.builder().setSubject(user.getEmail())
                 .setExpiration(Date.from(Instant.now().plusSeconds(300)))
                 .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8))).compact();
-        assertTrue(jwt.validateToken(legacy, user));
+        assertFalse(jwt.validateToken(legacy, user));
         user.setPasswordVersion(1);
         assertFalse(jwt.validateToken(legacy, user));
+    }
+
+    @Test
+    void accessTokenCannotAuthenticateAnotherAccountWithTheSameEmailAndPasswordVersion() {
+        User original = user(); original.setId(101L);
+        User replacement = user(); replacement.setId(202L);
+        String token = jwt.generateAccessToken(original);
+        assertTrue(jwt.validateToken(token, original));
+        assertFalse(jwt.validateToken(token, replacement));
     }
 
     @Test
@@ -132,6 +141,7 @@ class PasswordTokenSecurityTest {
 
     private User user() {
         User user = new User();
+        user.setId(1L);
         user.setEmail("person@example.com");
         user.setRole(UserRole.ADMIN);
         return user;

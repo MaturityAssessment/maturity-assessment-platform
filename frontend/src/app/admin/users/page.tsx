@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { DashboardPanel } from "@/components/dashboard/DashboardPrimitives";
 import AdminBreadcrumb from "@/components/admin/AdminBreadcrumb";
 
-type UserMode = "PENDING" | "APPROVED";
+type UserMode = UserDTO["approvalStatus"];
 
 const roleColors: Record<UserDTO["role"], "red" | "violet" | "slate"> = {
   ADMIN: "red",
@@ -101,8 +101,10 @@ export default function UserManagementPage() {
     [users]
   );
 
+  const rejectedUsers = useMemo(() => users.filter((user) => user.approvalStatus === "REJECTED"), [users]);
+
   const visibleUsers = useMemo(() => {
-    const source = activeMode === "PENDING" ? pendingUsers : approvedUsers;
+    const source = activeMode === "PENDING" ? pendingUsers : activeMode === "REJECTED" ? rejectedUsers : approvedUsers;
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
 
     return source.filter((user) => {
@@ -121,10 +123,10 @@ export default function UserManagementPage() {
         )
       );
     });
-  }, [activeMode, approvedUsers, pendingUsers, roleFilter, searchQuery]);
+  }, [activeMode, approvedUsers, pendingUsers, rejectedUsers, roleFilter, searchQuery]);
 
   const sourceUserCount =
-    activeMode === "PENDING" ? pendingUsers.length : approvedUsers.length;
+    activeMode === "PENDING" ? pendingUsers.length : activeMode === "REJECTED" ? rejectedUsers.length : approvedUsers.length;
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     (activeMode === "APPROVED" && roleFilter !== "ALL");
@@ -182,7 +184,7 @@ export default function UserManagementPage() {
           err.errorMessage || "Access denied. Only ADMIN users can delete users."
         );
       } else if (err.response?.status === 400) {
-        setError("Cannot delete your own account.");
+        setError(err.errorMessage || err.response?.data?.message || "This account cannot be deleted.");
       } else {
         setError("Failed to delete user. Please try again.");
       }
@@ -214,7 +216,8 @@ export default function UserManagementPage() {
   const handleRejectUser = async (id: number) => {
     try {
       await apiClient.patch(`/api/v1/admin/users/${id}/reject`);
-      setUsers((current) => current.filter((user) => user.id !== id));
+      setUsers((current) => current.map((user) => user.id === id ? { ...user, approvalStatus: "REJECTED" } : user));
+      setSuccess("Registration rejected. The account and email are retained; its individual invitations are closed.");
       setError(null);
     } catch (err: any) {
       console.error("Error rejecting user:", err);
@@ -224,7 +227,7 @@ export default function UserManagementPage() {
             "Access denied. Only ADMIN users can reject access requests."
         );
       } else {
-        setError("Failed to reject user. Please try again.");
+        setError(err.errorMessage || err.response?.data?.message || "Failed to reject user. Please try again.");
       }
     }
   };
@@ -320,7 +323,12 @@ export default function UserManagementPage() {
                     {approvedUsers.length}
                   </span>
                 </button>
+                <button type="button" role="tab" aria-selected={activeMode === "REJECTED"} onClick={() => setActiveMode("REJECTED")}
+                  className={`rounded-md px-4 py-2 text-sm font-semibold ${activeMode === "REJECTED" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
+                  Rejected <span className="ml-2 tabular-nums text-slate-400">{rejectedUsers.length}</span>
+                </button>
               </div>
+              {activeMode === "REJECTED" && <p className="mb-4 text-sm text-slate-600">These registrations were rejected. Their identities and email addresses remain reserved for audit history. They cannot sign in.</p>}
 
               <div
                 className={`mb-2 grid gap-3 ${
@@ -394,14 +402,14 @@ export default function UserManagementPage() {
                       ? "No users match these filters"
                       : activeMode === "PENDING"
                         ? "No pending requests"
-                        : "No approved users"}
+                        : activeMode === "REJECTED" ? "No rejected registrations" : "No approved users"}
                   </h3>
                   <p className="mt-1 text-sm text-slate-500">
                     {hasActiveFilters
                       ? "Try adjusting your search or role filter."
                       : activeMode === "PENDING"
                         ? "New access requests will appear here."
-                        : "Approved users will appear here."}
+                        : activeMode === "REJECTED" ? "Rejected registrations will appear here." : "Approved users will appear here."}
                   </p>
                   {hasActiveFilters && (
                     <button
@@ -451,7 +459,7 @@ export default function UserManagementPage() {
                               </span>
                             </div>
                           </td>
-                          {activeMode === "APPROVED" && (
+                          {activeMode !== "PENDING" && (
                             <td className="px-5 py-4">
                               <Badge color={roleColors[user.role]}>
                                 {user.role.charAt(0) +
@@ -464,7 +472,7 @@ export default function UserManagementPage() {
                           </td>
                           <td className="py-4 pl-5">
                             <div className="flex items-center justify-end gap-1">
-                              {activeMode === "PENDING" ? (
+                              {activeMode === "REJECTED" ? <span className="text-xs text-slate-500">Retained for audit</span> : activeMode === "PENDING" ? (
                                 <>
                                   <button
                                     type="button"

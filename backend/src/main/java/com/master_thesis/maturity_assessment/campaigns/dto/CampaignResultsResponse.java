@@ -51,6 +51,7 @@ public class CampaignResultsResponse {
         private String organizationName;
         private String scoreState;
         private String email;
+        private String displayName;
         private Long assessmentId;
         private Double overallScore;
         private String overallMaturityLevel;

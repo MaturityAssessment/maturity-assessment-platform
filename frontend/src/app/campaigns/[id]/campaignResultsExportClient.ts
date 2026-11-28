@@ -39,9 +39,17 @@ export function exportCampaignResults(
   summary["!cols"] = [{ wch: 28 }, { wch: 65 }];
   XLSX.utils.book_append_sheet(workbook, summary, "Summary");
 
+  const requests = XLSX.utils.json_to_sheet((campaign.participants ?? []).map((request) => ({
+    "Assignment ID": request.id,
+    "Assignment target": request.recipientRejected ? "Rejected account" : request.displayName || request.organizationName || request.email,
+    "Invitation": request.recipientRejected ? "Account rejected — invitation cannot be accepted" : request.invitationStatus,
+    "Assessment ID": request.assessmentId ?? "",
+  })));
+  XLSX.utils.book_append_sheet(workbook, requests, "Requested assignments");
+
   const participantSheet = XLSX.utils.json_to_sheet(
     results.participants.map((participant) => ({
-      "Assignment target": participant.organizationName || participant.email,
+      "Assignment target": participant.displayName || participant.organizationName || participant.email,
       "Assignment ID": participant.participantId,
       "Score state": participant.scoreState,
       "Assessment ID": participant.assessmentId,

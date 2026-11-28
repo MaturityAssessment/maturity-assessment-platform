@@ -51,6 +51,7 @@ class CampaignRespondentServiceTest {
         Campaign campaign = new Campaign();
         campaign.setName("Security review");
         campaign.setEndsAt(Instant.now().plusSeconds(3_600));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "identities", mock(com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class));
         participant = new CampaignParticipant();
         participant.setId(8L);
         var user = new com.master_thesis.maturity_assessment.auth.models.User();

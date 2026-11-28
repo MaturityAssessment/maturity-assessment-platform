@@ -57,7 +57,7 @@ public class AuthenticationController {
             return ResponseEntity.status(403).body(
                     new ErrorResponse(
                             "ACCOUNT_PENDING_APPROVAL",
-                            "Your request was submitted and is awaiting admin approval."));
+                            "This account is not approved for access. Contact a platform administrator."));
         } catch (CredentialsExpiredException ex) {
             return ResponseEntity.status(401).body(new ErrorResponse(
                     "TEMPORARY_PASSWORD_EXPIRED",
@@ -120,7 +120,7 @@ public class AuthenticationController {
             return ResponseEntity.status(403).body(
                     new ErrorResponse(
                             "ACCOUNT_PENDING_APPROVAL",
-                            "Your request was submitted and is awaiting admin approval."));
+                            "This account is not approved for access. Contact a platform administrator."));
         }
 
         // Revoke old refresh token (token rotation)

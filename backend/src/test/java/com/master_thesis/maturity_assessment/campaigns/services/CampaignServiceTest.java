@@ -84,6 +84,7 @@ class CampaignServiceTest {
                 mock(com.master_thesis.maturity_assessment.assessments.shared.CollaborationGrantRepository.class)
         );
 
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "identities", mock(com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class));
         creator = new User();
         creator.setId(7L);
         creator.setEmail("curator@example.com");

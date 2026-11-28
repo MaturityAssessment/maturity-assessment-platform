@@ -75,7 +75,7 @@ Each assessment contributes once, irrespective of how many people collaborate. S
 
 | Measure | Definition |
 | --- | --- |
-| Requested assignments | Issued individual targets or organization targets, including pending, declined and unstarted targets. |
+| Requested assignments | Issued individual targets or organization targets, including pending, declined, account-rejected and unstarted targets. |
 | Participating organizations | Organization targets with accepted invitations in shared mode. |
 | Invited people and active collaborators | Separate unique-person counts; do not substitute them for assignment totals. |
 | Submitted assessments | Unique assessments currently in `PENDING_REVIEW` or `COMPLETED`. |
@@ -158,3 +158,14 @@ Implementation default: the creator may change or clear the profile until the fi
 For every assessment type, a missing profile—including unfinished profiling or an explicit no-profile outcome—requires an explicit submission confirmation. Confirmed submission produces its normal maturity result without profile evaluation. Required answers, evidence, deadline and correction rules remain enforced. Existing standalone profile selection remains editable only before first submission.
 
 See the [execution follow-up](campaign-assignments-and-reporting-execution.md#campaign-profile-follow-up) for requirements and verification.
+
+
+## Retained rejection and recipient identity
+
+Platform administrators may reject pending registrations regardless of issued
+campaign requests. Retained rejected accounts reserve their email and account ID;
+requests remain in the reporting denominator, with a concealed **Rejected account**
+target and permanently closed personal invitation. Organization targets remain
+available to other administrators. Re-registration, invitation reissue and deadline
+extension cannot transfer or reopen the rejected person's historical requests.
+See the [validated consistency follow-up](major-update-consistency-review-handover.md).

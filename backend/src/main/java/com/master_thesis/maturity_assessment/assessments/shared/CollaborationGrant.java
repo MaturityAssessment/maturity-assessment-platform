@@ -9,7 +9,7 @@ import com.master_thesis.maturity_assessment.organizations.Organization;
 
 @Entity @Table(name = "assessment_collaboration_grants") @Getter @Setter
 public class CollaborationGrant {
-    public enum Status { PENDING, ACCEPTED, DECLINED, REVOKED, EXPIRED }
+    public enum Status { PENDING, ACCEPTED, DECLINED, REVOKED, EXPIRED, ACCOUNT_REJECTED }
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(nullable = false) private Assessment assessment;
     @ManyToOne(fetch = FetchType.LAZY) private Organization organization;
@@ -17,5 +17,6 @@ public class CollaborationGrant {
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private Status status = Status.PENDING;
     @Column(nullable = false) private Instant expiresAt;
     @Column(nullable = false) private Instant createdAt = Instant.now();
+    private Long recipientUserId;
     private Long acceptedBy;
 }

@@ -99,4 +99,37 @@ class CampaignAssignmentsMigrationTest {
             c.createStatement().execute("UPDATE campaigns SET ends_at=ends_at+interval '1 day' WHERE id=5"); c.rollback();
         }
     }
+
+    @Test void retainedRejectionMigrationPreservesHistoryAndPreventsIdentityRelease() throws Exception {
+        try (Connection c=fixture()) {
+            c.createStatement().execute("""
+                ALTER TABLE users ADD COLUMN email varchar(255);
+                ALTER TABLE users ADD COLUMN normalized_email varchar(255) GENERATED ALWAYS AS (lower(btrim(email))) STORED UNIQUE;
+                ALTER TABLE users ADD COLUMN approval_status varchar(255) NOT NULL DEFAULT 'APPROVED';
+                ALTER TABLE users ADD CONSTRAINT legacy_approval_check CHECK (approval_status IN ('PENDING','APPROVED'));
+                UPDATE users SET email=CASE id WHEN 1 THEN 'one@example.test' WHEN 2 THEN 'two@example.test' WHEN 3 THEN 'three@example.test' ELSE 'four@example.test' END;
+                CREATE TABLE organization_invitations(id bigint PRIMARY KEY,status varchar(16) CHECK(status IN ('PENDING','ACCEPTED','DECLINED','REVOKED','EXPIRED')));
+                CREATE TABLE assessment_collaboration_grants(id bigint PRIMARY KEY,status varchar(20) CHECK(status IN ('PENDING','ACCEPTED','DECLINED','REVOKED','EXPIRED')));
+                """);
+            for(String migration: java.util.List.of("V65__campaign_target_profiles.sql","V66__retained_account_rejection.sql")) {
+                try(var input=getClass().getResourceAsStream("/db/migration/"+migration)) { assertNotNull(input); c.createStatement().execute(new String(input.readAllBytes(),StandardCharsets.UTF_8)); }
+            }
+            assertEquals(4,number(c,"SELECT count(*) FROM users WHERE rejected_at IS NULL AND approval_status='APPROVED'"));
+            assertEquals(4,number(c,"SELECT count(*) FROM campaign_participants WHERE recipient_rejected=false"));
+            assertEquals(2,number(c,"SELECT count(*) FROM evidence")); assertEquals(2,number(c,"SELECT count(*) FROM assessment_logs"));
+            c.createStatement().execute("UPDATE users SET approval_status='REJECTED',rejected_at=now(),rejected_by_user_id=1 WHERE id=4");
+            rejects(c,"DELETE FROM users WHERE id=4");
+            rejects(c,"UPDATE users SET email='released@example.test' WHERE id=4");
+            rejects(c,"UPDATE users SET approval_status='APPROVED' WHERE id=4");
+            rejects(c,"UPDATE users SET rejected_by_user_id=2 WHERE id=4");
+            rejects(c,"INSERT INTO users(id,email,organization_id) VALUES(5,' FOUR@EXAMPLE.TEST ',20)");
+            c.createStatement().execute("UPDATE campaign_participants SET user_id=4,recipient_rejected=true,invitation_status='ACCOUNT_REJECTED' WHERE id=13");
+            rejects(c,"UPDATE campaign_participants SET user_id=null WHERE id=13");
+            c.createStatement().execute("INSERT INTO organization_invitations(id,status,recipient_user_id) VALUES(1,'ACCOUNT_REJECTED',4); INSERT INTO assessment_collaboration_grants(id,status,recipient_user_id) VALUES(1,'ACCOUNT_REJECTED',4)");
+            rejects(c,"UPDATE organization_invitations SET recipient_user_id=1 WHERE id=1");
+            rejects(c,"UPDATE assessment_collaboration_grants SET recipient_user_id=null WHERE id=1");
+            assertEquals(4,number(c,"SELECT count(*) FROM campaign_invitation_recipients"));
+            assertEquals(4,number(c,"SELECT count(*) FROM campaign_participants")); c.rollback();
+        }
+    }
 }

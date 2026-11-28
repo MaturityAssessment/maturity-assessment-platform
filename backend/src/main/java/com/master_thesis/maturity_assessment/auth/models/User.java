@@ -92,6 +92,10 @@ public class User implements UserDetails {
     @Column(name = "approval_status", nullable = false)
     private UserApprovalStatus approvalStatus = UserApprovalStatus.APPROVED;
 
+    private Instant rejectedAt;
+    // Actor ID snapshot: audit attribution must survive changes to the administrator.
+    private Long rejectedByUserId;
+
     @Column(name = "help_balloons_enabled", nullable = false)
     private boolean helpBalloonsEnabled = true;
 

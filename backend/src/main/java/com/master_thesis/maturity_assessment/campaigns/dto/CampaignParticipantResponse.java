@@ -16,6 +16,8 @@ public class CampaignParticipantResponse {
     private String invitationStatus;
     private Instant resolvedAt;
     private String email;
+    private String displayName;
+    private boolean recipientRejected;
     private boolean completed;
     private Long assessmentId;
     private String assessmentStatus;

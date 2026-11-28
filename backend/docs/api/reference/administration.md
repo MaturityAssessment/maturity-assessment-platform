@@ -13,7 +13,7 @@ Object responses use [UserDTO](authentication-and-users.md#user-response).
 
 List users, optionally filtering by `role` and/or `approvalStatus` query parameters.
 Both filters are case-insensitive; roles are `USER`, `CURATOR`, `ADMIN`, and
-approval statuses are `PENDING`, `APPROVED`. Empty filters are ignored.
+approval statuses are `PENDING`, `APPROVED`, `REJECTED`. Empty filters are ignored.
 
 **Request:** No body. Example: `/api/v1/admin/users?role=USER&approvalStatus=PENDING`.
 **Response:** `200`, array of UserDTO objects; no pagination.
@@ -98,12 +98,12 @@ User requests for an admin password reset are not implemented.
 
 ## DELETE /api/v1/admin/users/{id}
 
-Delete a user and the assessments selected by that user's ID.
+Delete an approved user and the assessments selected by that user's ID. Removing a pending registration instead performs retained rejection. Rejected accounts cannot be purged through this endpoint.
 
 **Request:** Numeric user `id`; no body.
 **Response:** `200`, no body.
 **Errors:** `400` when deleting your own account; `404` if absent. Other database
-relationships can still cause a `500` integrity error; this is not a general
+relationships can still cause a `500` integrity error. `400 USER_HAS_CAMPAIGN_MEMBERSHIPS` prevents deletion of approved campaign members; `400 REJECTED_ACCOUNT_RETAINED` preserves a rejected account and reserved email. This is not a general
 campaign/evidence cleanup endpoint.
 
 ## PATCH /api/v1/admin/users/{id}/approve
@@ -117,11 +117,13 @@ Repeating approval after success returns `400`.
 
 ## PATCH /api/v1/admin/users/{id}/reject
 
-Reject a pending registration by deleting the account.
+Reject a pending registration while retaining its account ID, unique email, fixed affiliation and audit history. Campaign assignments and invited-person counts are preserved, including email-only requests issued before registration. Pending personal invitations close permanently with an account-rejected outcome. Organization targets remain available to other eligible administrators. Sessions are invalidated; the rejected account cannot log in, refresh, reset its password or use application data. Campaign output conceals the recipient's name/email.
 
 **Request:** Numeric user `id`; no body.
 **Response:** `200`, no body.
-**Errors:** `400` for your own account or a non-pending account; `404` if absent.
+**Errors:** `400` for your own account or an approved account; `404` if absent. Repeating rejection of the same rejected account returns `200` without changing its decision timestamp/actor. The ordinary approve endpoint cannot reactivate a rejected account.
+
+Admin listing supports `approvalStatus=REJECTED`; admin UserDTO includes `rejectedAt` and `rejectedByUserId` audit snapshots. General deletion and updates cannot release a rejected email or replace its identity (`400 REJECTED_ACCOUNT_RETAINED`). New registration/admin provisioning with a reserved email returns the existing duplicate-email conflict. Reconsideration requires a separately reviewed administrator identity-verification workflow; mailbox ownership alone does not establish the original person.
 
 Organization affiliation cannot be changed through these endpoints. Account removal
 returns `409` if it would remove the last active organization administrator. Explicit

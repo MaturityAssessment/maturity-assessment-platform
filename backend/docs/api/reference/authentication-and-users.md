@@ -158,8 +158,8 @@ accounts registered without optional profile details.
 }
 ```
 
-`role` is `USER`, `CURATOR`, or `ADMIN`; `approvalStatus` is `PENDING` or
-`APPROVED`. Tour maps associate string keys with integer versions.
+`role` is `USER`, `CURATOR`, or `ADMIN`; `approvalStatus` is `PENDING`,
+`APPROVED` or `REJECTED`. Tour maps associate string keys with integer versions.
 
 `passwordChangeRequired` is true after account creation by an admin or an admin
 reset. The frontend displays the change-password form immediately after sign-in.
@@ -170,9 +170,11 @@ login/refresh. Other bearer-authenticated requests return
 
 ## PUT /api/v1/user/me/profile
 
-Requires an approved authenticated user whose mandatory password change is complete. Body: `{"name":"Your name","organizationName":"Your organization"}`. Both fields are required, trimmed, and limited to 255 characters. Returns UserDTO with `profileCompletionRequired: false`. All user responses now expose this flag. Until it is cleared, application requests return `403 PROFILE_COMPLETION_REQUIRED`.
+Requires an approved authenticated user whose mandatory password change is complete. Body: `{"name":"Your name"}`. `name` is required, trimmed and limited to 255 characters. The optional compatibility field `organizationName` is limited to 255 characters; a nonblank value must match the account's derived organization display name after trimming, otherwise `409` is returned. This endpoint cannot change affiliation. Returns UserDTO with `profileCompletionRequired: false`. Until this flag is cleared, application requests return `403 PROFILE_COMPLETION_REQUIRED`.
 
-Campaign-created accounts receive credentials on admin approval, with the existing 24-hour temporary-password expiry. Approval rolls back if email fails. Rejecting a pending account removes its campaign memberships. Deleting an account with memberships returns `USER_HAS_CAMPAIGN_MEMBERSHIPS`.
+Campaign requests reuse an existing account or remain email-only until the recipient registers with a fixed organization. They do not create accounts, supply credentials or approve access. Admin-created accounts and admin password resets use emailed temporary passwords with a 24-hour expiry; legacy pending accounts receive initial credentials on approval only when `initialCredentialsPending` is set. Approval rolls back if required credential email fails.
+
+Rejecting a pending account retains its ID, email and audit relationships with `approvalStatus: "REJECTED"`. Its email remains reserved; duplicate registration cannot replace or reactivate it. Pending personal campaign/collaboration/membership invitations close permanently. Campaign reports retain assignment/person counts and show an unidentified rejected recipient. No automatic reconsideration or invitation reopening is available. See [account administration](administration.md#patch-apiv1adminusersidreject).
 
 Organization profile fields in UserDTO are `organizationId`, derived `organizationName`,
 `organizationAccess` (`REQUESTED`, `ACTIVE`, `DENIED`, `REVOKED`),

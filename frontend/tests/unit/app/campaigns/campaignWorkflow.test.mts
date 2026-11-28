@@ -22,7 +22,7 @@ function harness(file: string, props: any, responses: { get?: Function; post?: F
     post: async (url: string, data: any) => { requests.push({method:"POST",url,data}); return {data:await responses.post?.(url,data)}; } };
   const exports: any={};
   const output=ts.transpileModule(readFileSync(new URL(`../../../../src/${file}`,import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
-  const customRequire=(id: string): any => id === "react" ? react : id === "next/navigation" ? {useRouter:()=>({push:(url:string)=>routes.push(url)})} : id === "@/api/axios" ? api : id === "@/api/organizations" ? {organizationError:(e:any)=>e.message} : id === "./CampaignProfileEditor" ? {__esModule:true,default:()=>null} : id === "@/components" ? {Modal:()=>null} : id === "./campaignForm" ? { parseParticipantEmails:(input:string)=>({emails:input.split("\n").filter(Boolean),invalidEmails:[],duplicateEmails:[]}),toCampaignEndIso:(input:string)=>new Date(input).toISOString(),toLocalDateTimeInput:(date:Date)=>date.toISOString().slice(0,16) } : require(id);
+  const customRequire=(id: string): any => id === "react" ? react : id === "next/navigation" ? {useRouter:()=>({push:(url:string)=>routes.push(url)})} : id === "@/api/axios" ? api : id === "@/api/organizations" ? {organizationError:(e:any)=>e.message} : id === "./CampaignProfileEditor" ? {__esModule:true,default:()=>null} : id === "@/components" ? {Modal:()=>null} : (id === "./campaignForm" || id === "../campaignForm") ? { isCampaignExpired:(end:string)=>new Date(end).getTime()<=Date.now(), parseParticipantEmails:(input:string)=>({emails:input.split("\n").filter(Boolean),invalidEmails:[],duplicateEmails:[]}),toCampaignEndIso:(input:string)=>new Date(input).toISOString(),toLocalDateTimeInput:(date:Date)=>date.toISOString().slice(0,16) } : require(id);
   new Function("require","exports","window",output)(customRequire,exports,{location:{search:""},addEventListener(){},removeEventListener(){}});
   let tree:any;
   const render=()=> { index=0; tree=exports.default(props); const pending=effects.splice(0); pending.forEach(fn=>fn()); return tree; };
@@ -100,4 +100,22 @@ test("assessment exports omit profiling evaluation when no profile comparison ex
   const data={modelName:"Model",dimensions:[],answers:[],elementResults:[],scoreDistribution:[],profiling:{complete:false,answers:{}},targetProfileComparison:null};
   await exports.exportAssessmentResults(data,"xlsx");assert.equal(sheets.includes("Target profile"),false);assert.equal(sheets.includes("Results"),true);
   await exports.exportAssessmentResults({...data,targetProfileComparison:{status:"MET",profileName:"Selected",requirements:[]}},"xlsx");assert.equal(sheets.includes("Target profile"),true);
+});
+
+
+test("rejected account requests conceal identity and disable acceptance and reissue",async()=>{
+  const assignment={id:12,campaignId:7,campaignName:"Closed",displayName:"Rejected account",email:null,recipientRejected:true,invitationStatus:"ACCOUNT_REJECTED"};
+  const dashboard=harness("app/dashboard/components/CampaignAssignments.tsx",{onChanged(){}},{get:()=>[assignment]});
+  dashboard.render();await settle();dashboard.render();assert.equal(dashboard.all().filter(e=>e.type==="button").length,0);
+  assert.match(text(dashboard.render()),/Rejected account/);assert.match(text(dashboard.render()),/invitation cannot be accepted/);
+  const participants=harness("app/campaigns/[id]/CampaignParticipantsTab.tsx",{campaign:{participants:[assignment],endsAt:"2027-01-01"},issuingParticipantId:null,copiedParticipantId:null,onCopyInvitation(){}});
+  participants.render();assert.equal(participants.find("button","Copy invitation link").props.disabled,true);
+});
+test("requested-assignment export keeps rejected targets anonymous with their historical IDs",()=>{
+  const sheets:any[]=[];const xlsx={utils:{book_new:()=>({}),aoa_to_sheet:(rows:any)=>({rows}),json_to_sheet:(rows:any)=>({rows}),book_append_sheet:(_book:any,sheet:any,name:string)=>sheets.push({name,...sheet})},writeFile(){}};
+  const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/campaigns/[id]/campaignResultsExportClient.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+  new Function("require","exports",output)((id:string)=>id==="xlsx"?xlsx:require(id),exports);
+  exports.exportCampaignResults({name:"Campaign",participants:[{id:12,email:"hidden@example.test",recipientRejected:true,invitationStatus:"ACCOUNT_REJECTED"}]},{participants:[],dimensions:[],maturityLevels:[]},5);
+  const requests=sheets.find(s=>s.name==="Requested assignments");assert.equal(requests.rows[0]["Assignment ID"],12);
+  assert.match(JSON.stringify(requests),/Rejected account/);assert.doesNotMatch(JSON.stringify(sheets),/hidden@example.test/);
 });

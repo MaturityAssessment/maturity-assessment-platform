@@ -21,6 +21,8 @@ import static com.master_thesis.maturity_assessment.organizations.OrganizationCo
 
 @Service @RequiredArgsConstructor
 public class OrganizationService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
     private final OrganizationRepository organizations;
     private final OrganizationInvitationRepository invitations;
     private final UserRepository users;
@@ -41,6 +43,7 @@ public class OrganizationService {
 
     @Transactional
     public User register(RegistrationRequest request) {
+        identities.registration();
         if (request.password() == null || request.password().length() < 12 || request.password().getBytes(StandardCharsets.UTF_8).length > 72)
             throw badRequest("Password must contain at least 12 characters and at most 72 UTF-8 bytes.");
         String email = normalizeEmail(request.email());
@@ -53,7 +56,9 @@ public class OrganizationService {
         user.setApprovalStatus(UserApprovalStatus.PENDING);
         user.setInformativeRole(trim(request.informativeRole()));
         associate(user, request.organizationId(), request.organizationName(), request.invitationToken());
-        return identityWrite(() -> users.saveAndFlush(user), "An account with this email already exists.");
+        User saved=identityWrite(() -> users.saveAndFlush(user), "An account with this email already exists.");
+        identities.bindRegistration(saved, request.invitationToken()==null ? null : hash(request.invitationToken()));
+        return saved;
     }
 
     // Used by public registration and platform-admin provisioning. A platform role
@@ -65,6 +70,7 @@ public class OrganizationService {
             if (organizationId != null || organizationName != null && !organizationName.isBlank())
                 throw badRequest("Use the invitation alone to select its organization.");
             OrganizationInvitation invite = lockInvitation(token);
+            if (invite.getRecipientUserId()!=null) throw conflict("This invitation belongs to an existing account.");
             requireInvitee(invite, user.getEmail());
             requirePending(invite);
             user.setOrganization(invite.getOrganization());
@@ -169,9 +175,12 @@ public class OrganizationService {
 
     @Transactional
     public Invitation invite(User actor, String address) {
+        identities.invitations();
         Organization org = lock(actor.getOrganization().getId()); requireAdministrator(actor);
         String email = normalizeEmail(address);
         users.findByEmailIgnoreCase(email).ifPresent(existing -> {
+            if (existing.getApprovalStatus() == UserApprovalStatus.REJECTED)
+                throw conflict("This account registration was rejected; its email remains reserved.");
             if (!existing.getOrganization().getId().equals(org.getId()))
                 throw conflict("This account belongs to another organization and cannot be reassigned.");
         });
@@ -181,6 +190,7 @@ public class OrganizationService {
         byte[] secret = new byte[32]; new SecureRandom().nextBytes(secret);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
         OrganizationInvitation invite = new OrganizationInvitation(); invite.setOrganization(org); invite.setEmail(email);
+        invite.setRecipientUserId(users.findByEmailIgnoreCase(email).map(User::getId).orElse(null));
         invite.setTokenHash(hash(token)); invite.setExpiresAt(Instant.now().plus(Duration.ofDays(Math.max(1, invitationDays))));
         invitations.saveAndFlush(invite);
         String baseUrl = frontendBaseUrl == null || frontendBaseUrl.isBlank() ? "http://localhost:3000/filipevm" : frontendBaseUrl.trim();
@@ -198,24 +208,32 @@ public class OrganizationService {
 
     @Transactional
     public Invitation preview(String token) {
+        identities.invitations();
         OrganizationInvitation invite = lockInvitation(token); expire(invite); return view(invite, null);
     }
 
     @Transactional
     public Invitation accept(User actor, String token) {
+        identities.invitations();
         OrganizationInvitation invite = lockInvitation(token);
-        User user = currentForUpdate(actor); requireInvitee(invite, user.getEmail());
+        User user = currentForUpdate(actor);
+        if (user.getApprovalStatus() == UserApprovalStatus.REJECTED) throw forbidden("Account registration was rejected.");
+        if(invite.getRecipientUserId()!=null) {
+            if(!invite.getRecipientUserId().equals(user.getId())) throw forbidden("This invitation belongs to another account.");
+        } else requireInvitee(invite, user.getEmail());
         if (!user.getOrganization().getId().equals(invite.getOrganization().getId())) throw conflict("Account affiliation is fixed. This invitation cannot move your account.");
         if (invite.getStatus() == OrganizationInvitation.Status.ACCEPTED) return view(invite, null);
         requirePending(invite);
         // A later revocation needs an explicit administrator restoration; an old accepted
         // invitation cannot be replayed to restore access.
+        invite.setRecipientUserId(user.getId());
         user.setOrganizationAccess(OrganizationAccess.ACTIVE); users.save(user);
         resolve(invite, OrganizationInvitation.Status.ACCEPTED); return view(invite, null);
     }
 
     @Transactional
     public Invitation decline(String token) {
+        identities.invitations();
         OrganizationInvitation invite = lockInvitation(token);
         if (invite.getStatus() == OrganizationInvitation.Status.DECLINED) return view(invite, null);
         requirePending(invite); resolve(invite, OrganizationInvitation.Status.DECLINED); return view(invite, null);

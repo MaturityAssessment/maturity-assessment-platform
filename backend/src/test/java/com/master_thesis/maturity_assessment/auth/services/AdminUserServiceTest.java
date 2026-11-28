@@ -29,6 +29,7 @@ class AdminUserServiceTest {
 
     @org.junit.jupiter.api.BeforeEach
     void organizations() {
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "identities", mock(com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class));
         var organizations = mock(com.master_thesis.maturity_assessment.organizations.OrganizationService.class);
         org.springframework.test.util.ReflectionTestUtils.setField(service, "organizations", organizations);
         doAnswer(call -> {

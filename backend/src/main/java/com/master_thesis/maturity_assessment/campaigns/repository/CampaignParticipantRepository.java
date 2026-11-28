@@ -20,7 +20,7 @@ public interface CampaignParticipantRepository extends JpaRepository<CampaignPar
     @Query("select p from CampaignParticipant p where p.id = :id")
     Optional<CampaignParticipant> lockById(Long id);
 
-    @Query("select p from CampaignParticipant p where (p.organization is null and (p.user.id = :userId or (p.user is null and lower(p.email) = lower(:email)))) or p.organization.id = :organizationId order by p.createdAt desc")
+    @Query("select p from CampaignParticipant p where (p.organization is null and (p.user.id = :userId or (p.user is null and p.invitationStatus=com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus.PENDING and lower(p.email) = lower(:email)))) or p.organization.id = :organizationId order by p.createdAt desc")
     List<CampaignParticipant> incoming(Long userId, String email, Long organizationId);
 
     List<CampaignParticipant> findByCampaignIdOrderByCreatedAtAsc(Long campaignId);

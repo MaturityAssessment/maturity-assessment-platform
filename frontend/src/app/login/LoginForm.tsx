@@ -55,7 +55,7 @@ export default function LoginForm({
     } catch (error: any) {
       if (error.errorCode === "ACCOUNT_PENDING_APPROVAL") {
         setError(
-          "Your access request was submitted. Admins will review it before approving your login."
+          "This account is not approved for access. Contact a platform administrator."
         );
       } else if (error.errorCode === "TEMPORARY_PASSWORD_EXPIRED") {
         setError("Your temporary password has expired. Contact an administrator for another reset.");

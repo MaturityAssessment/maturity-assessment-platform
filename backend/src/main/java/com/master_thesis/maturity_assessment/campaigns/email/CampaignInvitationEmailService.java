@@ -17,6 +17,8 @@ import java.time.format.DateTimeFormatter;
 @RequiredArgsConstructor
 @Slf4j
 public class CampaignInvitationEmailService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.InvitationDeliveryPolicy delivery;
 
     private static final DateTimeFormatter DEADLINE_FORMAT = DateTimeFormatter
             .ofPattern("dd MMM uuuu 'at' HH:mm 'UTC'")
@@ -42,7 +44,7 @@ public class CampaignInvitationEmailService {
 
         for (CampaignInvitationsCreatedEvent.Invitation invitation : event.invitations()) {
             try {
-                mailSender.send(buildMessage(event, invitation));
+                delivery.deliver(invitation.email(), () -> mailSender.send(buildMessage(event, invitation)));
                 log.info("Sent campaign invitation email to {}", invitation.email());
             } catch (MailException exception) {
                 log.error(

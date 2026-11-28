@@ -48,6 +48,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class CampaignService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
 
     private static final Pattern SIMPLE_EMAIL_PATTERN =
             Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
@@ -148,6 +150,7 @@ public class CampaignService {
 
     @Transactional
     public CampaignDetailResponse createCampaign(CreateCampaignRequest request, User creator) {
+        identities.invitations();
         requirePersistedUser(creator);
         validateRequest(request);
         creator = access.lockActor(creator);
@@ -182,7 +185,7 @@ public class CampaignService {
         List<CampaignParticipant> savedParticipants = participantRepository.saveAll(participants);
         savedCampaign.setParticipants(new ArrayList<>(savedParticipants));
         invitations.clear();
-        for (CampaignParticipant target : savedParticipants) for (String email : target.getInvitedEmails())
+        for (CampaignParticipant target : savedParticipants) if (!target.isRecipientRejected()) for (String email : target.getInvitedEmails())
             invitations.add(invitationFor(target, email));
 
         eventPublisher.publishEvent(new CampaignInvitationsCreatedEvent(
@@ -219,6 +222,7 @@ public class CampaignService {
             Long participantId,
             User creator
     ) {
+        identities.invitations();
         requirePersistedUser(creator);
         CampaignParticipant participant = participantRepository
                 .findByIdAndCampaignIdAndCampaignCreatedById(
@@ -234,7 +238,7 @@ public class CampaignService {
                     "Invitations cannot be issued after the campaign has ended."
             );
         }
-        if (participant.getRevokedAt() != null || participant.getInvitationStatus() == CampaignInvitationStatus.DECLINED
+        if (participant.isRecipientRejected() || participant.getRevokedAt() != null || participant.getInvitationStatus() == CampaignInvitationStatus.DECLINED
                 || participant.getInvitationStatus() == CampaignInvitationStatus.REVOKED)
             throw new IllegalOperationException("CAMPAIGN_REQUEST_CLOSED", "Closed requests cannot be reissued in the initial campaign flow.");
         participantRepository.save(participant);
@@ -269,13 +273,14 @@ public class CampaignService {
 
     @Transactional
     public CampaignDetailResponse addTargets(Long id, Targets request, User actor) {
+        identities.invitations();
         requirePersistedUser(actor);
         Campaign c = campaignRepository.lockById(id).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
         requireCreator(c, actor); access.lockActor(actor); CampaignPolicy.requireStart(c);
         List<CampaignParticipant> targets = prepareTargets(c, request);
         participantRepository.saveAllAndFlush(targets);
         List<CampaignInvitationsCreatedEvent.Invitation> emails = new ArrayList<>();
-        for (CampaignParticipant target : targets) for (String email : target.getInvitedEmails())
+        for (CampaignParticipant target : targets) if (!target.isRecipientRejected()) for (String email : target.getInvitedEmails())
             emails.add(invitationFor(target, email));
         eventPublisher.publishEvent(new CampaignInvitationsCreatedEvent(c.getName(), c.getMaturityModel().getName(), c.getMaturityModel().getVersion(), c.getEndsAt(), emails));
         return toDetail(c, participantRepository.findWithAssessmentByCampaignId(id));
@@ -318,6 +323,11 @@ public class CampaignService {
         participant.getInvitedEmails().add(email);
         User user = provisioning.findInvitee(email);
         participant.setUser(user);
+        if (user != null && user.getApprovalStatus() == UserApprovalStatus.REJECTED) {
+            participant.setRecipientRejected(true); participant.setInvitationStatus(CampaignInvitationStatus.ACCOUNT_REJECTED);
+            participant.setResolvedAt(Instant.now());
+            return participant;
+        }
         invitations.add(new CampaignInvitationsCreatedEvent.Invitation(email, campaign.getId(),
                 user != null && user.getApprovalStatus() != UserApprovalStatus.APPROVED,
                 user != null && user.isInitialCredentialsPending(), user == null));
@@ -493,7 +503,8 @@ public class CampaignService {
                 new CampaignResultsResponse.ParticipantResult();
         CampaignParticipant participant = assessment.getCampaignParticipant();
         result.setParticipantId(participant != null ? participant.getId() : null);
-        result.setEmail(participant != null ? participant.getEmail() : "Unknown participant");
+        result.setEmail(participant != null && !participant.isRecipientRejected() ? participant.getEmail() : null);
+        result.setDisplayName(participant != null && participant.isRecipientRejected() ? "Rejected account" : participant != null && participant.getOrganization() != null ? participant.getOrganization().getName() : participant != null ? participant.getEmail() : "Unknown participant");
         result.setAssessmentId(assessment.getId());
         if (participant != null && participant.getOrganization() != null) {
             result.setOrganizationId(participant.getOrganization().getId()); result.setOrganizationName(participant.getOrganization().getName());

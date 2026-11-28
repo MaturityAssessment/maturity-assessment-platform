@@ -13,6 +13,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AdminUserService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private AccountIdentityLock identities;
     private final UserRepository userRepository;
     private final AccountProvisioningService provisioning;
 
@@ -27,6 +29,7 @@ public class AdminUserService {
 
     @Transactional
     public User createUser(CreateUserRequest request) {
+        identities.registration();
         String email = com.master_thesis.maturity_assessment.organizations.OrganizationService.normalizeEmail(request.getEmail());
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A user with this email already exists.");
@@ -50,6 +53,7 @@ public class AdminUserService {
             }
             throw exception;
         }
+        identities.bindRegistration(user, null);
         provisioning.issueWelcomeCredentials(user);
         return user;
     }
