@@ -8,7 +8,7 @@ export type AssessmentRouteContext = {
   draftId?: number;
   campaignId?: string;
   assignmentId?: number;
-  tab?: "overview" | "review" | "results" | "discussion" | "logs" | "evaluation";
+  tab?: "overview" | "team" | "review" | "results" | "discussion" | "logs" | "evaluation";
 };
 
 export type ResolvedAssessmentPractice = {
@@ -180,7 +180,7 @@ export function readAssessmentRouteContext(
   if (params.has("modelId")) return null;
 
   const tabValue = params.get("tab");
-  const tab = ["overview", "review", "results", "discussion", "logs", "evaluation"].includes(tabValue || "") ? tabValue as AssessmentRouteContext["tab"] : undefined;
+  const tab = ["overview", "team", "review", "results", "discussion", "logs", "evaluation"].includes(tabValue || "") ? tabValue as AssessmentRouteContext["tab"] : undefined;
   const tabContext = { ...(tab ? { tab } : {}), ...(params.get("mode") === "evaluation" ? { mode: "evaluation" as const } : {}) };
   const campaignId = params.get("campaignId")?.trim();
   const exactDraftId = readPositiveInteger(params.get("draftId"));

@@ -35,6 +35,7 @@ export default function useSharedAssessment(options: Options) {
   const loseRef = useRef<(message: string) => void>(() => {});
   const recovery = useRef<PracticeLease | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // Practice this tab stopped editing because another view took over or the session ended; it waits for "Edit here".
@@ -53,6 +54,7 @@ export default function useSharedAssessment(options: Options) {
       apiClient.get<CollaborationState>(`${base}/collaboration`), apiClient.get<AssessmentResponse>(base),
     ]);
     setState(collaboration.data);
+    setRefreshError(null);
     const current = leaseRef.current;
     const moduleId = latest.current.steps.find(s => s.practice.id === current?.practiceId)?.module.id;
     if (current && startingToken === current.token && (!snapshot.data.permissions?.canEditResponses ||
@@ -79,7 +81,7 @@ export default function useSharedAssessment(options: Options) {
         if (!active) return;
         const status = (e as { response?: { status?: number } }).response?.status;
         if (leaseRef.current && (status === 401 || status === 403)) loseRef.current(organizationError(e));
-        else setError(organizationError(e));
+        else setRefreshError(organizationError(e));
       }
     };
     void poll(); const timer = setInterval(() => void poll(), 8000);
@@ -268,7 +270,7 @@ export default function useSharedAssessment(options: Options) {
     catch (e) { setError(organizationError(e)); }
     finally { setBusy(false); }
   };
-  return { state, lease, error, busy, refresh, acquire, leave, saveSnapshot, discardRecovery, editHere,
+  return { state, lease, error, refreshError, busy, refresh, acquire, leave, saveSnapshot, discardRecovery, editHere,
     suspended: suspended !== null && suspended === target, idleNotice,
     hasRecovery: Boolean(recovery.current),
     canRetryAcquire: Boolean(target && failed?.practiceId === target && !busy && !lease && !recovery.current && suspended !== target),

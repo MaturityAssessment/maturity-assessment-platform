@@ -391,7 +391,7 @@ test("closing with unsaved changes warns and does not release the practice", asy
   } finally { h.dispose(); }
 });
 
-function renderPanel(shared: any) {
+function renderSharedComponent(name: string, props: any) {
   const cache = new Map<string, any>();
   const load = (path: string): any => {
     const filename = [path, `${path}.ts`, `${path}.tsx`].find(p => existsSync(p)); assert.ok(filename);
@@ -400,9 +400,12 @@ function renderPanel(shared: any) {
       : id.startsWith("@/") ? load(resolve(sourceRoot, id.slice(2))) : id.startsWith(".") ? load(resolve(dirname(filename), id)) : require(id);
     new Function("require", "exports", ts.transpileModule(readFileSync(filename, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText)(localRequire, exports); return exports;
   };
-  const Panel = load(resolve(sourceRoot, "app/assessment/SharedAssessmentPanel.tsx")).default;
-  return renderToStaticMarkup(createElement(Panel, { assessment, model: { dimensions: [] }, user: null, activePractice: steps[0],
-    shared, onRefresh() {}, onSubmit() {}, beforeConvert: async () => true, submitting: false }));
+  const Component = load(resolve(sourceRoot, `app/assessment/${name}.tsx`)).default;
+  return renderToStaticMarkup(createElement(Component, props));
+}
+function renderPanel(shared: any) {
+  return renderSharedComponent("SharedAssessmentPanel", { assessment, model: { dimensions: [] }, user: null, activePractice: steps[0],
+    shared, onRefresh() {}, onSubmit() {}, beforeConvert: async () => true, submitting: false });
 }
 test("the occupied-practice cue and read access render without enabling editing", () => {
   const html = renderPanel({ state: { ...emptyState, practices: [{ practiceId: 11, editorName: "Maria" }] }, lease: null, canEditPractice: false });
@@ -417,4 +420,62 @@ test("retired organization-viewer bookmarks redirect to the same standard-flow a
   new Function("require", "exports", output)(() => ({ redirect: (href: string) => { throw new Error(href); }, notFound: () => { throw new Error("not-found"); } }), exports);
   for (const id of ["41", "42"]) assert.throws(() => exports.default({ params: { id } }), new RegExp(`^Error: /assessment\\?draftId=${id}$`));
   assert.throws(() => exports.default({ params: { id: "0" } }), /not-found/);
+});
+
+
+test("collaboration load failures clear after a successful retry", async () => {
+  const h = harness();
+  try {
+    await pump(h);
+    // Start another assessment so the failure is the initial collaboration load.
+    h.options.assessment = { ...assessment, id: 42 };
+    h.setGet(async () => { throw new Error("Team temporarily unavailable"); });
+    const failed = await pump(h);
+    assert.match(failed.refreshError, /Team temporarily unavailable/);
+    assert.equal(failed.error, null);
+    h.setGet(async url => ({ data: url.endsWith("collaboration") ? emptyState : h.options.assessment }));
+    await h.render().refresh();
+    assert.equal(h.render().refreshError, null);
+    assert.deepEqual(h.render().state, emptyState);
+  } finally { h.dispose(); }
+});
+
+test("successful polling clears transport failures while preserving editing warnings", async () => {
+  const h = harness();
+  try {
+    await pump(h);
+    await h.render().acquire(11);
+    await h.render().acquire(12);
+    const warning = h.render().error;
+    assert.match(warning, /not finished saving/);
+    h.setGet(async () => { throw new Error("Connection lost"); });
+    h.tick(8000); await pump(h);
+    assert.match(h.render().refreshError, /Connection lost/);
+    h.setGet(async url => ({ data: url.endsWith("collaboration") ? emptyState : assessment }));
+    h.tick(8000); await pump(h);
+    assert.equal(h.render().refreshError, null);
+    assert.equal(h.render().error, warning);
+  } finally { h.dispose(); }
+});
+
+const teamProps = { assessment, model: { dimensions: [] }, user: null, state: null, sharedError: null,
+  practiceSteps: [], answeredPracticeKeys: new Set(), practiceHref: () => "", onRefresh() {}, onSubmit() {},
+  submitting: false, beforeConvert: async () => true, onConversionFinished() {} };
+
+test("the Team tab replaces loading with a visible error and retry after a load failure", () => {
+  const loading = renderSharedComponent("AssessmentTeamTab", teamProps);
+  assert.match(loading, /Loading the team/);
+  const failed = renderSharedComponent("AssessmentTeamTab", { ...teamProps, sharedError: "Team temporarily unavailable" });
+  assert.match(failed, /role="alert"/);
+  assert.match(failed, /Team temporarily unavailable/);
+  assert.match(failed, /Try again/);
+  assert.doesNotMatch(failed, /Loading the team/);
+  const recovered = renderSharedComponent("AssessmentTeamTab", { ...teamProps, state: emptyState });
+  assert.doesNotMatch(recovered, /Loading the team|Team temporarily unavailable|Try again/);
+});
+
+test("the Team tab shows refresh errors even when a previous team snapshot exists", () => {
+  const html = renderSharedComponent("AssessmentTeamTab", { ...teamProps, state: emptyState, sharedError: "Connection lost" });
+  assert.match(html, /Connection lost/);
+  assert.match(html, /Try again/);
 });

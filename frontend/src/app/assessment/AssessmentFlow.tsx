@@ -46,6 +46,8 @@ import AssessmentSaveIndicator from "./AssessmentSaveIndicator";
 import useAssessmentAutosave from "./useAssessmentAutosave";
 import useSharedAssessment from "./useSharedAssessment";
 import SharedAssessmentPanel from "./SharedAssessmentPanel";
+import AssessmentTeamTab from "./AssessmentTeamTab";
+import { canConvertToShared } from "./assessmentTeam";
 import useFreshnessRefresh from "@/hooks/useFreshnessRefresh";
 import { evidenceToday } from "./assessmentEvidence";
 import {
@@ -183,7 +185,8 @@ export default function AssessmentFlow() {
     return () => clearInterval(timeout);
   }, [loadedAssessment?.campaignEndsAt, loadedAssessment?.status]);
   const evaluation = useEvaluation(loadedAssessment, maturityModel, capabilities.canEvaluate, capabilities.canEditEvaluation);
-  const visibleDashboardTab = dashboardTab === "evaluation" && !capabilities.canEvaluate ? "overview" : dashboardTab;
+  const hasTeamTab = Boolean(loadedAssessment && !capabilities.canEvaluate && (loadedAssessment.shared || canConvertToShared(loadedAssessment, user)));
+  const visibleDashboardTab = dashboardTab === "evaluation" && !capabilities.canEvaluate || dashboardTab === "team" && !hasTeamTab ? "overview" : dashboardTab;
   useEffect(() => {
     const context = readAssessmentRouteContext(searchParams.toString());
     if (context) {
@@ -1319,18 +1322,29 @@ export default function AssessmentFlow() {
     } catch (error) { setReviewError(getApiErrorMessage(error, "Could not submit the saved assessment.")); }
     finally { setIsSubmitting(false); }
   };
-  const collaborationPanel = loadedAssessment && maturityModel ? <>
-    {loadedAssessment.campaignEndsAt && <div role="status" className="border-b border-slate-200 bg-slate-50 px-5 py-2 text-sm text-slate-700">
+  const campaignDeadlinePassed = Boolean(loadedAssessment?.campaignEndsAt && loadedAssessment.status === "DRAFT" && Date.parse(loadedAssessment.campaignEndsAt) <= Date.now());
+  const campaignNotice = loadedAssessment?.campaignEndsAt ? <div role="status" className="border-b border-slate-200 bg-slate-50 px-5 py-2 text-sm text-slate-700">
       {loadedAssessment.campaignName} · Deadline {new Date(loadedAssessment.campaignEndsAt).toLocaleString()}
       {loadedAssessment.status === "DRAFT" && Date.parse(loadedAssessment.campaignEndsAt) <= Date.now() && " · This draft is read-only until the campaign creator extends its deadline. Saved content remains available."}
       {loadedAssessment.status === "CHANGES_REQUESTED" && " · Returned corrections and resubmission remain available after the deadline."}
-    </div>}
-    <SharedAssessmentPanel
-    assessment={loadedAssessment} model={maturityModel} user={user || null} activePractice={activePracticeStep} shared={shared}
-    onRefresh={snapshot => refreshSharedSnapshot(snapshot, shared.lease?.practiceId)} onSubmit={() => void submitSharedSaved()}
+    </div> : null;
+  const collaborationPanel = loadedAssessment && maturityModel ? <>
+    {campaignNotice}
+    <SharedAssessmentPanel assessment={loadedAssessment} user={user || null} activePractice={activePracticeStep} shared={shared} />
+  </> : null;
+  const answeredPracticeKeys = new Set(practiceSteps.filter(step => {
+    const progress = getAssessmentPracticeProgress(step, formData, evidenceFiles);
+    return progress.isRequiredComplete && progress.answeredCount > 0;
+  }).map(step => step.key));
+  const teamPanel = hasTeamTab && loadedAssessment && maturityModel ? <AssessmentTeamTab
+    assessment={loadedAssessment} model={maturityModel} user={user || null} state={shared.state} sharedError={shared.error || shared.refreshError}
+    practiceSteps={practiceSteps} answeredPracticeKeys={answeredPracticeKeys}
+    practiceHref={step => buildAssessmentPracticeHref(step, routeContext ? { ...routeContext, tab: undefined } : null)}
+    onRefresh={async snapshot => { if (snapshot) refreshSharedSnapshot(snapshot, shared.lease?.practiceId); else await shared.refresh(); }}
+    onSubmit={() => void submitSharedSaved()} submitting={isSubmitting}
     beforeConvert={async () => { setIsConverting(true); return capabilities.canEditResponses ? autosave.flush() : true; }}
-    onConversionFinished={() => setIsConverting(false)} submitting={isSubmitting}
-  /></> : null;
+    onConversionFinished={() => setIsConverting(false)}
+  /> : undefined;
 
   if (
     pathname === "/assessment" &&
@@ -1341,8 +1355,10 @@ export default function AssessmentFlow() {
   ) {
     return (
       <>
-        {collaborationPanel}
+        {(!loadedAssessment.shared || campaignDeadlinePassed || changesRequested) && campaignNotice}
         <AssessmentDashboard
+          teamPanel={teamPanel}
+          teamCount={loadedAssessment.shared && capabilities.canManage ? shared.state?.eligiblePeople.length : undefined}
           routeContext={capabilities.canEvaluate ? { ...routeContext, tab: "evaluation" } : routeContext}
           model={maturityModel}
           onEditProfiling={!campaignId && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage && capabilities.canSubmit : capabilities.canEditResponses) ? () => { setProfilingAnswers(loadedAssessment.profiling?.answers ?? {}); setReferenceDate(loadedAssessment.referenceDate || evidenceToday()); setProfilingRevision(loadedAssessment.metadataRevision || 0); setProfilingOpen(true); } : undefined}

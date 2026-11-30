@@ -61,6 +61,7 @@ import type { EvaluationController } from "./evaluation/useEvaluation";
 export type AssessmentDashboardTab =
   | "evaluation"
   | "overview"
+  | "team"
   | "review"
   | "results"
   | "discussion"
@@ -70,6 +71,9 @@ type AssessmentDashboardProps = {
   onEditProfiling?: () => void;
   routeContext?: AssessmentRouteContext | null;
   evaluationPanel?: React.ReactNode;
+  /** Team tab content; the tab is hidden when absent. */
+  teamPanel?: React.ReactNode;
+  teamCount?: number;
   evaluation?: EvaluationController;
   onEvaluationQuestion?: (responseKey: string) => void;
   evaluationActive?: boolean;
@@ -127,6 +131,8 @@ export default function AssessmentDashboard({
   routeContext,
   onEditProfiling,
   evaluationPanel,
+  teamPanel,
+  teamCount,
   evaluation,
   onEvaluationQuestion,
   evaluationActive = false,
@@ -265,6 +271,7 @@ export default function AssessmentDashboard({
               activeTab={activeTab}
               onSelect={onTabChange}
             />
+            {teamPanel && <DashboardTab label="Team" tab="team" count={teamCount} activeTab={activeTab} onSelect={onTabChange} />}
             {evaluationPanel && <DashboardTab label="Evaluation" tab="evaluation" activeTab={activeTab} onSelect={onTabChange} />}
             {!completed && feedbackItemCount > 0 && (
               <DashboardTab
@@ -321,7 +328,7 @@ export default function AssessmentDashboard({
         </div>
       )}
 
-      {activeTab === "evaluation" ? evaluationPanel : activeTab === "overview" ? (
+      {activeTab === "evaluation" ? evaluationPanel : activeTab === "team" && teamPanel ? teamPanel : activeTab === "overview" ? (
         evaluationActive && evaluation && onEvaluationQuestion ? (
           <EvaluatorOverview model={model} evaluation={evaluation} onQuestion={onEvaluationQuestion} sidebarContent={evidenceLifecycle} targetProfileContent={targetProfileContent} />
         ) : <OverviewTab
