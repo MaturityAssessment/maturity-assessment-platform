@@ -150,8 +150,20 @@ class SharedAssessmentIntegrationTest {
     @Test void onePracticePerUserAlsoAppliesAcrossAssessmentsAndTabs() throws Exception {
         Long a = create(), b = create(); assign(a, first); assign(b, first);
         List<Object> results = race(() -> shared.acquire(a, p1, first), () -> shared.acquire(b, p2, first));
-        assertEquals(1, results.stream().filter(Lease.class::isInstance).count());
+        assertEquals(2, results.stream().filter(Lease.class::isInstance).count(), results.toString());
         assertEquals(1, sessions.findAll().stream().filter(s -> s.getEditor() != null).count());
+    }
+    @Test void newestViewTakesOverTheActorsOwnSessionAndFencesTheOldToken() throws Exception {
+        Long id = create(); assign(id, first, second); Lease original = shared.acquire(id, p1, first);
+        Lease reloaded = shared.acquire(id, p1, first); assertNotEquals(original.token(), reloaded.token());
+        deny(409, () -> save(id, p1, first, original, "Old tab"));
+        deny(409, () -> shared.heartbeat(id, p1, first, new Token(original.token())));
+        assertNotNull(save(id, p1, first, reloaded, "New tab"));
+        Lease otherPractice = shared.acquire(id, p2, first);
+        deny(409, () -> save(id, p1, first, reloaded, "Previous practice"));
+        assertEquals(List.of(p2), shared.state(id, reader).practices().stream().map(p -> p.practiceId()).toList());
+        deny(409, () -> shared.acquire(id, p2, second));
+        assertNotNull(otherPractice);
     }
     @Test void independentPracticeSavesRetainAnswersEvidenceAndActualActors() throws Exception {
         Long id = create(); assign(id, first, second);

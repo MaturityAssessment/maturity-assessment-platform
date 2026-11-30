@@ -51,17 +51,19 @@ export default function SharedAssessmentPanel({ assessment, model, user, activeP
     }}>Make this a shared assessment</button> : <>
       <div className="flex flex-wrap items-center justify-between gap-3"><div><strong>{assessment.name || `Shared assessment #${assessment.id}`}</strong><span className="ml-2 text-slate-600">{assessment.assessedOrganizationName} · {assessment.permissions?.canManage ? "Organization administrator" : assessment.permissions?.canEditResponses ? "Contributor" : "Read access"}</span></div>
         <div className="flex flex-wrap items-center gap-3">
-          {occupied && !shared.canEditPractice && <span role="status">{occupied.editorName} is editing this practice.</span>}
-          {activePractice && editable && assigned && !shared.lease && <button className={button} disabled={shared.busy || Boolean(occupied)} onClick={() => void shared.acquire(activePractice.practice.id!)}>Edit this practice</button>}
-          {shared.lease && <button className={button} disabled={shared.busy} onClick={() => void shared.leave()}>Save and leave practice</button>}
           {shared.hasRecovery && <button className="text-red-700 underline" onClick={() => void shared.discardRecovery()}>Discard retained unsaved work</button>}
           {assessment.permissions?.canSubmit && <button className={button} disabled={busy || submitting} onClick={onSubmit}>{assessment.status === "CHANGES_REQUESTED" ? "Resubmit saved assessment" : "Submit saved assessment"}</button>}
         </div>
       </div>
       {assignedNames.length > 0 && <p className="mt-2 text-xs text-indigo-900">Your assigned modules: {assignedNames.join(", ")}.</p>}
       {activePractice && editable && !assigned && <p className="mt-2 text-slate-600">Reading this practice. A host organization administrator must assign you to its module before you can edit.</p>}
+      {activePractice && occupied && (!user || occupied.editorId !== user.id) && !shared.canEditPractice && <p role="status" className="mt-2 text-amber-900"><strong>{occupied.editorName} is editing this practice.</strong>{editable && assigned ? " You can read it now. It opens for you when they move on." : ""}</p>}
+      {activePractice && editable && assigned && !occupied && !shared.lease && shared.busy && <p role="status" className="mt-2 text-slate-600">Opening this practice for editing...</p>}
+      {shared.suspended && <p role="status" className="mt-2 text-amber-900"><strong>You stopped editing this practice here.</strong> It was opened in another tab or window, or your editing session ended.{shared.hasRecovery && " Your unsaved changes are kept in this tab."} <button className="font-medium text-indigo-800 underline" onClick={shared.editHere}>Edit here</button></p>}
+      {shared.idleNotice === "away" && <p role="status" className="mt-2 text-amber-900"><strong>Paused while you were away.</strong> Your answers are saved and others can edit this practice. It reopens for you when you return.</p>}
+      {shared.idleNotice === "back" && shared.canEditPractice && <p role="status" className="mt-2 text-slate-700">Welcome back. Your answers were saved while you were away, and this practice is open for you again.</p>}
       {shared.lease && shared.lease.practiceId !== activePractice?.practice.id && <p role="status" className="mt-2">Your previous practice is being saved and released. Resolve any save error before editing another.</p>}
-      {shared.error && <p role="alert" className="mt-2 text-red-800">{shared.error}</p>}
+      {shared.error && !shared.suspended && <p role="alert" className="mt-2 text-red-800">{shared.error}{editable && assigned && shared.canRetryAcquire && <> <button className="font-medium text-indigo-800 underline" onClick={shared.editHere}>Try again</button></>}</p>}
       {assessment.permissions?.canManage && <details className="mt-2"><summary className="cursor-pointer font-medium text-indigo-900">Manage details, collaborators and module assignments</summary>
         <div className="mt-4 max-h-[45vh] space-y-5 overflow-y-auto rounded bg-white p-4">
           <form className="flex flex-wrap gap-3" onSubmit={e => { e.preventDefault(); void run(async () => {

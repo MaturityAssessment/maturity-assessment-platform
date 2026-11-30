@@ -21,17 +21,19 @@ const deferred = () => { let resolve!: (value: any) => void; const promise = new
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 
 // Exercise production hook effects/transport with controlled responses and timers.
-function harness() {
+function harness(initialOptions: Record<string, any> = {}) {
   let slots: any[] = [], index = 0, dirty = false, effects: Function[] = [];
-  const timers = new Map<number, { fn: Function; delay: number }>(); let nextTimer = 0;
+  const timers = new Map<number, { fn: Function; delay: number; once?: boolean }>(); let nextTimer = 0;
+  let now = Date.now();
+  const freshLease = () => ({ ...lease(), expiresAt: new Date(now + 90000).toISOString() });
   const requests: { method: string; url: string; data?: any }[] = [];
   const refreshes: { snapshot: any; preserve?: number }[] = [];
-  let put = async (_url: string, _data: any): Promise<any> => ({ data: { assessment, lease: lease(1) } });
-  let post = async (_url: string, _data: any): Promise<any> => ({ data: lease() });
-  let get = async (url: string): Promise<any> => ({ data: url.endsWith("collaboration") ? emptyState : assessment });
+  let put = async (url: string, _data: any): Promise<any> => ({ data: url.endsWith("lease") ? freshLease() : { assessment, lease: { ...freshLease(), revision: 1 } } });
+  let post = async (url: string, _data: any): Promise<any> => ({ data: { ...freshLease(), practiceId: Number(url.match(/practices\/(\d+)/)?.[1] ?? 11) } });
+  let get = async (url: string): Promise<any> => ({ data: url.endsWith("collaboration") ? { ...emptyState } : assessment });
   let flush = async () => true; let unsaved = false;
   const options: any = { assessment, activePracticeId: 11, steps, flush: () => flush(), hasUnsaved: () => unsaved,
-    onRefresh: (snapshot: any, preserve?: number) => refreshes.push({ snapshot, preserve }) };
+    onRefresh: (snapshot: any, preserve?: number) => refreshes.push({ snapshot, preserve }), ...initialOptions };
   const same = (a: any[], b: any[]) => a && b && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
   const react: any = {
     useState(initial: any) { const slot = index++; if (!(slot in slots)) slots[slot] = typeof initial === "function" ? initial() : initial;
@@ -43,13 +45,24 @@ function harness() {
   const api = { get: (url: string) => { requests.push({ method: "GET", url }); return get(url); },
     post: (url: string, data: any) => { requests.push({ method: "POST", url, data }); return post(url, data); },
     put: (url: string, data: any) => { requests.push({ method: "PUT", url, data }); return put(url, data); } };
-  const window = { addEventListener() {}, removeEventListener() {}, confirm: () => true };
+  const listeners = new Map<string, Set<Function>>();
+  let confirmed = true;
+  const window = {
+    addEventListener(name: string, fn: Function) { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name)!.add(fn); },
+    removeEventListener(name: string, fn: Function) { listeners.get(name)?.delete(fn); },
+    confirm: () => confirmed,
+    localStorage: { getItem: () => "access-token" },
+    fetch: async (url: string, data: any) => { requests.push({ method: "FETCH", url, data }); return { ok: true }; },
+  };
   const exports: any = {};
   const output = ts.transpileModule(readFileSync(resolve(sourceRoot, "app/assessment/useSharedAssessment.ts"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
-  const scopedRequire = (id: string) => id === "react" ? react : id === "@/api/axios" ? api : id === "@/api/organizations" ? { organizationError: (e: any) => e?.response?.data?.message || e.message || "Request failed" }
+  const scopedRequire = (id: string) => id === "react" ? react : id === "@/api/axios" ? api : id === "@/config/authStorage" ? { ACCESS_TOKEN_STORAGE_KEY: "test-access-token" } : id === "@/api/organizations" ? { organizationError: (e: any) => e?.response?.data?.message || e.message || "Request failed" }
     : id === "./sharedAssessments" ? requireTypeScript("app/assessment/sharedAssessments.ts") : id === "./assessmentEvidence" ? { getPracticeEvidenceField: (id: number) => `practice_${id}_evidence`, buildEvidencePayload: (evidence: Map<string, any[]>) => ({ metadata: [...evidence.values()].flat(), uploads: [] }) } : require(id);
-  new Function("require", "exports", "window", "setInterval", "clearInterval", output)(scopedRequire, exports, window,
-    (fn: Function, delay: number) => { timers.set(++nextTimer, { fn, delay }); return nextTimer; }, (id: number) => timers.delete(id));
+  const clearTimer = (id: number) => timers.delete(id);
+  new Function("require", "exports", "window", "setInterval", "clearInterval", "setTimeout", "clearTimeout", "Date", output)(scopedRequire, exports, window,
+    (fn: Function, delay: number) => { timers.set(++nextTimer, { fn, delay }); return nextTimer; }, clearTimer,
+    (fn: Function, delay: number) => { timers.set(++nextTimer, { fn, delay, once: true }); return nextTimer; }, clearTimer,
+    class extends Date { static now() { return now; } });
   let current: any;
   const render = () => {
     let count = 0;
@@ -58,11 +71,18 @@ function harness() {
   };
   render();
   return { render, requests, refreshes, options,
+    advance: (ms: number) => { now += ms; },
+    emit: (name: string, event: any = {}) => listeners.get(name)?.forEach(fn => fn(event)),
+    setConfirm: (value: boolean) => { confirmed = value; },
     setGet: (fn: typeof get) => { get = fn; }, setPost: (fn: typeof post) => { post = fn; }, setPut: (fn: typeof put) => { put = fn; },
     setUnsaved: (value: boolean) => { unsaved = value; }, setFlush: (fn: typeof flush) => { flush = fn; },
-    tick: (delay: number) => [...timers.values()].filter(t => t.delay === delay).forEach(t => t.fn()),
+    tick: (delay: number) => [...timers.entries()].filter(([, t]) => t.delay === delay).forEach(([id, t]) => { if (t.once) timers.delete(id); t.fn(); }),
     dispose: () => slots.forEach(slot => slot?.cleanup?.()),
   };
+}
+async function pump(h: ReturnType<typeof harness>) {
+  for (let i = 0; i < 10; i++) { h.render(); await settle(); }
+  return h.render();
 }
 function requireTypeScript(relative: string): any {
   const output = ts.transpileModule(readFileSync(resolve(sourceRoot, relative), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
@@ -95,7 +115,11 @@ test("occupied practice denial leaves the editing view disabled and names the ed
   const h = harness();
   try {
     await settle(); h.setPost(async () => { throw { response: { status: 409, data: { message: "Maria is editing this practice." } } }; });
-    await h.render().acquire(11); assert.equal(h.render().canEditPractice, false); assert.match(h.render().error, /Maria/);
+    const before = h.requests.length;
+    await h.render().acquire(11); await settle(); assert.equal(h.render().canEditPractice, false);
+    // The occupancy refresh lets the panel name the editor instead of showing an error.
+    assert.equal(h.render().error, null);
+    assert.ok(h.requests.slice(before).some(r => r.method === "GET" && r.url.endsWith("collaboration")));
   } finally { h.dispose(); }
 });
 test("a rejected late save retains recovery content and cannot report success", async () => {
@@ -116,7 +140,7 @@ test("save failure prevents release and acquiring another practice", async () =>
   try {
     await settle(); await h.render().acquire(11); h.setFlush(async () => false);
     assert.equal(await h.render().leave(), false); assert.equal(h.requests.some(r => r.url.endsWith("release")), false);
-    await h.render().acquire(12); assert.match(h.render().error, /Save and leave/);
+    await h.render().acquire(12); assert.match(h.render().error, /not finished saving/);
     assert.equal(h.requests.some(r => r.method === "POST" && r.url.includes("practices/12")), false);
   } finally { h.dispose(); }
 });
@@ -138,7 +162,236 @@ test("a poll begun before acquisition cannot cancel the newly acquired session",
     assert.equal(h.render().canEditPractice, true);
   } finally { h.dispose(); }
 });
-test("the occupied-practice cue and read access render without enabling editing", () => {
+
+test("opening an assigned practice automatically acquires it", async () => {
+  const h = harness({ autoEditPracticeId: 11, userId: 3 });
+  try {
+    assert.equal((await pump(h)).canEditPractice, true);
+    assert.equal(h.requests.filter(r => r.method === "POST").length, 1);
+  } finally { h.dispose(); }
+});
+
+test("an occupied practice opens automatically after its editor releases it", async () => {
+  const h = harness({ userId: 3 });
+  try {
+    await pump(h);
+    h.setGet(async url => ({ data: url.endsWith("collaboration") ? { ...emptyState, practices: [{ practiceId: 11, editorId: 4, editorName: "Maria" }] } : assessment }));
+    await h.render().refresh(); h.options.autoEditPracticeId = 11;
+    assert.equal((await pump(h)).canEditPractice, false);
+    assert.equal(h.requests.some(r => r.method === "POST"), false);
+    h.setGet(async url => ({ data: url.endsWith("collaboration") ? { ...emptyState } : assessment }));
+    h.tick(8000);
+    assert.equal((await pump(h)).canEditPractice, true);
+  } finally { h.dispose(); }
+});
+
+for (const status of [undefined, 408, 429, 503]) {
+  test(`acquisition recovers from ${status ?? "a network failure"} after a cooldown`, async () => {
+    const h = harness({ userId: 3 });
+    try {
+      await pump(h); h.options.autoEditPracticeId = 11;
+      h.setPost(async () => { throw { response: status ? { status } : undefined, message: "Temporary failure" }; });
+      assert.equal((await pump(h)).canEditPractice, false);
+      assert.equal(h.render().canRetryAcquire, true);
+      h.tick(8000); await pump(h);
+      assert.equal(h.requests.filter(r => r.method === "POST").length, 1, "polling must not bypass the cooldown");
+      h.setPost(async () => ({ data: lease() })); h.advance(5000); h.tick(5000);
+      assert.equal((await pump(h)).canEditPractice, true);
+      assert.equal(h.render().error, null);
+      assert.equal(h.requests.filter(r => r.method === "POST").length, 2);
+    } finally { h.dispose(); }
+  });
+}
+
+test("a non-transient acquisition error offers an explicit retry without a request loop", async () => {
+  const h = harness({ userId: 3 });
+  try {
+    await pump(h); h.options.autoEditPracticeId = 11;
+    h.setPost(async () => { throw { response: { status: 400, data: { message: "Module prerequisites are incomplete." } } }; });
+    await pump(h); h.tick(5000); h.tick(8000); await pump(h);
+    assert.equal(h.requests.filter(r => r.method === "POST").length, 1);
+    assert.equal(h.render().canRetryAcquire, true);
+    assert.match(renderPanel(h.render()), /Module prerequisites are incomplete.*Try again/);
+    h.setPost(async () => ({ data: lease() })); h.render().editHere();
+    assert.equal((await pump(h)).canEditPractice, true);
+  } finally { h.dispose(); }
+});
+
+async function loseWithRecovery(h: ReturnType<typeof harness>) {
+  await pump(h); await h.render().acquire(11); h.render(); h.setUnsaved(true);
+  h.setPut(async () => { throw { response: { status: 409, data: { message: "Another tab took over." } } }; });
+  await assert.rejects(h.render().saveSnapshot(snapshot()));
+  assert.equal(h.render().hasRecovery, true);
+}
+
+test("discarding recovery unblocks automatic editing in the next practice", async () => {
+  const h = harness({ userId: 3 });
+  try {
+    await loseWithRecovery(h);
+    h.options.activePracticeId = 12; h.options.autoEditPracticeId = 12;
+    assert.equal((await pump(h)).canEditPractice, false);
+    assert.equal(h.requests.some(r => r.method === "POST" && r.url.includes("practices/12")), false);
+    await h.render().discardRecovery();
+    assert.equal((await pump(h)).canEditPractice, true);
+    assert.equal(h.render().hasRecovery, false);
+    assert.equal(h.refreshes.at(-1)!.preserve, undefined);
+  } finally { h.dispose(); }
+});
+
+test("cancelling discard retains unsaved work and blocks the next practice", async () => {
+  const h = harness({ userId: 3 });
+  try {
+    await loseWithRecovery(h);
+    h.options.activePracticeId = 12; h.options.autoEditPracticeId = 12; await pump(h);
+    h.setConfirm(false); await h.render().discardRecovery();
+    assert.equal((await pump(h)).canEditPractice, false);
+    assert.equal(h.render().hasRecovery, true);
+    assert.equal(h.render().canRetryAcquire, false);
+  } finally { h.dispose(); }
+});
+
+test("tab takeover waits for Edit here and preserves retained answers on reacquisition", async () => {
+  const h = harness({ autoEditPracticeId: 11, userId: 3 });
+  try {
+    await pump(h); h.setUnsaved(true);
+    h.setPut(async () => { throw { response: { status: 409 } }; });
+    h.tick(25000); await pump(h);
+    assert.equal(h.render().suspended, true);
+    h.tick(8000); await pump(h);
+    assert.equal(h.requests.filter(r => r.method === "POST").length, 1, "the old tab must not take the lease back automatically");
+    h.render().editHere();
+    assert.equal((await pump(h)).canEditPractice, true);
+    assert.equal(h.refreshes.at(-1)!.preserve, 11);
+    assert.equal(h.render().suspended, false);
+  } finally { h.dispose(); }
+});
+
+test("idle release saves first, stays paused, and reopens when input returns", async () => {
+  const h = harness({ autoEditPracticeId: 11, userId: 3 });
+  try {
+    await pump(h); let saves = 0;
+    h.setFlush(async () => { saves++; return true; });
+    h.advance(600000); h.tick(30000); await pump(h);
+    assert.equal(saves, 1);
+    assert.equal(h.render().lease, null);
+    assert.equal(h.render().idleNotice, "away");
+    assert.equal(h.requests.filter(r => r.method === "POST" && !r.url.endsWith("release")).length, 1);
+    h.tick(8000); await pump(h);
+    assert.equal(h.render().canEditPractice, false);
+    h.emit("pointerdown");
+    assert.equal((await pump(h)).canEditPractice, true);
+    assert.equal(h.render().idleNotice, "back");
+  } finally { h.dispose(); }
+});
+
+test("activity resets the idle countdown", async () => {
+  const h = harness({ autoEditPracticeId: 11, userId: 3 });
+  try {
+    await pump(h); h.advance(590000); h.emit("keydown"); h.advance(30000); h.tick(30000); await pump(h);
+    assert.notEqual(h.render().lease, null);
+    assert.equal(h.requests.some(r => r.url.endsWith("release")), false);
+  } finally { h.dispose(); }
+});
+
+for (const throws of [false, true]) {
+  test(`idle ${throws ? "save exception" : "save failure"} retains the lease and retries without claiming release`, async () => {
+    const h = harness({ autoEditPracticeId: 11, userId: 3 });
+    try {
+      await pump(h);
+      h.setFlush(async () => { if (throws) throw new Error("Save unavailable"); return false; });
+      h.advance(600000); h.tick(30000); await pump(h);
+      assert.notEqual(h.render().lease, null);
+      assert.equal(h.render().idleNotice, null);
+      assert.ok(h.render().error);
+      assert.equal(h.requests.some(r => r.url.endsWith("release")), false);
+      h.setFlush(async () => true); h.tick(30000); await pump(h);
+      assert.equal(h.render().lease, null);
+      assert.equal(h.render().idleNotice, "away");
+    } finally { h.dispose(); }
+  });
+}
+
+test("a temporary release failure is retried rather than suspending the editor", async () => {
+  const h = harness({ autoEditPracticeId: 11, userId: 3 });
+  try {
+    await pump(h);
+    h.setPost(async () => { throw { response: { status: 503 } }; });
+    h.advance(600000); h.tick(30000); await pump(h);
+    assert.notEqual(h.render().lease, null);
+    assert.equal(h.render().suspended, false);
+    assert.equal(h.render().idleNotice, null);
+    h.setPost(async () => ({ data: null })); h.tick(30000); await pump(h);
+    assert.equal(h.render().lease, null);
+    assert.equal(h.render().idleNotice, "away");
+  } finally { h.dispose(); }
+});
+
+test("a refresh failure after release does not undo release or suspend editing", async () => {
+  const h = harness({ autoEditPracticeId: 11, userId: 3 });
+  try {
+    await pump(h); h.setGet(async () => { throw new Error("Refresh unavailable"); });
+    h.advance(600000); h.tick(30000); await pump(h);
+    assert.equal(h.render().lease, null);
+    assert.equal(h.render().suspended, false);
+    assert.equal(h.render().idleNotice, "away");
+    assert.match(h.render().error, /Refresh unavailable/);
+  } finally { h.dispose(); }
+});
+
+test("input during an idle save reopens the practice instead of leaving it paused", async () => {
+  const h = harness({ autoEditPracticeId: 11, userId: 3 });
+  try {
+    await pump(h); const save = deferred(); h.setFlush(() => save.promise);
+    h.advance(600000); h.tick(30000); await pump(h);
+    assert.equal(h.render().idleNotice, null);
+    h.emit("keydown"); save.resolve(true); await pump(h);
+    assert.equal(h.render().canEditPractice, true);
+    assert.equal(h.render().idleNotice, "back");
+    assert.equal(h.requests.filter(r => r.method === "POST" && !r.url.endsWith("release")).length, 2);
+  } finally { h.dispose(); }
+});
+
+test("navigation during an idle save waits and releases the previous practice once", async () => {
+  const h = harness({ autoEditPracticeId: 11, userId: 3 });
+  try {
+    await pump(h); const save = deferred(); let saves = 0;
+    h.setFlush(() => { saves++; return save.promise; });
+    h.advance(600000); h.tick(30000); await pump(h);
+    h.options.activePracticeId = 12; h.options.autoEditPracticeId = 12; h.emit("pointerdown");
+    await pump(h); const leaving = h.render().leave();
+    assert.equal(saves, 1);
+    assert.equal(h.requests.some(r => r.method === "POST" && r.url.includes("practices/12")), false);
+    save.resolve(true); await leaving; await pump(h);
+    assert.equal(h.requests.filter(r => r.url.endsWith("release")).length, 1);
+    assert.equal(h.render().lease.practiceId, 12);
+  } finally { h.dispose(); }
+});
+
+test("closing a saved page releases with authentication and restoring it reacquires", async () => {
+  const h = harness({ autoEditPracticeId: 11, userId: 3 });
+  try {
+    await pump(h); h.emit("pagehide");
+    const request = h.requests.find(r => r.method === "FETCH")!;
+    assert.equal(request.data.keepalive, true);
+    assert.equal(request.data.headers.Authorization, "Bearer access-token");
+    assert.deepEqual(JSON.parse(request.data.body), { token: "lease-token" });
+    h.emit("pageshow", { persisted: true });
+    assert.equal((await pump(h)).canEditPractice, true);
+    assert.equal(h.requests.filter(r => r.method === "POST").length, 2);
+  } finally { h.dispose(); }
+});
+
+test("closing with unsaved changes warns and does not release the practice", async () => {
+  const h = harness({ autoEditPracticeId: 11, userId: 3 });
+  try {
+    await pump(h); h.setUnsaved(true); let warned = false;
+    h.emit("beforeunload", { preventDefault: () => { warned = true; } }); h.emit("pagehide");
+    assert.equal(warned, true);
+    assert.equal(h.requests.some(r => r.method === "FETCH"), false);
+  } finally { h.dispose(); }
+});
+
+function renderPanel(shared: any) {
   const cache = new Map<string, any>();
   const load = (path: string): any => {
     const filename = [path, `${path}.ts`, `${path}.tsx`].find(p => existsSync(p)); assert.ok(filename);
@@ -148,9 +401,12 @@ test("the occupied-practice cue and read access render without enabling editing"
     new Function("require", "exports", ts.transpileModule(readFileSync(filename, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText)(localRequire, exports); return exports;
   };
   const Panel = load(resolve(sourceRoot, "app/assessment/SharedAssessmentPanel.tsx")).default;
-  const html = renderToStaticMarkup(createElement(Panel, { assessment, model: { dimensions: [] }, user: null, activePractice: steps[0],
-    shared: { state: { ...emptyState, practices: [{ practiceId: 11, editorName: "Maria" }] }, lease: null, canEditPractice: false }, onRefresh() {}, onSubmit() {}, beforeConvert: async () => true, submitting: false }));
-  assert.match(html, /Maria is editing this practice/); assert.match(html, /disabled=""[^>]*>Edit this practice/);
+  return renderToStaticMarkup(createElement(Panel, { assessment, model: { dimensions: [] }, user: null, activePractice: steps[0],
+    shared, onRefresh() {}, onSubmit() {}, beforeConvert: async () => true, submitting: false }));
+}
+test("the occupied-practice cue and read access render without enabling editing", () => {
+  const html = renderPanel({ state: { ...emptyState, practices: [{ practiceId: 11, editorName: "Maria" }] }, lease: null, canEditPractice: false });
+  assert.match(html, /Maria is editing this practice/); assert.doesNotMatch(html, /Edit this practice|Save and leave practice/);
   assert.doesNotMatch(html, /Submit saved assessment/);
 });
 

@@ -247,7 +247,10 @@ export default function AssessmentFlow() {
     ]));
     if (!preservePracticeId) sharedCleanRef.current();
   }, [practiceSteps, profilingOpen]);
+  const sharedEditablePracticeId = loadedAssessment?.shared && capabilities.canEditResponses && !isConverting && activePracticeStep &&
+    loadedAssessment.permissions?.assignedModuleIds.includes(activePracticeStep.module.id!) ? activePracticeStep.practice.id : undefined;
   const shared = useSharedAssessment({ assessment: loadedAssessment, activePracticeId: activePracticeStep?.practice.id,
+    autoEditPracticeId: sharedEditablePracticeId, userId: user?.id,
     steps: practiceSteps, flush: () => sharedFlushRef.current(), hasUnsaved: () => sharedDirtyRef.current,
     onRefresh: refreshSharedSnapshot });
   const canChangeResponses = !isConverting && capabilities.canEditResponses && (!loadedAssessment?.shared || shared.canEditPractice);

@@ -226,11 +226,9 @@ public class SharedAssessmentService {
         Practice practice = editablePractice(assessment, practiceId, actor);
         assessmentService.requireModuleUnlockedForEvidence(assessment, practice);
         Instant now = Instant.now();
+        // The newest view takes over the actor's own session (reload, another tab); the old token is fenced out.
         PracticeSession current = sessions.findByEditorId(actor.getId()).orElse(null);
-        if (current != null) {
-            if (current.active(now)) throw conflict("Save and leave your current practice before editing another practice.");
-            current.close(); sessions.flush();
-        }
+        if (current != null) { current.close(); sessions.flush(); }
         PracticeSession session = sessions.findByAssessmentIdAndPracticeId(id, practiceId).orElseGet(() -> {
             PracticeSession created = new PracticeSession(); created.setAssessment(assessment); created.setPracticeId(practiceId); return created;
         });
