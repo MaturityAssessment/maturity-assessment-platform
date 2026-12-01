@@ -10,6 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, X } from "lucide-react";
+import { getTourTarget } from "./guidedTourTargets";
 import {
   computeTourPosition,
   type TourPlacement,
@@ -39,10 +40,6 @@ interface Size {
 }
 
 const TARGET_PADDING = 6;
-
-function getTarget(target: string) {
-  return document.querySelector<HTMLElement>(`[data-help-tour~="${target}"]`);
-}
 
 function toTourRect(rect: DOMRect): TourRect {
   const left = Math.max(4, rect.left - TARGET_PADDING);
@@ -131,7 +128,7 @@ export default function GuidedTour({
       return;
     }
 
-    const target = getTarget(step.target);
+    const target = getTourTarget(step.target);
     if (!target) {
       setTargetRect(null);
       return;
@@ -159,7 +156,8 @@ export default function GuidedTour({
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
     const updateTarget = () => {
       animationFrame = 0;
-      setTargetRect(toTourRect(target.getBoundingClientRect()));
+      const visibleTarget = getTourTarget(step.target);
+      setTargetRect(visibleTarget ? toTourRect(visibleTarget.getBoundingClientRect()) : null);
     };
     const scheduleUpdate = () => {
       if (animationFrame) return;
@@ -174,7 +172,8 @@ export default function GuidedTour({
     window.addEventListener("resize", scheduleUpdate);
     window.addEventListener("scroll", scheduleUpdate, true);
     const resizeObserver = new ResizeObserver(scheduleUpdate);
-    resizeObserver.observe(target);
+    document.querySelectorAll<HTMLElement>(`[data-help-tour~="${step.target}"]`)
+      .forEach((candidate) => resizeObserver.observe(candidate));
 
     return () => {
       if (animationFrame) window.cancelAnimationFrame(animationFrame);

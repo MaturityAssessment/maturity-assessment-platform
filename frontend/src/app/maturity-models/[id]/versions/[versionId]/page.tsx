@@ -262,9 +262,9 @@ export default function MaturityModelVersionPage() {
         payload={notification}
         onDismiss={dismissNotification}
       />
-      <div className="relative isolate flex min-h-screen bg-slate-50 before:pointer-events-none before:fixed before:inset-0 before:-z-10 before:bg-slate-50 before:content-[''] [&>aside]:fixed [&>aside]:inset-y-0 [&>aside]:left-0 [&>aside]:z-20">
+      <div className="relative isolate flex min-h-screen flex-col bg-slate-50 lg:flex-row before:pointer-events-none before:fixed before:inset-0 before:-z-10 before:bg-slate-50 before:content-[''] [&>aside]:fixed [&>aside]:inset-y-0 [&>aside]:left-0 [&>aside]:z-20">
         <SideNavbar />
-        <main className="ml-64 min-w-0 flex-1">
+        <main className="min-w-0 flex-1 lg:ml-64">
           {loading ? (
             <PageLoading message="Loading model version..." />
           ) : loadError ? (

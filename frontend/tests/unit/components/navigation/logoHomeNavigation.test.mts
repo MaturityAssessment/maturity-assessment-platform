@@ -41,6 +41,7 @@ function harness() {
       if (id === "next/navigation") return { useRouter: () => ({ push: (href: string) => pushes.push(href) }), usePathname: () => "/dashboard" };
       if (id === "@/context") return { useAuth: () => ({ user: { role: "USER" } }) };
       if (id === "./UserMenu") return () => null;
+      if (id === "@/api/axios") return { default: { get: async () => ({ data: [] }) } };
       if (id.endsWith(".png")) return { src: id };
       if (id.startsWith(".")) return load(resolve(dirname(filename), id));
       return require(id);

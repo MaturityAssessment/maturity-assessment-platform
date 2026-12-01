@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import ModelLibraryTabs from "@/components/navigation/ModelLibraryTabs";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Modal, PageLoading, SideNavbar } from "@/components";
@@ -153,7 +154,7 @@ const DomainsPage = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen bg-slate-50 [&>aside]:sticky [&>aside]:top-0">
+      <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
         <main className="min-w-0 flex-1">
           <PageLoading message="Loading domains..." />
@@ -164,14 +165,14 @@ const DomainsPage = () => {
 
   return (
     <>
-      <div className="flex min-h-screen bg-slate-50 [&>aside]:sticky [&>aside]:top-0">
+      <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-            <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
-                  Model organization
+                  Model library
                 </p>
                 <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
                   Domains
@@ -193,6 +194,7 @@ const DomainsPage = () => {
                 </button>
               )}
             </header>
+            <ModelLibraryTabs current="/domains" />
 
             {error && (
               <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">

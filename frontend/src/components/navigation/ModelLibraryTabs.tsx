@@ -1,0 +1,35 @@
+import Link from "next/link";
+
+const tabs = [
+  { href: "/maturity-models", label: "Models" },
+  { href: "/domains", label: "Domains" },
+] as const;
+
+interface ModelLibraryTabsProps {
+  current: (typeof tabs)[number]["href"];
+}
+
+/** Switches between the two views of the model library: models and their domains. */
+export default function ModelLibraryTabs({ current }: ModelLibraryTabsProps) {
+  return (
+    <nav aria-label="Model library" className="mb-8 flex gap-6 border-b border-slate-200">
+      {tabs.map((tab) => {
+        const active = tab.href === current;
+        return (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={active ? "page" : undefined}
+            className={`-mb-px inline-flex min-h-11 items-center border-b-2 px-1 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
+              active
+                ? "border-indigo-600 text-indigo-700"
+                : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900"
+            }`}
+          >
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

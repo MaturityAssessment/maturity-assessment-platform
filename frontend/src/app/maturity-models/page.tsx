@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ModelLibraryTabs from "@/components/navigation/ModelLibraryTabs";
 import { useRouter } from "next/navigation";
 import DraftSelectionModal from "@/components/assessment/DraftSelectionModal";
 import ModelCatalogActions from "./ModelCatalogActions";
@@ -21,7 +22,7 @@ export default function MaturityModelsPage() {
 
   if (catalog.loading) {
     return (
-      <div className="flex min-h-screen bg-gray-50 [&>aside]:sticky [&>aside]:top-0">
+      <div className="flex min-h-screen flex-col bg-gray-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
         <main className="min-w-0 flex-1">
           <PageLoading message="Loading maturity models..." />
@@ -49,14 +50,14 @@ export default function MaturityModelsPage() {
             : assessmentStart.closeSelection
         }
       />
-      <div className="flex min-h-screen bg-gray-50 [&>aside]:sticky [&>aside]:top-0">
+      <div className="flex min-h-screen flex-col bg-gray-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-            <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
-                  Assessment catalog
+                  Model library
                 </p>
                 <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
                   Maturity models
@@ -73,6 +74,7 @@ export default function MaturityModelsPage() {
                 />
               )}
             </header>
+            <ModelLibraryTabs current="/maturity-models" />
 
             {catalog.canManage &&
               !catalog.domainsLoadFailed &&
