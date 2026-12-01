@@ -48,7 +48,7 @@ export function TeamAssessments({ assessments, models, teams, administrator, onS
   assessments: AssessmentResponse[]; models: Models; teams: Record<number, CollaborationPerson[]>; administrator: boolean; onStart?: () => void;
 }) {
   return (
-    <SectionCard id="team-assessments" title="Team assessments in progress" aside={<Link href="/dashboard" className="text-sm font-semibold text-indigo-700 hover:underline">All assessments</Link>}>
+    <SectionCard id="team-assessments" title="Team assessments in progress" aside={<Link href="/organization/history" className="text-sm font-semibold text-indigo-700 hover:underline">All assessments</Link>}>
       {assessments.length === 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-5">
           <p className="text-sm text-slate-600">No team assessment is in progress.{administrator ? " Start one and assign its modules to the people who will answer them." : " Administrators start team assessments and assign modules."}</p>

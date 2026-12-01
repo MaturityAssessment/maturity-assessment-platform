@@ -105,10 +105,12 @@ export default function AllAssessmentsPanel({
   assessments,
   onOpen,
   onDeleteDraft,
+  scope = "workspace",
 }: {
   assessments: DashboardAssessmentView[];
   onOpen: (assessment: AssessmentResponse) => void;
-  onDeleteDraft: (assessment: AssessmentResponse) => void;
+  onDeleteDraft?: (assessment: AssessmentResponse) => void;
+  scope?: "workspace" | "organization";
 }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -202,18 +204,18 @@ export default function AllAssessmentsPanel({
   return (
     <DashboardPanel
       id="all-assessments"
-      title="All assessments"
+      title={scope === "organization" ? "Assessment history" : "All assessments"}
       description={`${assessments.length} assessment${
         assessments.length === 1 ? "" : "s"
-      } in your workspace`}
-      helpTourTarget="dashboard-all-assessments"
+      } in your ${scope}`}
+      helpTourTarget={scope === "workspace" ? "dashboard-all-assessments" : undefined}
     >
       {assessments.length === 0 ? (
         <EmptyState
-          title="Your assessment workspace is empty"
-          description="Create an assessment to begin tracking your maturity journey."
-          href="/assessment/setup"
-          action="Start assessment"
+          title={scope === "organization" ? "No assessments yet" : "Your assessment workspace is empty"}
+          description={scope === "organization" ? "Assessments for your organization will appear here, including previous results and work in progress." : "Create an assessment to begin tracking your maturity journey."}
+          href={scope === "workspace" ? "/assessment/setup" : undefined}
+          action={scope === "workspace" ? "Start assessment" : undefined}
         />
       ) : (
         <>
@@ -426,7 +428,7 @@ export default function AllAssessmentsPanel({
                                 : assessment.isCompleted ? "View results" : "Read assessment"}
                             </button>
                           )}
-                          {assessment.isDraft && !assessment.assessment.shared && assessment.assessment.permissions?.canDelete !== false && (
+                          {onDeleteDraft && assessment.isDraft && !assessment.assessment.shared && assessment.assessment.permissions?.canDelete !== false && (
                             <button
                               type="button"
                               onClick={() =>

@@ -1,12 +1,13 @@
 import type { OrganizationAccess, OrganizationInvitation, OrganizationMember } from "@/api/organizations";
 import type { AssessmentResponse } from "@/api/types";
 
-export type OrganizationTab = "overview" | "people" | "details";
+export type OrganizationTab = "overview" | "history" | "people" | "details";
 export type Tone = "amber" | "green" | "slate" | "blue" | "red";
 export type PeopleFilter = "all" | "waiting" | "invited" | "administrators" | "no-access";
 
 export const ORGANIZATION_TABS: { id: OrganizationTab; label: string; href: string; adminOnly: boolean }[] = [
   { id: "overview", label: "Overview", href: "/organization", adminOnly: false },
+  { id: "history", label: "Assessment history", href: "/organization/history", adminOnly: false },
   { id: "people", label: "People", href: "/organization/people", adminOnly: true },
   { id: "details", label: "Details", href: "/organization/details", adminOnly: true },
 ];
@@ -136,6 +137,11 @@ function isCompleted(assessment: AssessmentResponse) {
 
 function time(assessment: AssessmentResponse) {
   return new Date(assessment.updatedAt || assessment.createdAt).getTime() || 0;
+}
+
+/** Every assessment of this organization, including previous results and individual work. */
+export function organizationAssessmentHistory(assessments: AssessmentResponse[], organizationId: number | undefined) {
+  return assessments.filter(assessment => belongsTo(assessment, organizationId)).sort((a, b) => time(b) - time(a));
 }
 
 /** Shared work of this organization that is not finished yet, most recently changed first. */

@@ -12,6 +12,7 @@ import {
   latestResultsByModel,
   matchesSearch,
   memberStatus,
+  organizationAssessmentHistory,
   peopleCounts,
   teamAssessmentsInProgress,
   visibleTabs,
@@ -30,9 +31,24 @@ const assessment = (id: number, overrides: Partial<AssessmentResponse> = {}): As
   id, overallAverage: null, overallMaturityLevel: null, isCompleted: false, createdAt: "2026-11-01T00:00:00Z", assessedOrganizationId: 1, ...overrides,
 });
 
-test("members see only the overview tab; administrators see all three", () => {
-  assert.deepEqual(visibleTabs(false).map(tab => tab.id), ["overview"]);
-  assert.deepEqual(visibleTabs(true).map(tab => tab.id), ["overview", "people", "details"]);
+test("members and administrators see history; people and details remain administrator-only", () => {
+  assert.deepEqual(visibleTabs(false).map(tab => tab.id), ["overview", "history"]);
+  assert.deepEqual(visibleTabs(true).map(tab => tab.id), ["overview", "history", "people", "details"]);
+});
+
+test("organization history includes every status and previous result, excluding other organizations", () => {
+  const list = [
+    assessment(1, { status: "COMPLETED", maturityModelId: 7 }),
+    assessment(2, { status: "COMPLETED", maturityModelId: 7, updatedAt: "2026-11-02T00:00:00Z" }),
+    assessment(3, { status: "DRAFT", shared: false, updatedAt: "2026-11-03T00:00:00Z" }),
+    assessment(4, { status: "PENDING_REVIEW", shared: true, updatedAt: "2026-11-04T00:00:00Z" }),
+    assessment(5, { status: "CHANGES_REQUESTED", updatedAt: "2026-11-05T00:00:00Z" }),
+    assessment(6, { assessedOrganizationId: 2 }),
+    assessment(7, { assessedOrganizationId: undefined }),
+  ];
+  assert.deepEqual(organizationAssessmentHistory(list, 1).map(item => item.id), [5, 4, 3, 2, 1]);
+  assert.deepEqual(organizationAssessmentHistory(list, undefined), []);
+  assert.equal(list[0].id, 1);
 });
 
 test("member status uses plain words and accounts for platform approval", () => {
