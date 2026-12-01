@@ -142,7 +142,7 @@ export default function Dashboard() {
   const firstName = user?.name?.trim().split(/\s+/)[0] || undefined;
 
   return (
-    <div className="flex min-h-screen bg-slate-50 [&>aside]:sticky [&>aside]:top-0">
+    <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
       <SideNavbar />
 
       <main className="relative min-w-0 flex-1">

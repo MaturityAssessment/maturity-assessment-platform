@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
+import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 
 interface ModalProps {
@@ -36,64 +37,40 @@ export const Modal: React.FC<ModalProps> = ({
   showCloseButton = true,
   className = "",
 }) => {
-  // Handle ESC key press
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen && !closeButtonDisabled) {
-        onClose();
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener("keydown", handleEscape);
-      // Prevent body scroll when modal is open
-      document.body.style.overflow = "hidden";
-    }
-
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-      document.body.style.overflow = "unset";
-    };
-  }, [isOpen, onClose, closeButtonDisabled]);
-
-  if (!isOpen) return "";
-
   return (
-    <div
-      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-      onClick={(e) => {
-        // Close modal when clicking on backdrop (but not on modal content)
-        if (e.target === e.currentTarget && !closeButtonDisabled) {
-          onClose();
-        }
-      }}
+    <Dialog
+      open={isOpen}
+      onClose={() => { if (!closeButtonDisabled) onClose(); }}
+      className="fixed inset-0 z-50"
     >
-      <div
-        className={`bg-white rounded-lg shadow-xl ${maxWidthClasses[maxWidth]} w-full mx-4 ${className}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {(title || showCloseButton) && (
-          <div className="flex items-center justify-between p-6 border-b border-gray-200">
-            {title && (
-              <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
-            )}
-            {showCloseButton && (
-              <button
-                onClick={onClose}
-                disabled={closeButtonDisabled}
-                className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                aria-label="Close modal"
-              >
-                <XMarkIcon className="w-5 h-5" />
-              </button>
-            )}
-          </div>
-        )}
-        <div className="p-6 flex-1 flex flex-col min-h-0">{children}</div>
-        {footer && (
-          <div className="px-6 py-4 border-t border-gray-200">{footer}</div>
-        )}
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+        <DialogPanel
+          className={`bg-white rounded-lg shadow-xl ${maxWidthClasses[maxWidth]} w-full mx-4 ${className}`}
+        >
+          {(title || showCloseButton) && (
+            <div className="flex items-center justify-between p-6 border-b border-gray-200">
+              {title && (
+                <DialogTitle className="text-xl font-semibold text-gray-900">{title}</DialogTitle>
+              )}
+              {showCloseButton && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={closeButtonDisabled}
+                  className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  aria-label="Close modal"
+                >
+                  <XMarkIcon className="w-5 h-5" />
+                </button>
+              )}
+            </div>
+          )}
+          <div className="p-6 flex-1 flex flex-col min-h-0">{children}</div>
+          {footer && (
+            <div className="px-6 py-4 border-t border-gray-200">{footer}</div>
+          )}
+        </DialogPanel>
       </div>
-    </div>
+    </Dialog>
   );
 };

@@ -9,9 +9,12 @@ import { Label } from "@/components/ui/label";
 
 export default function ChangePasswordForm({
   required = false,
+  showHeading = true,
   onSuccess,
 }: {
   required?: boolean;
+  /** Off when the form sits inside a section that already names it. */
+  showHeading?: boolean;
   onSuccess: () => void;
 }) {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -61,12 +64,16 @@ export default function ChangePasswordForm({
   return (
     <form onSubmit={submit} className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Change password</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          {required
-            ? "Enter the temporary password from your email and choose a new password to continue."
-            : "Confirm your current password and choose a new password."}
-        </p>
+        {showHeading && (
+          <>
+            <h1 className="text-2xl font-bold text-slate-900">Change password</h1>
+            <p className="mt-2 text-sm text-slate-600">
+              {required
+                ? "Enter the temporary password from your email and choose a new password to continue."
+                : "Confirm your current password and choose a new password."}
+            </p>
+          </>
+        )}
         <p id="password-guidance" className="mt-2 text-sm text-slate-600">
           Use at least 12 characters. You will be signed out of all sessions after changing your password.
         </p>
