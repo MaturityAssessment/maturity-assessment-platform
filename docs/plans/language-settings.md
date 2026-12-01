@@ -1,6 +1,6 @@
 # Language settings and Portuguese interface implementation plan
 
-Status: implementation plan ready for review. Release scope confirmed through the product interview on 1 December 2026. Application implementation has not started.
+Status: draft implementation plan. Release scope confirmed through the product interview on 1 December 2026. Settings placement is deferred at the user's request while concurrent navigation/settings work is changing. Application implementation on this branch has not started.
 
 Introduce English and European Portuguese interface messages with a small Settings dialog. Keep translations in version-controlled JSON, use the same components for both languages, and preserve current workflows and unsaved work when the language changes.
 
@@ -9,7 +9,7 @@ Introduce English and European Portuguese interface messages with a small Settin
 - Development branch: `feat/language-settings`.
 - Isolated worktree: `/tmp/maturity-assessment-language-settings`.
 - Initial base: `aebbf4b` on `main`.
-- The original worktree contains uncommitted navigation changes. Leave those changes untouched. Reconcile this branch with the accepted navigation changes before modifying navigation for language settings.
+- The original worktree contains uncommitted navigation, account Settings, and modal changes. Leave those changes untouched. Reconcile this branch with the accepted changes before integrating language settings into navigation or an account dialog.
 - This branch is for language settings and the agreed translation scope. Dark theme is a separate development.
 
 ## Product decisions
@@ -23,10 +23,12 @@ Introduce English and European Portuguese interface messages with a small Settin
 | Other generated output | Report/export labels, emails, and generated assistant responses remain outside the initial release. | Confirmed in the interview. |
 | Initial language | English when no valid saved preference exists. No browser-language detection initially. | Retained from the preceding design discussion. |
 | Applying a change | Select a language, then Save. Cancel, Escape, and close discard the pending selection. | Retained from the preceding design discussion. |
-| Password access | Settings opens the language dialog. Keep a distinct Change password link in the user menu and the existing password route. | Proposed integration detail to preserve password access. |
+| Authenticated Settings layout | Decide whether to add Language to the account Settings dialog or use a language-only dialog once the concurrent Settings work is settled. Preserve password access in either case. | Deferred at the user's explicit request; do not reopen this question during planning. |
 | Authored content | Model names, questions, answer options, descriptions, organization names, evidence, and user-entered feedback remain in their authored language. | Retained from the preceding design discussion. |
 
 The full interface is the release boundary. Implementation can proceed feature by feature, but an intentionally partial Portuguese release would require a change to that scope.
+
+The deferred placement decision affects the authenticated dialog's composition and Save/close behavior. It does not prevent message inventory, terminology review, or implementation of the language configuration, provider, cookie, and reusable language control. Resolve it before authenticated Settings integration, after the current Settings work is ready.
 
 ## Existing application constraints
 
@@ -34,7 +36,7 @@ The frontend uses Next.js 14.2.5 with the App Router, React 18, TypeScript, Tail
 
 Text exists in components and also in presentation helpers, validation, audit descriptions, tour builders, chart labels, and notification state. Server error messages are exposed directly in several flows. Translating only JSX labels would leave parts of the interface in English.
 
-The existing modal provides styling, close controls, Escape, and scroll locking, but does not implement dialog semantics or focus containment. Settings needs a correctly labelled dialog, keyboard focus containment, focus restoration, and background interaction prevention. Use the already-installed Headless UI dialog implementation with the existing visual style rather than building new focus management or broadly replacing unrelated modals.
+At the initial feature-branch base, the existing modal provides styling, close controls, Escape, and scroll locking but lacks dialog semantics and focus containment. Concurrent work in the original worktree now introduces an account Settings dialog and adds modal semantics. Reassess the accepted result at integration. Settings needs a correctly labelled dialog, keyboard focus containment, focus restoration, and background interaction prevention. Reuse the final accepted foundation; if focus handling remains incomplete, use the already-installed Headless UI dialog implementation for Settings rather than creating new focus management or broadly replacing unrelated modals.
 
 The assessment flow includes autosave, evidence uploads, active editing sessions, and navigation guards. The model editor includes unsaved drafts. Changing a display preference must not trigger those workflows or erase their state.
 
@@ -60,11 +62,13 @@ frontend/
       types.d.ts
     components/
       settings/
-        SettingsDialog.tsx
+        LanguageSettings.tsx
         SettingsButton.tsx
 ```
 
 `config.ts` defines supported locales, default locale, displayed language names, and the preference cookie contract. `request.ts` validates the cookie and supplies locale/messages to server rendering. `actions.ts` validates and persists a preference. `messages.ts` loads messages and explicitly overlays a selected language onto the English fallback. `types.d.ts` derives valid keys from the English catalog. Only add an additional client provider wrapper if client-specific error handling actually requires one.
+
+`LanguageSettings.tsx` owns the language selector, draft selection, and preference save interaction. Reuse it inside a small public dialog and the authenticated Settings container selected later. `SettingsButton.tsx` supplies the minimal public trigger. Reuse the accepted dialog container rather than creating a second competing account Settings component. Exact component filenames can follow the final Settings structure.
 
 Namespace messages by meaning and feature, such as `common`, `settings`, `navigation`, `auth`, `assessment`, `evaluation`, `organization`, `campaigns`, `models`, `admin`, and `errors`. Keep nesting shallow. Share small unambiguous actions such as Cancel; retain separate keys where the same English word has different meanings.
 
@@ -88,15 +92,15 @@ Keep the dialog's pending selection local. Save invokes the preference action an
 
 Keep the provider and application subtree identities stable. Never key the auth provider, page, editor, assessment flow, or settings subtree by locale. Saving the language must preserve URL/query parameters, scroll position, entered form values, files awaiting upload, assessment identity, and editing ownership.
 
-Keep Save disabled when unchanged or pending, prevent duplicate submissions, and expose an accessible pending state. Close on successful application. If persisting fails, keep the current language and pending selection, and show a localized retryable error. A locale write does not submit, save, reset, or navigate away from an assessment.
+Keep Save disabled when unchanged or pending, prevent duplicate submissions, and expose an accessible pending state. The public language-only dialog closes on successful application. Whether the authenticated Settings dialog closes or applies the language section in place belongs to the deferred placement decision; any existing unsaved account/password fields must be preserved. If persisting fails, keep the current language and pending selection, and show a localized retryable error. A locale write does not submit, save, reset, or navigate away from an assessment.
 
 Other tabs may keep their currently rendered language until a reload or navigation obtains the updated preference. Do not add cross-tab synchronization unless the interview requests it.
 
 ## Settings interaction
 
-Use a small dialog containing the title, a labelled native select with `English` and `Português (Portugal)`, and Cancel/Save actions. Do not introduce a settings page, tabs, flags, theme controls, or a generic preference schema.
+Keep the language control small: a labelled native select with `English` and `Português (Portugal)`, plus Cancel/Save behavior. The public dialog contains only that language control and its title. Authenticated placement is intentionally deferred. Do not introduce a settings page, tabs, flags, theme controls, or a generic preference schema.
 
-The current navigation work makes Settings link to `/account/password`. Replace that entry with a button opening the dialog and keep password changes reachable through a separate Change password menu item. Mount the dialog outside the popover that closes when Settings is clicked.
+Concurrent navigation/account work now makes Settings open an account dialog containing details and password controls. Do not decide its final layout or move password controls as part of this plan. After that work is accepted, resolve the deferred language placement and preserve its password functionality. Any dialog launched from the user menu must live outside the popover that closes when its trigger is clicked.
 
 Reuse one Settings trigger on the home/login/registration screens and on password/profile/access gates. Access to language settings must not require platform approval or active organization membership. Avoid an additional toolbar or navigation redesign.
 
@@ -122,9 +126,9 @@ Report/export labels, outgoing email content, and generated assistant responses 
 
 | Phase | Deliverable | Completion evidence |
 | --- | --- | --- |
-| 1. Prepare integration and coverage | Reconcile accepted navigation work, inventory all screens and non-component messages, establish an English/Portuguese terminology list. | Scope matches the interview; coverage checklist includes all application areas. |
+| 1. Prepare coverage | Inventory all screens and non-component messages, establish an English/Portuguese terminology list, and record the concurrent Settings work as an integration dependency. | Scope matches the interview; coverage checklist includes all application areas. |
 | 2. Establish the language foundation | Add the compatible pinned dependency, messages, configuration, cookie action, provider, HTML language, metadata, fallback, and typed keys. | Production build under the existing framework; correct language on a direct request; valid/invalid cookie behavior. |
-| 3. Deliver Settings and the first complete journey | Connect the dialog and navigation, retain password access, and translate settings/navigation plus authentication and account gates. | Working change in both directions, persistence, keyboard access, error recovery, and preserved unsaved values. |
+| 3. Deliver Settings and the first complete journey | After concurrent Settings work is ready, reconcile its accepted changes and resolve the deferred language placement. Connect the language control, retain password access, and translate settings/navigation plus authentication and account gates. | Working change in both directions, persistence, keyboard access, error recovery, and preserved unsaved values. |
 | 4. Translate remaining features | Work feature by feature through dashboard, assessment/shared work, evaluation, organization/campaigns, model catalog/editor, and administration. Include helpers, tours, notifications, and formatting in each feature pass. | No unexplained application-authored English in completed Portuguese journeys; functional behavior remains stable. |
 | 5. Verify the release | Run catalog validation and required frontend checks; exercise both languages, roles, edge states, and deployment. Document maintenance conventions and any remaining excluded content. | Acceptance criteria satisfied; bounded exceptions documented explicitly. |
 
@@ -161,7 +165,7 @@ In particular, switch language with an unsaved model draft, pending assessment a
 
 Budget 10–18 working days for complete interface coverage, including implementation and verification, for one developer familiar with the app. This is a planning estimate from the repository review; refine it after the text/error inventory. The main uncertainties are terminology review, presentation-helper changes, and preserving actionable server validation messages.
 
-Allow roughly 2–3 days for the foundation and Settings/authentication journey, 6–11 days for the remaining features and formatting, and 2–4 days for verification and terminology/layout corrections. These ranges overlap during feature-level verification and are not separate fixed allocations. An early checkpoint after the first complete journey should confirm that switching does not disturb editing state before the broader extraction begins.
+Allow roughly 2–3 days for the foundation and Settings/authentication journey, 6–11 days for the remaining features and formatting, and 2–4 days for verification and terminology/layout corrections. Waiting for the concurrent Settings work is outside this effort estimate. An early checkpoint after the first complete journey should confirm that switching does not disturb editing state before the broader extraction begins.
 
 The preference and Settings foundation should remain a small set of configuration/components plus two catalogs. Most changes will replace display text in existing files and adapt presentation helpers, not add business logic. Do not use line counts as acceptance criteria or require a fixed number of keys.
 
