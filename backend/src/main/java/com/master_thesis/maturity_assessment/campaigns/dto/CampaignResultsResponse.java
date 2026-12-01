@@ -42,6 +42,22 @@ public class CampaignResultsResponse {
         private long responseCount;
         private long withheldResultCount;
         private long unavailableResultCount;
+        private Double minScore;
+        private Double maxScore;
+        /** Normalized 0..1 values, comparable with target profile minimums. */
+        private Double averageNormalizedScore;
+        private Double minNormalizedScore;
+        private Double maxNormalizedScore;
+        private Double targetNormalizedScore;
+    }
+
+    @Data
+    public static class ParticipantDimensionScore {
+        private String dimensionId;
+        private Double score;
+        private Double normalizedScore;
+        /** MET, NOT_MET or NOT_EVALUATED; null when the profile sets no target for this dimension. */
+        private String targetStatus;
     }
 
     @Data
@@ -56,5 +72,8 @@ public class CampaignResultsResponse {
         private Double overallScore;
         private String overallMaturityLevel;
         private LocalDateTime evaluatedAt;
+        /** MET, NOT_MET or NOT_EVALUATED; null without a target profile. */
+        private String targetStatus;
+        private List<ParticipantDimensionScore> dimensions;
     }
 }

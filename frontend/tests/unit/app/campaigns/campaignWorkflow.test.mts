@@ -42,16 +42,6 @@ test("declined and expired campaign requests expose no acceptance action",async(
   const h=harness("app/dashboard/components/CampaignAssignments.tsx",{onChanged(){}},{get:()=>[{id:12,campaignName:"Closed",invitationStatus:"EXPIRED"},{id:13,campaignName:"Declined",invitationStatus:"DECLINED"}]});
   h.render();await settle();h.render();assert.equal(h.all().filter(e=>e.type==="button").length,0);assert.match(text(h.render()),/EXPIRED/);
 });
-test("organization creation previews target identities before sending a mode-specific request",async()=>{
-  const submitted:any[]=[];
-  const h=harness("app/campaigns/CreateCampaignModal.tsx",{isOpen:true,models:[{id:9,name:"Exact version",version:3}],onClose(){},onSubmit:async(value:any)=>submitted.push(value)},{get:()=>[{id:20,name:"Guest"}]});
-  h.render();await settle();h.render();
-  h.all().find(e=>e.type==="input"&&e.props.id==="campaign-name").props.onChange({target:{value:"Security campaign"}});
-  h.find("select","Shared organization").props.onChange({target:{value:"SHARED_ORGANIZATION"}});h.render();
-  h.all().find(e=>e.type==="input"&&e.props.type==="checkbox").props.onChange({target:{checked:true}});h.render();
-  await h.find("form").props.onSubmit({preventDefault(){}});h.render();assert.equal(submitted.length,0);assert.match(text(h.render()),/Assignment preview/);assert.match(text(h.render()),/Guest/);
-  await h.find("form").props.onSubmit({preventDefault(){}});assert.equal(submitted.length,1);assert.equal(submitted[0].mode,"SHARED_ORGANIZATION");assert.equal(submitted[0].maturityModelId,9);assert.deepEqual(submitted[0].organizationIds,[20]);assert.deepEqual(submitted[0].participantEmails,[]);
-});
 test("assignment and campaign identity survive auth and practice navigation",()=>{
   const href="/assessment?draftId=41&campaignId=7&assignmentId=12";
   assert.equal(safeReturnTo(`/filipevm${href}`),href);
@@ -108,8 +98,8 @@ test("rejected account requests conceal identity and disable acceptance and reis
   const dashboard=harness("app/dashboard/components/CampaignAssignments.tsx",{onChanged(){}},{get:()=>[assignment]});
   dashboard.render();await settle();dashboard.render();assert.equal(dashboard.all().filter(e=>e.type==="button").length,0);
   assert.match(text(dashboard.render()),/Rejected account/);assert.match(text(dashboard.render()),/invitation cannot be accepted/);
-  const participants=harness("app/campaigns/[id]/CampaignParticipantsTab.tsx",{campaign:{participants:[assignment],endsAt:"2027-01-01"},issuingParticipantId:null,copiedParticipantId:null,onCopyInvitation(){}});
-  participants.render();assert.equal(participants.find("button","Copy invitation link").props.disabled,true);
+  const { canCopyInvitation, targetName } = await import("../../../../src/app/campaigns/campaignStages.ts");
+  assert.equal(canCopyInvitation(assignment as any,false),false);assert.equal(targetName({...assignment,email:"hidden@example.test"} as any),"Rejected account");
 });
 test("requested-assignment export keeps rejected targets anonymous with their historical IDs",()=>{
   const sheets:any[]=[];const xlsx={utils:{book_new:()=>({}),aoa_to_sheet:(rows:any)=>({rows}),json_to_sheet:(rows:any)=>({rows}),book_append_sheet:(_book:any,sheet:any,name:string)=>sheets.push({name,...sheet})},writeFile(){}};

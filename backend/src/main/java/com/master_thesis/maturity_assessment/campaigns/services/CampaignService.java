@@ -50,6 +50,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class CampaignService {
     @org.springframework.beans.factory.annotation.Autowired
     private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
+    @org.springframework.beans.factory.annotation.Autowired
+    private CampaignProgressReader progress;
 
     private static final Pattern SIMPLE_EMAIL_PATTERN =
             Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
@@ -136,14 +138,17 @@ public class CampaignService {
                 overallAverage.isPresent() ? overallAverage.getAsDouble() : null
         );
         response.setMaturityLevels(buildMaturityLevelResults(evaluatedAssessments));
-        response.setDimensions(buildDimensionResults(
-                dimensionResultRepository.findByCampaignIdAndAssessmentStatus(
-                        campaignId,
-                        AssessmentStatus.COMPLETED
-                )
-        ));
+        List<DimensionResult> completedDimensions = dimensionResultRepository.findByCampaignIdAndAssessmentStatus(
+                campaignId,
+                AssessmentStatus.COMPLETED
+        );
+        Map<String, Double> dimensionTargets = dimensionTargets(campaign);
+        response.setDimensions(buildDimensionResults(completedDimensions, dimensionTargets));
+        Map<Long, List<DimensionResult>> dimensionsByAssessment = new java.util.HashMap<>();
+        completedDimensions.stream().filter(result -> result.getAssessment() != null).forEach(result ->
+                dimensionsByAssessment.computeIfAbsent(result.getAssessment().getId(), ignored -> new ArrayList<>()).add(result));
         response.setParticipants(evaluatedAssessments.stream()
-                .map(this::toParticipantResult)
+                .map(assessment -> toParticipantResult(assessment, dimensionsByAssessment.getOrDefault(assessment.getId(), List.of()), dimensionTargets))
                 .toList());
         return response;
     }
@@ -410,6 +415,8 @@ public class CampaignService {
                 )
         );
         response.setCreatedAt(campaign.getCreatedAt());
+        response.setStageCounts(CampaignProgressReader.stageCounts(
+                participantRepository.findWithAssessmentByCampaignId(campaign.getId())));
         return response;
     }
 
@@ -429,7 +436,25 @@ public class CampaignService {
         response.setUpdatedAt(campaign.getUpdatedAt());
         response.setTargetProfile(campaign.getTargetProfile()); response.setProfileRevision(campaign.getProfileRevision());
         response.setProfileLocked(assessmentRepository.findByCampaignIdOrderByCreatedAtDescIdDesc(campaign.getId()).stream().anyMatch(a -> a.getStatus() != AssessmentStatus.DRAFT));
-        response.setParticipants(participants.stream().map(this::toParticipant).toList());
+        List<Long> assessmentIds = CampaignProgressReader.assessmentIds(participants);
+        Map<Long, CampaignProgressReader.QuestionCounts> questions = progress.questionCounts(campaign.getMaturityModel(), assessmentIds);
+        Map<Long, CampaignProgressReader.Activity> activity = progress.activity(assessmentIds);
+        response.setParticipants(participants.stream().map(participant -> {
+            CampaignParticipantResponse item = toParticipant(participant);
+            if (item.getAssessmentId() != null) {
+                CampaignProgressReader.QuestionCounts counts = questions.get(item.getAssessmentId());
+                if (counts != null) {
+                    item.setAnsweredQuestionCount(counts.answeredQuestionCount());
+                    item.setTotalQuestionCount(counts.totalQuestionCount());
+                }
+                CampaignProgressReader.Activity facts = activity.get(item.getAssessmentId());
+                if (facts != null) {
+                    item.setSubmittedAt(facts.firstSubmittedAt());
+                    item.setLastActivityAt(facts.lastRespondentActivityAt());
+                }
+            }
+            return item;
+        }).toList());
         return response;
     }
 
@@ -464,8 +489,45 @@ public class CampaignService {
                 .toList();
     }
 
+    /** Dimension minimums (0..1) from the campaign target profile, keyed by dimension id. */
+    private static Map<String, Double> dimensionTargets(Campaign campaign) {
+        Map<String, Double> targets = new java.util.HashMap<>();
+        var profile = campaign.getTargetProfile();
+        if (profile == null || profile.requirements() == null) return targets;
+        profile.requirements().stream()
+                .filter(requirement -> "dimension".equals(requirement.elementType()) && requirement.minimumScore() != null)
+                .forEach(requirement -> targets.put(dimensionKey(requirement.dimensionCode()), requirement.minimumScore()));
+        return targets;
+    }
+
+    private static String dimensionKey(String code) {
+        return java.util.Objects.toString(code, "").toLowerCase(Locale.ROOT);
+    }
+
+    /** Prefer the precise snapshot; pre-snapshot assessments retain their normalized percentage. */
+    private static Double normalizedDimensionScore(DimensionResult result) {
+        if (!usable(result.getScoreState(), result.getAverageScore())) return null;
+        Assessment assessment = result.getAssessment();
+        if (assessment != null && assessment.getElementResults() != null) {
+            var snapshot = assessment.getElementResults().stream()
+                    .filter(element -> "dimension".equals(element.elementType())
+                            && dimensionKey(element.dimensionId()).equals(dimensionKey(result.getDimensionId())))
+                    .findFirst();
+            if (snapshot.isPresent()) {
+                var element = snapshot.get();
+                Double score = element.normalizedScore();
+                return "computed".equals(element.state()) && score != null && Double.isFinite(score)
+                        && score >= 0 && score <= 1 ? score : null;
+            }
+        }
+        Double percentage = result.getPercentageScore();
+        return percentage != null && Double.isFinite(percentage) && percentage >= 0 && percentage <= 100
+                ? percentage / 100 : null;
+    }
+
     private List<CampaignResultsResponse.DimensionResult> buildDimensionResults(
-            List<DimensionResult> dimensionResults
+            List<DimensionResult> dimensionResults,
+            Map<String, Double> targets
     ) {
         Map<String, DimensionAccumulator> dimensions = new LinkedHashMap<>();
         for (DimensionResult result : dimensionResults) {
@@ -478,6 +540,10 @@ public class CampaignService {
             if (usable(result.getScoreState(), result.getAverageScore())) {
                 accumulator.totalScore += result.getAverageScore();
                 accumulator.responseCount += 1;
+                accumulator.minScore = Math.min(accumulator.minScore, result.getAverageScore());
+                accumulator.maxScore = Math.max(accumulator.maxScore, result.getAverageScore());
+                Double normalized = normalizedDimensionScore(result);
+                if (normalized != null) accumulator.normalized.accept(normalized);
             }
         }
         return dimensions.entrySet().stream()
@@ -492,13 +558,26 @@ public class CampaignService {
                     result.setAverageScore(entry.getValue().responseCount == 0
                             ? null
                             : entry.getValue().totalScore / entry.getValue().responseCount);
+                    if (entry.getValue().responseCount > 0) {
+                        result.setMinScore(entry.getValue().minScore);
+                        result.setMaxScore(entry.getValue().maxScore);
+                    }
+                    java.util.DoubleSummaryStatistics stats = entry.getValue().normalized;
+                    // A partial cohort would make the marker and range disagree with the displayed average.
+                    if (stats.getCount() > 0 && stats.getCount() == entry.getValue().responseCount) {
+                        result.setAverageNormalizedScore(stats.getAverage());
+                        result.setMinNormalizedScore(stats.getMin());
+                        result.setMaxNormalizedScore(stats.getMax());
+                    }
+                    result.setTargetNormalizedScore(targets.get(dimensionKey(entry.getKey())));
                     return result;
                 })
                 .sorted(Comparator.comparing(CampaignResultsResponse.DimensionResult::getDimensionName))
                 .toList();
     }
 
-    private CampaignResultsResponse.ParticipantResult toParticipantResult(Assessment assessment) {
+    private CampaignResultsResponse.ParticipantResult toParticipantResult(
+            Assessment assessment, List<DimensionResult> dimensionResults, Map<String, Double> targets) {
         CampaignResultsResponse.ParticipantResult result =
                 new CampaignResultsResponse.ParticipantResult();
         CampaignParticipant participant = assessment.getCampaignParticipant();
@@ -513,6 +592,24 @@ public class CampaignService {
         result.setOverallScore(usable(assessment.getScoreState(), assessment.getOverallAverage()) ? assessment.getOverallAverage() : null);
         result.setOverallMaturityLevel("withheld".equals(assessment.getScoreState()) ? "Withheld" : usable(assessment.getScoreState(), assessment.getOverallAverage()) ? assessment.getOverallMaturityLevel() : "Not available");
         result.setEvaluatedAt(assessment.getUpdatedAt());
+        var comparison = assessment.getTargetProfileComparison();
+        result.setTargetStatus(comparison == null ? null : comparison.status());
+        Map<String, String> requirementStatus = new java.util.HashMap<>();
+        if (comparison != null && comparison.requirements() != null) {
+            comparison.requirements().stream().filter(requirement -> "dimension".equals(requirement.elementType()))
+                    .forEach(requirement -> requirementStatus.put(dimensionKey(requirement.dimensionCode()), requirement.status()));
+        }
+        result.setDimensions(dimensionResults.stream().map(dimension -> {
+            CampaignResultsResponse.ParticipantDimensionScore score = new CampaignResultsResponse.ParticipantDimensionScore();
+            boolean computed = usable(dimension.getScoreState(), dimension.getAverageScore());
+            score.setDimensionId(dimension.getDimensionId());
+            score.setScore(computed ? dimension.getAverageScore() : null);
+            score.setNormalizedScore(normalizedDimensionScore(dimension));
+            String key = dimensionKey(dimension.getDimensionId());
+            score.setTargetStatus(targets.containsKey(key)
+                    ? requirementStatus.getOrDefault(key, "NOT_EVALUATED") : null);
+            return score;
+        }).toList());
         return result;
     }
 
@@ -522,6 +619,9 @@ public class CampaignService {
         private long responseCount;
         private long withheldCount;
         private long unavailableCount;
+        private double minScore = Double.POSITIVE_INFINITY;
+        private double maxScore = Double.NEGATIVE_INFINITY;
+        private final java.util.DoubleSummaryStatistics normalized = new java.util.DoubleSummaryStatistics();
 
         private DimensionAccumulator(String name) {
             this.name = name;

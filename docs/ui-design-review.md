@@ -144,6 +144,8 @@ Sources: [registration](../frontend/src/app/register/RegisterForm.tsx), [organiz
 
 One modal contains model, deadline, mode, recipients, profile configuration, and assignment preview. Consider staged setup with a clear final review, especially for organization campaigns.
 
+**Browser validation, 1 December 2026:** with a long recipient list the modal grows past the viewport and its submit button can no longer be reached. Replaced by a full-page form with a Summary card that follows the scroll and holds the submit action (below the form on phones).
+
 Source: [campaign creation](../frontend/src/app/campaigns/CreateCampaignModal.tsx).
 
 ### 11 Target profiles
@@ -217,6 +219,8 @@ Sources: [global styles](../frontend/src/app/globals.css), [UI components](../fr
 **Priority:** High. **Scope:** All screens.
 
 The sidebar has a fixed width of 256px; assessment tables have minimum widths. Validate narrow-screen navigation, forms, tables, and the editor's available working space.
+
+**Browser validation, 1 December 2026:** confirmed at 390px. The side menu does not collapse on phones: it stays expanded above or beside the page and leaves roughly 80px for content, so headings break word by word and pages scroll sideways (42px on the Campaigns pages). The Organization and Campaign pages are both affected. With the menu hidden, the redesigned Organization and Campaign content fits 390px without horizontal scrolling, so the fix belongs in the shared side menu: a compact top bar with a menu button below a breakpoint, instead of changes per page. Screenshots: `.playwright-mcp/campaigns/list-390.png`, `overview-390.png` and the `-nomenu` variants (local, Git-excluded).
 
 Sources: [sidebar](../frontend/src/components/navigation/SideNavbar.tsx), [assessment table](../frontend/src/app/dashboard/components/AllAssessmentsPanel.tsx), [assessment flow](../frontend/src/app/assessment/AssessmentFlow.tsx).
 

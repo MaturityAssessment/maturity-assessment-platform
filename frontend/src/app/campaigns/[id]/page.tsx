@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { BarChart3, LayoutDashboard, Users } from "lucide-react";
+import { ChevronLeft, Plus } from "lucide-react";
 import apiClient from "@/api/axios";
 import type {
   CampaignDetail,
@@ -10,16 +11,26 @@ import type {
   CampaignResults,
   MaturityModel,
 } from "@/api/types";
-import { Badge, PageLoading, TopNavbar } from "@/components";
+import { PageLoading, SideNavbar } from "@/components";
 import { useAuth } from "@/context";
 import { cn } from "@/lib/utils";
+import { primaryButton } from "@/app/organization/components/OrganizationShell";
 import { isCampaignExpired } from "../campaignForm";
-import CampaignManagement from "./CampaignManagement";
+import { attentionGroups, type CampaignStage } from "../campaignStages";
+import CampaignInviteDialog from "./CampaignInviteDialog";
 import CampaignOverviewTab from "./CampaignOverviewTab";
-import CampaignParticipantsTab from "./CampaignParticipantsTab";
+import CampaignParticipantsTab, { type ParticipantFilter } from "./CampaignParticipantsTab";
 import CampaignResultsTab from "./CampaignResultsTab";
+import CampaignSettingsTab from "./CampaignSettingsTab";
+import { deadlinePhrase, formatDateTime } from "./campaignFormat";
 
-type CampaignTab = "overview" | "participants" | "results";
+export type CampaignTab = "overview" | "participants" | "results" | "settings";
+const TABS: { id: CampaignTab; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "participants", label: "Participants" },
+  { id: "results", label: "Results" },
+  { id: "settings", label: "Settings" },
+];
 
 export default function CampaignDetailPage() {
   const params = useParams<{ id: string }>();
@@ -29,6 +40,8 @@ export default function CampaignDetailPage() {
   const [results, setResults] = useState<CampaignResults | null>(null);
   const [maturityModel, setMaturityModel] = useState<MaturityModel | null>(null);
   const [activeTab, setActiveTab] = useState<CampaignTab>("overview");
+  const [participantFilter, setParticipantFilter] = useState<ParticipantFilter>("all");
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -37,18 +50,14 @@ export default function CampaignDetailPage() {
   const [exportingAggregate, setExportingAggregate] = useState(false);
   const canManage = Boolean(user);
 
-  const loadCampaign = useCallback(async () => {
-    setLoading(true);
+  const loadCampaign = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     try {
-      const campaignResponse = await apiClient.get<CampaignDetail>(
-        `/api/v1/campaigns/${params.id}`
-      );
+      const campaignResponse = await apiClient.get<CampaignDetail>(`/api/v1/campaigns/${params.id}`);
       const campaignData = campaignResponse.data;
       const [resultsResponse, modelResponse] = await Promise.all([
         apiClient.get<CampaignResults>(`/api/v1/campaigns/${params.id}/results`),
-        apiClient.get<MaturityModel>(
-          `/api/v1/maturity-model/${campaignData.maturityModelId}`
-        ),
+        apiClient.get<MaturityModel>(`/api/v1/maturity-model/${campaignData.maturityModelId}`),
       ]);
       setCampaign(campaignData);
       setResults(resultsResponse.data);
@@ -56,9 +65,7 @@ export default function CampaignDetailPage() {
       setError(null);
     } catch (loadError: any) {
       console.error("Failed to load campaign:", loadError);
-      setError(
-        loadError.response?.data?.message ?? "Could not load this campaign."
-      );
+      setError(loadError.response?.data?.message ?? "Could not load this campaign.");
     } finally {
       setLoading(false);
     }
@@ -74,14 +81,7 @@ export default function CampaignDetailPage() {
   }, [canManage, isAuthenticated, loadCampaign, router]);
 
   const scaleMax = useMemo(
-    () =>
-      Math.max(
-        1,
-        maturityModel?.levels?.reduce(
-          (maximum, level) => Math.max(maximum, level.number),
-          0
-        ) || maturityModel?.levels?.length || 5
-      ),
+    () => Math.max(1, maturityModel?.levels?.reduce((maximum, level) => Math.max(maximum, level.number), 0) || maturityModel?.levels?.length || 5),
     [maturityModel]
   );
 
@@ -104,10 +104,7 @@ export default function CampaignDetailPage() {
       setCopiedParticipantId(participantId);
     } catch (invitationError: any) {
       console.error("Failed to issue campaign invitation:", invitationError);
-      setActionError(
-        invitationError.response?.data?.message ??
-          "Could not generate and copy the invitation link."
-      );
+      setActionError(invitationError.response?.data?.message ?? "Could not generate and copy the invitation link.");
     } finally {
       setIssuingParticipantId(null);
     }
@@ -118,9 +115,7 @@ export default function CampaignDetailPage() {
     setExportingAggregate(true);
     setActionError(null);
     try {
-      const { exportCampaignResults } = await import(
-        "./campaignResultsExportClient"
-      );
+      const { exportCampaignResults } = await import("./campaignResultsExportClient");
       exportCampaignResults(campaign, results, scaleMax);
     } catch (exportError) {
       console.error("Failed to export aggregate campaign results:", exportError);
@@ -130,140 +125,122 @@ export default function CampaignDetailPage() {
     }
   };
 
+  const showParticipants = (filter: ParticipantFilter) => {
+    setParticipantFilter(filter);
+    setActiveTab("participants");
+  };
+
   if (loading || isAuthenticated === null) {
-    return <PageLoading message="Loading campaign..." />;
+    return (
+      <div className="flex min-h-screen bg-slate-50 [&>aside]:sticky [&>aside]:top-0">
+        <SideNavbar />
+        <main className="min-w-0 flex-1"><PageLoading message="Loading campaign..." /></main>
+      </div>
+    );
   }
 
   if (error || !campaign || !results || !maturityModel) {
     return (
-      <div className="min-h-screen bg-slate-50">
-        <TopNavbar
-          title="Campaign"
-          subtitle="Campaign workspace"
-          backButton={{ href: "/campaigns", label: "Back to campaigns" }}
-        />
-        <main className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-          <p className="rounded-xl border border-red-200 bg-white px-6 py-10 font-medium text-red-700 shadow-sm">
-            {error || "Could not load this campaign."}
-          </p>
-          <button
-            type="button"
-            onClick={() => void loadCampaign()}
-            className="mt-5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            Try again
-          </button>
+      <div className="flex min-h-screen bg-slate-50 [&>aside]:sticky [&>aside]:top-0">
+        <SideNavbar />
+        <main className="min-w-0 flex-1">
+          <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
+            <p role="alert" className="rounded-xl border border-red-200 bg-white px-6 py-10 font-medium text-red-700 shadow-sm">
+              {error || "Could not load this campaign."}
+            </p>
+            <div className="mt-5 flex justify-center gap-3">
+              <Link href="/campaigns" className="inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100">All campaigns</Link>
+              <button type="button" onClick={() => void loadCampaign()} className="inline-flex min-h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700">Try again</button>
+            </div>
+          </div>
         </main>
       </div>
     );
   }
 
   const ended = isCampaignExpired(campaign.endsAt);
+  const attentionCount = attentionGroups(campaign.participants, ended).reduce((sum, group) => sum + group.participants.length, 0);
+  const shared = campaign.mode === "SHARED_ORGANIZATION";
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-14">
-      <TopNavbar
-        title={campaign.name}
-        subtitle={`${campaign.maturityModelName} · Version ${campaign.maturityModelVersion}`}
-        backButton={{ href: "/campaigns", label: "Back to campaigns" }}
-        rightActions={
-          <Badge color={ended ? "slate" : "emerald"}>{ended ? "Ended" : "Active"}</Badge>
-        }
-        sticky
-      />
-
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 pt-6 sm:px-6 lg:px-10">
-          <div className="flex flex-col gap-2 pb-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
-                Campaign workspace
-              </p>
-              <p className="mt-2 text-sm text-slate-600">
-                Ends {new Date(campaign.endsAt).toLocaleString()} · {campaign.participants.length} assignment{campaign.participants.length === 1 ? "" : "s"}
+    <div className="flex min-h-screen bg-slate-50 [&>aside]:sticky [&>aside]:top-0">
+      <SideNavbar />
+      <main className="relative min-w-0 flex-1">
+        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+          <Link href="/campaigns" className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />All campaigns
+          </Link>
+          <header className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">{ended ? "Campaign · Ended" : "Campaign"}</p>
+              <h1 className="break-words text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{campaign.name}</h1>
+              <p className="mt-2 text-sm text-slate-600 sm:text-base">
+                {campaign.maturityModelName} v{campaign.maturityModelVersion} · {shared ? "One team assessment per organization" : "One assessment per person"}
               </p>
             </div>
-            <p className="text-xs text-slate-500">Campaign #{campaign.id}</p>
-          </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="sm:text-right">
+                <p className="text-[15px] font-bold text-slate-900">{deadlinePhrase(campaign.endsAt)}</p>
+                <p className="text-sm text-slate-500">{formatDateTime(campaign.endsAt)}</p>
+              </div>
+              {!ended && (
+                <button type="button" className={primaryButton} onClick={() => setInviteOpen(true)}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />{shared ? "Invite organizations" : "Invite people"}
+                </button>
+              )}
+            </div>
+          </header>
 
-          <nav className="flex gap-7 overflow-x-auto" aria-label="Campaign sections" role="tablist">
-            <CampaignTabButton tab="overview" label="Overview" icon={LayoutDashboard} activeTab={activeTab} onSelect={setActiveTab} />
-            <CampaignTabButton tab="participants" label="Assignments" icon={Users} count={campaign.participants.length} activeTab={activeTab} onSelect={setActiveTab} />
-            <CampaignTabButton tab="results" label="Results" icon={BarChart3} count={results.evaluatedParticipantCount} activeTab={activeTab} onSelect={setActiveTab} />
+          <nav aria-label="Campaign sections" role="tablist" className="mt-7 flex gap-7 overflow-x-auto overflow-y-hidden border-b border-slate-200">
+            {TABS.map(tab => {
+              const active = tab.id === activeTab;
+              const count = tab.id === "participants" ? attentionCount : tab.id === "results" ? results.evaluatedParticipantCount : 0;
+              return (
+                <button key={tab.id} type="button" role="tab" id={`campaign-tab-${tab.id}`} aria-controls={`campaign-panel-${tab.id}`} aria-selected={active}
+                  onClick={() => { if (tab.id === "participants") setParticipantFilter("all"); setActiveTab(tab.id); }}
+                  className={cn("inline-flex shrink-0 items-center gap-2 border-b-2 px-0.5 pb-3 text-[15px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300",
+                    active ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800")}>
+                  {tab.label}
+                  {count > 0 && (
+                    <span className={cn("inline-flex min-w-5 justify-center rounded-full px-1.5 py-px text-xs font-semibold", tab.id === "participants" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600")}
+                      aria-label={tab.id === "participants" ? `${count} need attention` : `${count} completed`}>
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </nav>
-        </div>
-      </header>
 
-      <main className="mx-auto max-w-[1440px] px-4 pt-7 sm:px-6 lg:px-10 lg:pt-9">
-        {actionError && (
-          <div role="alert" className="mb-6 flex items-start justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-            <span>{actionError}</span>
-            <button type="button" onClick={() => setActionError(null)} className="shrink-0 font-semibold hover:text-red-900">Dismiss</button>
+          <div className="mt-6">
+            {actionError && (
+              <div role="alert" className="mb-6 flex items-start justify-between gap-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                <span>{actionError}</span>
+                <button type="button" onClick={() => setActionError(null)} className="shrink-0 font-semibold hover:text-red-900">Dismiss</button>
+              </div>
+            )}
+            {activeTab === "overview" ? (
+              <CampaignOverviewTab campaign={campaign} results={results} scaleMax={scaleMax} ended={ended}
+                issuingParticipantId={issuingParticipantId} copiedParticipantId={copiedParticipantId}
+                onCopyInvitation={participantId => void copyInvitationLink(participantId)}
+                onShowParticipants={showParticipants}
+                onShowStage={(stage: CampaignStage) => showParticipants(stage)}
+                onOpenTab={setActiveTab} />
+            ) : activeTab === "participants" ? (
+              <CampaignParticipantsTab campaign={campaign} ended={ended} filter={participantFilter} onFilter={setParticipantFilter}
+                issuingParticipantId={issuingParticipantId} copiedParticipantId={copiedParticipantId}
+                onCopyInvitation={participantId => void copyInvitationLink(participantId)}
+                onShowResults={() => setActiveTab("results")} />
+            ) : activeTab === "results" ? (
+              <CampaignResultsTab campaign={campaign} results={results} model={maturityModel} scaleMax={scaleMax} ended={ended}
+                exporting={exportingAggregate} onExport={() => void exportAggregateResults()} />
+            ) : (
+              <CampaignSettingsTab campaign={campaign} model={maturityModel} onChanged={() => loadCampaign(true)} />
+            )}
           </div>
-        )}
-
-        <CampaignManagement campaign={campaign} onChanged={loadCampaign} />
-        {activeTab === "overview" ? (
-          <CampaignOverviewTab campaign={campaign} results={results} />
-        ) : activeTab === "participants" ? (
-          <CampaignParticipantsTab
-            campaign={campaign}
-            issuingParticipantId={issuingParticipantId}
-            copiedParticipantId={copiedParticipantId}
-            onCopyInvitation={(participantId) => void copyInvitationLink(participantId)}
-          />
-        ) : (
-          <CampaignResultsTab
-            campaign={campaign}
-            results={results}
-            scaleMax={scaleMax}
-            exporting={exportingAggregate}
-            onExport={() => void exportAggregateResults()}
-          />
-        )}
+        </div>
       </main>
+      <CampaignInviteDialog open={inviteOpen} campaign={campaign} onClose={() => setInviteOpen(false)} onSent={() => loadCampaign(true)} />
     </div>
-  );
-}
-
-function CampaignTabButton({
-  tab,
-  label,
-  icon: Icon,
-  count,
-  activeTab,
-  onSelect,
-}: {
-  tab: CampaignTab;
-  label: string;
-  icon: typeof Users;
-  count?: number;
-  activeTab: CampaignTab;
-  onSelect: (tab: CampaignTab) => void;
-}) {
-  const active = activeTab === tab;
-  return (
-    <button
-      type="button"
-      role="tab"
-      id={`campaign-tab-${tab}`}
-      aria-controls={`campaign-panel-${tab}`}
-      aria-selected={active}
-      onClick={() => onSelect(tab)}
-      className={cn(
-        "relative inline-flex shrink-0 items-center gap-2 rounded-t-md px-1.5 pb-3 pt-1 text-sm font-semibold transition focus:outline-none focus-visible:bg-indigo-50",
-        active
-          ? "text-indigo-700 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-indigo-600"
-          : "text-slate-500 hover:text-slate-800"
-      )}
-    >
-      <Icon className="h-4 w-4" />
-      {label}
-      {count !== undefined && (
-        <span className={cn("inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold", active ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-600")}>
-          {count}
-        </span>
-      )}
-    </button>
   );
 }

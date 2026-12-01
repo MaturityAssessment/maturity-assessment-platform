@@ -3,6 +3,8 @@ package com.master_thesis.maturity_assessment.campaigns.services;
 import com.master_thesis.maturity_assessment.assessments.models.AssessmentStatus;
 import com.master_thesis.maturity_assessment.assessments.models.Assessment;
 import com.master_thesis.maturity_assessment.assessments.models.DimensionResult;
+import com.master_thesis.maturity_assessment.assessments.models.AssessmentElementResult;
+import com.master_thesis.maturity_assessment.assessments.models.TargetProfileComparison;
 import com.master_thesis.maturity_assessment.assessments.repository.AssessmentRepository;
 import com.master_thesis.maturity_assessment.assessments.repository.DimensionResultRepository;
 import com.master_thesis.maturity_assessment.auth.models.User;
@@ -19,9 +21,13 @@ import com.master_thesis.maturity_assessment.campaigns.repository.CampaignReposi
 import com.master_thesis.maturity_assessment.config.IllegalOperationException;
 import com.master_thesis.maturity_assessment.config.ResourceNotFoundException;
 import com.master_thesis.maturity_assessment.maturity_models.models.MaturityModel;
+import com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.Requirement;
+import com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.TargetProfile;
 import com.master_thesis.maturity_assessment.maturity_models.repository.MaturityModelRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
@@ -32,6 +38,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -85,6 +92,7 @@ class CampaignServiceTest {
         );
 
         org.springframework.test.util.ReflectionTestUtils.setField(service, "identities", mock(com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "progress", mock(CampaignProgressReader.class));
         creator = new User();
         creator.setId(7L);
         creator.setEmail("curator@example.com");
@@ -215,6 +223,182 @@ class CampaignServiceTest {
         assertEquals(5L, campaigns.get(0).getParticipantCount());
         assertEquals(2L, campaigns.get(0).getCompletedParticipantCount());
         assertEquals("Security", campaigns.get(0).getMaturityModelName());
+        assertEquals(List.of("completed", "review", "returned", "answering", "waiting", "closed"),
+                List.copyOf(campaigns.get(0).getStageCounts().keySet()));
+    }
+
+    @Test
+    void resultsExposeDimensionRangesTargetsAndPerAssessmentScoresWithoutAnswers() {
+        Campaign campaign = campaign();
+        campaign.setTargetProfile(new com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.TargetProfile(
+                "sme", "SME baseline", null,
+                List.of(new com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.Requirement("dimension", "people", null, 0.5)),
+                3));
+        Assessment low = evaluatedAssessment(31L, 21L, "low@example.com", 2.0, "Managed");
+        Assessment high = evaluatedAssessment(32L, 22L, "high@example.com", 4.0, "Measured");
+        low.setElementResults(List.of(new com.master_thesis.maturity_assessment.assessments.models.AssessmentElementResult(
+                "dimension", "people", null, null, null, null, "People", "computed", 0.4, 1, 100)));
+        high.setElementResults(List.of(new com.master_thesis.maturity_assessment.assessments.models.AssessmentElementResult(
+                "dimension", "people", null, null, null, null, "People", "computed", 0.8, 1, 100)));
+        low.setTargetProfileComparison(new com.master_thesis.maturity_assessment.assessments.models.TargetProfileComparison("NOT_MET", null, "sme", "SME baseline",
+                List.of(new com.master_thesis.maturity_assessment.assessments.models.TargetProfileComparison.RequirementResult("dimension", "people", null, "People", 0.5, 0.4, "NOT_MET", null))));
+        DimensionResult lowPeople = dimensionResult("people", "People", 2.0); lowPeople.setAssessment(low);
+        DimensionResult highPeople = dimensionResult("people", "People", 4.0); highPeople.setAssessment(high);
+        when(campaignRepository.findByIdAndCreatedById(11L, 7L)).thenReturn(Optional.of(campaign));
+        when(assessmentRepository.findByCampaignIdOrderByCreatedAtDescIdDesc(11L)).thenReturn(List.of(low, high));
+        when(participantRepository.countByCampaignId(11L)).thenReturn(2L);
+        when(dimensionResultRepository.findByCampaignIdAndAssessmentStatus(11L, AssessmentStatus.COMPLETED))
+                .thenReturn(List.of(lowPeople, highPeople));
+
+        CampaignResultsResponse results = service.getCampaignResults(11L, creator);
+
+        CampaignResultsResponse.DimensionResult people = results.getDimensions().getFirst();
+        assertEquals(2.0, people.getMinScore());
+        assertEquals(4.0, people.getMaxScore());
+        assertEquals(0.6, people.getAverageNormalizedScore(), 1e-9);
+        assertEquals(0.4, people.getMinNormalizedScore());
+        assertEquals(0.8, people.getMaxNormalizedScore());
+        assertEquals(0.5, people.getTargetNormalizedScore());
+        CampaignResultsResponse.ParticipantResult first = results.getParticipants().getFirst();
+        assertEquals("NOT_MET", first.getTargetStatus());
+        assertEquals(1, first.getDimensions().size());
+        assertEquals(2.0, first.getDimensions().getFirst().getScore());
+        assertEquals(0.4, first.getDimensions().getFirst().getNormalizedScore());
+        assertEquals("NOT_MET", first.getDimensions().getFirst().getTargetStatus());
+        assertEquals("NOT_EVALUATED", results.getParticipants().get(1).getDimensions().getFirst().getTargetStatus());
+    }
+
+    @Test
+    void legacyDimensionPercentagesSupplyNormalizedScoresWithoutElementSnapshots() {
+        Assessment legacy = evaluatedAssessment(31L, 21L, "legacy@example.com", 2.6, "Managed");
+        DimensionResult people = dimensionResult("people", "People", 2.6);
+        people.setAssessment(legacy);
+        people.setPercentageScore(40.0);
+        stubResults(campaign(), List.of(legacy), List.of(people));
+
+        CampaignResultsResponse result = service.getCampaignResults(11L, creator);
+
+        var dimension = result.getDimensions().getFirst();
+        assertEquals(1, dimension.getResponseCount());
+        assertEquals(0.4, dimension.getAverageNormalizedScore());
+        assertEquals(0.4, dimension.getMinNormalizedScore());
+        assertEquals(0.4, dimension.getMaxNormalizedScore());
+        assertEquals(0.4, result.getParticipants().getFirst().getDimensions().getFirst().getNormalizedScore());
+    }
+
+    @Test
+    void mixedLegacyAndCurrentResultsUseTheSameCohortForRawAndNormalizedStatistics() {
+        Assessment legacy = evaluatedAssessment(31L, 21L, "legacy@example.com", 2.6, "Managed");
+        Assessment current = evaluatedAssessment(32L, 22L, "current@example.com", 4.2, "Measured");
+        current.setElementResults(List.of(new AssessmentElementResult(
+                "dimension", "people", null, null, null, null, "People", "computed", 0.8, 1, 100)));
+        DimensionResult low = dimensionResult("people", "People", 2.6);
+        low.setAssessment(legacy); low.setPercentageScore(40.0);
+        DimensionResult high = dimensionResult("people", "People", 4.2);
+        high.setAssessment(current); high.setPercentageScore(79.9); // Prefer the precise snapshot when present.
+        DimensionResult withheld = dimensionResult("people", "People", 99);
+        withheld.setScoreState("withheld"); withheld.setPercentageScore(99.0);
+        DimensionResult unavailable = dimensionResult("people", "People", 99);
+        unavailable.setScoreState("unavailable"); unavailable.setPercentageScore(99.0);
+        stubResults(campaign(), List.of(legacy, current), List.of(low, high, withheld, unavailable));
+
+        var dimension = service.getCampaignResults(11L, creator).getDimensions().getFirst();
+
+        assertEquals(2, dimension.getResponseCount());
+        assertEquals(3.4, dimension.getAverageScore(), 1e-9);
+        assertEquals(0.6, dimension.getAverageNormalizedScore(), 1e-9);
+        assertEquals(0.4, dimension.getMinNormalizedScore());
+        assertEquals(0.8, dimension.getMaxNormalizedScore());
+        assertEquals(1, dimension.getWithheldResultCount());
+        assertEquals(1, dimension.getUnavailableResultCount());
+    }
+
+    @Test
+    void incompleteNormalizedDataDoesNotPublishStatisticsForOnlyPartOfTheIncludedCohort() {
+        Assessment legacy = evaluatedAssessment(31L, 21L, "legacy@example.com", 2.6, "Managed");
+        Assessment current = evaluatedAssessment(32L, 22L, "current@example.com", 4.2, "Measured");
+        current.setElementResults(List.of(new AssessmentElementResult(
+                "dimension", "people", null, null, null, null, "People", "computed", 0.8, 1, 100)));
+        DimensionResult low = dimensionResult("people", "People", 2.6); low.setAssessment(legacy);
+        low.setPercentageScore(Double.NaN);
+        DimensionResult high = dimensionResult("people", "People", 4.2); high.setAssessment(current);
+        stubResults(campaign(), List.of(legacy, current), List.of(low, high));
+
+        var dimension = service.getCampaignResults(11L, creator).getDimensions().getFirst();
+
+        assertEquals(2, dimension.getResponseCount());
+        assertEquals(3.4, dimension.getAverageScore(), 1e-9);
+        assertNull(dimension.getAverageNormalizedScore());
+        assertNull(dimension.getMinNormalizedScore());
+        assertNull(dimension.getMaxNormalizedScore());
+    }
+
+    @Test
+    void computedDimensionsRemainIncludedWhenTheOverallScoreIsUnavailable() {
+        Assessment assessment = evaluatedAssessment(31L, 21L, "person@example.com", 3, "Managed");
+        assessment.setScoreState("unavailable");
+        assessment.setElementResults(List.of(new AssessmentElementResult(
+                "dimension", "people", null, null, null, null, "People", "computed", 0.6, 1, 100)));
+        DimensionResult people = dimensionResult("people", "People", 3.4); people.setAssessment(assessment);
+        stubResults(campaign(), List.of(assessment), List.of(people));
+
+        var result = service.getCampaignResults(11L, creator);
+
+        assertNull(result.getOverallAverage());
+        assertEquals(1, result.getDimensions().getFirst().getResponseCount());
+        assertEquals(0.6, result.getDimensions().getFirst().getAverageNormalizedScore());
+        assertEquals(0.6, result.getParticipants().getFirst().getDimensions().getFirst().getNormalizedScore());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"withheld", "unavailable", "flagForReview"})
+    void nonComputedDimensionsNeverExposeStaleNormalizedSnapshotsOrPercentages(String state) {
+        Assessment assessment = evaluatedAssessment(31L, 21L, "person@example.com", 3, "Managed");
+        assessment.setElementResults(List.of(new AssessmentElementResult(
+                "dimension", "people", null, null, null, null, "People", "computed", 0.9, 1, 100)));
+        DimensionResult people = dimensionResult("people", "People", 99); people.setAssessment(assessment);
+        people.setScoreState(state); people.setPercentageScore(99.0);
+        stubResults(campaign(), List.of(assessment), List.of(people));
+
+        var result = service.getCampaignResults(11L, creator);
+
+        assertEquals(0, result.getDimensions().getFirst().getResponseCount());
+        assertNull(result.getDimensions().getFirst().getAverageNormalizedScore());
+        assertNull(result.getParticipants().getFirst().getDimensions().getFirst().getScore());
+        assertNull(result.getParticipants().getFirst().getDimensions().getFirst().getNormalizedScore());
+    }
+
+    @Test
+    void dimensionTargetsScoresAndStatusesMatchCodesIgnoringCase() {
+        Campaign campaign = campaign();
+        campaign.setTargetProfile(new TargetProfile("p", "Profile", null,
+                List.of(new Requirement("dimension", "PEOPLE", null, 0.7)), null));
+        Assessment assessment = evaluatedAssessment(31L, 21L, "person@example.com", 2.6, "Managed");
+        assessment.setElementResults(List.of(new AssessmentElementResult(
+                "dimension", "People", null, null, null, null, "People", "computed", 0.4, 1, 100)));
+        assessment.setTargetProfileComparison(new TargetProfileComparison("NOT_MET", null, "p", "Profile",
+                List.of(new TargetProfileComparison.RequirementResult(
+                        "dimension", "pEoPlE", null, "People", 0.7, 0.4, "NOT_MET", null))));
+        DimensionResult people = dimensionResult("people", "People", 2.6); people.setAssessment(assessment);
+        stubResults(campaign, List.of(assessment), List.of(people));
+
+        var result = service.getCampaignResults(11L, creator);
+
+        assertEquals("people", result.getDimensions().getFirst().getDimensionId());
+        assertEquals(0.7, result.getDimensions().getFirst().getTargetNormalizedScore());
+        assertEquals(0.4, result.getDimensions().getFirst().getAverageNormalizedScore());
+        var cell = result.getParticipants().getFirst().getDimensions().getFirst();
+        assertEquals("people", cell.getDimensionId());
+        assertEquals(0.4, cell.getNormalizedScore());
+        assertEquals("NOT_MET", cell.getTargetStatus());
+    }
+
+    private void stubResults(Campaign campaign, List<Assessment> assessments, List<DimensionResult> dimensions) {
+        when(campaignRepository.findByIdAndCreatedById(11L, 7L)).thenReturn(Optional.of(campaign));
+        when(assessmentRepository.findByCampaignIdOrderByCreatedAtDescIdDesc(11L)).thenReturn(assessments);
+        when(participantRepository.countByCampaignId(11L)).thenReturn((long) assessments.size());
+        when(dimensionResultRepository.findByCampaignIdAndAssessmentStatus(11L, AssessmentStatus.COMPLETED))
+                .thenReturn(dimensions);
     }
 
     @Test

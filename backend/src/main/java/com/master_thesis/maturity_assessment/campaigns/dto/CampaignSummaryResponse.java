@@ -16,4 +16,6 @@ public class CampaignSummaryResponse {
     private long participantCount;
     private long completedParticipantCount;
     private Instant createdAt;
+    /** Requested assessments per stage: completed, review, returned, answering, waiting, closed. */
+    private java.util.Map<String, Long> stageCounts;
 }

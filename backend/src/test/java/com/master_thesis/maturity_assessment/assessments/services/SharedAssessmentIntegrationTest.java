@@ -462,9 +462,55 @@ class SharedAssessmentIntegrationTest {
             .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
             .andExpect(jsonPath("$.requestedAssignmentCount").value(1)).andReturn().getResponse().getContentAsString();
         assertFalse(result.contains("Confidential")); assertFalse(result.contains("questionEvaluations")); assertFalse(result.contains("profiling")); assertFalse(result.contains("evidence"));
+        var progress = http.perform(get("/api/v1/campaigns/" + campaignId).header("Authorization", token))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.participants[0].answeredQuestionCount").value(1))
+            .andExpect(jsonPath("$.participants[0].totalQuestionCount").value(3))
+            .andExpect(jsonPath("$.participants[0].lastActivityAt").isNotEmpty())
+            .andReturn().getResponse().getContentAsString();
+        assertFalse(progress.contains("Confidential")); assertFalse(progress.contains("questionEvaluations")); assertFalse(progress.contains("evidence"));
         var invitation = shared.invite(id, externalAdmin, new Invite(admin.getEmail(), null)); shared.decide(invitation.id(), admin, true);
         assertEquals("Confidential answer", assessmentService.getAssessmentById(id, admin).getQuestionEvaluations().get(key(p1)).getResponse());
         assertFalse(assessmentService.getAssessmentById(id, admin).getPermissions().canSubmit());
+    }
+
+    @Test void campaignProgressUsesPersistedChoiceIdentityAndPerAssessmentVisibility() throws Exception {
+        var branching = new BranchingRule(1, json.readTree("{\"kind\":\"parent\",\"code\":\"QP1\",\"predicate\":{\"kind\":\"in\",\"values\":[\"b\"]}}"));
+        Long childId = new TransactionTemplate(transactions).execute(status -> {
+            var model = models.findById(modelId).orElseThrow();
+            var dimension = model.getDimensions().getFirst();
+            dimension.getModules().stream().filter(module -> module.getId().equals(otherModuleId)).findFirst().orElseThrow().setVisible(false);
+            var practice = dimension.getModules().stream().filter(module -> module.getId().equals(moduleId)).findFirst().orElseThrow().getPractices().getFirst();
+            var parent = practice.getQuestions().getFirst();
+            parent.setType("multiple_choice");
+            parent.setChoiceOptions("[{\"id\":\"a\",\"label\":\"A\",\"score\":0.5},{\"id\":\"b\",\"label\":\"B\",\"score\":0.5}]");
+            Question child = new Question(); child.setCode("FOLLOW_UP"); child.setText("Conditional follow up"); child.setType("open_answer"); child.setPractice(practice);
+            child.setBranchingRule(branching);
+            practice.getQuestions().add(child); models.saveAndFlush(model);
+            return practice.getQuestions().stream().filter(q -> "FOLLOW_UP".equals(q.getCode())).findFirst().orElseThrow().getId();
+        });
+        var request = new com.master_thesis.maturity_assessment.campaigns.dto.CreateCampaignRequest();
+        request.setName("Progress visibility"); request.setEndsAt(Instant.now().plusSeconds(3600)); request.setMaturityModelId(modelId);
+        request.setParticipantEmails(List.of(first.getEmail(), second.getEmail(), "waiting@example.test"));
+        var campaign = campaignService.createCampaign(request, admin);
+        for (User actor : List.of(first, second)) {
+            campaignRespondent.openAssessment(campaign.getId(), actor);
+            var parent = new QuestionResponseRequest(); parent.setQuestionId(q1); parent.setResponse(0.5); parent.setChoiceIndex(actor == first ? 1 : 0);
+            var child = new QuestionResponseRequest(); child.setQuestionId(childId); child.setResponse("Private follow up");
+            var draft = new AssessmentRequest(); draft.setMaturityModelId(modelId);
+            draft.setQuestionResponses(Map.of(key(p1), parent, "D_M_" + p1 + "_" + childId, child, key(p2), response(p2, "Private answer")));
+            campaignRespondent.saveDraft(campaign.getId(), actor, draft, List.of(), List.of(), List.of());
+        }
+
+        var detail = campaignService.getCampaign(campaign.getId(), admin);
+        var firstProgress = detail.getParticipants().stream().filter(p -> first.getEmail().equals(p.getEmail())).findFirst().orElseThrow();
+        var secondProgress = detail.getParticipants().stream().filter(p -> second.getEmail().equals(p.getEmail())).findFirst().orElseThrow();
+        var waiting = detail.getParticipants().stream().filter(p -> "waiting@example.test".equals(p.getEmail())).findFirst().orElseThrow();
+        assertEquals(3L, firstProgress.getAnsweredQuestionCount()); assertEquals(3, firstProgress.getTotalQuestionCount());
+        assertEquals(2L, secondProgress.getAnsweredQuestionCount()); assertEquals(2, secondProgress.getTotalQuestionCount());
+        assertNull(waiting.getAnsweredQuestionCount()); assertNull(waiting.getTotalQuestionCount());
+        var response = http.perform(get("/api/v1/campaigns/" + campaign.getId()).header("Authorization", bearer(admin)))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertFalse(response.contains("Private")); assertFalse(response.contains("questionEvaluations"));
     }
     @Test void expiredCampaignDraftsFreezeAndExtensionNeverRevivesStaleLeases() throws Exception {
         Long id = launchOrganization(); var work = assessmentService.getAssessmentById(id, externalAdmin); Long campaignId = work.getCampaignId();

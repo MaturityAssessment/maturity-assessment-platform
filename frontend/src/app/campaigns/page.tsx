@@ -1,20 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import apiClient from "@/api/axios";
 import type {
-  CampaignDetail,
   CampaignSummary,
-  CreateCampaignRequest,
   MaturityModelSummary,
 } from "@/api/types";
 import { Modal, PageLoading, SideNavbar } from "@/components";
 import { useAuth } from "@/context";
 import { DashboardError } from "@/components/dashboard/DashboardStates";
 import CampaignsPanel from "./CampaignsPanel";
-import CreateCampaignModal from "./CreateCampaignModal";
 
 export default function CampaignsPage() {
   const router = useRouter();
@@ -23,7 +21,6 @@ export default function CampaignsPage() {
   const [models, setModels] = useState<MaturityModelSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [campaignToDelete, setCampaignToDelete] =
     useState<CampaignSummary | null>(null);
   const [deletingCampaignId, setDeletingCampaignId] = useState<number | null>(
@@ -66,22 +63,6 @@ export default function CampaignsPage() {
     }
     loadPage();
   }, [canManage, isAuthenticated, loadPage, router]);
-
-  const createCampaign = async (request: CreateCampaignRequest) => {
-    try {
-      const response = await apiClient.post<CampaignDetail>(
-        "/api/v1/campaigns",
-        request
-      );
-      setIsCreateOpen(false);
-      router.push(`/campaigns/${response.data.id}`);
-    } catch (creationError: any) {
-      throw new Error(
-        creationError.response?.data?.message ??
-          "Could not create the campaign. Please try again."
-      );
-    }
-  };
 
   const deleteCampaign = async () => {
     if (!campaignToDelete || deletingCampaignId !== null) return;
@@ -128,7 +109,7 @@ export default function CampaignsPage() {
         <SideNavbar />
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-            <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <header className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
                   Assessment outreach
@@ -137,18 +118,17 @@ export default function CampaignsPage() {
                   Campaigns
                 </h1>
                 <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                  Create assessment campaigns and track participant completion.
+                  Ask several organizations or people to assess themselves with the same model and deadline.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsCreateOpen(true)}
-                disabled={models.length === 0}
-                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-50"
+              <Link
+                href="/campaigns/new"
+                aria-disabled={models.length === 0}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
               >
                 <Plus className="h-4 w-4" />
                 New campaign
-              </button>
+              </Link>
             </header>
 
             {models.length === 0 && (
@@ -172,15 +152,6 @@ export default function CampaignsPage() {
           </div>
         </main>
       </div>
-
-      {isCreateOpen && (
-        <CreateCampaignModal
-          isOpen
-          models={models}
-          onClose={() => setIsCreateOpen(false)}
-          onSubmit={createCampaign}
-        />
-      )}
 
       <Modal
         isOpen={campaignToDelete !== null}

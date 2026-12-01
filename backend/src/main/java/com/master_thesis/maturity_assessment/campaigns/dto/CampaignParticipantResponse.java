@@ -23,4 +23,9 @@ public class CampaignParticipantResponse {
     private String assessmentStatus;
     private Instant revokedAt;
     private Instant createdAt;
+    /** Creator progress view only; answers themselves are never included. */
+    private Long answeredQuestionCount;
+    private Integer totalQuestionCount;
+    private Instant submittedAt;
+    private Instant lastActivityAt;
 }

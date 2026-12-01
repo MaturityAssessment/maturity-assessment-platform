@@ -520,6 +520,11 @@ export interface CampaignParticipant {
   assessmentStatus?: CampaignAssessmentStatus | null;
   revokedAt?: string | null;
   createdAt: string;
+  /** Campaign creator view only: progress facts, never answers. */
+  answeredQuestionCount?: number | null;
+  totalQuestionCount?: number | null;
+  submittedAt?: string | null;
+  lastActivityAt?: string | null;
 }
 
 export interface CampaignSummary {
@@ -533,6 +538,8 @@ export interface CampaignSummary {
   participantCount: number;
   completedParticipantCount: number;
   createdAt: string;
+  /** Requested assessments per stage: completed, review, returned, answering, waiting, closed. */
+  stageCounts?: Record<string, number>;
 }
 
 export interface CampaignDetail {
@@ -564,6 +571,20 @@ export interface CampaignDimensionResult {
   dimensionName: string;
   averageScore: number | null;
   responseCount: number;
+  minScore?: number | null;
+  maxScore?: number | null;
+  /** Normalized 0..1, comparable with target profile minimums. */
+  averageNormalizedScore?: number | null;
+  minNormalizedScore?: number | null;
+  maxNormalizedScore?: number | null;
+  targetNormalizedScore?: number | null;
+}
+
+export interface CampaignParticipantDimensionScore {
+  dimensionId: string;
+  score: number | null;
+  normalizedScore: number | null;
+  targetStatus: TargetProfileStatus | null;
 }
 
 export interface CampaignParticipantResult {
@@ -577,6 +598,8 @@ export interface CampaignParticipantResult {
   overallScore: number | null;
   overallMaturityLevel?: string | null;
   evaluatedAt?: string | null;
+  targetStatus?: TargetProfileStatus | null;
+  dimensions?: CampaignParticipantDimensionScore[];
 }
 
 export interface CampaignResults {

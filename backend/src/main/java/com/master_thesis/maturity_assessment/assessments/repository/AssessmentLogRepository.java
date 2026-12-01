@@ -17,6 +17,14 @@ public interface AssessmentLogRepository extends Repository<AssessmentLog, Long>
     @Query(value = "UPDATE assessment_logs SET consumed_by_id = :current WHERE id = :previous AND consumed_by_id IS NULL", nativeQuery = true)
     void consume(@Param("previous") Long previous, @Param("current") Long current);
     AssessmentLog save(AssessmentLog entry);
+    /** Rows of [assessmentId, first submission, latest respondent activity] for campaign progress. */
+    @Query(value = """
+            SELECT assessment_id,
+                   MIN(CASE WHEN action = 'ASSESSMENT_SUBMITTED' THEN occurred_at END),
+                   MAX(CASE WHEN actor_role = 'RESPONDENT' THEN occurred_at END)
+            FROM assessment_logs WHERE assessment_id IN (:ids) GROUP BY assessment_id
+            """, nativeQuery = true)
+    List<Object[]> findActivityByAssessmentIds(@Param("ids") java.util.Collection<Long> ids);
     @Query("select l from AssessmentLog l where l.assessmentId = :assessmentId and l.consumedById is null order by l.occurredAt desc, l.id desc")
     Slice<AssessmentLog> findByAssessmentIdOrderByOccurredAtDescIdDesc(Long assessmentId, Pageable pageable);
     @Query(value = """
