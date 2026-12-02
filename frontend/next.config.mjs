@@ -1,9 +1,14 @@
+import createNextIntlPlugin from 'next-intl/plugin';
+import { APP_BASE_PATH } from './src/config/app.mjs';
+
+const withNextIntl = createNextIntlPlugin();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: false,
   output: 'standalone',
 
-  basePath: '/filipevm',
+  basePath: APP_BASE_PATH,
 
   async rewrites() {
     return [
@@ -90,4 +95,4 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

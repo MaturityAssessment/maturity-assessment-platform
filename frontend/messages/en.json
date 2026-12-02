@@ -1,0 +1,23 @@
+{
+  "common": {
+    "metadata": {
+      "title": "Maturity Assessment",
+      "description": "Platform for assessing the maturity of multiple domains"
+    },
+    "skipToMainContent": "Skip to main content",
+    "actions": {
+      "retry": "Try again",
+      "home": "Go to home"
+    },
+    "errors": {
+      "unexpectedTitle": "Something went wrong",
+      "unexpectedDescription": "The page could not be displayed. Please try again.",
+      "notFoundTitle": "Page not found",
+      "notFoundDescription": "The page you requested could not be found."
+    }
+  },
+  "errors": {
+    "invalidLocale": "Choose a supported language.",
+    "localeSaveFailed": "Your language could not be saved. Please try again."
+  }
+}

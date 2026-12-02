@@ -1,0 +1,23 @@
+{
+  "common": {
+    "metadata": {
+      "title": "Avaliação de maturidade",
+      "description": "Plataforma para avaliar a maturidade em vários domínios"
+    },
+    "skipToMainContent": "Saltar para o conteúdo principal",
+    "actions": {
+      "retry": "Tentar novamente",
+      "home": "Ir para o início"
+    },
+    "errors": {
+      "unexpectedTitle": "Ocorreu um erro",
+      "unexpectedDescription": "Não foi possível apresentar a página. Tente novamente.",
+      "notFoundTitle": "Página não encontrada",
+      "notFoundDescription": "Não foi possível encontrar a página que pediu."
+    }
+  },
+  "errors": {
+    "invalidLocale": "Escolha um idioma disponível.",
+    "localeSaveFailed": "Não foi possível guardar o idioma. Tente novamente."
+  }
+}

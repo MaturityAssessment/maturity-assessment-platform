@@ -1,31 +1,38 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/context";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = {
-  title: "Maturity Assessment",
-  description: "Platform for assessing the maturity of multiple domains",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("common.metadata");
+  return { title: t("title"), description: t("description") };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [locale, messages, t] = await Promise.all([
+    getLocale(), getMessages(), getTranslations("common"),
+  ]);
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body className="font-sans antialiased">
         <a
           href="#main-content"
           className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:block focus:h-auto focus:w-auto focus:overflow-visible focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
         >
-          Skip to main content
+          {t("skipToMainContent")}
         </a>
-        <AuthProvider>
-          <main id="main-content" tabIndex={-1} className="outline-none">
-            {children}
-          </main>
-        </AuthProvider>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <AuthProvider>
+            <main id="main-content" tabIndex={-1} className="outline-none">
+              {children}
+            </main>
+          </AuthProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
