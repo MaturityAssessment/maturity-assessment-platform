@@ -1,15 +1,15 @@
 # Language settings and Portuguese interface implementation plan
 
-Status: implementation plan ready for review, organized into incremental tasks. Release scope confirmed through the product interview on 1 December 2026. The completed Settings work has been reviewed and integrated into this branch. Language implementation has not started.
+Status: L01 (inventory and conventions) completed on 2 December 2026; L02 (localization foundation) is next. Release scope confirmed through the product interview on 1 December 2026. The completed Settings work has been reviewed and integrated into this branch. Runtime localization has not started.
 
 Introduce English and European Portuguese interface messages with a small Settings dialog. Keep translations in version-controlled JSON, use the same components for both languages, and preserve current workflows and unsaved work when the language changes.
 
 ## Branch and integration
 
 - Development branch: `feat/language-settings`.
-- Isolated worktree: `/tmp/maturity-assessment-language-settings`.
+- Current feature checkout: `/home/renato-desktop/maturity-assessment-platform`, verified on 2 December 2026. The originally planned worktree at `/tmp/maturity-assessment-language-settings` is no longer present.
 - Original base: `aebbf4b` on `main`. Completed navigation/account Settings changes from `c0a43a7` have now been merged from `main` into this branch.
-- Reuse the completed account Settings dialog and accessible shared Modal. Leave the original `main` worktree untouched while implementing this feature in its dedicated worktree.
+- Reuse the completed account Settings dialog and accessible shared Modal. Continue in the current `feat/language-settings` checkout and leave any `main` checkout untouched.
 - This branch is for language settings and the agreed translation scope. Dark theme is a separate development.
 
 ## Product decisions
@@ -126,22 +126,22 @@ Report/export labels, outgoing email content, and generated assistant responses 
 
 ## Incremental implementation tasks
 
-All tasks are currently not started. Track completion in this table and record substantive evidence alongside the task when it is finished. Keep the architecture and product rules in this plan instead of duplicating them in separate task documents.
+Track completion in this table and record substantive evidence alongside the task when it is finished. Keep the architecture and product rules in this plan instead of duplicating them in separate task documents. Detailed source coverage and error-contract findings live in the supporting [inventory](./language-settings-inventory.md); this plan owns decisions, conventions and task status. A completed inventory means the text sources have been identified; it does not mean they have been translated.
 
-| Task | Deliverable | Dependencies | Completion evidence |
-| --- | --- | --- | --- |
-| L01 | Inventory and conventions: list all screens and text-bearing helpers; agree a short terminology list, namespaces, formatting rules, and error-code mapping needs. | None. | Coverage checklist includes every app area, assistant UI, tours, chart/audit text, accessibility, and error states; excluded content is explicit. |
-| L02 | Localization foundation: compatible pinned dependency, JSON catalogs, request configuration, cookie action, root provider, HTML language/metadata, fallback, typed keys, catalog checks, and Storybook provider. | L01. | Correct first response for both supported locales; invalid/missing preference falls back; interpolation/plurals and catalog checks work; existing framework and production build remain usable. |
-| L03 | Settings and shared shell: language section in the completed account dialog; reusable public dialog/trigger; translated navigation, common controls, role/status labels, feedback controls, and fixed assistant UI/welcome/suggestions. | L02. | Both directions apply and persist; Cancel/failure/focus work; password fields and assistant threads survive language Save; first state-preservation checkpoint below passes. |
-| L04 | Authentication and account gates: home, login, registration/invitations, password changes, profile completion, organization access screens, and their language triggers. | L03. | Every account state can select a language without data access; messages and validation translate; logout/login preserves preference and entered forms survive switching. |
-| L05 | Dashboard, domains, and model catalog: lists, filters, cards, model/version detail, empty states, dashboard help/tours, and associated display helpers. | L03. | A complete discovery/resume journey works in both languages; authored model content stays intact; locale-dependent labels and dates update. |
-| L06 | Assessment and shared work: setup, module/practice/question flow, evidence, profiling, team controls, review, results UI, logs, notifications, tours, and associated helpers. | L03. | Individual/shared/campaign assessment flows translate; autosave, files, answers, scores, leases, and submission behave as before; report contents remain unchanged. |
-| L07 | Evaluation: queue, evaluation controls, feedback/review states, and evaluation display helpers, reusing the translated assistant shell. | L06. | Evaluator journeys translate and language changes preserve unsaved review input and assistant conversation/thread identity. |
-| L08 | Organization management: overview, people, invitations, access decisions, details/history, and management dialogs. | L03. | Member/admin views, roles, invitations, validation, and history descriptions translate without changing permissions or organization data. |
-| L09 | Campaign management: creation, invitations, settings, participants, progress/results charts, and related formatting. | L06, L08. | Creator and participant UI translates; deadlines/data retain their meaning; SVG/chart text is readable; exported content is unchanged. |
-| L10 | Model editor: all steps, structure/rule editors, import/review/validation, target profiles, and associated presentation helpers. | L05. | Editor controls and validation translate; unsaved drafts, undo/revert behavior, canonical codes, import/export schema, and authored content remain intact. |
-| L11 | Administration: user provisioning, approvals, administrative assessment lists/actions, and their dialogs, validation, notifications, and accessibility text. | L04. | Admin journeys translate; provisioning errors remain actionable; account/organization permissions and temporary-password behavior remain unchanged. |
-| L12 | Release verification and maintenance notes: complete the coverage sweep, terminology/layout review, both-language workflow checks, production/Storybook builds, and documented conventions. | L01–L11. | All acceptance criteria below pass; known baseline failures and excluded outputs are recorded precisely; full interface coverage is ready for release. |
+| Task | Status | Deliverable | Dependencies | Completion evidence |
+| --- | --- | --- | --- | --- |
+| L01 | Complete — 2 Dec 2026 | Inventory and conventions: list all screens and text-bearing helpers; agree a short terminology list, namespaces, formatting rules, and error-code mapping needs. | None. | [Source inventory](./language-settings-inventory.md) and [conventions below](#localization-conventions): all 28 page routes assigned, shared/helper coverage checked, working glossary and formatting rules recorded, existing error codes and actionable contract gaps identified, exclusions explicit. |
+| L02 | Not started | Localization foundation: compatible pinned dependency, JSON catalogs, request configuration, cookie action, root provider, HTML language/metadata, fallback, typed keys, catalog checks, and Storybook provider. | L01. | Correct first response for both supported locales; invalid/missing preference falls back; interpolation/plurals and catalog checks work; existing framework and production build remain usable. |
+| L03 | Not started | Settings and shared shell: language section in the completed account dialog; reusable public dialog/trigger; translated navigation, common controls, role/status labels, feedback controls, and fixed assistant UI/welcome/suggestions. | L02. | Both directions apply and persist; Cancel/failure/focus work; password fields and assistant threads survive language Save; first state-preservation checkpoint below passes. |
+| L04 | Not started | Authentication and account gates: home, login, registration/invitations, password changes, profile completion, organization access screens, and their language triggers. | L03. | Every account state can select a language without data access; messages and validation translate; logout/login preserves preference and entered forms survive switching. |
+| L05 | Not started | Dashboard, domains, and model catalog: lists, filters, cards, model/version detail, empty states, dashboard help/tours, and associated display helpers. | L03. | A complete discovery/resume journey works in both languages; authored model content stays intact; locale-dependent labels and dates update. |
+| L06 | Not started | Assessment and shared work: setup, module/practice/question flow, evidence, profiling, team controls, review, results UI, logs, notifications, tours, and associated helpers. | L03. | Individual/shared/campaign assessment flows translate; autosave, files, answers, scores, leases, and submission behave as before; report contents remain unchanged. |
+| L07 | Not started | Evaluation: queue, evaluation controls, feedback/review states, and evaluation display helpers, reusing the translated assistant shell. | L06. | Evaluator journeys translate and language changes preserve unsaved review input and assistant conversation/thread identity. |
+| L08 | Not started | Organization management: overview, people, invitations, access decisions, details/history, and management dialogs. | L03. | Member/admin views, roles, invitations, validation, and history descriptions translate without changing permissions or organization data. |
+| L09 | Not started | Campaign management: creation, invitations, settings, participants, progress/results charts, and related formatting. | L06, L08. | Creator and participant UI translates; deadlines/data retain their meaning; SVG/chart text is readable; exported content is unchanged. |
+| L10 | Not started | Model editor: all steps, structure/rule editors, import/review/validation, target profiles, and associated presentation helpers. | L05. | Editor controls and validation translate; unsaved drafts, undo/revert behavior, canonical codes, import/export schema, and authored content remain intact. |
+| L11 | Not started | Administration: user provisioning, approvals, administrative assessment lists/actions, and their dialogs, validation, notifications, and accessibility text. | L04. | Admin journeys translate; provisioning errors remain actionable; account/organization permissions and temporary-password behavior remain unchanged. |
+| L12 | Not started | Release verification and maintenance notes: complete the coverage sweep, terminology/layout review, both-language workflow checks, production/Storybook builds, and documented conventions. | L01–L11. | All acceptance criteria below pass; known baseline failures and excluded outputs are recorded precisely; full interface coverage is ready for release. |
 
 Each task includes its English and Portuguese messages, relevant presentation-helper and formatting changes, and focused verification. Do not create a later cleanup task to translate missed validation or accessibility text. Catalog parity applies to all keys introduced so far; it does not require inventing unused placeholder messages for screens scheduled later.
 
@@ -152,6 +152,68 @@ After the shared foundation and Settings are stable, feature tasks can be reorde
 Keep shared conventions stable after L02. Do not build a generic translation abstraction merely to make tasks appear independent, split the two JSON catalogs solely by task ownership, or refactor unrelated business logic during translation. Use this plan and the task IDs as the handoff contract.
 
 The feature branch can contain a partially translated interface during development. Do not expose a production Portuguese choice until L12 confirms full interface coverage; a partial release would require an explicit scope change. No feature-flag framework is needed while this work remains on its dedicated branch.
+
+## Localization conventions
+
+### Terminology and message conventions
+
+Use the following working glossary for European Portuguese. It establishes implementation defaults, not a claim of additional product-interview approval. Correct terminology centrally in this table and both catalogs when review identifies a better term. Use sentence case, concise actions, accented UTF-8 text, and neutral instructions; avoid Brazilian Portuguese terms such as “usuário”, “senha” and “salvar”. Display language names as `English` and `Português (Portugal)` in both interfaces.
+
+| English meaning | Portuguese (`pt-PT`) | Usage |
+| --- | --- | --- |
+| Settings / Account / Language | Definições / Conta / Idioma | Settings sections and triggers. |
+| Password / Sign in / Sign out | Palavra-passe / Iniciar sessão / Terminar sessão | Include temporary-password guidance. |
+| Save / Cancel / Retry | Guardar / Cancelar / Tentar novamente | Reuse only where the action has the same meaning. |
+| User / Member | Utilizador / Membro | Account identity versus organization membership. |
+| Organization / Platform admin / Organization admin / Curator | Organização / Administrador da plataforma / Administrador da organização / Curador | Translate display roles; keep API role values. |
+| Maturity model / Model library | Modelo de maturidade / Biblioteca de modelos | Authored model names remain unchanged. |
+| Assessment | Avaliação | The respondent's assessment and its answers/results. |
+| Evaluation / Review / Evaluator | Revisão / Revisão / Revisor | Specialist review of an assessment; separate keys from assessment terminology. |
+| Dimension / Module / Practice / Question / Answer | Dimensão / Módulo / Prática / Pergunta / Resposta | Translate element types and wrappers, not authored content. |
+| Evidence / Evidence requirement | Evidência / Requisito de evidência | Evidence item names/descriptions stay authored. |
+| Score / Maturity level / Withheld score | Pontuação / Nível de maturidade / Pontuação não divulgada | Preserve score calculations and authored level names. |
+| Target profile / Profiling | Perfil-alvo / Definição do perfil | Distinguish from the user's account profile. |
+| Draft / Submit / Pending review | Rascunho / Submeter / A aguardar revisão | UI labels for canonical assessment states. |
+| Changes requested / Completed | Alterações solicitadas / Concluído | Agree grammatical gender in each complete message. |
+| Campaign / Participant / Invitation / Deadline | Campanha / Participante / Convite / Prazo | Preserve campaign/organization names and timestamps. |
+| Not applicable / Yes / No | Não aplicável / Sim / Não | Full accessible text; retain stored booleans and N/A sentinel. |
+
+Use these namespaces in the two catalogs; introduce keys only with the owning implementation task:
+
+| Namespace | Owns |
+| --- | --- |
+| `common` | Unambiguous shared actions, loading/dismiss/empty defaults, role labels, accessibility primitives and metadata. |
+| `settings`, `navigation`, `auth` | Language/account dialog; menus/tabs/breadcrumbs; login/registration/password/profile/access gates. |
+| `dashboard`, `domains`, `models`, `editor` | Workspace; domain management; model catalog/repository/version views; authoring controls/validation/change summaries. |
+| `assessment`, `evidence`, `evaluation` | Respondent/setup/shared-work/results/logs/profiling UI; evidence lifecycle and inputs; specialist review/agent controls. |
+| `organization`, `campaigns`, `admin` | Membership/access/history; campaigns and charts; platform administration. |
+| `assistant`, `tours`, `errors` | Fixed assistant UI; tour chrome and feature step copy; reusable known-code messages and generic request failures. |
+
+Use semantic lower-camel-case keys with shallow groups, for example `settings.language.saved`, `assessment.savedAt`, `editor.validation.modelNameRequired`, and `errors.uploadTooLarge`. Feature-specific errors belong with the feature when context changes the remedy. Do not derive keys from the English sentence, HTTP error text, an authored model name, or a filename. Keep canonical roles/statuses separate from their display-message mapping.
+
+Use the library directly from components or pass the narrow translator/formatter needed by a pure display helper. Validators and durable notification/error state should expose a stable key/code and named parameters, then render the message with the current locale. Keep memoized issue data and effects independent of the translator when translation would trigger fetches, saves, draft persistence, or session initialization. Do not introduce a global translation service or translate values while serializing API requests.
+
+Write complete ICU messages. For example, `assessment.savedAt` is `Saved at {time}` / `Guardado às {time}`, and a count uses `{count, plural, one {# question} other {# questions}}` / `{count, plural, one {# pergunta} other {# perguntas}}`. Keep argument names and types identical across catalogs. Give counts to ICU as numbers; format timestamps explicitly for `{time}`. Avoid concatenating translated fragments, English suffixes, punctuation-dependent splits, HTML, or executable logic in catalogs. Use rich text only through supported named tags when a message needs a link or emphasis.
+
+### Formatting and content boundaries
+
+- Use the resolved `en` or `pt-PT` locale explicitly with next-intl formatting facilities, including display helpers and charts. Replace implicit browser-locale `Intl`/`toLocale*` calls and display-only `toFixed`/manual percent strings. Keep each display's existing precision: for example, a one-decimal score becomes `3.5 / 5` in English and `3,5 / 5` in Portuguese. ICU/formatters handle grouping and percent spacing; do not replace decimal characters manually.
+- Distinguish normalized scores/ratios (`0–1`) from already scaled scores (`1–N`) and percentages (`0–100`). A percent formatter expects a ratio: do not multiply twice. Preserve calculations, rounding used by scoring/rules, numeric input steps/parsing, JSON values, and range comparisons. `CampaignOverviewTab.tsx` currently splits a formatted score on `" / "`; render numeric score and scale separately when localizing that view.
+- Preserve time meaning. Campaign deadlines are offset-bearing `Instant` values; assessment/model timestamps are offset-free `LocalDateTime` values as documented in [API conventions](../../backend/docs/api/conventions.md). Do not append `Z`, introduce a new timezone policy, or alter `toCampaignEndIso`/`toLocalDateTimeInput`. Format date-only evidence/reference dates as calendar dates without shifting them through a different timezone. Relative-day/deadline/count messages use ICU with the same existing day/deadline rules.
+- Translate chart axes, tick wrappers, legends, tooltips, SVG titles and accessible summaries. Authored dimension/module/organization names on charts stay authored. Recompute display labels when locale changes without restarting data requests or changing chart data/order or selected filters.
+- Preserve model/domain/organization/campaign/profile names and descriptions, questions/options/help/scale endpoints, evidence filenames/notes/URLs, answers, feedback, release notes, historical records and generated assistant responses. Translate application fallbacks such as “Untitled module” and “Unknown option”. Existing default maturity levels and synthesized legacy evidence requirements in `editorDocument.ts` are materialized model data; do not rewrite them when applying a display language.
+- Exclude report/export bodies and labels, workbook schemas/templates, machine-readable agent context/report JSON, outgoing email content, system prompts, server/console diagnostics, code comments, and developer documentation. Translate the on-screen controls, progress and failures for these operations. In particular, keep `app/assessment/{assessmentResultsExport.ts,assessmentResultsExportClient.tsx}`, `app/campaigns/[id]/campaignResultsExportClient.ts`, and export/insight helpers inside `evaluation/AgentReportPanel.tsx` independent of the selected UI locale. `assessmentResultsExportClient.tsx` currently imports `targetStatusLabel`/`targetReasonLabel`: retain existing English export behavior explicitly when those helpers gain UI translation.
+- Translate accessible names, title/alt/placeholder text, validation guidance, `role="alert"`/`role="status"` announcements, native select options, and application-authored `window.confirm` messages in the same task as the visible control. Browser-native date/file pickers, built-in constraint-validation bubbles, browser-owned before-unload messages and framework development diagnostics follow browser/framework behavior. Keep actionable application validation available in translated on-screen text rather than relying solely on browser bubbles.
+
+## L01 completion evidence and L02 handoff
+
+- [x] Enumerated every current `app/**/page.tsx` (28 routes), both layouts and the in-provider account gates; checked shared component/helper families against the source tree. No custom framework boundary files currently exist.
+- [x] Searched UI, helpers and API consumers for display literals, label maps, validation/notices, `aria-*`/title/placeholder text, confirmations, date/number/score formatting and raw-server error rendering; traced the common backend error handler and representative feature producers.
+- [x] Recorded terminology, namespace ownership, complete-message/ICU rules, formatting/data boundaries, error mappings and actionable contract gaps. Conventions remain in this plan; source coverage, error details and implementation findings live in the linked inventory. No placeholder catalogs were introduced.
+- [x] Source-specific state-preservation, export and formatting hazards are recorded in the [inventory findings](./language-settings-inventory.md#implementation-findings), with implementation owners in its coverage tables.
+- [x] Documentation verification: route/owner coverage, referenced source paths, existing error-code coverage and Markdown links checked; `git diff --check` passes. Runtime tests/builds are deferred to L02 because L01 changes documentation only; no baseline build result is claimed.
+
+L02 can now implement only the agreed foundation: verify/pin a compatible next-intl version without upgrading Next.js/React, create the allowlisted catalogs/request/cookie action/types/fallback/checks, integrate the stable root/Storybook provider and HTML/metadata, and address application boundary fallback. L03 then introduces the language controls and exercises the state-preservation checkpoint before broad translation. Keep runtime checks and actual localization completion evidence with their task rows.
 
 ## Verification
 
