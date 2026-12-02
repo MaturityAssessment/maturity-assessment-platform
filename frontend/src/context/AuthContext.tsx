@@ -8,7 +8,8 @@ import {
   useEffect,
   ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { usePathname, useRouter } from "next/navigation";
 import apiClient from "@/api/axios";
 import { UserDTO } from "@/api/types";
 import SettingsButton from "@/components/settings/SettingsButton";
@@ -24,6 +25,8 @@ import {
 export interface AuthContextType {
   isAuthenticated: boolean | null;
   user: UserDTO | null;
+  /** Prevent route guards from replacing an explicit sign-out destination. */
+  isSigningOut?: boolean;
   handleLogout: (redirectTo?: string) => void;
   refreshUserData: () => Promise<void>;
   completeHelpTour: (tourKey: string, version: number) => Promise<void>;
@@ -35,17 +38,24 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 // Auth provider component
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const navigation = useTranslations("navigation");
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [user, setUser] = useState<UserDTO | null>(null);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => { setIsSigningOut(false); }, [pathname]);
 
   const refreshUserData = useCallback(async () => {
     try {
       const response = await apiClient.get<UserDTO>("/api/v1/user/me");
       setIsAuthenticated(true);
+      setIsSigningOut(false);
       setUser(response.data);
     } catch (error) {
       console.error("Failed to fetch user data:", error);
+      throw error;
     }
   }, []);
 
@@ -75,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
     const refreshToken = localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
     if (token && refreshToken) {
-      refreshUserData();
+      void refreshUserData().catch(() => undefined);
     } else {
       setIsAuthenticated(false);
       setUser(null);
@@ -83,12 +93,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshUserData]);
 
   useEffect(() => {
-    const update = () => { void refreshUserData(); };
+    const update = () => { void refreshUserData().catch(() => undefined); };
     window.addEventListener("organization-access-changed", update);
     return () => window.removeEventListener("organization-access-changed", update);
   }, [refreshUserData]);
 
   const handleLogout = useCallback((redirectTo = "/") => {
+    setIsSigningOut(true);
     localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
     localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
     setIsAuthenticated(false);
@@ -101,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         isAuthenticated,
         user,
+        isSigningOut,
         handleLogout,
         refreshUserData,
         completeHelpTour,
@@ -114,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             <ChangePasswordForm required onSuccess={() => handleLogout(`/login?status=password-changed&returnTo=${encodeURIComponent(currentReturnTo())}`)} />
             <button type="button" onClick={() => handleLogout("/login")}
               className="mt-5 w-full text-sm font-medium text-slate-600 hover:text-slate-900">
-              Sign out
+              {navigation("signOut")}
             </button>
           </div>
         </div>
@@ -123,7 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           <div className="absolute right-4 top-4"><SettingsButton /></div>
           <div className="w-full max-w-md rounded-xl border bg-white p-6 shadow-sm">
             <CompleteProfileForm onSuccess={refreshUserData} />
-            <button className="mt-5 text-sm" onClick={() => handleLogout(`/login?returnTo=${encodeURIComponent(currentReturnTo())}`)}>Sign out</button>
+            <button className="mt-5 text-sm" onClick={() => handleLogout(`/login?returnTo=${encodeURIComponent(currentReturnTo())}`)}>{navigation("signOut")}</button>
           </div>
         </div>
       ) : user && user.organizationAccess !== "ACTIVE" ? (

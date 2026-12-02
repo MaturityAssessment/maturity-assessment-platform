@@ -3,6 +3,7 @@ package com.master_thesis.maturity_assessment.organizations;
 import com.master_thesis.maturity_assessment.auth.models.*;
 import com.master_thesis.maturity_assessment.auth.repository.UserRepository;
 import com.master_thesis.maturity_assessment.config.ResourceNotFoundException;
+import com.master_thesis.maturity_assessment.config.CodedResponseStatusException;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,9 +46,9 @@ public class OrganizationService {
     public User register(RegistrationRequest request) {
         identities.registration();
         if (request.password() == null || request.password().length() < 12 || request.password().getBytes(StandardCharsets.UTF_8).length > 72)
-            throw badRequest("Password must contain at least 12 characters and at most 72 UTF-8 bytes.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_NEW_PASSWORD", "Password must contain at least 12 characters and at most 72 UTF-8 bytes.");
         String email = normalizeEmail(request.email());
-        if (users.existsByEmailIgnoreCase(email)) throw conflict("An account with this email already exists. Sign in to accept an invitation.");
+        if (users.existsByEmailIgnoreCase(email)) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS", "An account with this email already exists. Sign in to accept an invitation.");
         User user = new User();
         user.setEmail(email);
         user.setName(request.name().trim());
@@ -56,7 +57,7 @@ public class OrganizationService {
         user.setApprovalStatus(UserApprovalStatus.PENDING);
         user.setInformativeRole(trim(request.informativeRole()));
         associate(user, request.organizationId(), request.organizationName(), request.invitationToken());
-        User saved=identityWrite(() -> users.saveAndFlush(user), "An account with this email already exists.");
+        User saved=identityWrite(() -> users.saveAndFlush(user), "EMAIL_ALREADY_EXISTS", "An account with this email already exists.");
         identities.bindRegistration(saved, request.invitationToken()==null ? null : hash(request.invitationToken()));
         return saved;
     }
@@ -65,28 +66,28 @@ public class OrganizationService {
     // never supplies organization approval for an existing organization.
     @Transactional
     public void associate(User user, Long organizationId, String organizationName, String token) {
-        if (user.getOrganization() != null) throw conflict("Account affiliation is fixed.");
+        if (user.getOrganization() != null) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "ACCOUNT_AFFILIATION_FIXED", "Account affiliation is fixed.");
         if (token != null && !token.isBlank()) {
             if (organizationId != null || organizationName != null && !organizationName.isBlank())
-                throw badRequest("Use the invitation alone to select its organization.");
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "INVITATION_SELECTION_CONFLICT", "Use the invitation alone to select its organization.");
             OrganizationInvitation invite = lockInvitation(token);
-            if (invite.getRecipientUserId()!=null) throw conflict("This invitation belongs to an existing account.");
+            if (invite.getRecipientUserId()!=null) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "INVITATION_EXISTING_ACCOUNT", "This invitation belongs to an existing account.");
             requireInvitee(invite, user.getEmail());
             requirePending(invite);
             user.setOrganization(invite.getOrganization());
             user.setOrganizationAccess(OrganizationAccess.ACTIVE);
             resolve(invite, OrganizationInvitation.Status.ACCEPTED);
         } else if (organizationId != null) {
-            if (organizationName != null && !organizationName.isBlank()) throw badRequest("Select an organization or create one, not both.");
+            if (organizationName != null && !organizationName.isBlank()) throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ORGANIZATION_SELECTION_CONFLICT", "Select an organization or create one, not both.");
             user.setOrganization(lock(organizationId));
             user.setOrganizationAccess(OrganizationAccess.REQUESTED);
         } else {
             String name = trim(organizationName);
-            if (name.isBlank() || name.length() > 255) throw badRequest("An organization name or selection is required.");
+            if (name.isBlank() || name.length() > 255) throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ORGANIZATION_REQUIRED", "An organization name or selection is required.");
             if (organizations.findByNormalizedName(name).isPresent())
-                throw conflict("This organization already exists. Select it and request access.");
+                throw new CodedResponseStatusException(HttpStatus.CONFLICT, "ORGANIZATION_ALREADY_EXISTS", "This organization already exists. Select it and request access.");
             Organization organization = new Organization(); organization.setName(name);
-            user.setOrganization(identityWrite(() -> organizations.saveAndFlush(organization), "This organization already exists. Select it and request access."));
+            user.setOrganization(identityWrite(() -> organizations.saveAndFlush(organization), "ORGANIZATION_ALREADY_EXISTS", "This organization already exists. Select it and request access."));
             user.setOrganizationFounder(true);
             if (user.isEnabled()) activateFounder(user);
         }
@@ -217,11 +218,11 @@ public class OrganizationService {
         identities.invitations();
         OrganizationInvitation invite = lockInvitation(token);
         User user = currentForUpdate(actor);
-        if (user.getApprovalStatus() == UserApprovalStatus.REJECTED) throw forbidden("Account registration was rejected.");
+        if (user.getApprovalStatus() == UserApprovalStatus.REJECTED) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "ACCOUNT_REJECTED", "Account registration was rejected.");
         if(invite.getRecipientUserId()!=null) {
-            if(!invite.getRecipientUserId().equals(user.getId())) throw forbidden("This invitation belongs to another account.");
+            if(!invite.getRecipientUserId().equals(user.getId())) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "INVITATION_WRONG_RECIPIENT", "This invitation belongs to another account.");
         } else requireInvitee(invite, user.getEmail());
-        if (!user.getOrganization().getId().equals(invite.getOrganization().getId())) throw conflict("Account affiliation is fixed. This invitation cannot move your account.");
+        if (!user.getOrganization().getId().equals(invite.getOrganization().getId())) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "ACCOUNT_AFFILIATION_FIXED", "Account affiliation is fixed. This invitation cannot move your account.");
         if (invite.getStatus() == OrganizationInvitation.Status.ACCEPTED) return view(invite, null);
         requirePending(invite);
         // A later revocation needs an explicit administrator restoration; an old accepted
@@ -242,7 +243,7 @@ public class OrganizationService {
     @Transactional
     public Invitation revoke(User actor, Long id) {
         lock(actor.getOrganization().getId()); User user = requireAdministrator(actor);
-        OrganizationInvitation invite = invitations.findById(id).orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
+        OrganizationInvitation invite = invitations.findById(id).orElseThrow(() -> new ResourceNotFoundException("INVITATION_NOT_FOUND", "Invitation not found"));
         if (!invite.getOrganization().getId().equals(user.getOrganization().getId())) throw forbidden("Invitation belongs to another organization.");
         expire(invite);
         if (invite.getStatus() == OrganizationInvitation.Status.PENDING) resolve(invite, OrganizationInvitation.Status.REVOKED);
@@ -250,13 +251,13 @@ public class OrganizationService {
     }
 
     public Organization lock(Long id) {
-        Organization org = organizations.lock(id).orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
+        Organization org = organizations.lock(id).orElseThrow(() -> new ResourceNotFoundException("ORGANIZATION_NOT_FOUND", "Organization not found"));
         return org;
     }
     private OrganizationInvitation lockInvitation(String token) {
-        if (token == null || token.length() > 128 || token.isBlank()) throw badRequest("Invalid invitation.");
+        if (token == null || token.length() > 128 || token.isBlank()) throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_INVITATION", "Invalid invitation.");
         OrganizationInvitation observed = invitations.findByTokenHash(hash(token))
-            .orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("INVITATION_NOT_FOUND", "Invitation not found"));
         lock(observed.getOrganization().getId());
         OrganizationInvitation invite = invitations.lockByHash(hash(token)).orElseThrow(); entities.refresh(invite); return invite;
     }
@@ -281,11 +282,11 @@ public class OrganizationService {
     }
     private boolean activeAdministrator(User user) { return user.hasOrganizationDataAccess() && user.isOrganizationAdministrator(); }
     private void requireInvitee(OrganizationInvitation invite, String email) {
-        if (!invite.getEmail().equals(normalizeEmail(email))) throw forbidden("Use the invited email address.");
+        if (!invite.getEmail().equals(normalizeEmail(email))) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "INVITATION_WRONG_RECIPIENT", "Use the invited email address.");
     }
     private void requirePending(OrganizationInvitation invite) {
         if (invite.getStatus() != OrganizationInvitation.Status.PENDING || !invite.getExpiresAt().isAfter(Instant.now()))
-            throw conflict("This invitation is no longer pending. Request a new invitation.");
+            throw new CodedResponseStatusException(HttpStatus.CONFLICT, "INVITATION_NOT_PENDING", "This invitation is no longer pending. Request a new invitation.");
     }
     private void expire(OrganizationInvitation invite) {
         if (invite.getStatus() == OrganizationInvitation.Status.PENDING && !invite.getExpiresAt().isAfter(Instant.now())) resolve(invite, OrganizationInvitation.Status.EXPIRED);
@@ -297,10 +298,13 @@ public class OrganizationService {
         return new Invitation(invite.getId(), Summary.of(invite.getOrganization()), invite.getEmail(), invite.getStatus(), invite.getExpiresAt(), url);
     }
     private <T> T identityWrite(java.util.function.Supplier<T> operation, String message) {
+        return identityWrite(operation, "REQUEST_REJECTED", message);
+    }
+    private <T> T identityWrite(java.util.function.Supplier<T> operation, String code, String message) {
         try { return operation.get(); }
         catch (org.springframework.dao.DataIntegrityViolationException failure) {
             if (failure.getMostSpecificCause() instanceof java.sql.SQLException sql && "23505".equals(sql.getSQLState()))
-                throw conflict(message);
+                throw new CodedResponseStatusException(HttpStatus.CONFLICT, code, message);
             throw failure;
         }
     }

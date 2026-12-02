@@ -58,7 +58,43 @@
     "badRequest": "Check the information you entered and try again.",
     "requestRejected": "This action could not be completed. Check your information and try again.",
     "requestFailed": "The request could not be completed. Please try again.",
-    "assistantUnavailable": "The assistant is currently unavailable. Please try again later."
+    "assistantUnavailable": "The assistant is currently unavailable. Please try again later.",
+    "accountPendingApproval": "This account is not approved for access. Contact a platform administrator.",
+    "accountNotApproved": "This account is not approved for access. Contact a platform administrator.",
+    "temporaryPasswordExpired": "Your temporary password has expired. Contact an administrator for another reset.",
+    "incorrectCurrentPassword": "Current password is incorrect.",
+    "invalidNewPassword": "Use at least 12 characters and at most 72 UTF-8 bytes. Accented characters and emoji may use more than one byte.",
+    "passwordConfirmationMismatch": "New passwords do not match.",
+    "passwordUnchanged": "Choose a password different from your current password.",
+    "passwordChangeRequired": "Change your temporary password to continue.",
+    "profileCompletionRequired": "Complete your profile to continue.",
+    "organizationAccessRequired": "Organization access is required. Ask an organization administrator to grant or restore access.",
+    "userNotFound": "Your account could not be found. Sign in again or contact a platform administrator.",
+    "loginFailed": "Sign-in failed. Please try again.",
+    "registrationFailed": "Your account request could not be submitted. Check your details and try again.",
+    "passwordChangeFailed": "Your password could not be changed. Please try again.",
+    "profileSaveFailed": "Could not save your profile. Please try again.",
+    "invitationLoadFailed": "Could not load this invitation. Check the link or ask for a new invitation.",
+    "invitationAcceptFailed": "Could not accept this invitation. Check the token and try again.",
+    "invitationDeclineFailed": "Could not decline this invitation. Please try again.",
+    "accessCheckFailed": "Could not check your organization access. Please try again.",
+    "emailRequired": "Enter your email address.",
+    "emailInvalid": "Enter a valid email address with at most 255 characters.",
+    "passwordRequired": "Enter your current password.",
+    "nameRequired": "Enter your name using at most 255 characters.",
+    "organizationRequired": "Enter an organization name using at most 255 characters, or select an existing organization.",
+    "emailAlreadyExists": "An account with this email already exists. Sign in to accept an invitation.",
+    "organizationAlreadyExists": "This organization already exists. Select it and request access.",
+    "organizationNotFound": "This organization could not be found. Search for and select an organization again.",
+    "affiliationFixed": "Your organization affiliation is fixed. An invitation cannot move your account to another organization.",
+    "invitationSelectionConflict": "Use the invitation alone to select its organization.",
+    "organizationSelectionConflict": "Select an existing organization or create one, rather than providing both.",
+    "invitationExistingAccount": "This invitation belongs to an existing account. Sign in to accept it.",
+    "invitationWrongRecipient": "Sign in with the invited email address to accept this invitation.",
+    "invitationNotPending": "This invitation is no longer pending. Ask an organization administrator for a new invitation.",
+    "invitationInvalid": "This invitation is invalid. Check the link or ask for a new invitation.",
+    "invitationNotFound": "This invitation could not be found. Check the link or ask for a new invitation.",
+    "accountRejected": "Account registration was rejected. Contact a platform administrator."
   },
   "settings": {
     "title": "Settings",
@@ -137,5 +173,104 @@
     "itemHelp": "Help with this assessment item",
     "askAboutItem": "Ask the assistant about this item",
     "ask": "Ask assistant"
+  },
+  "auth": {
+    "home": {
+      "title": "Maturity Assessment Platform",
+      "description": "Assess and improve your organization's maturity in any domain using CMMI principles.",
+      "login": "Login",
+      "register": "Register",
+      "redirecting": "Redirecting..."
+    },
+    "login": {
+      "title": "Sign in to your account",
+      "passwordChanged": "Your password has been changed. Sign in with your new password.",
+      "registrationSubmitted": "Your access request was submitted. Admins will review it and approve your account if eligible.",
+      "submit": "Sign in",
+      "submitting": "Signing in...",
+      "noAccount": "Don't have an account? <register>Register</register>",
+      "passwordPlaceholder": "Enter your password"
+    },
+    "fields": {
+      "name": "Full name",
+      "email": "Email",
+      "password": "Password",
+      "emailPlaceholder": "you@organization.com"
+    },
+    "register": {
+      "title": "Create your account",
+      "submit": "Create account",
+      "submitting": "Submitting…",
+      "hasAccount": "Already have an account? <login>Sign in</login>"
+    },
+    "invitation": {
+      "title": "Organization invitation",
+      "organization": "{name} · ID {id}",
+      "email": "Invited email: {email}",
+      "status": "Status: {status}",
+      "expires": "Expires: {date}",
+      "loading": "Loading invitation…",
+      "unavailable": "Invitation unavailable.",
+      "signedIn": "Signed in as {email}. An invitation cannot change your account’s organization.",
+      "accept": "Accept invitation",
+      "decline": "Decline",
+      "declineInvitation": "Decline invitation",
+      "accepted": "Invitation accepted. Organization access granted.",
+      "declined": "Invitation declined.",
+      "statuses": {
+        "pending": "Pending",
+        "accepted": "Accepted",
+        "declined": "Declined",
+        "revoked": "Revoked",
+        "expired": "Expired",
+        "accountRejected": "Account rejected"
+      }
+    },
+    "password": {
+      "title": "Change password",
+      "requiredDescription": "Enter the temporary password from your email and choose a new password to continue.",
+      "description": "Confirm your current password and choose a new password.",
+      "guidance": "Use at least 12 characters and at most 72 UTF-8 bytes. Accented characters and emoji may use more than one byte. You will be signed out of all sessions after changing your password.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "submitting": "Changing password...",
+      "loading": "Loading account...",
+      "back": "Back to dashboard"
+    },
+    "profile": {
+      "title": "Complete your profile",
+      "description": "Enter your name to continue. Your organization affiliation is fixed.",
+      "name": "Name",
+      "saving": "Saving...",
+      "continue": "Continue"
+    },
+    "organization": {
+      "title": "Organization access",
+      "signedIn": "Signed in as {email}. Platform approval is complete.",
+      "access": "Organization access: {status}",
+      "guidance": "Contact an organization administrator to grant or restore your access. Your affiliation and contributions are retained.",
+      "token": "Membership invitation token",
+      "check": "Check access again",
+      "busy": "Checking access...",
+      "statuses": {
+        "requested": "Requested",
+        "active": "Active",
+        "denied": "Denied",
+        "revoked": "Revoked",
+        "unavailable": "Unavailable"
+      }
+    },
+    "choice": {
+      "legend": "Your fixed organization",
+      "create": "Create an organization",
+      "join": "Join an existing organization",
+      "name": "Organization name",
+      "search": "Search organizations",
+      "select": "Select an organization",
+      "placeholder": "Choose an organization",
+      "guidance": "Your affiliation cannot be changed after account creation. Joining requires organization administrator approval as well as platform approval.",
+      "loadFailed": "Could not load organizations. Change the search to retry."
+    }
   }
 }

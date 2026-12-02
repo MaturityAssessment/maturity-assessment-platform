@@ -11,7 +11,7 @@ const Login = ({
     (Array.isArray(status) ? status[0] : status) === "registration-submitted";
 
   return (
-    <div className="relative flex items-center justify-center h-screen">
+    <div className="relative flex min-h-screen items-center justify-center px-4 py-16">
       <div className="absolute right-4 top-4"><SettingsButton /></div>
       <LoginForm registrationSubmitted={registrationSubmitted}
         passwordChanged={(Array.isArray(status) ? status[0] : status) === "password-changed"} />

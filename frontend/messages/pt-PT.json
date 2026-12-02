@@ -58,7 +58,43 @@
     "badRequest": "Verifique os dados introduzidos e tente novamente.",
     "requestRejected": "Não foi possível concluir esta ação. Verifique os dados e tente novamente.",
     "requestFailed": "Não foi possível concluir o pedido. Tente novamente.",
-    "assistantUnavailable": "O assistente está indisponível de momento. Tente novamente mais tarde."
+    "assistantUnavailable": "O assistente está indisponível de momento. Tente novamente mais tarde.",
+    "accountPendingApproval": "Esta conta ainda não tem aprovação para aceder. Contacte um administrador da plataforma.",
+    "accountNotApproved": "Esta conta ainda não tem aprovação para aceder. Contacte um administrador da plataforma.",
+    "temporaryPasswordExpired": "A sua palavra-passe temporária expirou. Contacte um administrador para pedir uma nova reposição.",
+    "incorrectCurrentPassword": "A palavra-passe atual está incorreta.",
+    "invalidNewPassword": "Utilize pelo menos 12 carateres e, no máximo, 72 bytes UTF-8. Os carateres acentuados e os emojis podem ocupar mais de um byte.",
+    "passwordConfirmationMismatch": "As novas palavras-passe não coincidem.",
+    "passwordUnchanged": "Escolha uma palavra-passe diferente da atual.",
+    "passwordChangeRequired": "Altere a sua palavra-passe temporária para continuar.",
+    "profileCompletionRequired": "Complete o seu perfil para continuar.",
+    "organizationAccessRequired": "É necessário ter acesso à organização. Peça a um administrador da organização que conceda ou reponha o acesso.",
+    "userNotFound": "Não foi possível encontrar a sua conta. Inicie sessão novamente ou contacte um administrador da plataforma.",
+    "loginFailed": "Não foi possível iniciar sessão. Tente novamente.",
+    "registrationFailed": "Não foi possível enviar o pedido de criação de conta. Verifique os dados e tente novamente.",
+    "passwordChangeFailed": "Não foi possível alterar a sua palavra-passe. Tente novamente.",
+    "profileSaveFailed": "Não foi possível guardar o seu perfil. Tente novamente.",
+    "invitationLoadFailed": "Não foi possível carregar este convite. Verifique a ligação ou peça um novo convite.",
+    "invitationAcceptFailed": "Não foi possível aceitar este convite. Verifique o código e tente novamente.",
+    "invitationDeclineFailed": "Não foi possível recusar este convite. Tente novamente.",
+    "accessCheckFailed": "Não foi possível verificar o seu acesso à organização. Tente novamente.",
+    "emailRequired": "Introduza o seu endereço de email.",
+    "emailInvalid": "Introduza um endereço de email válido com, no máximo, 255 carateres.",
+    "passwordRequired": "Introduza a sua palavra-passe atual.",
+    "nameRequired": "Introduza o seu nome com, no máximo, 255 carateres.",
+    "organizationRequired": "Introduza um nome de organização com, no máximo, 255 carateres, ou selecione uma organização existente.",
+    "emailAlreadyExists": "Já existe uma conta com este email. Inicie sessão para aceitar um convite.",
+    "organizationAlreadyExists": "Esta organização já existe. Selecione-a e peça acesso.",
+    "organizationNotFound": "Não foi possível encontrar esta organização. Pesquise e selecione novamente uma organização.",
+    "affiliationFixed": "A sua afiliação à organização é fixa. Um convite não pode transferir a sua conta para outra organização.",
+    "invitationSelectionConflict": "Utilize apenas o convite para selecionar a respetiva organização.",
+    "organizationSelectionConflict": "Selecione uma organização existente ou crie uma nova. Escolha apenas uma destas opções.",
+    "invitationExistingAccount": "Este convite destina-se a uma conta existente. Inicie sessão para o aceitar.",
+    "invitationWrongRecipient": "Inicie sessão com o endereço de email convidado para aceitar este convite.",
+    "invitationNotPending": "Este convite já não está pendente. Peça um novo convite a um administrador da organização.",
+    "invitationInvalid": "Este convite é inválido. Verifique a ligação ou peça um novo convite.",
+    "invitationNotFound": "Não foi possível encontrar este convite. Verifique a ligação ou peça um novo convite.",
+    "accountRejected": "O pedido de criação de conta foi rejeitado. Contacte um administrador da plataforma."
   },
   "settings": {
     "title": "Definições",
@@ -137,5 +173,104 @@
     "itemHelp": "Ajuda com este item da avaliação",
     "askAboutItem": "Pedir ajuda ao assistente sobre este item",
     "ask": "Pedir ajuda ao assistente"
+  },
+  "auth": {
+    "home": {
+      "title": "Plataforma de Avaliação de Maturidade",
+      "description": "Avalie e melhore a maturidade da sua organização em qualquer domínio com base nos princípios do CMMI.",
+      "login": "Iniciar sessão",
+      "register": "Criar conta",
+      "redirecting": "A redirecionar..."
+    },
+    "login": {
+      "title": "Inicie sessão na sua conta",
+      "passwordChanged": "A sua palavra-passe foi alterada. Inicie sessão com a nova palavra-passe.",
+      "registrationSubmitted": "O seu pedido de acesso foi enviado. Os administradores vão analisá-lo e aprovar a conta se cumprir os requisitos.",
+      "submit": "Iniciar sessão",
+      "submitting": "A iniciar sessão...",
+      "noAccount": "Ainda não tem conta? <register>Criar conta</register>",
+      "passwordPlaceholder": "Introduza a sua palavra-passe"
+    },
+    "fields": {
+      "name": "Nome completo",
+      "email": "Email",
+      "password": "Palavra-passe",
+      "emailPlaceholder": "nome@organizacao.pt"
+    },
+    "register": {
+      "title": "Crie a sua conta",
+      "submit": "Criar conta",
+      "submitting": "A enviar…",
+      "hasAccount": "Já tem conta? <login>Iniciar sessão</login>"
+    },
+    "invitation": {
+      "title": "Convite para a organização",
+      "organization": "{name} · ID {id}",
+      "email": "Email convidado: {email}",
+      "status": "Estado: {status}",
+      "expires": "Expira em: {date}",
+      "loading": "A carregar o convite…",
+      "unavailable": "Convite indisponível.",
+      "signedIn": "Sessão iniciada como {email}. Um convite não pode alterar a organização da sua conta.",
+      "accept": "Aceitar convite",
+      "decline": "Recusar",
+      "declineInvitation": "Recusar convite",
+      "accepted": "Convite aceite. Acesso à organização concedido.",
+      "declined": "Convite recusado.",
+      "statuses": {
+        "pending": "Pendente",
+        "accepted": "Aceite",
+        "declined": "Recusado",
+        "revoked": "Revogado",
+        "expired": "Expirado",
+        "accountRejected": "Conta rejeitada"
+      }
+    },
+    "password": {
+      "title": "Alterar palavra-passe",
+      "requiredDescription": "Introduza a palavra-passe temporária que recebeu por email e escolha uma nova para continuar.",
+      "description": "Confirme a sua palavra-passe atual e escolha uma nova.",
+      "guidance": "Utilize pelo menos 12 carateres e, no máximo, 72 bytes UTF-8. Os carateres acentuados e os emojis podem ocupar mais de um byte. A alteração termina todas as suas sessões.",
+      "current": "Palavra-passe atual",
+      "new": "Nova palavra-passe",
+      "confirm": "Confirmar nova palavra-passe",
+      "submitting": "A alterar a palavra-passe...",
+      "loading": "A carregar a conta...",
+      "back": "Voltar ao painel"
+    },
+    "profile": {
+      "title": "Complete o seu perfil",
+      "description": "Introduza o seu nome para continuar. A sua afiliação à organização é fixa.",
+      "name": "Nome",
+      "saving": "A guardar...",
+      "continue": "Continuar"
+    },
+    "organization": {
+      "title": "Acesso à organização",
+      "signedIn": "Sessão iniciada como {email}. A aprovação da plataforma está concluída.",
+      "access": "Acesso à organização: {status}",
+      "guidance": "Contacte um administrador da organização para conceder ou repor o seu acesso. A sua afiliação e os seus contributos são mantidos.",
+      "token": "Código do convite de adesão",
+      "check": "Verificar acesso novamente",
+      "busy": "A verificar o acesso...",
+      "statuses": {
+        "requested": "Pedido",
+        "active": "Ativo",
+        "denied": "Recusado",
+        "revoked": "Revogado",
+        "unavailable": "Indisponível"
+      }
+    },
+    "choice": {
+      "legend": "A sua organização fixa",
+      "create": "Criar uma organização",
+      "join": "Aderir a uma organização existente",
+      "name": "Nome da organização",
+      "search": "Pesquisar organizações",
+      "select": "Selecionar uma organização",
+      "placeholder": "Escolha uma organização",
+      "guidance": "A sua afiliação não pode ser alterada após a criação da conta. A adesão exige a aprovação de um administrador da organização e da plataforma.",
+      "loadFailed": "Não foi possível carregar as organizações. Altere a pesquisa para tentar novamente."
+    }
   }
 }

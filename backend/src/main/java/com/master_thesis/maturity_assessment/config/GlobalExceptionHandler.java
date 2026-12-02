@@ -66,7 +66,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ErrorResponse> handleResponseStatusException(ResponseStatusException ex) {
         ErrorResponse errorResponse = new ErrorResponse(
-            "REQUEST_REJECTED",
+            ex instanceof CodedResponseStatusException coded ? coded.getErrorCode() : "REQUEST_REJECTED",
             ex.getReason() != null ? ex.getReason() : "Request rejected"
         );
         return ResponseEntity.status(ex.getStatusCode()).body(errorResponse);

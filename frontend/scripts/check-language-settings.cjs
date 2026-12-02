@@ -98,6 +98,7 @@ const assessment = {
     try {
         const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
         const page = await ctx.newPage();
+        page.setDefaultTimeout(15000);
         const errors = [];
         const calls = [];
         let sharedMode = false;
@@ -135,7 +136,7 @@ const assessment = {
                 data = { answer: 'Generated reply remains unchanged.' };
             await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
         });
-        await page.goto(base + '/login?keep=1');
+        await page.goto(base + '/login?keep=1', { waitUntil: "domcontentloaded" });
         await page.locator('input[type=email]').fill('pending@example.test');
         await page.getByRole('button', { name: 'Settings', exact: true }).click();
         const dlg = page.getByRole('dialog');
@@ -199,7 +200,7 @@ const assessment = {
         await expect(page.locator('html')).toHaveAttribute('lang', 'en');
         console.log('PASS public Save/Cancel/Escape, focus restoration, persistence/reload, both directions, entered login form and URL/document preserved');
         await ctx.addInitScript(() => { localStorage.setItem('auth_token', 'local-test'); localStorage.setItem('refresh_token', 'local-test'); });
-        await page.goto(base + '/dashboard?keep=1');
+        await page.goto(base + '/dashboard?keep=1', { waitUntil: "domcontentloaded" });
         await page.getByRole('button', { name: 'Alex Morgan', exact: false }).click();
         await page.getByRole('button', { name: 'Settings', exact: true }).click();
         await dlg.getByRole('button', { name: 'Change password', exact: true }).click();
@@ -214,7 +215,7 @@ const assessment = {
         await expect(dlg.getByRole('status')).toHaveText('Idioma guardado.');
         await expect(dlg.locator('#current-password')).toHaveValue('current-password');
         await expect(dlg.locator('#new-password')).toHaveValue('new-password-123');
-        await expect(dlg.getByRole('alert')).toHaveText('New passwords do not match.');
+        await expect(dlg.getByRole('alert')).toHaveText('As novas palavras-passe não coincidem.');
         await dlg.getByRole('combobox').selectOption('en');
         await dlg.getByRole('button', { name: 'Cancelar', exact: true }).first().click();
         await expect(dlg.getByRole('combobox')).toHaveValue('pt-PT');
@@ -248,7 +249,7 @@ const assessment = {
         assert.equal(JSON.parse(afterChats[2][2]).messages.length, 3);
         await page.keyboard.press('Escape');
         console.log('PASS assistant welcome translates; messages, draft, thread identity survive Settings; no extra initialization');
-        await page.goto(base + '/maturity-models/new?keep=1');
+        await page.goto(base + '/maturity-models/new?keep=1', { waitUntil: "domcontentloaded" });
         await page.getByRole('button', { name: 'Build manually', exact: false }).click();
         await page.locator('#model-name').fill('Unsaved authored model');
         await page.locator('#model-description').fill('Unsaved original description');
@@ -277,7 +278,7 @@ const assessment = {
         assert.equal(await page.evaluate(() => localStorage.getItem('auth_token')), 'local-test');
         console.log('PASS editor account-menu sign-out honors the existing leave confirmation');
 
-        await page.goto(base + '/assessment/D1/M1/P1?draftId=42&keep=1');
+        await page.goto(base + '/assessment/D1/M1/P1?draftId=42&keep=1', { waitUntil: "domcontentloaded" });
         await page.getByText('Describe your process', { exact: true }).waitFor();
         const answer = page.locator('textarea').first();
         holdSaves = true;
@@ -313,7 +314,7 @@ const assessment = {
         await page.getByText('All changes saved', { exact: true }).waitFor();
         console.log('PASS actual assessment answer, queued file bytes, in-flight autosave and URL/document survive language Save without refetch or duplicate save');
         sharedMode = true;
-        await page.goto(base + '/assessment/D1/M1/P1?draftId=42&keep=1');
+        await page.goto(base + '/assessment/D1/M1/P1?draftId=42&keep=1', { waitUntil: "domcontentloaded" });
         await page.getByText('Describe your process', { exact: true }).waitFor();
         await expect(answer).toBeEnabled();
         holdSaves = true;
@@ -368,7 +369,7 @@ const assessment = {
         assert.equal((await ctx.cookies()).find(c => c.name === 'maturity_locale').value, 'pt-PT');
         console.log('PASS shared assessment sign-out waits for pending save and lease release; language cookie survives logout');
 
-        await page.goto(base + '/dashboard');
+        await page.goto(base + '/dashboard', { waitUntil: "domcontentloaded" });
         await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
         const drawer = page.getByRole('dialog', { name: 'Navegação principal', exact: true });
         await drawer.getByRole('button', { name: 'Alex Morgan', exact: false }).click();

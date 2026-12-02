@@ -2,6 +2,9 @@
 
 import { safeReturnTo } from "@/lib/authRedirect";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
+import { emailIssue } from "@/lib/authValidation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components";
@@ -23,19 +26,24 @@ export default function LoginForm({
   registrationSubmitted = false,
   passwordChanged = false,
 }: LoginFormProps) {
+  const t = useTranslations("auth");
+  const errors = useTranslations("errors");
   const [returnTo, setReturnTo] = useState("/dashboard");
   useEffect(() => { setReturnTo(safeReturnTo(new URLSearchParams(window.location.search).get("returnTo"))); }, []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<RequestErrorKey | null>(null);
   const router = useRouter();
   const { refreshUserData } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
+    const issue = emailIssue(email) ?? (!password ? "passwordRequired" : null);
+    setError(issue);
+    if (issue) return;
     setIsLoading(true);
-    setError("");
 
     try {
       const response = await apiClient.post<{
@@ -52,16 +60,8 @@ export default function LoginForm({
       await refreshUserData();
 
       router.push(safeReturnTo(new URLSearchParams(window.location.search).get("returnTo")));
-    } catch (error: any) {
-      if (error.errorCode === "ACCOUNT_PENDING_APPROVAL") {
-        setError(
-          "This account is not approved for access. Contact a platform administrator."
-        );
-      } else if (error.errorCode === "TEMPORARY_PASSWORD_EXPIRED") {
-        setError("Your temporary password has expired. Contact an administrator for another reset.");
-      } else {
-        setError("Login failed. Please try again.");
-      }
+    } catch (failure) {
+      setError(requestErrorKey(failure, "loginFailed"));
     } finally {
       setIsLoading(false);
     }
@@ -72,47 +72,47 @@ export default function LoginForm({
       <div className="max-w-md w-full space-y-8">
         <div>
           <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Sign in to your account
+            {t("login.title")}
           </h2>
         </div>
         {passwordChanged && (
           <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            Your password has been changed. Sign in with your new password.
+            {t("login.passwordChanged")}
           </p>
         )}
         {registrationSubmitted && (
-          <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-md px-4 py-3">
-            Your access request was submitted. Admins will review it and approve
-            your account if eligible.
+          <div role="status" className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-md px-4 py-3">
+            {t("login.registrationSubmitted")}
           </div>
         )}
         <form
+          noValidate
           className="mt-8 flex flex-col gap-6"
           onSubmit={handleSubmit}
         >
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("fields.email")}</Label>
             <Input
               id="email"
               name="email"
               type="email"
               autoComplete="email"
               required
-              placeholder="you@organization.com"
+              placeholder={t("fields.emailPlaceholder")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="bg-white"
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t("fields.password")}</Label>
             <Input
               id="password"
               name="password"
               type="password"
               autoComplete="current-password"
               required
-              placeholder="Enter your password"
+              placeholder={t("login.passwordPlaceholder")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="bg-white"
@@ -121,22 +121,21 @@ export default function LoginForm({
 
           {error && (
             <div role="alert" className="text-red-600 text-sm text-center">
-              {error}
+              {errors(error)}
             </div>
           )}
 
           <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">
-            {isLoading ? "Signing in..." : "Sign in"}
+            {isLoading ? t("login.submitting") : t("login.submit")}
           </Button>
 
           <p className="text-center text-sm text-gray-700">
-            Don&apos;t have an account?{" "}
-            <Link
+            {t.rich("login.noAccount", { register: chunks => <Link
               href={returnTo.startsWith("/register?") ? returnTo : `/register?returnTo=${encodeURIComponent(returnTo)}`}
               className="font-medium text-blue-600 hover:text-blue-500"
             >
-              Register
-            </Link>
+              {chunks}
+            </Link> })}
           </p>
         </form>
       </div>

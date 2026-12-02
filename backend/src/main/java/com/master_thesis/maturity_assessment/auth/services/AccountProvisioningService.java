@@ -3,6 +3,7 @@ package com.master_thesis.maturity_assessment.auth.services;
 import com.master_thesis.maturity_assessment.auth.models.*;
 import com.master_thesis.maturity_assessment.auth.repository.UserRepository;
 import com.master_thesis.maturity_assessment.config.ResourceNotFoundException;
+import com.master_thesis.maturity_assessment.config.CodedResponseStatusException;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -68,7 +69,7 @@ public class AccountProvisioningService {
         User user = users.findByIdForUpdate(id).orElseThrow();
         user.setName(name.trim());
         if (organization != null && !organization.isBlank() && !organization.trim().equals(user.getOrganizationName())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Account affiliation is fixed; profile edits cannot change it.");
+            throw new CodedResponseStatusException(HttpStatus.CONFLICT, "ACCOUNT_AFFILIATION_FIXED", "Account affiliation is fixed; profile edits cannot change it.");
         }
         user.setProfileCompletionRequired(false);
         return users.save(user);
