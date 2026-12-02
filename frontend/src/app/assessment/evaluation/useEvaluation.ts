@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { requestErrorKey, type RequestIssue } from "@/i18n/requestError";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import apiClient from "@/api/axios";
@@ -12,12 +14,16 @@ import { mergeAgentReviews, reviewNeedsAttention } from "./evaluationState";
 
 export default function useEvaluation(assessment: AssessmentResponse | null, model: MaturityModel | null, enabled: boolean, editable: boolean) {
   const router = useRouter();
+  const t = useTranslations("evaluation");
+  const te = useTranslations("errors");
   const evaluationModel = useMemo(() => assessment && model && enabled ? buildEvaluationModel(assessment, model, assessment.evidence || []) : null, [assessment, model, enabled]);
   const [reviews, setReviews] = useState<Record<string, QuestionReviewDraft>>({});
   const [finalRemarks, setRemarks] = useState("");
   const [status, setStatus] = useState<AssessmentSaveStatus>("saved");
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [errorIssue, setError] = useState<RequestIssue | null>(null);
+  const error = errorIssue ? te(errorIssue.key, errorIssue.values) : null;
+  const [noticeKey, setNotice] = useState<"agentApplied" | null>(null);
+  const notice = noticeKey ? t(noticeKey) : null;
   const [busy, setBusy] = useState(false);
   const [agentLoading, setAgentLoading] = useState(false);
   const [agentReport, setAgentReport] = useState<AgentReport | null>(null);
@@ -63,7 +69,7 @@ export default function useEvaluation(assessment: AssessmentResponse | null, mod
       },
       onSaving: () => { if (session.current.generation === generation) { setStatus("saving"); setError(null); } },
       onSaved: saved => { if (session.current.generation === generation) setStatus(saved >= latest.current.revision ? "saved" : "saving"); },
-      onError: err => { if (session.current.generation === generation) { setStatus("error"); setError(errorMessage(err, "Could not save evaluation. Retry before leaving.")); } },
+      onError: err => { if (session.current.generation === generation) { setStatus("error"); setError({ key: requestErrorKey(err, "evaluationSave") }); } },
     });
   }, [assessment, evaluationModel, editable]);
 
@@ -121,7 +127,7 @@ export default function useEvaluation(assessment: AssessmentResponse | null, mod
     try {
       const { data: draft } = await apiClient.post<AgentEvaluationDraftResponse>(`/api/v1/assessments/${assessment.id}/agent-evaluation/draft`);
       if (generation !== session.current.generation) return;
-      if (Number(draft.assessmentId) !== assessment.id) throw new Error("Agent draft does not match this assessment.");
+      if (Number(draft.assessmentId) !== assessment.id) { setError({ key: "evaluationAgentMismatch" }); return; }
       change(mergeAgentReviews(latest.current.reviews, draft, touched.current),
         !remarksTouched.current && !latest.current.finalRemarks.trim() ? draft.finalRemarks?.trim() || draft.summary || "" : latest.current.finalRemarks);
       setAgentReport({
@@ -130,8 +136,8 @@ export default function useEvaluation(assessment: AssessmentResponse | null, mod
         warnings: (draft.warnings || []).map(w => ({ ...w, severity: w.severity === "low" || w.severity === "high" ? w.severity : "medium", questionId: w.questionId ?? undefined, responseKey: w.responseKey ?? undefined, recommendation: w.recommendation ?? undefined })),
         inconsistencies: [], nextSteps: draft.nextSteps || [], documentSummaries: draft.documentSummaries || [], processingNotes: draft.processingNotes || [],
       });
-      setNotice("Agent suggestions applied to untouched reviews. Check the suggestions before finishing.");
-    } catch (err) { if (generation === session.current.generation) setError(errorMessage(err, "Could not generate an agent draft.")); }
+      setNotice("agentApplied");
+    } catch (err) { if (generation === session.current.generation) setError({ key: requestErrorKey(err, "evaluationAgent") }); }
     finally { if (generation === session.current.generation) setAgentLoading(false); }
   };
   const questions = evaluationModel?.questions || [];
@@ -140,20 +146,20 @@ export default function useEvaluation(assessment: AssessmentResponse | null, mod
   const canSendBack = editable && progress.flagged > 0 && questions.filter(q => reviews[q.responseKey]?.validationStatus === "FLAGGED").every(q => !!reviews[q.responseKey]?.reviewerNote.trim());
   const transition = async (action: "finish" | "send-back") => {
     if (locked.current || agentLoading || !(action === "finish" ? canFinish : canSendBack)) return;
-    if (action === "send-back" && !window.confirm(`Request changes for ${progress.flagged} flagged question(s)? The respondent will receive your reviewer notes.`)) return;
+    if (action === "send-back" && !window.confirm(t("sendBackConfirmation", { count: progress.flagged }))) return;
     locked.current = true; setBusy(true); setError(null);
     try {
       if (!await flush()) return;
       await apiClient.put(`/api/v1/assessments/${assessment?.id}/evaluation/${action}`, { evaluatorInsight: latest.current.finalRemarks });
       router.push("/evaluate");
-    } catch (err) { setError(errorMessage(err, "Could not update assessment. Reload if its status has changed.")); }
+    } catch (err) { setError({ key: requestErrorKey(err, "evaluationTransition") }); }
     finally { locked.current = false; setBusy(false); }
   };
   const remove = async () => {
-    if (locked.current || !enabled || !window.confirm("Delete this assessment? This cannot be undone.")) return;
+    if (locked.current || !enabled || !window.confirm(t("deleteReviewConfirmation"))) return;
     locked.current = true; setBusy(true);
     try { if (!await flush()) return; await apiClient.delete(`/api/v1/assessments/${assessment?.id}`); router.push("/evaluate"); }
-    catch (err) { setError(errorMessage(err, "Could not delete assessment.")); }
+    catch (err) { setError({ key: requestErrorKey(err, "evaluationDelete") }); }
     finally { locked.current = false; setBusy(false); }
   };
   const download = async (id: number, name?: string | null) => {
@@ -161,7 +167,7 @@ export default function useEvaluation(assessment: AssessmentResponse | null, mod
       const { data } = await apiClient.get(`/api/v1/evidence/${id}/download`, { responseType: "blob" });
       const url = URL.createObjectURL(data); const link = document.createElement("a");
       link.href = url; link.download = name?.trim() || `evidence-${id}`; link.click(); URL.revokeObjectURL(url);
-    } catch (err) { setError(errorMessage(err, "Could not download evidence.")); }
+    } catch (err) { setError({ key: requestErrorKey(err, "evaluationDownload") }); }
   };
   return { reviews, finalRemarks, progress, questions, evidence: assessment?.evidence || [] as Evidence[], status, error, notice, busy, agentLoading, agentReport,
     editable, canFinish, canSendBack, updateReview, updateRemarks, flush, runAgent, importReport, setError, transition, remove, download,
@@ -169,7 +175,3 @@ export default function useEvaluation(assessment: AssessmentResponse | null, mod
 }
 
 export type EvaluationController = ReturnType<typeof useEvaluation>;
-function errorMessage(error: unknown, fallback: string) {
-  const err = error as { response?: { data?: { message?: string; error?: string } }; message?: string };
-  return err.response?.data?.message || err.response?.data?.error || err.message || fallback;
-}

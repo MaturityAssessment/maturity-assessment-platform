@@ -1,6 +1,6 @@
 # Language settings execution plan
 
-Updated 2 December 2026. **L01–L06 and L07A are complete. Next: L07B.** Continue on `feat/language-settings` in `/home/renato-desktop/maturity-assessment-platform`. No additional worktree or task branches are needed. Portuguese remains development-only until L12B.
+Updated 2 December 2026. **L01–L07 are complete. Next: L08A.** Continue on `feat/language-settings` in `/home/renato-desktop/maturity-assessment-platform`. No additional worktree or task branches are needed. Portuguese remains development-only until L12B.
 
 ## Instructions for each run
 
@@ -31,7 +31,7 @@ See the [conventions](./language-settings-reference.md#implementation-convention
 | L05 | Complete; user validated — 2 Dec 2026 | Dashboard, domains, model catalog, model/version details and draft selection | [L05 evidence](./language-settings-completed.md#l05-completion-evidence-and-l06-handoff) |
 | L06 | Complete; user validated — 2 Dec 2026 | Assessment setup, respondent/shared work, evidence, profiling/team controls, review/results, logs and tours | [L06 evidence](./language-settings-completed.md#l06-completion-evidence-and-l07-handoff) |
 
-The user confirmed validation of the listed L05/L06 pages on 2 December 2026. Implementation, automated verification and user page review are complete for these milestones. This confirmation does not replace the integrated release verification in L12B. L07A is verified; L07B is the next implementation slice.
+The user confirmed validation of the listed L05/L06 pages on 2 December 2026. Implementation, automated verification and user page review are complete for these milestones. This confirmation does not replace the integrated release verification in L12B. L07A and L07B are verified; L07 is complete. L08A is the next implementation slice.
 
 ## Remaining slices
 
@@ -40,7 +40,7 @@ Status starts as **not started** for every row. Update a row when its slice is v
 | Slice | Bounded deliverable | Depends on | Status |
 | --- | --- | --- | --- |
 | [L07A](./language-settings-reference.md#l07a-evaluation-queue-and-overview) | Evaluation queue, overview and navigation | L06 complete | [Complete — 2 Dec 2026](./language-settings-completed.md#l07a-completion-evidence-and-l07b-handoff) |
-| [L07B](./language-settings-reference.md#l07b-evaluation-review-workspace) | Review controls, feedback and agent-report interface | L07A | Not started |
+| [L07B](./language-settings-reference.md#l07b-evaluation-review-workspace) | Review controls, feedback and agent-report interface | L07A | [Complete — 2 Dec 2026](./language-settings-completed.md#l07b-completion-evidence-and-l08a-handoff) |
 | [L08A](./language-settings-reference.md#l08a-organization-workspace) | Organization overview, details, people and history display | L04 complete | Not started |
 | [L08B](./language-settings-reference.md#l08b-organization-access-and-invitations) | Invitations, member/access actions and shared-start dialogs | L08A | Not started |
 | [L09A](./language-settings-reference.md#l09a-campaign-creation-and-management) | Campaign list, creation, settings, invitations and participants | L06 complete, L08B | Not started |
@@ -87,19 +87,19 @@ Next: one slice ID and any necessary context
 **Current handoff:**
 
 ```text
-Slice/status: L07A complete.
-Changed: Evaluation queue, evaluator overview/navigation and both catalogs; stable domain-filter identities and display-time queue errors. Reused the assessment browser checkpoint and added an optional loading label.
-Verified: check:messages, typecheck, yarn test (68 files), changed-runtime lint, Storybook build and focused EN/PT browser check; narrow layouts, errors, route/filter retention, permissions and no locale refetch/writes passed.
-Open: Fixture-based checks; review controls/hook feedback/agent UI remain L07B. Production build due at L07 completion; known baseline lint blocker remains L12A.
-Next: L07B; retain review drafts/assistant threads and keep generated/exported content independent of locale.
+Slice/status: L07B complete; L07 complete.
+Changed: Review controls, summaries, evidence/agent UI and both catalogs; stable issue feedback and display formatters preserve drafts and report content.
+Verified: check:messages, typecheck, yarn test (68 files), changed-runtime lint, Storybook and focused production-artifact EN/PT browser check; canonical payloads, unchanged JSON exports, retained notes/scores/agent state and assistant thread passed.
+Open: Standard build blocked by the eight known L12A lint errors; diagnostic --no-lint build passed. APIs are fixtures; mobile practice-header crowding recorded for L12A.
+Next: L08A organization workspace. Portuguese remains development-only until L12B.
 ```
 
 Suggested next-run request:
 
 ```text
-Implement L07B using docs/plans/language-settings.md and its L07B slice card.
+Implement L08A using docs/plans/language-settings.md and its L08A slice card.
 Follow the reading and verification rules. Complete only this slice, then provide
-the short handoff. Preserve completed L01–L06 and L07A work.
+the short handoff. Preserve completed L01–L07 work.
 ```
 
 The original 10–18 working days was a human development estimate, not an AI run-time or credit budget. Compare future runs by slice scope and verification, not by equal task numbers. This plan cannot infer credits from commit timestamps.

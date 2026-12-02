@@ -1,3 +1,6 @@
+import { createTranslator } from "next-intl";
+import en from "../../../../messages/en.json" with { type: "json" };
+import pt from "../../../../messages/pt-PT.json" with { type: "json" };
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -17,6 +20,7 @@ function deferred() { let resolve!: (value?: any) => void; let reject!: (error: 
 // Deterministic hook host: execute the production controller, React dependency
 // effects and save queue without a browser or a second React renderer package.
 function harness(initial = assessment) {
+  let locale: "en" | "pt-PT" = "en";
   let slots: any[] = [], index = 0, dirty = false;
   let effects: Array<() => void> = [];
   const timers = new Map<number, () => void>(); let timerId = 0;
@@ -42,7 +46,7 @@ function harness(initial = assessment) {
     assert.ok(filename, path);
     if (cache.has(filename)) return cache.get(filename);
     const exports = {}; cache.set(filename, exports);
-    const localRequire = (id: string): any => id === "react" ? react : id === "next/navigation" ? { useRouter: () => router } : id === "@/api/axios" ? api : id.startsWith("@/") ? load(resolve(sourceRoot, id.slice(2))) : id.startsWith(".") ? load(resolve(dirname(filename), id)) : require(id);
+    const localRequire = (id: string): any => id === "next-intl" ? { useTranslations: (namespace: "evaluation" | "errors") => createTranslator({ locale, messages: locale === "en" ? en : pt, namespace }) } : id === "react" ? react : id === "next/navigation" ? { useRouter: () => router } : id === "@/api/axios" ? api : id.startsWith("@/") ? load(resolve(sourceRoot, id.slice(2))) : id.startsWith(".") ? load(resolve(dirname(filename), id)) : require(id);
     const { outputText } = ts.transpileModule(readFileSync(filename, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } });
     new Function("require", "exports", "window", "document", "setTimeout", "clearTimeout", outputText)(localRequire, exports, window, document, (fn: () => void, delay: number) => { assert.equal(delay, 1000); timers.set(++timerId, fn); return timerId; }, (id: number) => timers.delete(id));
     return exports;
@@ -55,7 +59,7 @@ function harness(initial = assessment) {
     return current;
   }
   render();
-  return { render, requests, pushes, listeners, setPut: (fn: typeof put) => { put = fn; }, setPost: (fn: typeof post) => { post = fn; }, tick: () => { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(fn => fn()); }, dispose: () => slots.forEach(slot => slot?.cleanup?.()) };
+  return { render, requests, pushes, listeners, setLocale: (value: typeof locale) => { locale = value; }, setPut: (fn: typeof put) => { put = fn; }, setPost: (fn: typeof post) => { post = fn; }, tick: () => { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(fn => fn()); }, dispose: () => slots.forEach(slot => slot?.cleanup?.()) };
 }
 
 test("evaluation autosaves after debounce and serializes newer edits without overwriting them", async () => {
@@ -143,5 +147,50 @@ test("page-managed home saving takes precedence over the evaluation link guard",
       preventDefault() { assert.fail("The home link owns saving both responses and evaluation"); }, stopPropagation() { assert.fail("The home link must receive the click"); } });
     assert.equal(h.requests.length, 0);
     assert.deepEqual(h.pushes, []);
+  } finally { h.dispose(); }
+});
+
+test("locale changes retain pending review saves and translate their eventual error without another write", async () => {
+  const h = harness();
+  try {
+    const save = deferred(); h.setPut(() => save.promise);
+    h.render().updateReview("D_M_1_2", { validationStatus: "ADJUSTED", manualScore: 3, reviewerNote: "Authored note" });
+    h.render().updateRemarks("Authored remarks");
+    const saving = h.render().flush();
+    h.setLocale("pt-PT");
+    assert.equal(h.render().reviews.D_M_1_2.manualScore, 3);
+    assert.equal(h.render().finalRemarks, "Authored remarks");
+    assert.equal(h.requests.length, 1);
+    save.reject({ response: { status: 400, data: { errorCode: "REQUEST_REJECTED", message: "Private diagnostic" } } });
+    assert.equal(await saving, false);
+    assert.equal(h.render().error, pt.errors.evaluationSave);
+    h.setLocale("en");
+    assert.equal(h.render().error, en.errors.evaluationSave);
+    assert.equal(h.requests.length, 1);
+    h.setPut(async () => ({})); await h.render().flush();
+    assert.deepEqual(h.requests[1].data, h.requests[0].data);
+  } finally { h.dispose(); }
+});
+
+test("agent results and untouched-review merging remain canonical across a locale change", async () => {
+  const h = harness();
+  try {
+    const agent = deferred(); h.setPost(() => agent.promise);
+    const generating = h.render().runAgent();
+    h.render().updateReview("D_M_1_1", { validationStatus: "FLAGGED", reviewerNote: "Human note" });
+    h.setLocale("pt-PT"); h.render();
+    agent.resolve({ data: { assessmentId: 41, summary: "Generated summary", questionEvaluations: {
+      D_M_1_1: { validationStatus: "ACCEPTED", reviewerNote: "Overwrite" },
+      D_M_1_2: { validationStatus: "ACCEPTED", manualScore: 3, reviewerNote: "Generated note" },
+    } } }); await generating;
+    assert.equal(h.render().notice, pt.evaluation.agentApplied);
+    assert.equal(h.render().agentReport.summary, "Generated summary");
+    assert.equal(h.render().reviews.D_M_1_1.validationStatus, "FLAGGED");
+    assert.equal(h.render().reviews.D_M_1_1.reviewerNote, "Human note");
+    h.setLocale("en");
+    assert.equal(h.render().notice, en.evaluation.agentApplied);
+    await h.render().flush();
+    assert.equal(h.requests[0].data.questionEvaluations.D_M_1_2.manualScore, 3);
+    assert.equal(h.requests[0].data.evaluatorInsight, "Generated summary");
   } finally { h.dispose(); }
 });

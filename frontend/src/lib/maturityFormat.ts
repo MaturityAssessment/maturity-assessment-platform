@@ -42,12 +42,14 @@ export function getLevelNumber(
 export function formatLevelWithNumber(
   levelName: string | null | undefined,
   levels: MaturityLevel[] | null | undefined,
-  scaleN: number
+  scaleN: number,
+  label: (values: { name: string; level: number; total: number }) => string,
+  unavailable: string
 ): string {
-  if (!levelName) return "N/A";
+  if (!levelName) return unavailable;
   const levelNumber = getLevelNumber(levelName, levels ?? null);
   return levelNumber != null
-    ? `${levelName} (Level ${levelNumber} of ${scaleN})`
+    ? label({ name: levelName, level: levelNumber, total: scaleN })
     : levelName;
 }
 

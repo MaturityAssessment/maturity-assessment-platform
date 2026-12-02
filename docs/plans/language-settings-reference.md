@@ -123,6 +123,8 @@ Translate user provisioning/approval and assessment administration, action confi
 
 All feature slices must be complete. Compare affected UI/source against inventory ownership; check terminology, accessible text, residual English UI fallbacks and temporary application-specific type dependencies in shared helpers. Reuse the catalog validator; do not write a second extraction/translation platform or broadly refactor existing tests.
 
+L07B visual finding: the existing practice-workspace `TopNavbar` in `AssessmentFlow.tsx` crowds the model title/subtitle and save/retry actions at 390px, especially in Portuguese with a save error. Correct the shared header layout here; L07B controls remain reachable through the practice scroller.
+
 Resolve the documented baseline lint violations in a bounded change without disabling rules. Review remaining findings and fix release-affecting defects with targeted checks; list any nonblocking follow-up separately. Done: feature coverage is accounted for, baseline checks can run normally, and L12B has a short exact checklist rather than an implementation backlog. If a substantial missing area is discovered, give it an explicit slice and complete it before release verification.
 
 ## L12B Release verification

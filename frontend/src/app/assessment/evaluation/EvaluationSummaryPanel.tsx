@@ -1,5 +1,7 @@
 "use client";
 
+import { useFormatter, useTranslations } from "next-intl";
+import { formatAssessmentTimestamp } from "../assessmentDates";
 import AssessmentCompletionResults from "../AssessmentCompletionResults";
 import { CalendarDays, FileStack, Gauge, UserRound } from "lucide-react";
 import { formatScore1ToN, formatLevelWithNumber } from "@/lib/maturityFormat";
@@ -17,37 +19,43 @@ export default function EvaluationSummaryPanel({
   maturityModel,
   evidenceCount,
 }: EvaluationSummaryPanelProps) {
+  const t = useTranslations("evaluation");
+  const ta = useTranslations("assessment");
+  const tm = useTranslations("models");
+  const format = useFormatter();
   const scaleN = Math.max(2, maturityModel?.levels?.length ?? 5);
   const stats = [
     {
-      label: "Respondent",
-      value: assessment.userEmail || "Unknown user",
+      label: t("respondent"),
+      value: assessment.userEmail || t("unknownUser"),
       icon: UserRound,
     },
     {
-      label: "Submitted",
+      label: t("submitted"),
       value: assessment.createdAt
-        ? new Date(assessment.createdAt).toLocaleDateString()
-        : "N/A",
+        ? formatAssessmentTimestamp(format, assessment.createdAt, false)
+        : ta("notAvailable"),
       icon: CalendarDays,
     },
     {
-      label: "Preliminary level",
-      value: assessment.scoreState === "withheld" ? "Withheld" : formatLevelWithNumber(
+      label: t("preliminaryLevel"),
+      value: assessment.scoreState === "withheld" ? ta("withheld") : formatLevelWithNumber(
         assessment.overallMaturityLevel,
         maturityModel?.levels ?? null,
-        scaleN
+        scaleN,
+        values => t("levelWithNumber", values),
+        ta("notAvailable")
       ),
       icon: Gauge,
     },
     {
-      label: "Preliminary score",
-      value: assessment.scoreState === "withheld" ? "Withheld" : formatScore1ToN(assessment.overallAverage, scaleN),
+      label: t("preliminaryScore"),
+      value: assessment.scoreState === "withheld" ? ta("withheld") : formatScore1ToN(assessment.overallAverage, scaleN, format),
       icon: Gauge,
     },
     {
-      label: "Evidence files/links",
-      value: String(evidenceCount),
+      label: t("evidenceCount"),
+      value: format.number(evidenceCount),
       icon: FileStack,
     },
   ];
@@ -57,25 +65,25 @@ export default function EvaluationSummaryPanel({
       <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="flex flex-col gap-1">
           <p className="text-xs font-semibold uppercase text-gray-500">
-            Assessment review
+            {t("assessmentReview")}
           </p>
           <h2 className="text-lg font-semibold text-slate-900">
-            {maturityModel?.name || "Maturity model"}
+            {maturityModel?.name || tm("model")}
           </h2>
           <p className="text-sm text-gray-600">
-            {assessment.domainName || maturityModel?.domain?.name || "No domain"}{" "}
+            {assessment.domainName || maturityModel?.domain?.name || tm("unassignedDomain")}{" "}
             {assessment.maturityModelVersion || maturityModel?.version
-              ? `/ Version ${assessment.maturityModelVersion || maturityModel?.version}`
+              ? `/ ${t("version", { version: assessment.maturityModelVersion || maturityModel?.version || 0 })}`
               : ""}
           </p>
         </div>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          {stats.map((stat) => {
+          {stats.map((stat, index) => {
             const Icon = stat.icon;
             return (
               <div
-                key={stat.label}
+                key={index}
                 className="min-w-0"
               >
                 <div className="flex items-center gap-2 text-xs font-medium text-gray-500">

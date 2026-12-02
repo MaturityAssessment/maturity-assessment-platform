@@ -130,3 +130,11 @@ L07 can now translate the evaluation queue and `app/assessment/evaluation/` cont
 - Passed `yarn check:messages`, `yarn typecheck`, `yarn test` (68 files), changed-runtime lint, `yarn build-storybook` and `git diff --check`. Production build is due at L07 completion; the baseline lint blocker remains L12A.
 - Extended the assessment checkpoint: `LANGUAGE_CHECK_SLICE=L07A node scripts/check-language-assessment.cjs`, with documented Playwright/base URL variables. Both-language queue/open/overview/question/next/summary journeys, delete/403 errors, retry/loading/empty, legacy redirect, respondent permissions and 390px layouts passed without hydration/message errors. APIs are mocked; live integration remains unverified.
 - Next: L07B review controls, hook feedback and agent/report interface. Preserve unsaved reviews/assistant threads and canonical payload/report content.
+
+## L07B completion evidence and L08A handoff
+
+- Completed 2 December 2026: EN/PT review controls, summaries, evidence/agent interface, import validation, feedback and confirmations. Authored/generated content and report/export serialization remain unchanged.
+- Stable issues translate at display time; locale changes retain notes, scores, selection, pending saves, agent work and assistant threads. Added focused save/agent/import contract tests; scoring and payloads stay canonical.
+- Passed `check:messages`, `typecheck`, `yarn test` (68 files), changed-runtime lint, Storybook and `git diff --check`. Standard production build hit the eight known L12A lint errors; diagnostic `--no-lint` build passed.
+- Production-artifact checkpoint `LANGUAGE_CHECK_SLICE=L07B node scripts/check-language-assessment.cjs` passed: EN/PT errors/drafts/agent state, matching JSON exports, completion/return payloads, cancellation, read-only permissions and 1440/1280/390px checks. Assistant Settings uses nested state isolation; APIs are fixtures, not live integration.
+- Next: L08A. L12A also owns the recorded crowded mobile practice header; Portuguese stays development-only until L12B.

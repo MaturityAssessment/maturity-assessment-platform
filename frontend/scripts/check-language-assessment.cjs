@@ -1,5 +1,5 @@
 // L06/L07: real locale actions and assessment components with intercepted API fixtures.
-// LANGUAGE_CHECK_SLICE=L07A runs only the evaluation queue/overview/navigation check.
+// LANGUAGE_CHECK_SLICE=L07A or L07B runs only that evaluation checkpoint.
 // Does not create accounts or change backend data.
 const assert = require('node:assert/strict');
 const playwrightModule = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -78,6 +78,161 @@ const log = { id: 1, assessmentId: 42, actorName: 'Authored colleague', actorRol
     assert.equal(page.url(), url); assert.equal(await page.evaluate(() => window.l06Marker), 'retained');
   }
   try {
+    if (process.env.LANGUAGE_CHECK_SLICE === 'L07B') {
+      const evaluator = { ...user, role: 'CURATOR' };
+      const pending = { ...completed, isCompleted: false, status: 'PENDING_REVIEW', evaluatorInsight: '',
+        questionEvaluations: Object.fromEntries(questions.map((q, i) => [`D1_M1_21_${q.id}`, { questionId: q.id, response: [true, 2, 'choice:0', [], 3, 50, 'Authored written response'][i], initialScore: 0.5,
+          validationStatus: 'ACCEPTED', manualScore: i === 6 ? 2 : undefined, reviewerNote: '' }])) };
+      const review = await fixture(pending, { user: evaluator });
+      const { page, state } = review;
+      let rejectSave = true;
+      state.handlers['PUT /api/v1/assessments/42/evaluation/reviews'] = () => rejectSave
+        ? { status: 400, json: { errorCode: 'REQUEST_REJECTED', message: 'Private diagnostic' } } : { status: 200, json: {} };
+      await page.goto(base + '/assessment?draftId=42&mode=evaluation&tab=evaluation');
+      await expect(page.getByRole('heading', { name: en.evaluation.panelTitle, exact: true })).toBeVisible();
+      await expect(page.getByText('1.5 / 2', { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: /All questions/ }).click();
+      await page.getByRole('searchbox', { name: en.evaluation.searchQuestions, exact: true }).fill('Authored boolean');
+      await page.getByLabel(en.evaluation.finalRemarks, { exact: true }).fill('Unsaved authored final remarks');
+      await expect(page.getByRole('alert').filter({ hasText: en.errors.evaluationSave }).first()).toBeVisible();
+      const callsBeforeLocale = state.calls.length;
+      await switchTo(page, 'pt-PT');
+      await expect(page.getByLabel(pt.evaluation.finalRemarks, { exact: true })).toHaveValue('Unsaved authored final remarks');
+      await expect(page.getByRole('searchbox', { name: pt.evaluation.searchQuestions, exact: true })).toHaveValue('Authored boolean');
+      await expect(page.getByRole('button', { name: /Todas as perguntas/ })).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByRole('alert').filter({ hasText: pt.errors.evaluationSave }).first()).toBeVisible();
+      await expect(page.getByText('1,5 / 2', { exact: true })).toBeVisible();
+      assert.equal(state.calls.length, callsBeforeLocale);
+      await page.getByRole('button').filter({ hasText: 'Authored boolean question' }).click();
+      const boolean = page.locator('#evaluation-question-D1_M1_21_31');
+      await boolean.getByRole('button', { name: pt.evaluation.adjust, exact: true }).click();
+      await boolean.getByLabel(pt.evaluation.manualResult, { exact: true }).selectOption('0');
+      await boolean.getByLabel(pt.evaluation.reviewerNote, { exact: true }).fill('Unsaved authored reviewer note');
+      await expect(page.getByRole('alert').filter({ hasText: pt.errors.evaluationSave }).first()).toBeVisible();
+      await expect.poll(() => state.calls.filter(c => c.method === 'PUT').length).toBeGreaterThan(1);
+      await page.setViewportSize({ width: 390, height: 900 });
+      await boolean.getByLabel(pt.evaluation.reviewerNote, { exact: true }).scrollIntoViewIfNeeded();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Portuguese question layout');
+      await page.screenshot({ path: '/tmp/l07b-question-pt-mobile.png', fullPage: true });
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      const beforeQuestionLocale = state.calls.length;
+      await switchTo(page, 'en');
+      await expect(boolean.getByLabel(en.evaluation.manualResult, { exact: true })).toHaveValue('0');
+      await expect(boolean.getByLabel(en.evaluation.reviewerNote, { exact: true })).toHaveValue('Unsaved authored reviewer note');
+      await expect(boolean.getByRole('button', { name: en.evaluation.adjust, exact: true })).toHaveAttribute('aria-pressed', 'true');
+      assert.equal(state.calls.length, beforeQuestionLocale);
+      for (const width of [1440, 1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `question layout ${width}`);
+      }
+      await page.screenshot({ path: '/tmp/l07b-question-mobile.png', fullPage: true });
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.getByRole('button', { name: en.evaluation.summary, exact: true }).click();
+      await page.getByLabel(en.evaluation.importReport, { exact: true }).setInputFiles({ name: 'wrong.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ assessmentId: 99, summary: 'Wrong assessment' })) });
+      await expect(page.getByRole('alert').filter({ hasText: 'assessmentId 99' }).first()).toBeVisible();
+      const beforeImportLocale = state.calls.length;
+      await switchTo(page, 'pt-PT');
+      await expect(page.getByRole('alert').filter({ hasText: 'não corresponde a esta avaliação (42)' }).first()).toBeVisible();
+      assert.equal(state.calls.length, beforeImportLocale);
+      const report = { assessmentId: 42, summary: 'Authored imported summary', warnings: [{ severity: 'high', message: 'Authored imported warning' }], nextSteps: ['Authored imported next step'] };
+      await page.getByLabel(pt.evaluation.importReport, { exact: true }).setInputFiles({ name: 'report.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(report)) });
+      await expect(page.getByRole('heading', { name: pt.evaluation.agentSummary, exact: true })).toBeVisible();
+      await expect(page.getByText('Authored imported summary', { exact: true })).toBeVisible();
+      await expect(page.getByText(pt.evaluation.severityHigh, { exact: true })).toBeVisible();
+      await expect(page.getByLabel(pt.evaluation.finalRemarks, { exact: true })).toHaveValue('Unsaved authored final remarks');
+      async function exportedContext(label) {
+        const downloadPromise = page.waitForEvent('download');
+        await page.getByRole('button', { name: label, exact: true }).click();
+        const download = await downloadPromise;
+        return JSON.parse(require('node:fs').readFileSync(await download.path(), 'utf8'));
+      }
+      const ptExport = await exportedContext(pt.evaluation.exportJson);
+      await switchTo(page, 'en');
+      const enExport = await exportedContext(en.evaluation.exportJson);
+      delete ptExport.exportedAt; delete enExport.exportedAt;
+      assert.deepEqual(ptExport, enExport);
+      assert.equal(enExport.evaluatorTask.expectedImportSchema.summary, 'Short assessment summary.');
+      assert.equal(enExport.assessment.status, 'PENDING_REVIEW');
+      let releaseAgent;
+      const agentGate = new Promise(resolve => { releaseAgent = resolve; });
+      state.handlers['POST /api/v1/assessments/42/agent-evaluation/draft'] = async () => { await agentGate; return { status: 200, json: { assessmentId: 42, summary: 'Generated summary unchanged', warnings: [], questionEvaluations: {}, nextSteps: [] } }; };
+      await page.getByRole('button', { name: en.evaluation.agentRun, exact: true }).click();
+      await expect(page.getByRole('button', { name: en.evaluation.agentRunning, exact: true })).toBeDisabled();
+      const beforeAgentLocale = state.calls.length;
+      await switchTo(page, 'pt-PT');
+      await expect(page.getByRole('button', { name: pt.evaluation.agentRunning, exact: true })).toBeDisabled();
+      assert.equal(state.calls.length, beforeAgentLocale);
+      releaseAgent();
+      await expect(page.getByText(pt.evaluation.agentApplied, { exact: true })).toBeVisible();
+      await expect(page.getByText('Generated summary unchanged', { exact: true })).toBeVisible();
+      await expect(page.getByLabel(pt.evaluation.finalRemarks, { exact: true })).toHaveValue('Unsaved authored final remarks');
+      for (const width of [1440, 1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `summary layout ${width}`);
+      }
+      await page.screenshot({ path: '/tmp/l07b-summary-mobile.png', fullPage: true });
+      rejectSave = false;
+      await page.getByRole('button', { name: pt.evaluation.finish, exact: true }).click();
+      await expect(page).toHaveURL(/\/evaluate$/);
+      const saves = state.calls.filter(c => /evaluation\/reviews$/.test(c.path));
+      const lastSave = JSON.parse(saves.at(-1).body);
+      assert.deepEqual(lastSave.questionEvaluations.D1_M1_21_31, { questionId: 31, validationStatus: 'ADJUSTED', manualScore: 0, reviewerNote: 'Unsaved authored reviewer note' });
+      assert.equal(lastSave.evaluatorInsight, 'Unsaved authored final remarks');
+      assert.deepEqual(JSON.parse(state.calls.find(c => /evaluation\/finish$/.test(c.path)).body), { evaluatorInsight: 'Unsaved authored final remarks' });
+      await review.ctx.close();
+      console.log('PASS L07B bilingual review filters, unsaved notes/scores/status, retained errors and in-flight agent state; canonical completion; locale-independent JSON export; 1440/1280/390 layouts');
+
+      const returned = await fixture({ ...pending, questionEvaluations: { ...pending.questionEvaluations, D1_M1_21_31: { ...pending.questionEvaluations.D1_M1_21_31, validationStatus: 'FLAGGED', reviewerNote: 'Authored correction request' } } }, { user: evaluator });
+      await returned.page.goto(base + '/assessment?draftId=42&mode=evaluation&tab=evaluation');
+      for (const locale of ['en', 'pt-PT']) {
+        await switchTo(returned.page, locale);
+        const messages = locale === 'en' ? en : pt;
+        let confirmationMessage;
+        returned.page.once('dialog', async dialog => { confirmationMessage = dialog.message(); await dialog.dismiss(); });
+        await returned.page.getByRole('button', { name: messages.evaluation.requestChanges, exact: true }).click();
+        assert.equal(confirmationMessage, messages.evaluation.sendBackConfirmation.match(/one \{([^}]+)\}/)[1].replace('#', '1'));
+        assert.equal(returned.state.calls.filter(c => /evaluation\/send-back$/.test(c.path)).length, 0);
+      }
+      returned.page.once('dialog', dialog => dialog.accept());
+      await returned.page.getByRole('button', { name: pt.evaluation.requestChanges, exact: true }).click();
+      await expect(returned.page).toHaveURL(/\/evaluate$/);
+      assert.deepEqual(JSON.parse(returned.state.calls.find(c => /evaluation\/send-back$/.test(c.path)).body), { evaluatorInsight: '' });
+      await returned.ctx.close();
+      const readOnly = await fixture(completed, { user: evaluator });
+      await readOnly.page.goto(base + '/assessment?draftId=42&mode=evaluation&tab=evaluation');
+      await switchTo(readOnly.page, 'pt-PT');
+      await expect(readOnly.page.getByText(pt.evaluation.readOnlyStatus.replace('{status}', pt.common.status.completed), { exact: true })).toBeVisible();
+      await expect(readOnly.page.getByRole('button', { name: pt.evaluation.finish, exact: true })).toHaveCount(0);
+      await expect(readOnly.page.getByRole('button', { name: pt.evaluation.agentRun, exact: true })).toHaveCount(0);
+      assert.equal(readOnly.state.calls.filter(c => c.method !== 'GET').length, 0);
+      await readOnly.ctx.close();
+
+      // The evaluator's responses are read-only; the existing respondent assistant
+      // remains the reachable place to verify the shared workspace thread boundary.
+      const chat = await fixture();
+      chat.state.handlers['POST /api/v1/assistant/chat'] = () => ({ status: 200, json: { answer: 'Generated assistant reply unchanged' } });
+      await chat.page.goto(base + '/assessment/D1/M1/P1?draftId=42');
+      await chat.page.getByRole('button', { name: en.assistant.askAboutItem }).first().click();
+      let assistant = chat.page.getByRole('dialog', { name: en.assistant.itemHelp, exact: true });
+      await assistant.getByRole('textbox', { name: en.assistant.message, exact: true }).fill('Authored conversation');
+      await assistant.getByRole('button', { name: en.assistant.send, exact: true }).click();
+      await expect(assistant.getByText('Generated assistant reply unchanged', { exact: true })).toBeVisible();
+      await assistant.getByRole('textbox', { name: en.assistant.message, exact: true }).fill('Unsent assistant draft');
+      const beforeThreadLocale = chat.state.calls.length;
+      await switchTo(chat.page, 'pt-PT', true);
+      assistant = chat.page.getByRole('dialog', { name: pt.assistant.itemHelp, exact: true });
+      await expect(assistant.getByRole('textbox', { name: pt.assistant.message, exact: true })).toHaveValue('Unsent assistant draft');
+      await expect(assistant.getByText('Generated assistant reply unchanged', { exact: true })).toBeVisible();
+      assert.equal(chat.state.calls.length, beforeThreadLocale);
+      await assistant.getByRole('button', { name: pt.assistant.send, exact: true }).click();
+      await expect(assistant.getByText('Generated assistant reply unchanged', { exact: true })).toHaveCount(2);
+      const threads = chat.state.calls.filter(c => c.path.endsWith('/assistant/chat')).map(c => JSON.parse(c.body).threadId);
+      assert.equal(new Set(threads).size, 1);
+      await chat.ctx.close();
+      assert.deepEqual(browserErrors, []);
+      console.log('PASS L07B translated send-back confirmation/cancellation and canonical payload, read-only permissions, retained assistant thread/replies/draft; no page/hydration/message errors');
+      return;
+    }
     if (process.env.LANGUAGE_CHECK_SLICE === 'L07A') {
       const pending = { ...draft, status: 'PENDING_REVIEW', userEmail: user.email, overallAverage: 1.5, overallMaturityLevel: 'Authored final', updatedAt: '2026-12-02T00:30:00Z',
         questionEvaluations: Object.fromEntries(questions.map((q, i) => [`D1_M1_21_${q.id}`, { questionId: q.id, response: [true, 2, 'a', [], 3, 50, 'Authored written response'][i], initialScore: 0.5,

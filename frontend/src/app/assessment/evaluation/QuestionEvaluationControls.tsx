@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { isNotApplicableAnswer } from "@/lib/notApplicable";
 import {
@@ -29,6 +30,9 @@ export default function QuestionEvaluationControls({
   scoreOptions,
   onChange,
 }: QuestionEvaluationControlsProps) {
+  const t = useTranslations("evaluation");
+  const format = useFormatter();
+  const tc = useTranslations("assessment");
   const [noteExpanded, setNoteExpanded] = useState(
     Boolean(review.reviewerNote)
   );
@@ -52,8 +56,8 @@ export default function QuestionEvaluationControls({
   const scalePointCount = question.question.scalePointCount ?? 5;
   const manualScoreOptions = isBoolean
     ? [
-        { value: 0, label: "Incorrect" },
-        { value: 1, label: "Correct" },
+        { value: 0, label: t("incorrect") },
+        { value: 1, label: t("correct") },
       ]
     : isScale
       ? Array.from({ length: scalePointCount }, (_, index) => {
@@ -70,7 +74,7 @@ export default function QuestionEvaluationControls({
                 : undefined;
           return {
             value,
-            label: `Point ${point}${endpointLabel?.trim() ? `: ${endpointLabel}` : ""}`,
+            label: endpointLabel?.trim() ? t("pointWithLabel", { point, label: endpointLabel }) : t("point", { point }),
           };
         })
     : isMultipleChoice
@@ -113,7 +117,7 @@ export default function QuestionEvaluationControls({
             )}
           >
             <Check className="h-3.5 w-3.5" />
-            Accept
+            {t("accept")}
           </button>
           <button
             type="button"
@@ -127,9 +131,9 @@ export default function QuestionEvaluationControls({
             )}
           >
             <Edit3 className="h-3.5 w-3.5" />
-            Adjust
+            {t("adjust")}
           </button>
-          <Tippy content="Flag this answer using the shared practice evidence for follow-up. A reviewer note is required.">
+          <Tippy content={t("flagHelp")}>
             <button
               type="button"
               aria-pressed={review.validationStatus === "FLAGGED"}
@@ -140,10 +144,10 @@ export default function QuestionEvaluationControls({
                   ? "border-red-600 bg-red-600 text-white"
                   : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
               )}
-              aria-label="Flag answer or evidence"
+              aria-label={t("flagLabel")}
             >
               <Flag className="h-4 w-4" />
-              Flag
+              {t("flag")}
             </button>
           </Tippy>
         </div>
@@ -154,19 +158,19 @@ export default function QuestionEvaluationControls({
         <p className="mt-2 text-xs font-medium text-gray-600">
           {question.initialScore != null
             ? notApplicable
-              ? `Initial N/A score: ${question.initialScore}`
+              ? t("initialNaScore", { score: format.number(question.initialScore, { maximumFractionDigits: 20 }) })
               : isBoolean
-              ? `Initial automated result: ${question.initialScore === 1 ? "Correct" : "Incorrect"}`
+              ? t("initialBoolean", { score: question.initialScore === 1 ? "correct" : "incorrect" })
               : isScale
-                ? "Initial automated result calculated from the scale response"
+                ? t("initialScale")
               : isMultipleChoice
-                ? "Initial automated result calculated from the selected option"
+                ? t("initialChoice")
               : isMultipleSelection
-                ? `Initial cumulative result: ${question.initialScore}`
+                ? t("initialCumulative", { score: format.number(question.initialScore, { maximumFractionDigits: 20 }) })
               : isRangeQuestion
-                ? "Initial automated result calculated from the numeric response"
-              : `Initial automated score: ${question.initialScore}`
-            : "Not automatically scored"}
+                ? t("initialNumeric")
+              : t("initialScore", { score: format.number(question.initialScore, { maximumFractionDigits: 20 }) })
+            : t("notAutomaticallyScored")}
         </p>
 
           {needsScore && (
@@ -177,19 +181,19 @@ export default function QuestionEvaluationControls({
                 className="text-sm font-semibold text-gray-900"
               >
                 {notApplicable
-                  ? "Manual normalized score"
+                  ? t("manualNormalized")
                   : isBoolean
-                  ? "Manual result"
+                  ? t("manualResult")
                   : isScale
-                    ? "Manual scale point"
+                    ? t("manualPoint")
                     : isMultipleChoice
-                      ? "Manual option"
+                      ? t("manualOption")
                     : usesNormalizedInput
-                      ? "Manual normalized score"
-                    : "Manual score"}
+                      ? t("manualNormalized")
+                    : t("manualScore")}
               </label>
               <span className="text-xs font-medium text-red-600">
-                Required
+                {tc("required")}
               </span>
             </div>
             {usesNormalizedInput ? (
@@ -207,7 +211,7 @@ export default function QuestionEvaluationControls({
                       : undefined,
                   })
                 }
-                placeholder="0 to 1"
+                placeholder={t("normalizedPlaceholder")}
                 className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             ) : (
@@ -225,12 +229,12 @@ export default function QuestionEvaluationControls({
               >
                 <option value="">
                   {isBoolean
-                    ? "Select result"
+                    ? t("selectResult")
                     : isScale
-                      ? "Select scale point"
+                      ? t("selectPoint")
                       : isMultipleChoice
-                        ? "Select option"
-                        : "Select maturity level"}
+                        ? t("selectOption")
+                        : t("selectLevel")}
                 </option>
                 {manualScoreOptions.map((score, index) => (
                   <option key={`${score.value}-${index}`} value={score.value}>
@@ -251,7 +255,7 @@ export default function QuestionEvaluationControls({
                 className="inline-flex h-9 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"
               >
                 <MessageSquarePlus className="h-4 w-4" />
-                Add note
+                {t("addNote")}
               </button>
             ) : (
               <>
@@ -260,11 +264,11 @@ export default function QuestionEvaluationControls({
                     htmlFor={`note-${question.responseKey}`}
                     className="text-sm font-semibold text-gray-900"
                   >
-                    Reviewer note
+                    {t("reviewerNote")}
                   </label>
                   {needsNote && (
                     <span className="text-xs font-medium text-red-600">
-                      Required
+                      {tc("required")}
                     </span>
                   )}
                 </div>
@@ -277,7 +281,7 @@ export default function QuestionEvaluationControls({
                   }
                   rows={3}
                   className="w-full resize-y border-0 border-b border-gray-300 bg-transparent px-0 py-2 text-sm text-gray-900 outline-none focus:border-blue-600 focus:ring-0"
-                  placeholder="Add evaluation notes for this answer."
+                  placeholder={t("notePlaceholder")}
                 />
               </>
             )}

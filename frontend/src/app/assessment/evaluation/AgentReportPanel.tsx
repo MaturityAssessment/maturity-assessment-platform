@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import type { RequestIssue } from "@/i18n/requestError";
 import { useRef, type ChangeEvent } from "react";
 import {
   AlertTriangle,
@@ -43,7 +45,7 @@ interface AgentReportPanelProps {
   localAgentLoading: boolean;
   onImport: (report: AgentReport, formattedInsight: string) => void;
   onRunLocalAgent: () => void;
-  onError: (message: string | null) => void;
+  onError: (issue: RequestIssue | null) => void;
 }
 
 export default function AgentReportPanel({
@@ -57,6 +59,7 @@ export default function AgentReportPanel({
   onRunLocalAgent,
   onError,
 }: AgentReportPanelProps) {
+  const t = useTranslations("evaluation");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleExport = () => {
@@ -88,8 +91,8 @@ export default function AgentReportPanel({
       const report = parseAgentReport(parsed, assessment.id);
       onImport(report, formatAgentReportForInsight(report));
       onError(null);
-    } catch (err: any) {
-      onError(err?.message || "Failed to import agent report JSON.");
+    } catch (err) {
+      onError(err instanceof AgentReportIssue ? err.issue : { key: "agentImport" });
     } finally {
       event.target.value = "";
     }
@@ -102,16 +105,15 @@ export default function AgentReportPanel({
           <Sparkles className="mt-1 h-5 w-5 text-blue-600" />
           <div>
             <h2 className="text-lg font-semibold text-gray-950">
-              Agent-assisted review
+              {t("agentTitle")}
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-600">
-              Export the assessment context for external analysis, then import a
-              JSON report as advisory guidance for final remarks.
+              {t("agentHelp")}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={onRunLocalAgent}
@@ -123,7 +125,7 @@ export default function AgentReportPanel({
             ) : (
               <Bot className="h-4 w-4" />
             )}
-            {localAgentLoading ? "Running beta..." : "Run local agent beta"}
+            {t(localAgentLoading ? "agentRunning" : "agentRun")}
           </button>
           <button
             type="button"
@@ -132,7 +134,7 @@ export default function AgentReportPanel({
             className="inline-flex h-9 min-w-[132px] items-center justify-center gap-2 whitespace-nowrap rounded-md border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Download className="h-4 w-4" />
-            Export JSON
+            {t("exportJson")}
           </button>
           <button
             type="button"
@@ -141,12 +143,13 @@ export default function AgentReportPanel({
             className="inline-flex h-9 min-w-[132px] items-center justify-center gap-2 whitespace-nowrap rounded-md bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Upload className="h-4 w-4" />
-            Import report
+            {t("importReport")}
           </button>
           <input
             ref={fileInputRef}
             type="file"
             accept="application/json,.json"
+            aria-label={t("importReport")}
             onChange={handleImport}
             className="hidden"
           />
@@ -155,8 +158,7 @@ export default function AgentReportPanel({
 
       <div className="mt-4 flex gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-        Agent reports are advisory. The local beta can prefill draft review
-        fields, but it never submits or completes the assessment.
+        {t("agentAdvisory")}
       </div>
 
       {error && (
@@ -167,18 +169,18 @@ export default function AgentReportPanel({
 
       {agentReport ? (
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
-          <ReportSection title="Summary">
+          <ReportSection title={t("agentSummary")}>
             <p>{agentReport.summary}</p>
           </ReportSection>
-          <ReportSection title="Warnings">
+          <ReportSection title={t("agentWarnings")}>
             {agentReport.warnings.length === 0 ? (
-              <p>No warnings included.</p>
+              <p>{t("agentNoWarnings")}</p>
             ) : (
               <ul className="space-y-2">
                 {agentReport.warnings.map((warning, index) => (
                   <li key={`${warning.responseKey || warning.questionId}-${index}`}>
                     <span className="font-semibold uppercase">
-                      {warning.severity}
+                      {t(warning.severity === "low" ? "severityLow" : warning.severity === "high" ? "severityHigh" : "severityMedium")}
                     </span>
                     : {warning.message}
                   </li>
@@ -186,9 +188,9 @@ export default function AgentReportPanel({
               </ul>
             )}
           </ReportSection>
-          <ReportSection title="Next steps">
+          <ReportSection title={t("agentNextSteps")}>
             {agentReport.nextSteps.length === 0 ? (
-              <p>No next steps included.</p>
+              <p>{t("agentNoNextSteps")}</p>
             ) : (
               <ol className="list-decimal space-y-1 pl-4">
                 {agentReport.nextSteps.map((step, index) => (
@@ -199,14 +201,14 @@ export default function AgentReportPanel({
           </ReportSection>
           {agentReport.documentSummaries &&
             agentReport.documentSummaries.length > 0 && (
-              <ReportSection title="Evidence summaries">
+              <ReportSection title={t("agentEvidenceSummaries")}>
                 <ul className="space-y-2">
                   {agentReport.documentSummaries.slice(0, 5).map((item, index) => (
                     <li key={`${item.evidenceId}-${item.practiceId}-${index}`}>
                       <span className="font-semibold">
-                        {item.fileName || item.urlHost || `Evidence ${item.evidenceId}`}
+                        {item.fileName || item.urlHost || t("agentEvidence", { id: item.evidenceId ?? "—" })}
                       </span>
-                      : {item.summary || item.warning || "Metadata only."}
+                      : {item.summary || item.warning || t("agentMetadataOnly")}
                     </li>
                   ))}
                 </ul>
@@ -214,7 +216,7 @@ export default function AgentReportPanel({
             )}
           {agentReport.processingNotes &&
             agentReport.processingNotes.length > 0 && (
-              <ReportSection title="Processing notes">
+              <ReportSection title={t("agentProcessingNotes")}>
                 <ul className="space-y-1">
                   {agentReport.processingNotes.slice(0, 5).map((note, index) => (
                     <li key={`${note}-${index}`}>{note}</li>
@@ -225,7 +227,7 @@ export default function AgentReportPanel({
         </div>
       ) : (
         <div className="mt-5 rounded-md border border-dashed border-gray-300 p-4 text-center text-sm text-gray-500">
-          No agent report imported.
+          {t("agentNoReport")}
         </div>
       )}
     </section>
@@ -331,22 +333,24 @@ function buildAgentAssessmentExport(
   };
 }
 
-function parseAgentReport(raw: unknown, assessmentId: number): AgentReport {
+class AgentReportIssue extends Error {
+  constructor(readonly issue: RequestIssue) { super(issue.key); }
+}
+
+export function parseAgentReport(raw: unknown, assessmentId: number): AgentReport {
   if (!raw || typeof raw !== "object") {
-    throw new Error("Agent report must be a JSON object.");
+    throw new AgentReportIssue({ key: "agentObject" });
   }
   const data = raw as Record<string, unknown>;
   const reportAssessmentId = Number(data.assessmentId);
   if (!Number.isFinite(reportAssessmentId)) {
-    throw new Error("Agent report must include a numeric assessmentId.");
+    throw new AgentReportIssue({ key: "agentAssessmentId" });
   }
   if (reportAssessmentId !== Number(assessmentId)) {
-    throw new Error(
-      `Agent report assessmentId ${reportAssessmentId} does not match this assessment (${assessmentId}).`
-    );
+    throw new AgentReportIssue({ key: "agentAssessmentMismatch", values: { reportId: reportAssessmentId, assessmentId } });
   }
   if (typeof data.summary !== "string" || !data.summary.trim()) {
-    throw new Error("Agent report must include a non-empty summary.");
+    throw new AgentReportIssue({ key: "agentSummary" });
   }
 
   const warningsInput = Array.isArray(data.warnings) ? data.warnings : [];
@@ -361,17 +365,15 @@ function parseAgentReport(raw: unknown, assessmentId: number): AgentReport {
     source: "import",
     warnings: warningsInput.map((item, index) => {
       if (!item || typeof item !== "object") {
-        throw new Error(`Warning ${index + 1} must be an object.`);
+        throw new AgentReportIssue({ key: "agentWarningObject", values: { index: index + 1 } });
       }
       const warning = item as Record<string, unknown>;
       const severity = String(warning.severity || "medium").toLowerCase();
       if (!["low", "medium", "high"].includes(severity)) {
-        throw new Error(
-          `Warning ${index + 1} severity must be low, medium, or high.`
-        );
+        throw new AgentReportIssue({ key: "agentWarningSeverity", values: { index: index + 1 } });
       }
       if (typeof warning.message !== "string" || !warning.message.trim()) {
-        throw new Error(`Warning ${index + 1} must include a message.`);
+        throw new AgentReportIssue({ key: "agentWarningMessage", values: { index: index + 1 } });
       }
       return {
         severity: severity as AgentReport["warnings"][number]["severity"],
@@ -390,7 +392,7 @@ function parseAgentReport(raw: unknown, assessmentId: number): AgentReport {
     }),
     inconsistencies: inconsistenciesInput.map((item, index) => {
       if (!item || typeof item !== "object") {
-        throw new Error(`Inconsistency ${index + 1} must be an object.`);
+        throw new AgentReportIssue({ key: "agentInconsistencyObject", values: { index: index + 1 } });
       }
       const inconsistency = item as Record<string, unknown>;
       if (
@@ -399,9 +401,7 @@ function parseAgentReport(raw: unknown, assessmentId: number): AgentReport {
         typeof inconsistency.observation !== "string" ||
         !inconsistency.observation.trim()
       ) {
-        throw new Error(
-          `Inconsistency ${index + 1} must include area and observation.`
-        );
+        throw new AgentReportIssue({ key: "agentInconsistencyFields", values: { index: index + 1 } });
       }
       return {
         area: inconsistency.area.trim(),

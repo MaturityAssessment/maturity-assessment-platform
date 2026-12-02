@@ -1,3 +1,4 @@
+import type { useTranslations } from "next-intl";
 import { isNotApplicableAnswer } from "../../../lib/notApplicable.ts";
 import { getSingleChoiceIndex, singleChoiceValue } from "../singleChoiceResponse.ts";
 import type {
@@ -10,7 +11,6 @@ import type {
 } from "./types";
 import type {
   Evidence,
-  MaturityLevel,
   MaturityModel,
   Question,
 } from "@/api/types";
@@ -25,12 +25,16 @@ export function buildResponseKey(
   return `${dimensionId ?? ""}_${moduleCode ?? ""}_${practiceId ?? ""}_${questionId}`;
 }
 
-export function formatResponseValue(value: unknown) {
-  if (isNotApplicableAnswer(value)) return "N/A (Not applicable)";
-  if (value === null || value === undefined) return "No response provided.";
-  if (typeof value === "string") return value.trim() || "No response provided.";
-  if (typeof value === "number" || typeof value === "boolean") {
-    return String(value);
+type EvaluationTranslator = ReturnType<typeof useTranslations<"evaluation">>;
+type EvaluationFormatter = { number: (value: number, options?: Intl.NumberFormatOptions) => string };
+
+export function formatResponseValue(value: unknown, t: EvaluationTranslator, format: EvaluationFormatter) {
+  if (isNotApplicableAnswer(value)) return t("notApplicable");
+  if (value === null || value === undefined) return t("noResponse");
+  if (typeof value === "string") return value.trim() || t("noResponse");
+  if (typeof value === "number") return format.number(value, { maximumFractionDigits: 20 });
+  if (typeof value === "boolean") {
+    return t(value ? "yes" : "no");
   }
   try {
     return JSON.stringify(value, null, 2);
@@ -42,27 +46,28 @@ export function formatResponseValue(value: unknown) {
 export function formatQuestionResponseValue(
   question: Question,
   value: unknown,
-  _levels: MaturityLevel[] | null | undefined
+  t: EvaluationTranslator,
+  format: EvaluationFormatter
 ) {
   if (!isAnswered(value)) {
-    return "No response provided.";
+    return t("noResponse");
   }
 
-  if (isNotApplicableAnswer(value)) return "N/A (Not applicable)";
+  if (isNotApplicableAnswer(value)) return t("notApplicable");
 
   if (question.type === "boolean") {
-    if (value === true || value === 1 || value === "1") return "Yes";
-    if (value === false || value === 0 || value === "0") return "No";
-    return formatResponseValue(value);
+    if (value === true || value === 1 || value === "1") return t("yes");
+    if (value === false || value === 0 || value === "0") return t("no");
+    return formatResponseValue(value, t, format);
   }
 
   if (question.type === "multiple_selection" && Array.isArray(value)) {
-    return value.length === 0 ? "None of the above" : value.map((index) => question.choices?.[index]?.label ?? "Unknown option").join("; ");
+    return value.length === 0 ? t("noneSelected") : value.map((index) => question.choices?.[index]?.label ?? t("unknownOption")).join("; ");
   }
   if (question.type === "multiple_choice") {
     const choice = question.choices?.[getSingleChoiceIndex(question, value) ?? -1];
     if (choice) return choice.label;
-    return "Configured option";
+    return t("configuredOption");
   }
 
   if (question.type === "likert") {
@@ -74,18 +79,20 @@ export function formatQuestionResponseValue(
         : selectedPoint === pointCount
           ? question.scaleMaxLabel
           : undefined;
-    return `Point ${selectedPoint} of ${pointCount}${endpointLabel?.trim() ? `: ${endpointLabel}` : ""}`;
+    return endpointLabel?.trim()
+      ? t("scaleResponseWithLabel", { point: selectedPoint, total: pointCount, label: endpointLabel })
+      : t("scaleResponse", { point: selectedPoint, total: pointCount });
   }
 
   if (question.type === "numeric" || question.type === "percentage") {
     const numericValue = Number(value);
     const suffix = question.type === "percentage" ? "%" : "";
     return Number.isFinite(numericValue)
-      ? `${numericValue}${suffix}`
-      : `${formatResponseValue(value)}${suffix}`;
+      ? `${format.number(numericValue, { maximumFractionDigits: 20 })}${suffix}`
+      : `${formatResponseValue(value, t, format)}${suffix}`;
   }
 
-  return formatResponseValue(value);
+  return formatResponseValue(value, t, format);
 }
 
 export function isAnswered(value: unknown) {
@@ -148,8 +155,8 @@ export function buildEvaluationModel(
             question,
             dimensionId,
             dimensionName: dimension.name || dimensionId,
-            moduleName: maturityModule.name || moduleCode || "Module",
-            practiceName: practice.name || "Practice",
+            moduleName: maturityModule.name || moduleCode || "",
+            practiceName: practice.name || "",
             responseValue,
             initialScore: savedEvaluation?.initialScore ?? null,
             requiresManualScore:
@@ -163,8 +170,8 @@ export function buildEvaluationModel(
           groups.push({
             practiceId: practice.id,
             evidence: evidenceByPractice.get(practice.id!) || [],
-            moduleName: maturityModule.name || moduleCode || "Module",
-            practiceName: practice.name || "Practice",
+            moduleName: maturityModule.name || moduleCode || "",
+            practiceName: practice.name || "",
             questions: groupQuestions,
           });
         }
@@ -234,8 +241,4 @@ export function calculateProgress(
       adjusted: 0,
     }
   );
-}
-
-export function questionTypeLabel(question: Question) {
-  return question.type.replace(/_/g, " ");
 }

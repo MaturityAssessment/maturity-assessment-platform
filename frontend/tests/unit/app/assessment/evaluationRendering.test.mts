@@ -459,3 +459,26 @@ test("conditional creation controls expose full references and distinguish selec
   assert.match(html, /Score is equal to/); assert.match(html, /Add condition lane/);
   assert.match(html, /Edit condition 1 what must be true/);
 });
+
+test("agent import rejects invalid reports with stable issues and preserves authored report data", () => {
+  const { parseAgentReport } = load(resolve(sourceRoot, "app/assessment/evaluation/AgentReportPanel.tsx"));
+  const valid = { assessmentId: 41, summary: "Authored summary", warnings: [{ severity: "high", message: "Authored warning", recommendation: "Authored recommendation" }], inconsistencies: [{ area: "Authored area", observation: "Authored observation" }], nextSteps: ["Authored next step"] };
+  for (const [raw, key, values] of [
+    [null, "agentObject", undefined], [{ ...valid, assessmentId: "invalid" }, "agentAssessmentId", undefined],
+    [{ ...valid, assessmentId: 42 }, "agentAssessmentMismatch", { reportId: 42, assessmentId: 41 }],
+    [{ ...valid, summary: "" }, "agentSummary", undefined],
+    [{ ...valid, warnings: [null] }, "agentWarningObject", { index: 1 }],
+    [{ ...valid, warnings: [{ severity: "unknown" }] }, "agentWarningSeverity", { index: 1 }],
+    [{ ...valid, warnings: [{}] }, "agentWarningMessage", { index: 1 }],
+    [{ ...valid, inconsistencies: [null] }, "agentInconsistencyObject", { index: 1 }],
+    [{ ...valid, inconsistencies: [{}] }, "agentInconsistencyFields", { index: 1 }],
+  ]) {
+    assert.throws(() => parseAgentReport(raw, 41), (error: any) => {
+      assert.deepEqual(error.issue, { key, ...(values ? { values } : {}) }); return true;
+    });
+  }
+  const report = parseAgentReport(valid, 41);
+  assert.equal(report.summary, valid.summary);
+  assert.deepEqual(report.warnings, valid.warnings.map(w => ({ ...w, questionId: undefined, responseKey: undefined })));
+  assert.deepEqual(report.nextSteps, valid.nextSteps);
+});

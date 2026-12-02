@@ -1,3 +1,7 @@
+import { createTranslator } from "next-intl";
+import en from "../../../../messages/en.json" with { type: "json" };
+const evaluationT = createTranslator({ locale: "en", messages: en, namespace: "evaluation" });
+const evaluationFormat = { number: (value: number, options?: Intl.NumberFormatOptions) => new Intl.NumberFormat("en", options).format(value) };
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { AssessmentPracticeStep } from "../../../../src/app/assessment/AssessmentStep.tsx";
@@ -129,8 +133,8 @@ test("multiple selection validates indexes and formats selected labels", async (
   }
   assert.equal(isQuestionComplete([]), true);
   assert.equal(isQuestionComplete(undefined), false);
-  assert.equal(formatQuestionResponseValue(question, [0, 1], []), "Policy; Training");
-  assert.equal(formatQuestionResponseValue(question, [], []), "None of the above");
+  assert.equal(formatQuestionResponseValue(question, [0, 1], evaluationT, evaluationFormat), "Policy; Training");
+  assert.equal(formatQuestionResponseValue(question, [], evaluationT, evaluationFormat), "None of the above");
 });
 
 
@@ -152,8 +156,8 @@ test("review labels distinguish single-choice options with the same score", asyn
   const { formatQuestionResponseValue } = await import("../../../../src/app/assessment/evaluation/evaluationModel.ts");
   const question = { ...step.practice.questions[0], type: "multiple_choice" as const,
     choices: [{ label: "Yes", score: 1 }, { label: "Not Applicable", score: 1 }] };
-  assert.equal(formatQuestionResponseValue(question, "choice:0", []), "Yes");
-  assert.equal(formatQuestionResponseValue(question, "choice:1", []), "Not Applicable");
+  assert.equal(formatQuestionResponseValue(question, "choice:0", evaluationT, evaluationFormat), "Yes");
+  assert.equal(formatQuestionResponseValue(question, "choice:1", evaluationT, evaluationFormat), "Not Applicable");
 });
 
 test("choice and scale dependencies preserve matching answers and prune nonmatching descendants", async () => {
@@ -190,7 +194,7 @@ test("N/A survives save and reload for every answer type and completes required 
     assert.deepEqual(getPracticeCompletionIssues(configured, data, new Map()), {
       missingRequiredAnswerCount: 0, invalidAnswerCount: 0, missingEvidenceCount: 0,
     });
-    assert.equal(formatQuestionResponseValue(question, answer, []), "N/A (Not applicable)");
+    assert.equal(formatQuestionResponseValue(question, answer, evaluationT, evaluationFormat), "N/A (Not applicable)");
   }
   const plainText = collectQuestionResponses([step], { D1_M1_10_101: "N/A" });
   assert.equal(plainText.D1_M1_10_101.response, "N/A");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { AssessmentResponse, MaturityModel } from "@/api/types";
 import { TEXT_LIMITS } from "@/config/textLimits";
 import AssessmentSaveIndicator from "../AssessmentSaveIndicator";
@@ -21,6 +22,8 @@ export default function EvaluationPanel({
   evaluation,
   onQuestion,
 }: EvaluationPanelProps) {
+  const t = useTranslations("evaluation");
+  const tc = useTranslations("common.status");
 
   return (
     <section
@@ -31,8 +34,8 @@ export default function EvaluationPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="mr-auto">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Evaluation</h1>
-          <p className="mt-1 text-sm text-slate-500">Review responses, resolve questions and complete your evaluation.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{t("panelTitle")}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t("panelHelp")}</p>
         </div>
         {evaluation.editable ? (
           <AssessmentSaveIndicator
@@ -42,7 +45,7 @@ export default function EvaluationPanel({
           />
         ) : (
           <p className="text-sm text-slate-600">
-            Read-only · {assessment.status?.replaceAll("_", " ")}
+            {t("readOnlyStatus", { status: tc(assessment.status === "COMPLETED" ? "completed" : assessment.status === "CHANGES_REQUESTED" ? "changesRequested" : "pendingReview") })}
           </p>
         )}
         <button
@@ -51,7 +54,7 @@ export default function EvaluationPanel({
           onClick={() => void evaluation.remove()}
           className="rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-red-50 hover:text-red-700 focus-visible:outline-indigo-600 disabled:opacity-50"
         >
-          Delete assessment
+          {t("deleteTitle")}
         </button>
       </div>
       {evaluation.error && (
@@ -86,8 +89,8 @@ export default function EvaluationPanel({
         </fieldset>
       )}
       <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-        <label htmlFor="evaluation-final-remarks" className="font-semibold">Final remarks</label>
-        <p className="mt-1 text-sm text-slate-500">Summarize your findings and any recommendations for the respondent.</p>
+        <label htmlFor="evaluation-final-remarks" className="font-semibold">{t("finalRemarks")}</label>
+        <p className="mt-1 text-sm text-slate-500">{t("finalRemarksHelp")}</p>
         <textarea
           id="evaluation-final-remarks"
           value={evaluation.finalRemarks}
@@ -95,7 +98,7 @@ export default function EvaluationPanel({
           readOnly={!evaluation.editable || evaluation.busy}
           maxLength={TEXT_LIMITS.description}
           rows={5}
-          placeholder="Add your overall assessment…"
+          placeholder={t("finalRemarksPlaceholder")}
           className="mt-4 w-full rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
         />
       </section>
@@ -107,7 +110,7 @@ export default function EvaluationPanel({
             onClick={() => void evaluation.transition("finish")}
             className="rounded bg-indigo-600 px-4 py-2 font-semibold text-white disabled:opacity-50"
           >
-            Finish evaluation
+            {t("finish")}
           </button>
           <button
             type="button"
@@ -115,12 +118,11 @@ export default function EvaluationPanel({
             onClick={() => void evaluation.transition("send-back")}
             className="rounded border border-red-200 px-4 py-2 font-semibold text-red-700 disabled:opacity-50"
           >
-            Request changes
+            {t("requestChanges")}
           </button>
           {!evaluation.canFinish && (
             <p className="w-full text-sm text-slate-600">
-              Complete all statuses, required scores and notes, and resolve flagged questions
-              or request changes before finishing.
+              {t("finishHelp")}
             </p>
           )}
         </div>
