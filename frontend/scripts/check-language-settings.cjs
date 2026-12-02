@@ -283,11 +283,11 @@ const assessment = {
         const answer = page.locator('textarea').first();
         holdSaves = true;
         await answer.fill('Unsaved assessment answer');
-        await page.getByRole('button', { name: 'Add file', exact: true }).click();
+        await page.getByRole('button', { name: 'Adicionar ficheiro', exact: true }).click();
         await page.locator('dialog input[type=file]').setInputFiles({ name: 'pending-evidence.txt', mimeType: 'text/plain', buffer: Buffer.from('Original pending file bytes') });
         await page.locator('dialog input[type=date]').fill('2026-12-01');
-        await page.locator('dialog').getByRole('button', { name: 'Add evidence', exact: true }).click();
-        await page.waitForFunction(() => document.body.textContent.includes('Saving'));
+        await page.locator('dialog').getByRole('button', { name: 'Adicionar evidência', exact: true }).click();
+        await page.waitForFunction(() => document.body.textContent.includes('A guardar'));
         await page.waitForTimeout(1100);
         const saveCount = () => calls.filter(c => c[0] === 'PUT' && c[1].endsWith('/assessments/drafts/42')).length;
         assert.equal(saveCount(), 1);
@@ -311,7 +311,7 @@ const assessment = {
         assert.match(upload, /Unsaved assessment answer/);
         holdSaves = false;
         delayedSaves.splice(0).forEach(resolve => resolve());
-        await page.getByText('All changes saved', { exact: true }).waitFor();
+        await page.getByText(/^(All changes saved|Todas as alterações guardadas)$/).waitFor();
         console.log('PASS actual assessment answer, queued file bytes, in-flight autosave and URL/document survive language Save without refetch or duplicate save');
         sharedMode = true;
         await page.goto(base + '/assessment/D1/M1/P1?draftId=42&keep=1', { waitUntil: "domcontentloaded" });
@@ -338,7 +338,7 @@ const assessment = {
         assert.match(sharedSave[2], /Shared unsaved answer/);
         holdSaves = false;
         delayedSaves.splice(0).forEach(resolve => resolve());
-        await page.getByText('All changes saved', { exact: true }).waitFor();
+        await page.getByText(/^(All changes saved|Todas as alterações guardadas)$/).waitFor();
         console.log('PASS actual shared assessment retains lease token, editability and in-flight save; no acquisition or release on language change');
         await page.setViewportSize({ width: 360, height: 800 });
         await page.getByRole('button', { name: 'Abrir menu do utilizador' }).click();

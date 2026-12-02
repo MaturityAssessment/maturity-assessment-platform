@@ -1,3 +1,4 @@
+import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
 import type { DependencyCondition, Question } from "../api/types.ts";
 
 type Parent = Pick<Question, "type" | "choices" | "scalePointCount">;
@@ -52,14 +53,14 @@ export function dependencyMatches(parent: Parent, condition: DependencyCondition
   return Boolean(option?.id && condition.optionIds.includes(option.id));
 }
 
-export function dependencySummary(parent: (Parent & { code?: string }) | undefined, condition: DependencyCondition | null | undefined) {
-  if (!parent) return "Dependency needs attention";
-  if (dependencyConditionError(parent, condition)) return `Update activation answers for ${parent.code || "the related question"}`;
+export function dependencySummary(parent: (Parent & { code?: string }) | undefined, condition: DependencyCondition | null | undefined, ta?: AssessmentTranslator) {
+  if (!parent) return ta ? ta("dependencyAttention") : "Dependency needs attention";
+  if (dependencyConditionError(parent, condition)) return ta ? ta("dependencyUpdate", { parent: parent.code || ta("relatedQuestion") }) : `Update activation answers for ${parent.code || "the related question"}`;
   condition ??= { type: "boolean", answers: [true] };
-  const labels = condition.type === "boolean" ? condition.answers.map((answer) => answer ? "Yes" : "No")
+  const labels = condition.type === "boolean" ? condition.answers.map((answer) => answer ? (ta ? ta("booleanYes") : "Yes") : (ta ? ta("booleanNo") : "No"))
     : condition.type === "likert" ? condition.points.map(String)
-      : condition.optionIds.map((id) => parent.choices?.find((choice) => choice.id === id)?.label || "Untitled option");
-  return `Active when ${parent.code || "the related question"} is answered ${labels.join(" or ")}`;
+      : condition.optionIds.map((id) => parent.choices?.find((choice) => choice.id === id)?.label || (ta ? ta("untitledOption") : "Untitled option"));
+  return ta ? ta("dependencyActive", { parent: parent.code || ta("relatedQuestion"), answers: labels.join(ta("orSeparator")) }) : `Active when ${parent.code || "the related question"} is answered ${labels.join(" or ")}`;
 }
 
 export function isDependencyParent(parent: Pick<Question, "id" | "code">, child: Pick<Question, "dependsOnQuestionId" | "dependsOnQuestionCode">) {

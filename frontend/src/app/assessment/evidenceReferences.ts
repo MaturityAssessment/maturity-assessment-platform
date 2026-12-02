@@ -1,16 +1,17 @@
+import type { EvidenceTranslator } from "@/app/assessment/assessmentMessages";
 import type { AssessmentEvidenceInputItem, Question } from "../../api/types.ts";
 
 export type EvidenceQuestionOption = Pick<Question, "id" | "code" | "text">;
 
-export function questionReferenceLabel(question: EvidenceQuestionOption) {
-  const code = question.code?.trim() || `Question ${question.id}`;
+export function questionReferenceLabel(te: EvidenceTranslator, question: EvidenceQuestionOption) {
+  const code = question.code?.trim() || te("question", { id: question.id ?? "" });
   const text = question.text.trim();
   return `${code}: ${text.length > 60 ? `${text.slice(0, 57)}…` : text}`;
 }
 
-export function evidenceItemLabel(item: AssessmentEvidenceInputItem) {
-  return item.type === "file" ? item.fileName || item.file?.name || "Evidence file"
-    : item.type === "link" ? item.url || "Secure link" : "Respondent note";
+export function evidenceItemLabel(te: EvidenceTranslator, item: AssessmentEvidenceInputItem) {
+  return item.type === "file" ? item.fileName || item.file?.name || te("fileFallback")
+    : item.type === "link" ? item.url || te("secureLink") : te("note");
 }
 
 export function sameQuestionReferences(left: readonly number[] = [], right: readonly number[] = []) {

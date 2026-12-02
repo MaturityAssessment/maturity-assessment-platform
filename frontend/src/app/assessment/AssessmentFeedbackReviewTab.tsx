@@ -1,9 +1,17 @@
 "use client";
+import { useFormatter } from "next-intl";
+
+import { useTranslations } from "next-intl";
 
 import type { QuestionResponseValue } from "@/components/assessment/question-card";
 
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  AssessmentData,
+  AssessmentEvidenceInputItem,
+  AssessmentResponse,
+} from "@/api/types";
+import QuestionEvidence from "@/components/assessment/QuestionEvidence";
+import { cn } from "@/lib/utils";
 import {
   Check,
   ChevronRight,
@@ -11,23 +19,18 @@ import {
   MapPinned,
   PencilLine,
 } from "lucide-react";
-import type {
-  AssessmentData,
-  AssessmentResponse,
-  AssessmentEvidenceInputItem,
-} from "@/api/types";
-import QuestionEvidence from "@/components/assessment/QuestionEvidence";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getPracticeEvidenceField, type AssessmentEvidenceByField } from "./assessmentEvidence";
-import { cn } from "@/lib/utils";
-import type { AssessmentPracticeStep } from "./AssessmentStep";
+import { isDependentQuestionDisabled } from "./assessmentFlowUtils";
 import AssessmentQuestionCard from "./AssessmentQuestionCard";
-import { buildAssessmentOverviewHref, buildAssessmentModuleHref, buildAssessmentPracticeHref } from "./assessmentRoutes";
-import type { AssessmentRouteContext } from "./assessmentRoutes";
 import {
   buildAssessmentFeedbackReviewItems,
   isReviewedItemUpdated,
 } from "./assessmentReviewFeedback";
-import { isDependentQuestionDisabled } from "./assessmentFlowUtils";
+import type { AssessmentRouteContext } from "./assessmentRoutes";
+import { buildAssessmentModuleHref, buildAssessmentOverviewHref, buildAssessmentPracticeHref } from "./assessmentRoutes";
+import type { AssessmentPracticeStep } from "./AssessmentStep";
 
 type AssessmentFeedbackReviewTabProps = {
   readOnly?: boolean;
@@ -56,6 +59,7 @@ export default function AssessmentFeedbackReviewTab({
   evidenceFiles = new Map(),
   onEvidenceItemsChange,
 }: AssessmentFeedbackReviewTabProps) {
+  const ta = useTranslations("assessment");
   const items = useMemo(
     () =>
       buildAssessmentFeedbackReviewItems(
@@ -151,14 +155,8 @@ export default function AssessmentFeedbackReviewTab({
             <MapPinned className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-950">
-              Review evaluator feedback
-            </h1>
-            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-              Work through the reviewed questions in their original assessment
-              order. Flagged questions require an update; evaluator adjustments
-              are shown for context.
-            </p>
+            <h1 className="text-xl font-bold tracking-tight text-slate-950"> {ta("reviewFeedback")} </h1>
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600"> {ta("reviewFeedbackHelp")} </p>
           </div>
         </div>
       </header>
@@ -192,12 +190,12 @@ export default function AssessmentFeedbackReviewTab({
                 }
               }}
               className="scroll-mt-44"
-              aria-label={`Reviewed item ${index + 1} of ${items.length}`}
+              aria-label={ta("reviewedItemPosition", { number: index + 1, total: items.length })}
             >
               <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <nav
                   className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500"
-                  aria-label={`Location of reviewed item ${index + 1}`}
+                  aria-label={ta("reviewedItemLocation", { number: index + 1 })}
                 >
                   <Link href={`${buildAssessmentOverviewHref({ ...routeContext, tab: "overview" })}#assessment-dimension-${encodeURIComponent(item.step.dimension.id ?? "")}`} className="rounded font-semibold text-slate-700 hover:text-indigo-700 hover:underline focus-visible:outline-indigo-600">
                     {item.step.dimension.name}
@@ -210,11 +208,11 @@ export default function AssessmentFeedbackReviewTab({
                   </Link>
                 </nav>
                 <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-400">
-                  Item {index + 1} of {items.length}
+                  {ta("itemPosition", { number: index + 1, total: items.length })}
                 </span>
               </div>
 
-              {moduleLocked && <p role="status" className="mb-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-600">This module is locked until its prerequisites are complete. Your answer is retained.</p>}
+              {moduleLocked && <p role="status" className="mb-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-600">{ta("lockedAnswerRetained")}</p>}
               <AssessmentQuestionCard readOnly={readOnly || moduleLocked}
                 responseDetails={item.step.practice.id != null && item.question.id != null ? <QuestionEvidence
                   questionId={item.question.id} practiceId={item.step.practice.id}
@@ -267,6 +265,8 @@ function ReviewProgressMap({
   respondentUpdatedResponseKeys: ReadonlySet<string>;
   onItemSelect: (fieldName: string, index: number) => void;
 }) {
+  const format = useFormatter();
+  const ta = useTranslations("assessment");
   const currentItem = items[Math.min(activeIndex, items.length - 1)];
   const updateProgress =
     flaggedCount === 0 ? 100 : (completedFlaggedCount / flaggedCount) * 100;
@@ -274,7 +274,7 @@ function ReviewProgressMap({
   return (
     <section
       className="sticky top-0 z-20 mt-6 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-md shadow-slate-950/[0.06] backdrop-blur sm:p-5"
-      aria-label="Review progress and page position"
+      aria-label={ta("reviewPosition")}
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
         <div className="flex min-w-0 items-center gap-3 lg:w-[230px] lg:shrink-0">
@@ -295,28 +295,24 @@ function ReviewProgressMap({
           <div>
             <p className="text-sm font-bold text-slate-950">
               {flaggedCount === 0
-                ? "No changes required"
+                ? ta("noChanges")
                 : outstandingCount > 0
-                  ? `${outstandingCount} ${
-                      outstandingCount === 1 ? "change" : "changes"
-                    } left`
-                  : "Required updates complete"}
+                  ? ta("changesLeft", { count: outstandingCount })
+                  : ta("requiredUpdatesComplete")}
             </p>
             <p className="mt-0.5 text-xs text-slate-500">
               {flaggedCount > 0
-                ? `${completedFlaggedCount} of ${flaggedCount} flagged items updated`
-                : "Evaluator adjustments are shown for context"}
+                ? ta("flaggedUpdated", { count: completedFlaggedCount, total: flaggedCount })
+                : ta("adjustmentsContext")}
             </p>
           </div>
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-3 text-xs">
-            <span className="font-semibold text-slate-600">
-              Update progress
-            </span>
+            <span className="font-semibold text-slate-600"> {ta("updateProgress")} </span>
             <span className="font-semibold tabular-nums text-slate-500">
-              {Math.round(updateProgress)}%
+              {format.number(Math.round(updateProgress) / 100, { style: "percent" })}
             </span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
@@ -330,7 +326,7 @@ function ReviewProgressMap({
           </div>
           <p className="mt-2 truncate text-xs text-slate-500">
             <span className="font-semibold text-slate-700">
-              Item {activeIndex + 1} of {items.length}
+              {ta("itemPosition", { number: activeIndex + 1, total: items.length })}
             </span>
             {currentItem && (
               <>
@@ -348,7 +344,7 @@ function ReviewProgressMap({
 
       <div
         className="mt-4 p-2 flex gap-1.5 overflow-x-auto pb-1"
-        aria-label="Reviewed item map"
+        aria-label={ta("reviewedMap")}
       >
         {items.map((item, index) => {
           const updated = isReviewedItemUpdated(
@@ -357,19 +353,19 @@ function ReviewProgressMap({
           );
           const adjusted = item.evaluation.validationStatus === "ADJUSTED";
           const statusLabel = adjusted
-            ? "adjusted by evaluator"
+            ? ta("adjustedByEvaluatorLower")
             : updated
               ? "updated"
-              : "needs changes";
+              : ta("needsChangesLower");
 
           return (
             <button
               key={item.fieldName}
               type="button"
               onClick={() => onItemSelect(item.fieldName, index)}
-              aria-label={`Go to item ${index + 1}, ${statusLabel}`}
+              aria-label={ta("goToReviewedItem", { number: index + 1, status: statusLabel })}
               aria-current={index === activeIndex ? "step" : undefined}
-              title={`Item ${index + 1}: ${statusLabel}`}
+              title={ta("reviewedItemStatus", { number: index + 1, status: statusLabel })}
               className={cn(
                 "flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md border px-1.5 text-[11px] font-bold tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2",
                 adjusted
@@ -393,27 +389,19 @@ function ReviewProgressMap({
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-slate-500">
         {outstandingCount > 0 && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-orange-500" />
-            Needs update
-          </span>
+            <span className="h-2 w-2 rounded-full bg-orange-500" /> {ta("needsUpdate")} </span>
         )}
         {completedFlaggedCount > 0 && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            Updated
-          </span>
+            <span className="h-2 w-2 rounded-full bg-emerald-500" /> {ta("updated")} </span>
         )}
         {items.some(
           ({ evaluation }) => evaluation.validationStatus === "ADJUSTED"
         ) && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-cyan-500" />
-            Adjusted by evaluator
-          </span>
+            <span className="h-2 w-2 rounded-full bg-cyan-500" /> {ta("adjustedByEvaluator")} </span>
         )}
-        <span className="ml-auto hidden text-slate-400 sm:inline">
-          Select an item to jump to it
-        </span>
+        <span className="ml-auto hidden text-slate-400 sm:inline"> {ta("selectItem")} </span>
       </div>
     </section>
   );

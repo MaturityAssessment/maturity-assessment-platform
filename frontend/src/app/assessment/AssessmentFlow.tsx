@@ -1,10 +1,14 @@
 "use client";
+import { formatAssessmentTimestamp } from "@/app/assessment/assessmentDates";
+import { useFormatter } from "next-intl";
+
+import { requestErrorKey, type RequestIssue } from "@/i18n/requestError";
+import { useTranslations } from "next-intl";
+import type { AssessmentTranslator } from "./assessmentMessages";
 
 import type { QuestionResponseValue } from "@/components/assessment/question-card";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CircleHelp } from "lucide-react";
+import apiClient from "@/api/axios";
 import {
   AssessmentData,
   AssessmentEvidenceInputItem,
@@ -14,42 +18,54 @@ import {
   MaturityModel,
   Module,
 } from "@/api/types";
-import { getModulePrerequisiteStates } from "./assessmentModulePrerequisites";
-import { visibleAssessmentModel } from "@/lib/moduleVisibility";
-import { hasTargetProfile, confirmMissingProfile } from "./assessmentProfile";
-import apiClient from "@/api/axios";
-import { ACCESS_TOKEN_STORAGE_KEY } from "@/config/authStorage";
 import { TopNavbar } from "@/components";
 import GuidedTour from "@/components/guided-tour/GuidedTour";
 import TourInvitation from "@/components/guided-tour/TourInvitation";
 import { Button } from "@/components/ui/button";
+import { ACCESS_TOKEN_STORAGE_KEY } from "@/config/authStorage";
 import { useAuth } from "@/context";
-import useEvaluation from "./evaluation/useEvaluation";
-import EvaluationPanel from "./evaluation/EvaluationPanel";
-import { assessmentCapabilities, reviewNeedsAttention } from "./evaluation/evaluationState";
-import EvaluationNavigation from "./evaluation/EvaluationNavigation";
-import AssessmentProfilingDialog from "./AssessmentProfilingDialog";
-import AssessmentDashboard from "./AssessmentDashboard";
+import useFreshnessRefresh from "@/hooks/useFreshnessRefresh";
+import { visibleAssessmentModel } from "@/lib/moduleVisibility";
+import { CircleHelp } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AssessmentDashboardTab } from "./AssessmentDashboard";
+import AssessmentDashboard from "./AssessmentDashboard";
 import AssessmentModuleOverview from "./AssessmentModuleOverview";
-import AssessmentStep, { AssessmentPracticeStep } from "./AssessmentStep";
 import {
   AssessmentNavigationModule,
   AssessmentNavigationPractice,
 } from "./AssessmentNavigationMenu";
+import AssessmentProfilingDialog from "./AssessmentProfilingDialog";
+import AssessmentSaveIndicator from "./AssessmentSaveIndicator";
+import AssessmentStep,{ AssessmentPracticeStep } from "./AssessmentStep";
+import AssessmentTeamTab from "./AssessmentTeamTab";
 import ReviewStep from "./ReviewStep";
+import SharedAssessmentPanel from "./SharedAssessmentPanel";
 import {
   findDimensionEntryPractice,
   type AssessmentDimensionSummary,
 } from "./assessmentDashboard";
-import AssessmentSaveIndicator from "./AssessmentSaveIndicator";
-import useAssessmentAutosave from "./useAssessmentAutosave";
-import useSharedAssessment from "./useSharedAssessment";
-import SharedAssessmentPanel from "./SharedAssessmentPanel";
-import AssessmentTeamTab from "./AssessmentTeamTab";
-import { canConvertToShared } from "./assessmentTeam";
-import useFreshnessRefresh from "@/hooks/useFreshnessRefresh";
-import { evidenceToday } from "./assessmentEvidence";
+import {
+  AssessmentEvidenceByField,
+  buildEvidencePayload,
+  evidenceToday,
+  getPracticeEvidenceField,
+  hydrateEvidenceByField,
+  validateEvidenceForSave,
+} from "./assessmentEvidence";
+import {
+  getAssessmentCompletionWarnings,
+  getAssessmentPracticeProgress,
+  getFieldName,
+  isAnswered,
+  isDependentQuestionDisabled,
+  isPracticeRequiredComplete,
+  pruneDisabledQuestionData,
+  sumAssessmentCompletionIssues,
+} from "./assessmentFlowUtils";
+import { getModulePrerequisiteStates } from "./assessmentModulePrerequisites";
+import { confirmMissingProfile, hasTargetProfile } from "./assessmentProfile";
 import {
   collectQuestionResponses,
   hydrateQuestionResponses,
@@ -59,24 +75,6 @@ import {
   getPracticeReviewCounts,
   isEditableReviewStatus,
 } from "./assessmentReviewFeedback";
-import {
-  getFieldName,
-  getAssessmentPracticeProgress,
-  getAssessmentCompletionWarnings,
-  sumAssessmentCompletionIssues,
-  isAnswered,
-  isDependentQuestionDisabled,
-  isPracticeRequiredComplete,
-  pruneDisabledQuestionData,
-} from "./assessmentFlowUtils";
-import {
-  AssessmentEvidenceByField,
-  buildEvidencePayload,
-  hydrateEvidenceByField,
-  getPracticeEvidenceField,
-  validateEvidenceForSave,
-} from "./assessmentEvidence";
-import { hasEvidenceContentChanges } from "./evidenceReferences";
 import {
   AssessmentRouteContext,
   buildAssessmentModuleHref,
@@ -92,10 +90,11 @@ import {
   resolveAssessmentModuleLocation,
   resolveAssessmentPracticeLocation,
 } from "./assessmentRoutes";
+import { canConvertToShared } from "./assessmentTeam";
 import {
-  ASSESSMENT_MODULE_TOUR_STEPS,
   ASSESSMENT_TOUR_IDENTITIES,
   buildAssessmentDashboardTourSteps,
+  buildAssessmentModuleTourSteps,
   buildAssessmentQuestionTour,
   getAssessmentTourInvitationContent,
   shouldOfferAssessmentTour,
@@ -103,16 +102,25 @@ import {
   type AssessmentTourView,
   type AssessmentTourViewer,
 } from "./assessmentTour";
+import EvaluationNavigation from "./evaluation/EvaluationNavigation";
+import EvaluationPanel from "./evaluation/EvaluationPanel";
+import { assessmentCapabilities, reviewNeedsAttention } from "./evaluation/evaluationState";
+import useEvaluation from "./evaluation/useEvaluation";
+import { hasEvidenceContentChanges } from "./evidenceReferences";
+import useAssessmentAutosave from "./useAssessmentAutosave";
+import useSharedAssessment from "./useSharedAssessment";
 
 type ReviewOrigin = "dashboard" | "assessment";
 
 type ActiveAssessmentTour = {
   view: AssessmentTourView;
   pathname: string;
-  steps: readonly AssessmentTourStep[];
 };
 
 export default function AssessmentFlow() {
+  const format = useFormatter();
+  const ta = useTranslations("assessment");
+  const errors = useTranslations("errors");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -139,7 +147,8 @@ export default function AssessmentFlow() {
   const [profilingAnswers, setProfilingAnswers] = useState<Record<string, string>>({});
   const [profilingOpen, setProfilingOpen] = useState(false);
   const [referenceDate, setReferenceDate] = useState(evidenceToday);
-  const [freshnessError, setFreshnessError] = useState<string | null>(null);
+  const [freshnessErrorIssue, setFreshnessError] = useState<RequestIssue | null>(null);
+  const freshnessError = freshnessErrorIssue ? errors(freshnessErrorIssue.key, freshnessErrorIssue.values) : null;
   const [formData, setFormData] = useState<AssessmentData>({});
   const [evidenceFiles, setEvidenceFiles] = useState<AssessmentEvidenceByField>(
     new Map()
@@ -149,10 +158,12 @@ export default function AssessmentFlow() {
   const [isConverting, setIsConverting] = useState(false);
   const [departedPracticeKeys, setDepartedPracticeKeys] = useState<ReadonlySet<string>>(new Set());
   const previousPracticeKey = useRef<string | null>(null);
-  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewErrorIssue, setReviewError] = useState<RequestIssue | null>(null);
+  const reviewError = reviewErrorIssue ? errors(reviewErrorIssue.key, reviewErrorIssue.values) : null;
   const [isSavingAndLeaving, setIsSavingAndLeaving] = useState(false);
   const [isLoadingDraft, setIsLoadingDraft] = useState(true);
-  const [draftLoadError, setDraftLoadError] = useState<string | null>(null);
+  const [draftLoadErrorIssue, setDraftLoadError] = useState<RequestIssue | null>(null);
+  const draftLoadError = draftLoadErrorIssue ? errors(draftLoadErrorIssue.key, draftLoadErrorIssue.values) : null;
   const [changeRevision, setChangeRevision] = useState(0);
   const [evidenceRevision, setEvidenceRevision] = useState(0);
   const [activeTour, setActiveTour] =
@@ -353,7 +364,7 @@ export default function AssessmentFlow() {
       const keys = new Set(step?.practice.questions.map(q => getFieldName(step, q)) || []);
       const questions = evaluation.questions.filter(q => keys.has(q.responseKey));
       const ready = questions.filter(q => !reviewNeedsAttention(q, evaluation.reviews[q.responseKey])).length;
-      return { ...practice, reviewProgress: `${ready}/${questions.length} ready`, answeredCount: ready, totalEnabledQuestions: questions.length,
+      return { ...practice, reviewProgress: ta("readiness", { count: ready, total: questions.length }), answeredCount: ready, totalEnabledQuestions: questions.length,
         isRequiredComplete: ready === questions.length, isFullyAnswered: ready === questions.length,
         outstandingFlaggedCount: questions.filter(q => evaluation.reviews[q.responseKey]?.validationStatus === "FLAGGED").length };
     });
@@ -363,7 +374,7 @@ export default function AssessmentFlow() {
     }));
     const questions = evaluation.questions.filter(q => keys.has(q.responseKey));
     const ready = questions.filter(q => !reviewNeedsAttention(q, evaluation.reviews[q.responseKey])).length;
-    return { ...module, practices, reviewProgress: `${ready}/${questions.length} ready`, answeredCount: ready, totalQuestions: questions.length,
+    return { ...module, practices, reviewProgress: ta("readiness", { count: ready, total: questions.length }), answeredCount: ready, totalQuestions: questions.length,
       isRequiredComplete: ready === questions.length, isFullyAnswered: ready === questions.length,
       completedPracticeCount: practices.filter(p => p.isRequiredComplete).length,
       outstandingFlaggedCount: practices.reduce((sum, p) => sum + p.outstandingFlaggedCount, 0) };
@@ -404,7 +415,7 @@ export default function AssessmentFlow() {
 
   const dashboardTourSteps = useMemo(
     () =>
-      buildAssessmentDashboardTourSteps({
+      buildAssessmentDashboardTourSteps(ta, {
         isCampaign: Boolean(campaignId),
         completed: completedAssessment,
         changesRequested,
@@ -413,6 +424,7 @@ export default function AssessmentFlow() {
         showJourney: !changesRequested && !completedAssessment,
       }),
     [
+      ta,
       assessmentAutosaveAvailable,
       campaignId,
       changesRequested,
@@ -456,11 +468,12 @@ export default function AssessmentFlow() {
       };
     });
 
-    return buildAssessmentQuestionTour(candidates, {
+    return buildAssessmentQuestionTour(ta, candidates, {
       isCampaign: Boolean(campaignId),
       assistantEnabled: !campaignId,
     });
   }, [
+    ta,
     activePracticeStep,
     campaignId,
     formData,
@@ -481,13 +494,13 @@ export default function AssessmentFlow() {
   const getTourSteps = useCallback(
     (view: AssessmentTourView): readonly AssessmentTourStep[] => {
       if (view === "dashboard") return dashboardTourSteps;
-      if (view === "module") return ASSESSMENT_MODULE_TOUR_STEPS;
+      if (view === "module") return buildAssessmentModuleTourSteps(ta);
       return questionTourModel.steps;
     },
-    [dashboardTourSteps, questionTourModel.steps]
+    [dashboardTourSteps, questionTourModel.steps, ta]
   );
   const tourInvitationContent = tourInvitationView
-    ? getAssessmentTourInvitationContent(tourInvitationView, {
+    ? getAssessmentTourInvitationContent(ta, tourInvitationView, {
         completed: completedAssessment,
         changesRequested,
         assistantEnabled: !campaignId,
@@ -539,7 +552,7 @@ export default function AssessmentFlow() {
         historicalEvidenceValidity: response.historicalEvidenceValidity, currentEvidenceFreshness: response.currentEvidenceFreshness,
       } : current);
       setFreshnessError(null);
-    } catch { setFreshnessError("Could not refresh evidence freshness."); }
+    } catch { setFreshnessError({ key: "evidenceRefresh" }); }
   }, loadedAssessment?.currentEvidenceFreshness?.nextRefreshAt, Boolean(loadedAssessment) && !autosave.isDirty && !isSubmitting);
 
   useEffect(() => {
@@ -608,9 +621,9 @@ export default function AssessmentFlow() {
             ).data;
 
         if (initialContext.campaignId && String(draft.campaignId) !== initialContext.campaignId)
-          throw new Error("Assessment and campaign identity do not match.");
+          throw new AssessmentLoadError({ key: "assessmentIdentity" });
         if (initialContext.assignmentId && draft.campaignParticipantId !== initialContext.assignmentId)
-          throw new Error("Assessment and assignment identity do not match.");
+          throw new AssessmentLoadError({ key: "assessmentIdentity" });
         setRouteContext({ ...initialContext, draftId: draft.id, ...(draft.campaignParticipantId ? { assignmentId: draft.campaignParticipantId } : {}), ...(draft.campaignId ? { campaignId: String(draft.campaignId) } : {}) });
 
         if (
@@ -621,9 +634,7 @@ export default function AssessmentFlow() {
             !draft.isCompleted) ||
           !draft.maturityModelId
         ) {
-          throw new Error(
-            "The selected assessment is not available in the respondent workspace."
-          );
+          throw new AssessmentLoadError({ key: "assessmentUnavailable" });
         }
 
         const modelResponse = await apiClient.get<MaturityModel>(
@@ -636,9 +647,9 @@ export default function AssessmentFlow() {
           initialContext.campaignId
             ? getApiErrorMessage(
                 error,
-                "This campaign invitation is invalid or no longer available."
+                { key: "assessmentInvitation" }
               )
-            : "Could not load this draft. Please return to assessments and try again."
+            : { key: "assessmentLoad" }
         );
       } finally {
         setIsLoadingDraft(false);
@@ -775,7 +786,7 @@ export default function AssessmentFlow() {
     );
     if (removedAcceptedField) {
       setReviewError(
-        "This change would alter an item already accepted by the evaluator."
+        { key: "acceptedAnswerLocked" }
       );
       return;
     }
@@ -783,7 +794,7 @@ export default function AssessmentFlow() {
     if (
       hasPopulatedDependentFields(removedFields, formData, evidenceFiles) &&
       !window.confirm(
-        dependencyRemovalConfirmation(removedFields, formData, evidenceFiles)
+        dependencyRemovalConfirmation(ta, removedFields, formData, evidenceFiles)
       )
     ) {
       return;
@@ -837,7 +848,7 @@ export default function AssessmentFlow() {
     );
     if (removedAcceptedField) {
       setReviewError(
-        "This change would alter an item already accepted by the evaluator."
+        { key: "acceptedAnswerLocked" }
       );
       return;
     }
@@ -845,7 +856,7 @@ export default function AssessmentFlow() {
     if (
       hasPopulatedDependentFields(removedFields, formData, evidenceFiles) &&
       !window.confirm(
-        dependencyRemovalConfirmation(removedFields, formData, evidenceFiles)
+        dependencyRemovalConfirmation(ta, removedFields, formData, evidenceFiles)
       )
     ) {
       return;
@@ -1024,7 +1035,7 @@ export default function AssessmentFlow() {
       );
     } catch (error) {
       console.error("Error saving draft before review:", error);
-      setReviewError("Could not save your draft before review. Please try again.");
+      setReviewError({ key: "assessmentReviewSave" });
     } finally {
       setIsPreparingReview(false);
     }
@@ -1052,24 +1063,24 @@ export default function AssessmentFlow() {
 
   const submitAssessment = async () => {
     if (!maturityModel || !routeContext) {
-      setReviewError("No assessment draft found. Please reload and try again.");
+      setReviewError({ key: "assessmentDraftMissing" });
       return;
     }
 
     if (lockedPrerequisiteModules.length) {
-      setReviewError(`Complete module prerequisites before submitting: ${lockedPrerequisiteModules.map(([module, state]) => `${module.name} requires ${state.missingPrerequisites.map((item) => item.name).join(", ")}`).join("; ")}. Your existing answers are retained.`);
+      setReviewError({ key: "assessmentPrerequisites" });
       return;
     }
     const selectedProfile = hasTargetProfile(loadedAssessment, maturityModel.targetProfiles, profilingAnswers);
-    if (!confirmMissingProfile(selectedProfile, message => window.confirm(message))) return;
+    if (!confirmMissingProfile(ta, selectedProfile, message => window.confirm(message))) return;
     setIsSubmitting(true);
     setReviewError(null);
 
     const saved = await autosave.flush();
     if (!saved) {
       setReviewError(
-        autosave.error ||
-          "Your latest changes could not be saved. Retry before submitting."
+        autosave.issue ||
+          { key: "assessmentSaveBeforeSubmit" }
       );
       setIsSubmitting(false);
       return;
@@ -1138,7 +1149,7 @@ export default function AssessmentFlow() {
       setReviewError(
         getApiErrorMessage(
           error,
-          "Could not submit the assessment. Please try again."
+          { key: "assessmentSubmit" }
         )
       );
     } finally {
@@ -1233,7 +1244,7 @@ export default function AssessmentFlow() {
         return;
       }
 
-      setActiveTour({ view: requestedTour, pathname, steps });
+      setActiveTour({ view: requestedTour, pathname });
       setRequestedTour((current) =>
         current === requestedTour ? null : current
       );
@@ -1308,25 +1319,25 @@ export default function AssessmentFlow() {
   const submitSharedSaved = async () => {
     if (!loadedAssessment?.shared || !capabilities.canSubmit || isSubmitting) return;
     const hasProfile = hasTargetProfile(loadedAssessment);
-    if (!confirmMissingProfile(hasProfile, message => window.confirm(message))) return;
-    if (!await shared.leave()) { setReviewError("Recover and save your unsaved practice work before submitting."); return; }
+    if (!confirmMissingProfile(ta, hasProfile, message => window.confirm(message))) return;
+    if (!await shared.leave()) { setReviewError({ key: "sharedRecoverBeforeSubmit" }); return; }
     setIsSubmitting(true); setReviewError(null);
     try {
       const current = await apiClient.get<import("./sharedAssessments").CollaborationState>(`/api/v1/assessments/${loadedAssessment.id}/collaboration`);
       const active = current.data.practices.length > 0;
       if (!window.confirm(active
-        ? `Editors are active: ${current.data.practices.map(p => p.editorName).join(", ")}. Submit the latest saved content? Unsaved work will not be included and their editing sessions will close.`
-        : "Submit the latest saved assessment for your organization? Editing will close.")) return;
+        ? ta("submitActiveEditorsConfirm", { names: current.data.practices.map(p => p.editorName).join(", ") })
+        : ta("submitTeamConfirm"))) return;
       const response = await apiClient.post<AssessmentResponse>(`/api/v1/assessments/${loadedAssessment.id}/shared-submit`, { acknowledgeActiveEditors: active, acknowledgeMissingProfile: !hasProfile });
       router.push(`/dashboard?submitted=${response.data.isCompleted || response.data.status === "COMPLETED" ? "completed" : "pending"}&assessmentId=${response.data.id}`);
-    } catch (error) { setReviewError(getApiErrorMessage(error, "Could not submit the saved assessment.")); }
+    } catch (error) { setReviewError(getApiErrorMessage(error, { key: "assessmentSubmit" })); }
     finally { setIsSubmitting(false); }
   };
   const campaignDeadlinePassed = Boolean(loadedAssessment?.campaignEndsAt && loadedAssessment.status === "DRAFT" && Date.parse(loadedAssessment.campaignEndsAt) <= Date.now());
   const campaignNotice = loadedAssessment?.campaignEndsAt ? <div role="status" className="border-b border-slate-200 bg-slate-50 px-5 py-2 text-sm text-slate-700">
-      {loadedAssessment.campaignName} · Deadline {new Date(loadedAssessment.campaignEndsAt).toLocaleString()}
-      {loadedAssessment.status === "DRAFT" && Date.parse(loadedAssessment.campaignEndsAt) <= Date.now() && " · This draft is read-only until the campaign creator extends its deadline. Saved content remains available."}
-      {loadedAssessment.status === "CHANGES_REQUESTED" && " · Returned corrections and resubmission remain available after the deadline."}
+      {loadedAssessment.campaignName} · {ta("deadline", { date: formatAssessmentTimestamp(format, loadedAssessment.campaignEndsAt) })}
+      {loadedAssessment.status === "DRAFT" && Date.parse(loadedAssessment.campaignEndsAt) <= Date.now() && ta("deadlineReadOnly")}
+      {loadedAssessment.status === "CHANGES_REQUESTED" && ta("deadlineCorrections")}
     </div> : null;
   const collaborationPanel = loadedAssessment && maturityModel ? <>
     {campaignNotice}
@@ -1427,7 +1438,7 @@ export default function AssessmentFlow() {
                   revision: profilingRevision, name: loadedAssessment.name, context: loadedAssessment.context,
                   referenceDate, profilingAnswers,
                 }).then(result => { setLoadedAssessment(result.data); setProfilingOpen(false); setReviewError(null); })
-                  .catch(error => setReviewError(getApiErrorMessage(error, "Could not save profiling. Refresh assessment details before retrying.")));
+                  .catch(error => setReviewError(getApiErrorMessage(error, { key: "sharedDetailsStale" })));
               } else void autosave.flush().then(saved => { if (saved) { setProfilingOpen(false); router.replace(buildAssessmentOverviewHref(routeContext), { scroll: false }); } });
             }}
             onDismiss={() => { setProfilingOpen(false); router.replace(buildAssessmentOverviewHref(routeContext), { scroll: false }); }}
@@ -1438,9 +1449,9 @@ export default function AssessmentFlow() {
             activeTour?.view === "dashboard" &&
             activeTour.pathname === pathname
           }
-          steps={activeTour?.steps ?? []}
+          steps={activeTour ? getTourSteps(activeTour.view) : []}
           onExit={exitAssessmentTour}
-          label="Assessment dashboard tour"
+          label={ta("dashboardTourTitle")}
         />
       </>
     );
@@ -1452,10 +1463,10 @@ export default function AssessmentFlow() {
         "/dashboard"
       : "/dashboard";
   const assessmentBackLabel = isPracticeWorkspace
-    ? `Back to ${activePracticeStep?.module.name ?? "module"}`
+    ? ta("backModule", { name: activePracticeStep?.module.name ?? ta("module") })
     : isModuleWorkspace
-      ? "Back to assessment overview"
-      : "Back to dashboard";
+      ? ta("backOverview")
+      : ta("backDashboard");
 
   return (
     <div
@@ -1467,15 +1478,15 @@ export default function AssessmentFlow() {
     >
       <TopNavbar
         beforeNavigateHome={prepareToGoHome}
-        title={maturityModel?.name || "Maturity Assessment Platform"}
+        title={maturityModel?.name || ta("platformName")}
         subtitle={
           capabilities.canEvaluate
-            ? "Review submitted answers, evidence, and evaluation decisions."
+            ? ta("submittedHelp")
             : assessmentStep === "intro"
-            ? "Assess your organization's maturity across various domains and dimensions."
+            ? ta("assessmentHelp")
             : assessmentStep === "review"
-              ? "Review your responses before submitting the assessment."
-              : "Answer the questions to evaluate your organization's maturity level."
+              ? ta("reviewHelp")
+              : ta("answerHelp")
         }
         backButton={
           isSubmitting
@@ -1511,13 +1522,13 @@ export default function AssessmentFlow() {
                   }
                   title={
                     isPracticeWorkspace
-                      ? "Show assessment questions tour"
-                      : "Show assessment module tour"
+                      ? ta("questionsTour")
+                      : ta("moduleTour")
                   }
                   aria-label={
                     isPracticeWorkspace
-                      ? "Show assessment questions tour"
-                      : "Show assessment module tour"
+                      ? ta("questionsTour")
+                      : ta("moduleTour")
                   }
                   className="text-slate-600"
                 >
@@ -1553,9 +1564,7 @@ export default function AssessmentFlow() {
       {isLoadingDraft && (
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
           <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
-            <p className="text-sm font-medium text-gray-700">
-              Loading saved assessment...
-            </p>
+            <p className="text-sm font-medium text-gray-700"> {ta("loadingSaved")} </p>
           </div>
         </div>
       )}
@@ -1563,17 +1572,15 @@ export default function AssessmentFlow() {
       {!isLoadingDraft && draftLoadError && assessmentStep === "intro" && (
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
           <div className="rounded-lg border border-red-200 bg-white p-8 text-center shadow-sm">
-            <h2 className="text-xl font-semibold text-gray-950">
-              Assessment could not be opened
-            </h2>
+            <h2 className="text-xl font-semibold text-gray-950"> {ta("assessmentOpenFailed")} </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-red-700">
               {draftLoadError}
             </p>
             <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
               {campaignId ? (
                 <>
-                  <Button type="button" onClick={() => window.location.reload()}>Try again</Button>
-                  <Button type="button" variant="outline" onClick={() => handleLogout(`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}>Sign in with another account</Button>
+                  <Button type="button" onClick={() => window.location.reload()}>{ta("tryAgain")}</Button>
+                  <Button type="button" variant="outline" onClick={() => handleLogout(`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}>{ta("anotherAccount")}</Button>
                 </>
               ) : (
                 <>
@@ -1581,15 +1588,11 @@ export default function AssessmentFlow() {
                     type="button"
                     variant="outline"
                     onClick={() => router.push("/dashboard")}
-                  >
-                    Back to dashboard
-                  </Button>
+                  > {ta("backDashboard")} </Button>
                   <Button
                     type="button"
                     onClick={() => router.push("/assessment/setup")}
-                  >
-                    Choose a maturity model
-                  </Button>
+                  > {ta("chooseModel")} </Button>
                 </>
               )}
             </div>
@@ -1603,7 +1606,7 @@ export default function AssessmentFlow() {
         activeModule && (
           <div className="min-h-0 w-full flex-1 overflow-hidden px-4 pb-4 pt-4 sm:px-6 lg:px-6 lg:pb-5 lg:pt-5 xl:px-8">
             <AssessmentModuleOverview
-              modelName={maturityModel?.name || "Assessment"}
+              modelName={maturityModel?.name || ta("assessment")}
               dimension={activeDimension}
               module={activeModule}
               moduleNumber={activeModuleIndex + 1}
@@ -1628,7 +1631,7 @@ export default function AssessmentFlow() {
               readOnly={!canChangeResponses}
               evaluationController={capabilities.canEvaluate ? evaluation : undefined}
               maturityLevels={maturityModel?.levels}
-              modelName={maturityModel?.name || "Assessment"}
+              modelName={maturityModel?.name || ta("assessment")}
               modelMaxLevel={Math.max(2, maturityModel?.levels?.length || 5)}
               dimensionName={activePracticeStep.dimension.name}
               navigationModules={navigationModules}
@@ -1700,8 +1703,8 @@ export default function AssessmentFlow() {
               isSubmitting={isSubmitting}
               backLabel={
                 reviewOrigin === "dashboard"
-                  ? "Back to overview"
-                  : "Back to assessment"
+                  ? ta("backOverviewShort")
+                  : ta("backAssessment")
               }
               onBack={handleBackFromReview}
               onSubmit={submitAssessment}
@@ -1715,12 +1718,12 @@ export default function AssessmentFlow() {
           (activeTour.view === "module" ||
             activeTour.view === "questions")
         }
-        steps={activeTour?.steps ?? []}
+        steps={activeTour ? getTourSteps(activeTour.view) : []}
         onExit={exitAssessmentTour}
         label={
           activeTour?.view === "questions"
-            ? "Assessment questions tour"
-            : "Assessment module tour"
+            ? ta("questionsTourTitle")
+            : ta("moduleTourTitle")
         }
       />
     </div>
@@ -1843,7 +1846,7 @@ function hasPopulatedDependentFields(
   return populatedDependentFieldCount(removedFields, formData, evidenceFiles) > 0;
 }
 
-function dependencyRemovalConfirmation(
+function dependencyRemovalConfirmation(ta: AssessmentTranslator,
   removedFields: Set<string>,
   formData: AssessmentData,
   evidenceFiles: AssessmentEvidenceByField
@@ -1853,10 +1856,7 @@ function dependencyRemovalConfirmation(
     formData,
     evidenceFiles
   );
-  const affected = count === 1 ? "a dependent question" : `${count} dependent questions`;
-  return `This change will disable ${affected} and permanently clear ${
-    count === 1 ? "its" : "their"
-  } answer. Continue?`;
+  return ta("confirmDisableQuestions", { count });
 }
 
 function getMultipartAuthHeaders() {
@@ -1866,11 +1866,5 @@ function getMultipartAuthHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-function getApiErrorMessage(error: unknown, fallback: string) {
-  const responseMessage = (
-    error as { response?: { data?: { message?: unknown } } }
-  )?.response?.data?.message;
-  return typeof responseMessage === "string" && responseMessage.trim()
-    ? responseMessage
-    : fallback;
-}
+class AssessmentLoadError extends Error { constructor(readonly issue: RequestIssue) { super(issue.key); } }
+function getApiErrorMessage(error: unknown, fallback: RequestIssue): RequestIssue { return error instanceof AssessmentLoadError ? error.issue : { key: requestErrorKey(error, fallback.key) }; }

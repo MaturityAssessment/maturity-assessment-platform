@@ -1,7 +1,21 @@
 "use client";
+import { useFormatter } from "next-intl";
+
+import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
+import { useTranslations } from "next-intl";
 
 import { getSingleChoiceIndex } from "./singleChoiceResponse";
 
+import type {
+  AssessmentData,
+  MaturityModel,
+  Question,
+  QuestionEvaluationResponse,
+} from "@/api/types";
+import EvidenceUpload from "@/components/assessment/EvidenceUpload";
+import QuestionEvidence from "@/components/assessment/QuestionEvidence";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -10,24 +24,14 @@ import {
   PencilLine,
   Send,
 } from "lucide-react";
-import type {
-  AssessmentData,
-  MaturityModel,
-  Question,
-  QuestionEvaluationResponse,
-} from "@/api/types";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { AssessmentPracticeStep } from "./AssessmentStep";
+import type { AssessmentEvidenceByField } from "./assessmentEvidence";
+import { getPracticeEvidenceField } from "./assessmentEvidence";
 import {
   getFieldName,
   isAnswered,
   isDependentQuestionDisabled,
 } from "./assessmentFlowUtils";
-import EvidenceUpload from "@/components/assessment/EvidenceUpload";
-import QuestionEvidence from "@/components/assessment/QuestionEvidence";
-import { getPracticeEvidenceField } from "./assessmentEvidence";
-import type { AssessmentEvidenceByField } from "./assessmentEvidence";
 
 interface ReviewStepProps {
   maturityModel: MaturityModel;
@@ -52,10 +56,11 @@ export default function ReviewStep({
   respondentUpdatedResponseKeys,
   changesRequested,
   isSubmitting,
-  backLabel = "Back to assessment",
+  backLabel,
   onBack,
   onSubmit,
 }: ReviewStepProps) {
+  const ta = useTranslations("assessment");
   const dimensions = maturityModel.dimensions.map((dimension) => ({
     dimension,
     steps: practiceSteps.filter((step) => step.dimension === dimension),
@@ -68,17 +73,17 @@ export default function ReviewStep({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
               <CheckCircle2 className="h-4 w-4" />
-              {changesRequested ? "Updates complete" : "Ready for submission"}
+              {changesRequested ? ta("updatesComplete") : ta("readySubmission")}
             </div>
             <h1 className="mt-3 text-2xl font-semibold text-gray-950">
               {changesRequested
-                ? "Review your updates"
-                : "Review your assessment"}
+                ? ta("reviewYourUpdates")
+                : ta("reviewYourAssessment")}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">
               {changesRequested
-                ? "Check the requested changes before resubmitting the assessment for evaluation."
-                : "Check the answers and saved evidence before submitting. Files and secure links are preserved whenever the draft is saved."}
+                ? ta("reviewBeforeResubmit")
+                : ta("reviewBeforeSubmit")}
             </p>
           </div>
           <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
@@ -96,9 +101,7 @@ export default function ReviewStep({
             className="rounded-lg border border-gray-200 bg-white shadow-sm"
           >
             <div className="border-b border-gray-100 px-5 py-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-                Dimension
-              </p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-blue-600"> {ta("dimension")} </p>
               <h2 className="mt-1 text-lg font-semibold text-gray-950">
                 {dimension.name}
               </h2>
@@ -129,7 +132,7 @@ export default function ReviewStep({
 
                           {step.practice.id != null && (
                             <div className="p-4">
-                              <p className="mb-2 text-sm font-semibold">Practice evidence</p>
+                              <p className="mb-2 text-sm font-semibold">{ta("practiceEvidence")}</p>
                               <EvidenceUpload practiceId={step.practice.id} readOnly
                                 questions={step.practice.questions}
                                 inactiveQuestionIds={new Set(step.practice.questions.filter(question => isDependentQuestionDisabled(step, question, formData)).map(question => question.id!))}
@@ -139,9 +142,7 @@ export default function ReviewStep({
                           )}
                           <div className="divide-y divide-gray-200">
                             {step.practice.questions.length === 0 ? (
-                              <p className="px-4 py-3 text-sm text-gray-500">
-                                No questions in this practice.
-                              </p>
+                              <p className="px-4 py-3 text-sm text-gray-500"> {ta("noQuestionsPractice")} </p>
                             ) : (
                               step.practice.questions.map((question) => (
                                 <QuestionReviewRow
@@ -183,15 +184,15 @@ export default function ReviewStep({
           disabled={isSubmitting}
         >
           <ArrowLeft className="h-4 w-4" />
-          {backLabel}
+          {backLabel ?? ta("backAssessment")}
         </Button>
         <Button type="button" onClick={onSubmit} disabled={isSubmitting}>
           <Send className="h-4 w-4" />
           {isSubmitting
-            ? "Submitting..."
+            ? ta("submitting")
             : changesRequested
-              ? "Resubmit assessment"
-              : "Submit assessment"}
+              ? ta("resubmitAssessment")
+              : ta("submitAssessment")}
         </Button>
       </div>
     </section>
@@ -213,6 +214,8 @@ function QuestionReviewRow({
   evaluation?: QuestionEvaluationResponse;
   respondentUpdatedResponseKeys: ReadonlySet<string>;
 }) {
+  const format = useFormatter();
+  const ta = useTranslations("assessment");
   if (!question.id) return null;
 
   const fieldName = getFieldName(step, question);
@@ -222,8 +225,8 @@ function QuestionReviewRow({
       respondentUpdatedResponseKeys.has(fieldName)
   );
   const answer = disabled
-    ? "Not applicable"
-    : formatAnswer(question, formData[fieldName]);
+    ? ta("notApplicable")
+    : formatAnswer(ta, question, formData[fieldName], format);
 
   return (
     <div
@@ -243,7 +246,7 @@ function QuestionReviewRow({
           />
         )}
         {question.required && !disabled && (
-          <p className="mt-1 text-xs font-medium text-blue-600">Required</p>
+          <p className="mt-1 text-xs font-medium text-blue-600">{ta("required")}</p>
         )}
       </div>
 
@@ -267,6 +270,7 @@ function ReviewStatus({
   evaluation: QuestionEvaluationResponse;
   respondentUpdated: boolean;
 }) {
+  const ta = useTranslations("assessment");
   const status = evaluation.validationStatus;
   const accepted = status === "ACCEPTED";
   const flagged = status === "FLAGGED";
@@ -288,12 +292,12 @@ function ReviewStatus({
       >
         <Icon className="h-3 w-3" aria-hidden="true" />
         {accepted
-          ? "Accepted"
+          ? ta("accepted")
           : flagged
             ? respondentUpdated
-              ? "Updated"
-              : "Changes requested"
-            : "Adjusted"}
+              ? ta("updated")
+              : ta("changesRequested")
+            : ta("adjusted")}
       </span>
       {evaluation.reviewerNote?.trim() && (
         <p className="mt-1 text-xs leading-5 text-gray-500">
@@ -304,19 +308,19 @@ function ReviewStatus({
   );
 }
 
-function formatAnswer(question: Question, value: unknown) {
-  if (!isAnswered(value)) return "No answer provided";
+function formatAnswer(ta: AssessmentTranslator, question: Question, value: unknown, format: ReturnType<typeof useFormatter>) {
+  if (!isAnswered(value)) return ta("noAnswer");
 
   if (question.type === "boolean") {
-    return Number(value) === 1 ? "Yes" : "No";
+    return Number(value) === 1 ? ta("booleanYes") : ta("booleanNo");
   }
 
   if (question.type === "percentage") {
-    return `${String(value)}%`;
+    return format.number(Number(value) / 100, { style: "percent", maximumFractionDigits: 20 });
   }
 
   if (question.type === "multiple_selection" && Array.isArray(value)) {
-    return value.length === 0 ? "None of the above" : value.map((index) => question.choices?.[index]?.label ?? "Unknown option").join("; ");
+    return value.length === 0 ? ta("noneAbove") : value.map((index) => question.choices?.[index]?.label ?? ta("unknownOption")).join("; ");
   }
   if (question.type === "multiple_choice") {
     return (
@@ -325,5 +329,5 @@ function formatAnswer(question: Question, value: unknown) {
     );
   }
 
-  return String(value);
+  return typeof value === "number" ? format.number(value, { maximumFractionDigits: 20 }) : String(value);
 }

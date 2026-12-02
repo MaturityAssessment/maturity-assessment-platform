@@ -1,29 +1,30 @@
-import { isNotApplicableAnswer } from "../../lib/notApplicable.ts";
 import type {
   Question,
   QuestionEvaluationResponse,
 } from "@/api/types";
+import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
 import type {
   QuestionCardFeedbackModel,
   QuestionCardStatus,
 } from "@/components/assessment/question-card";
+import { isNotApplicableAnswer } from "../../lib/notApplicable.ts";
 
-export function getQuestionInstruction(question: Question) {
+export function getQuestionInstruction(ta: AssessmentTranslator, question: Question) {
   switch (question.type) {
     case "boolean":
-      return "Yes or no";
+      return ta("instructionBoolean");
     case "likert":
-      return "Choose a point on the scale";
+      return ta("instructionScale");
     case "multiple_selection":
-      return "Select all that apply";
+      return ta("instructionSelection");
     case "multiple_choice":
-      return "Select one";
+      return ta("instructionChoice");
     case "numeric":
-      return "Enter a number";
+      return ta("instructionNumber");
     case "percentage":
-      return "Enter a percentage";
+      return ta("instructionPercentage");
     case "open_answer":
-      return "Written response";
+      return ta("instructionText");
   }
 }
 
@@ -51,7 +52,7 @@ export function getQuestionCardStatus({
   }
 }
 
-export function buildQuestionCardFeedback(
+export function buildQuestionCardFeedback(ta: AssessmentTranslator,
   question: Question,
   evaluation: QuestionEvaluationResponse | undefined,
   respondentUpdated: boolean
@@ -62,7 +63,7 @@ export function buildQuestionCardFeedback(
   if (status === "ACCEPTED") {
     return {
       tone: "accepted",
-      title: "Accepted by evaluator",
+      title: ta("acceptedByEvaluator"),
       note: evaluation.reviewerNote?.trim() ? evaluation.reviewerNote : undefined,
       readOnly: true,
     };
@@ -72,31 +73,31 @@ export function buildQuestionCardFeedback(
     return {
       tone: respondentUpdated ? "updated" : "flagged",
       title: respondentUpdated
-        ? "Requested update completed"
-        : "Changes requested",
+        ? ta("requestedUpdated")
+        : ta("changesRequested"),
       note: evaluation.reviewerNote?.trim() ? evaluation.reviewerNote : undefined,
       prompt: respondentUpdated
         ? undefined
-        : "Update this answer or the shared practice evidence to mark it ready for review.",
+        : ta("updateAnswerHelp"),
     };
   }
 
   return {
     tone: "adjusted",
-    title: "Adjusted by evaluator",
+    title: ta("adjustedByEvaluator"),
     note: evaluation.reviewerNote?.trim() ? evaluation.reviewerNote : undefined,
     result:
       evaluation.manualScore == null
         ? undefined
         : isNotApplicableAnswer(evaluation.response)
-          ? `Evaluator score: ${evaluation.manualScore}`
-          : formatEvaluatorResult(question, evaluation.manualScore),
+          ? ta("evaluatorScore", { score: evaluation.manualScore })
+          : formatEvaluatorResult(ta, question, evaluation.manualScore),
   };
 }
 
-export function formatEvaluatorResult(question: Question, score: number) {
+export function formatEvaluatorResult(ta: AssessmentTranslator, question: Question, score: number) {
   if (question.type === "boolean") {
-    return `Evaluator result: ${score === 1 ? "Correct" : "Incorrect"}`;
+    return ta("evaluatorResult", { result: score === 1 ? ta("correct") : ta("incorrect") });
   }
   if (question.type === "likert") {
     const pointCount = question.scalePointCount ?? 5;
@@ -109,21 +110,21 @@ export function formatEvaluatorResult(question: Question, score: number) {
         : point === pointCount
           ? question.scaleMaxLabel
           : undefined;
-    return `Evaluator result: Point ${point}${endpointLabel?.trim() ? `: ${endpointLabel}` : ""}`;
+    return ta("evaluatorPoint", { point, endpoint: endpointLabel?.trim() ? `: ${endpointLabel}` : "" });
   }
   if (question.type === "multiple_choice") {
     const choice = question.choices?.find(
       (candidate) => Math.abs(candidate.score - score) <= 1e-9
     );
     return choice
-      ? `Evaluator result: ${choice.label}`
-      : "Evaluator result calculated from the selected option";
+      ? ta("evaluatorResult", { result: choice.label })
+      : ta("evaluatorChoiceResult");
   }
   if (question.type === "multiple_selection") {
-    return "Evaluator result calculated from the selected options";
+    return ta("evaluatorSelectionResult");
   }
   if (question.type === "numeric" || question.type === "percentage") {
-    return "Evaluator result calculated from the numeric response";
+    return ta("evaluatorNumberResult");
   }
-  return `Evaluator score: ${score}`;
+  return ta("evaluatorScore", { score: score });
 }

@@ -1,4 +1,5 @@
 import type { AssessmentResponse, UserDTO } from "@/api/types";
+import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
 import type { CollaborationPerson, CollaborationState } from "./sharedAssessments";
 
 export type TeamModule = {
@@ -84,13 +85,13 @@ export function searchPeople(people: CollaborationPerson[], query: string) {
   return people.filter(person => `${person.name} ${person.email} ${person.organizationName}`.toLowerCase().includes(text));
 }
 
-export function groupByOrganization(people: CollaborationPerson[]) {
+export function groupByOrganization(ta: AssessmentTranslator, people: CollaborationPerson[]) {
   const groups = new Map<string, CollaborationPerson[]>();
   for (const person of people) {
-    const key = person.organizationName || "Invited individually";
+    const key = person.organizationName || "";
     groups.set(key, [...(groups.get(key) ?? []), person]);
   }
-  return [...groups].map(([organization, members]) => ({ organization, members }));
+  return [...groups].map(([key, members]) => ({ key, organization: key || ta("individuallyInvited"), members }));
 }
 
 export function personLabel(person: Pick<CollaborationPerson, "name" | "email">) {

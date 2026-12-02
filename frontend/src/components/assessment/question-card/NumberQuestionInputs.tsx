@@ -1,7 +1,8 @@
 "use client";
+import { useTranslations } from "next-intl";
 
-import { useId } from "react";
 import { cn } from "@/lib/utils";
+import { useId } from "react";
 import type { QuestionInputProps } from "./types";
 
 function hasValue(value: unknown) {
@@ -34,6 +35,7 @@ function BoundedNumberQuestionInput({
   ariaLabel,
   onChange,
 }: BoundedNumberQuestionInputProps) {
+  const ta = useTranslations("assessment");
   const generatedId = useId();
   const inputId = name ?? generatedId;
   const descriptionId = `${inputId}-range-description`;
@@ -125,8 +127,7 @@ function BoundedNumberQuestionInput({
       </div>
       {hasBounds && (
         <p id={descriptionId} className="mt-2 text-xs text-slate-500">
-          Accepted range: {min} to {max}
-          {suffix}
+          {ta("rangeHelp", { min: min!, max: max!, suffix: suffix ?? "" })}
         </p>
       )}
       {invalid && hasBounds && (
@@ -135,8 +136,7 @@ function BoundedNumberQuestionInput({
           role="alert"
           className="mt-1 text-xs font-medium text-red-600"
         >
-          Enter a whole number between {min} and {max}
-          {suffix}.
+          {ta("rangeError", { min: min!, max: max!, suffix: suffix ?? "" })}
         </p>
       )}
     </div>
@@ -164,12 +164,13 @@ export interface PercentageQuestionInputProps
 export function PercentageQuestionInput(
   props: PercentageQuestionInputProps
 ) {
+  const ta = useTranslations("assessment");
   return (
     <BoundedNumberQuestionInput
       {...props}
       suffix="%"
       showSlider
-      ariaLabel="Percentage"
+      ariaLabel={ta("percentage")}
     />
   );
 }

@@ -6,6 +6,7 @@ import type {
 } from "@/api/types";
 import type { AssessmentPracticeStep } from "./AssessmentStep";
 import { getFieldName } from "./assessmentFlowUtils.ts";
+import type { AssessmentTranslator } from "./assessmentMessages";
 
 export type AssessmentDimensionResultMetric = {
   dimensionId: string;
@@ -73,7 +74,8 @@ type QuestionLocation = {
 export function buildAssessmentResultMetrics(
   assessment: AssessmentResponse,
   model: MaturityModel,
-  practiceSteps: AssessmentPracticeStep[]
+  practiceSteps: AssessmentPracticeStep[],
+  ta?: AssessmentTranslator
 ): AssessmentResultMetrics {
   const scaleLevels = [...(model.levels || [])].sort(
     (left, right) => left.number - right.number
@@ -129,7 +131,7 @@ export function buildAssessmentResultMetrics(
       level,
       name:
         scaleLevels.find((candidate) => candidate.number === level)?.name ||
-        `Level ${level}`,
+        (ta ? ta("level", { level }) : `Level ${level}`),
       count,
       percentage:
         scoredQuestionCount > 0 ? (count / scoredQuestionCount) * 100 : 0,

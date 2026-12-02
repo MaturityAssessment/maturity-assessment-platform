@@ -1,14 +1,20 @@
-import test from "node:test";
+import type { Messages } from "next-intl";
+import { createTranslator } from "next-intl";
 import assert from "node:assert/strict";
+import { readFileSync as readMessages } from "node:fs";
+import test from "node:test";
 import {
   buildEvidencePayload,
+  evidenceToInputItem,
   hasValidEvidenceItems,
   hydrateEvidenceByField,
-  validateEvidenceForSave,
-  missingEvidenceRequirements,
   isValidCollectedAt,
-  evidenceToInputItem,
+  missingEvidenceRequirements,
+  validateEvidenceForSave,
 } from "../../../../src/app/assessment/assessmentEvidence.ts";
+const messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const errors = createTranslator({ locale: "en", messages, namespace: "errors" });
+function issueText(issue: import("../../../../src/i18n/requestError.ts").RequestIssue | null | "") { return issue ? errors(issue.key, issue.values) : ""; }
 
 test("serializes retained links and uploads only local files", () => {
   const file = new File(["evidence"], "control.txt", { type: "text/plain" });
@@ -112,7 +118,7 @@ test("rejects insecure links", () => {
     ],
   ]);
 
-  assert.match(validateEvidenceForSave(evidence) || "", /https/);
+  assert.match(issueText(validateEvidenceForSave(evidence) || ""), /https/);
 });
 
 test("retains over-limit migrated evidence but rejects new additions", () => {
@@ -121,10 +127,9 @@ test("retains over-limit migrated evidence but rejects new additions", () => {
     type: "link" as const, description: "", file: null, url: "https://example.com/" + index,
   }));
   assert.equal(validateEvidenceForSave(new Map([["practice_10_evidence", items]])), null);
-  assert.match(validateEvidenceForSave(new Map([["practice_10_evidence",
-    [...items, { ...items[0], id: "new", evidenceId: undefined }]]]))!, /five items/);
+  assert.match(issueText(validateEvidenceForSave(new Map([["practice_10_evidence",
+    [...items, { ...items[0], id: "new", evidenceId: undefined }]]]))!), /five items/);
 });
-
 
 test("respondent notes count as evidence and serialize without a file or URL", async () => {
   const note = { id: "note", practiceId: 10, type: "text" as const,
@@ -138,9 +143,9 @@ test("respondent notes count as evidence and serialize without a file or URL", a
   assert.equal(payload.metadata[0].url, undefined);
   assert.deepEqual(payload.uploads, []);
   assert.equal(hasValidEvidenceItems([{ ...note, description: " \n\t" }]), false);
-  assert.match(validateEvidenceForSave(new Map([["practice_10_evidence", [{ ...note, description: "" }]]]))!, /Enter text/);
-  assert.match(validateEvidenceForSave(new Map([["practice_10_evidence", [{ ...note, description: "a".repeat(10001) }]]]))!, /10,000/);
-  assert.match(validateEvidenceForSave(new Map([["practice_10_evidence", Array.from({ length: 6 }, (_, index) => ({ ...note, id: String(index) }))]]))!, /five/);
+  assert.match(issueText(validateEvidenceForSave(new Map([["practice_10_evidence", [{ ...note, description: "" }]]]))!), /Enter text/);
+  assert.match(issueText(validateEvidenceForSave(new Map([["practice_10_evidence", [{ ...note, description: "a".repeat(10001) }]]]))!), /10,000/);
+  assert.match(issueText(validateEvidenceForSave(new Map([["practice_10_evidence", Array.from({ length: 6 }, (_, index) => ({ ...note, id: String(index) }))]]))!), /five/);
   const steps = [{ key: "practice-10", dimension: { id: "D", name: "Dimension", modules: [] },
     module: { code: "M", name: "Module", practices: [] }, practice: { id: 10, name: "Practice", questions: [] } }];
   const hydrated = hydrateEvidenceByField([{ id: 3, clientKey: "note", practiceId: 10, assessmentId: 2,
@@ -190,7 +195,7 @@ test("limits apply to each requirement and additional evidence separately", () =
     requirementCode: index < 5 ? "report" : "policy", collectedAt: "2020-01-31",
     type: "link" as const, description: "", file: null, url: "https://example.com" }));
   assert.equal(validateEvidenceForSave(new Map([["practice", items]])), null);
-  assert.match(validateEvidenceForSave(new Map([["practice", [...items, { ...items[0], id: "overflow" }]]]))!, /five/);
+  assert.match(issueText(validateEvidenceForSave(new Map([["practice", [...items, { ...items[0], id: "overflow" }]]]))!), /five/);
 });
 
 test("source dates reject impossible and future dates; new classified evidence requires a date", () => {
@@ -200,5 +205,5 @@ test("source dates reject impossible and future dates; new classified evidence r
   assert.equal(isValidCollectedAt("10/31/2020"), false);
   const item = { id: "a", practiceId: 10, requirementCode: "report", type: "link" as const,
     description: "", file: null, url: "https://example.com" };
-  assert.match(validateEvidenceForSave(new Map([["practice", [item]]]))!, /document date/);
+  assert.match(issueText(validateEvidenceForSave(new Map([["practice", [item]]]))!), /document date/);
 });

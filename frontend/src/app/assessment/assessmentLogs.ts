@@ -1,43 +1,46 @@
 import type { AssessmentLog, Question } from "@/api/types";
+import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
+import type { useFormatter } from "next-intl";
+import { formatCalendarDate } from "./assessmentDates.ts";
 
-export function describeAssessmentLog(log: AssessmentLog): string {
-  const actor = log.actorName?.trim() || log.actorEmail || (log.actorRole === "EVALUATOR" ? "Evaluator" : "Respondent");
+export function describeAssessmentLog(ta: AssessmentTranslator, log: AssessmentLog): string {
+  const actor = log.actorName?.trim() || log.actorEmail || (log.actorRole === "EVALUATOR" ? ta("evaluator") : ta("respondent"));
   const target = `“${log.targetLabel}”`;
   switch (log.action) {
-    case "ASSESSMENT_STATUS_CHANGED": return `${actor} changed the assessment status.`;
-    case "ASSESSMENT_CREATED": return `${actor} created the assessment.`;
-    case "SHARED_ASSESSMENT_CREATED": return `${actor} started shared work for the organization.`;
-    case "ASSESSMENT_CONVERTED_TO_SHARED": return `${actor} converted the draft to shared work, retaining its saved content.`;
-    case "SHARED_DETAILS_CHANGED": return `${actor} updated the shared assessment details.`;
-    case "MODULE_ASSIGNEES_CHANGED": return `${actor} changed the contributors assigned to ${target}.`;
-    case "COLLABORATION_INVITED": return `${actor} invited a collaborator.`;
-    case "COLLABORATION_ACCEPTED": return `${actor} accepted the collaboration invitation.`;
-    case "COLLABORATION_DECLINED": return `${actor} declined the collaboration invitation.`;
-    case "COLLABORATION_REVOKED": return `${actor} revoked a collaboration grant.`;
-    case "ASSESSMENT_SUBMITTED": return `${actor} submitted the assessment.`;
-    case "ASSESSMENT_RESUBMITTED": return `${actor} resubmitted the assessment after making the requested changes.`;
-    case "ASSESSMENT_RESET": return `${actor} reset the draft assessment.`;
-    case "REFERENCE_DATE_CHANGED": return `${actor} changed the assessment reference date.`;
-    case "ANSWER_ADDED": return `${actor} answered ${target}.`;
-    case "ANSWER_CHANGED": return `${actor} changed the answer to ${target}.`;
-    case "ANSWER_REMOVED": return `${actor} cleared the answer to ${target}.`;
-    case "JUSTIFICATION_CHANGED": return `${actor} changed the justification for ${target}.`;
-    case "REVIEW_UPDATE_CONFIRMED": return `${actor} marked the requested changes to ${target} as addressed.`;
-    case "QUESTION_REVIEW_CHANGED": return `${actor} updated the review of ${target}.`;
-    case "EVALUATOR_REMARKS_CHANGED": return `${actor} changed the overall evaluation remarks.`;
-    case "EVALUATION_COMPLETED": return `${actor} completed the evaluation.`;
-    case "CHANGES_REQUESTED": return `${actor} returned the assessment for corrections.`;
-    case "EVIDENCE_ADDED": return `${actor} added evidence for ${target}.`;
-    case "EVIDENCE_CHANGED": return `${actor} updated evidence for ${target}.`;
-    case "EVIDENCE_REMOVED": return `${actor} removed evidence from ${target}.`;
-    default: return `${actor} updated ${target}.`;
+    case "ASSESSMENT_STATUS_CHANGED": return ta("logDescriptions.statusChanged", { actor, target });
+    case "ASSESSMENT_CREATED": return ta("logDescriptions.created", { actor, target });
+    case "SHARED_ASSESSMENT_CREATED": return ta("logDescriptions.sharedCreated", { actor, target });
+    case "ASSESSMENT_CONVERTED_TO_SHARED": return ta("logDescriptions.sharedConverted", { actor, target });
+    case "SHARED_DETAILS_CHANGED": return ta("logDescriptions.detailsChanged", { actor, target });
+    case "MODULE_ASSIGNEES_CHANGED": return ta("logDescriptions.assigneesChanged", { actor, target });
+    case "COLLABORATION_INVITED": return ta("logDescriptions.invited", { actor, target });
+    case "COLLABORATION_ACCEPTED": return ta("logDescriptions.accepted", { actor, target });
+    case "COLLABORATION_DECLINED": return ta("logDescriptions.declined", { actor, target });
+    case "COLLABORATION_REVOKED": return ta("logDescriptions.revoked", { actor, target });
+    case "ASSESSMENT_SUBMITTED": return ta("logDescriptions.submitted", { actor, target });
+    case "ASSESSMENT_RESUBMITTED": return ta("logDescriptions.resubmitted", { actor, target });
+    case "ASSESSMENT_RESET": return ta("logDescriptions.reset", { actor, target });
+    case "REFERENCE_DATE_CHANGED": return ta("logDescriptions.referenceDate", { actor, target });
+    case "ANSWER_ADDED": return ta("logDescriptions.answerAdded", { actor, target });
+    case "ANSWER_CHANGED": return ta("logDescriptions.answerChanged", { actor, target });
+    case "ANSWER_REMOVED": return ta("logDescriptions.answerRemoved", { actor, target });
+    case "JUSTIFICATION_CHANGED": return ta("logDescriptions.justification", { actor, target });
+    case "REVIEW_UPDATE_CONFIRMED": return ta("logDescriptions.correction", { actor, target });
+    case "QUESTION_REVIEW_CHANGED": return ta("logDescriptions.review", { actor, target });
+    case "EVALUATOR_REMARKS_CHANGED": return ta("logDescriptions.remarks", { actor, target });
+    case "EVALUATION_COMPLETED": return ta("logDescriptions.completed", { actor, target });
+    case "CHANGES_REQUESTED": return ta("logDescriptions.changesRequested", { actor, target });
+    case "EVIDENCE_ADDED": return ta("logDescriptions.evidenceAdded", { actor, target });
+    case "EVIDENCE_CHANGED": return ta("logDescriptions.evidenceChanged", { actor, target });
+    case "EVIDENCE_REMOVED": return ta("logDescriptions.evidenceRemoved", { actor, target });
+    default: return ta("logDescriptions.updated", { actor, target });
   }
 }
 
-function displayAnswer(value: Record<string, unknown>, question?: Question): string {
-  if (typeof value.answerLabel === "string") return value.answerLabel;
+function displayAnswer(ta: AssessmentTranslator, value: Record<string, unknown>, question?: Question): string {
   const answer = value.response;
-  if (question?.type === "boolean") return answer === true || answer === 1 || answer === "1" || answer === "true" ? "Yes" : "No";
+  if (question?.type === "boolean") return answer === true || answer === 1 || answer === "1" || answer === "true" ? ta("booleanYes") : ta("booleanNo");
+  if (typeof value.answerLabel === "string") return value.answerLabel;
   if (question?.type === "multiple_choice") {
     const choice = typeof value.choiceIndex === "number"
       ? question.choices?.[value.choiceIndex]
@@ -45,81 +48,81 @@ function displayAnswer(value: Record<string, unknown>, question?: Question): str
     if (choice) return choice.label;
   }
   if (question?.type === "multiple_selection" && Array.isArray(answer)) {
-    return answer.map(index => question.choices?.[Number(index)]?.label || String(index)).join(", ") || "None selected";
+    return answer.map(index => question.choices?.[Number(index)]?.label || String(index)).join(", ") || ta("noneSelected");
   }
-  if (question?.type === "percentage") return `${answer}%`;
-  return Array.isArray(answer) ? answer.join(", ") : String(answer ?? "No answer");
+  if (question?.type === "percentage") return ta("percentValue", { value: Number(answer) / 100 });
+  return Array.isArray(answer) ? answer.join(", ") : String(answer ?? ta("noAnswerShort"));
 }
 
 /** Display saved values without exposing the audit storage schema in the UI. */
-export function formatLogValue(log: AssessmentLog, value: unknown, question?: Question): string {
-  if (value == null) return "None";
+export function formatLogValue(ta: AssessmentTranslator, log: AssessmentLog, value: unknown, question?: Question, format?: ReturnType<typeof useFormatter>): string {
+  if (value == null) return ta("none");
   if (log.action === "MODULE_ASSIGNEES_CHANGED" && typeof value === "object") {
     const names = (value as { assignees?: string[] }).assignees;
-    return names?.length ? `Contributors: ${names.join(", ")}` : "No contributors assigned";
+    return names?.length ? ta("logContributors", { names: names.join(", ") }) : ta("noContributors");
   }
   if (log.action === "SHARED_DETAILS_CHANGED" && typeof value === "object") {
     const details = value as { name?: string; context?: string };
-    return [details.name && `Name: ${details.name}`, details.context && `Context: ${details.context}`].filter(Boolean).join("\n") || "Assessment details updated";
+    return [details.name && ta("logName", { name: details.name }), details.context && ta("logContext", { context: details.context })].filter(Boolean).join("\n") || ta("detailsUpdated");
   }
-  if (log.targetType === "COLLABORATION") return log.action === "COLLABORATION_INVITED" ? "Invitation awaiting acceptance" : log.action === "COLLABORATION_ACCEPTED" ? "Assessment reading access granted" : log.action === "COLLABORATION_REVOKED" ? "This reading grant was withdrawn" : "Invitation declined";
+  if (log.targetType === "COLLABORATION") return log.action === "COLLABORATION_INVITED" ? ta("invitationPending") : log.action === "COLLABORATION_ACCEPTED" ? ta("readingGranted") : log.action === "COLLABORATION_REVOKED" ? ta("readingWithdrawn") : ta("invitationDeclined");
   if (log.action === "EVALUATOR_REMARKS_CHANGED") return String(value);
   if (log.action === "QUESTION_REVIEW_CHANGED" && typeof value === "object") {
     const review = value as Record<string, unknown>;
-    const labels: Record<string, string> = { ACCEPTED: "Accepted", ADJUSTED: "Adjusted", FLAGGED: "Changes requested" };
+    const labels: Record<string, string> = { ACCEPTED: ta("accepted"), ADJUSTED: ta("adjusted"), FLAGGED: ta("changesRequested") };
     return [
-      `Review: ${labels[String(review.validationStatus)] || "Not reviewed"}`,
-      review.manualScore == null ? "No manual score" : `Manual score: ${review.manualScore}`,
-      review.reviewerNote ? `Reviewer note: ${review.reviewerNote}` : "No reviewer note",
-      review.respondentUpdated ? "Respondent marked correction as addressed" : null,
+      ta("logReview", { status: labels[String(review.validationStatus)] || ta("notReviewed") }),
+      review.manualScore == null ? ta("noManualScore") : ta("logManualScore", { score: Number(review.manualScore) }),
+      review.reviewerNote ? ta("logReviewerNote", { note: String(review.reviewerNote) }) : ta("noReviewerNote"),
+      review.respondentUpdated ? ta("respondentAddressed") : null,
     ].filter(Boolean).join("\n");
   }
-  if (log.action === "REVIEW_UPDATE_CONFIRMED") return value ? "Marked as addressed" : "Awaiting respondent update";
+  if (log.action === "REVIEW_UPDATE_CONFIRMED") return value ? ta("addressed") : ta("awaitingUpdate");
   if (log.targetType === "QUESTION" && typeof value === "object") {
     const response = value as Record<string, unknown>;
-    const answer = displayAnswer(response, question);
-    return response.justification ? `${answer}\nJustification: ${response.justification}` : answer;
+    const answer = displayAnswer(ta, response, question);
+    return response.justification ? ta("logJustification", { answer, justification: String(response.justification) }) : answer;
   }
   if (log.targetType === "EVIDENCE" && typeof value === "object") {
     const evidence = value as Record<string, unknown>;
     return [
-      evidence.type === "FILE" ? "File evidence" : evidence.type === "URL" ? "Link evidence" : "Text evidence",
+      evidence.type === "FILE" ? ta("fileEvidence") : evidence.type === "URL" ? ta("linkEvidence") : ta("textEvidence"),
       evidence.fileName,
       evidence.url,
       evidence.description,
-      evidence.collectedAt && `Collected on: ${evidence.collectedAt}`,
-      (evidence.requirementLabel || evidence.requirementCode) && `Requirement: ${evidence.requirementLabel || evidence.requirementCode}`,
+      evidence.collectedAt && ta("logCollected", { date: format ? formatCalendarDate(format, String(evidence.collectedAt)) : String(evidence.collectedAt) }),
+      (evidence.requirementLabel || evidence.requirementCode) && ta("logRequirement", { requirement: String(evidence.requirementLabel || evidence.requirementCode) }),
       Array.isArray(evidence.referencedQuestions) && evidence.referencedQuestions.length > 0
-        ? `Referenced questions: ${evidence.referencedQuestions.join(", ")}` : null,
+        ? ta("logReferences", { names: evidence.referencedQuestions.join(", ") }) : null,
     ].filter(Boolean).join("\n");
   }
   const statusLabels: Record<string, string> = {
-    DRAFT: "Draft", PENDING_REVIEW: "Pending review", CHANGES_REQUESTED: "Changes requested", COMPLETED: "Completed",
+    DRAFT: ta("draft"), PENDING_REVIEW: ta("pendingReview"), CHANGES_REQUESTED: ta("changesRequested"), COMPLETED: ta("completed"),
   };
   if (typeof value === "string") return statusLabels[value] || value;
   if (typeof value === "object") {
     const state = value as Record<string, unknown>;
     return [state.status && (statusLabels[String(state.status)] || String(state.status)),
-      state.referenceDate && `Reference date: ${state.referenceDate}`,
-      state.overallPercentageScore != null && `Overall score: ${state.overallPercentageScore}%`,
-      state.overallMaturityLevel && `Maturity level: ${state.overallMaturityLevel}`].filter(Boolean).join("\n");
+      state.referenceDate && ta("logReferenceDate", { date: format ? formatCalendarDate(format, String(state.referenceDate)) : String(state.referenceDate) }),
+      state.overallPercentageScore != null && ta("logOverallScore", { score: Number(state.overallPercentageScore) }),
+      state.overallMaturityLevel && ta("logLevel", { level: String(state.overallMaturityLevel) })].filter(Boolean).join("\n");
   }
   return String(value);
 }
 
-export function assessmentLogAction(action: string): string {
+export function assessmentLogAction(ta: AssessmentTranslator, action: string): string {
   const labels: Record<string, string> = {
-    ASSESSMENT_STATUS_CHANGED: "Status changed",
-    QUESTION_REVIEW_CHANGED: "Question review updated", EVALUATOR_REMARKS_CHANGED: "Evaluation remarks changed",
-    EVALUATION_COMPLETED: "Evaluation completed", CHANGES_REQUESTED: "Corrections requested",
-    ASSESSMENT_CREATED: "Assessment created", ASSESSMENT_SUBMITTED: "Assessment submitted",
-    ASSESSMENT_RESUBMITTED: "Assessment resubmitted", ASSESSMENT_RESET: "Draft reset",
-    REFERENCE_DATE_CHANGED: "Reference date changed", ANSWER_ADDED: "Answer added",
-    ANSWER_CHANGED: "Answer changed", ANSWER_REMOVED: "Answer cleared",
-    JUSTIFICATION_CHANGED: "Justification changed", REVIEW_UPDATE_CONFIRMED: "Correction marked as addressed",
-    EVIDENCE_ADDED: "Evidence added", EVIDENCE_CHANGED: "Evidence updated", EVIDENCE_REMOVED: "Evidence removed",
+    ASSESSMENT_STATUS_CHANGED: ta("statusChanged"),
+    QUESTION_REVIEW_CHANGED: ta("questionReviewUpdated"), EVALUATOR_REMARKS_CHANGED: ta("remarksChanged"),
+    EVALUATION_COMPLETED: ta("evaluationCompleted"), CHANGES_REQUESTED: ta("correctionsRequested"),
+    ASSESSMENT_CREATED: ta("assessmentCreated"), ASSESSMENT_SUBMITTED: ta("assessmentSubmitted"),
+    ASSESSMENT_RESUBMITTED: ta("assessmentResubmitted"), ASSESSMENT_RESET: ta("draftReset"),
+    REFERENCE_DATE_CHANGED: ta("referenceDateChanged"), ANSWER_ADDED: ta("answerAdded"),
+    ANSWER_CHANGED: ta("answerChanged"), ANSWER_REMOVED: ta("answerCleared"),
+    JUSTIFICATION_CHANGED: ta("justificationChanged"), REVIEW_UPDATE_CONFIRMED: ta("correctionAddressed"),
+    EVIDENCE_ADDED: ta("evidenceAdded"), EVIDENCE_CHANGED: ta("evidenceUpdated"), EVIDENCE_REMOVED: ta("evidenceRemoved"),
   };
-  return labels[action] || "Item updated";
+  return labels[action] || ta("itemUpdated");
 }
 
 export type LogQuestion = { question: Question; code: string };
@@ -135,9 +138,9 @@ export function buildLogQuestions(model: import("@/api/types").MaturityModel | n
   return questions;
 }
 
-export function assessmentLogTarget(log: AssessmentLog, questions: Map<number, LogQuestion>): string {
+export function assessmentLogTarget(ta: AssessmentTranslator, log: AssessmentLog, questions: Map<number, LogQuestion>): string {
   if (log.targetType === "QUESTION") return questions.get(log.targetId)?.code || log.targetLabel.split(" — ")[0];
-  return log.targetType === "EVIDENCE" ? "Evidence" : "Assessment";
+  return log.targetType === "EVIDENCE" ? ta("evidence") : ta("assessment");
 }
 
 export type LogFilters = { dimensionId: string; moduleCode: string; practiceId: string; questionId: string };
@@ -184,22 +187,22 @@ export function logEntryFilters(log: AssessmentLog, model: import("@/api/types")
 }
 
 export const logActivityViews = [
-  { value: "ALL", label: "All activity" }, { value: "LIFECYCLE", label: "Lifecycle" },
-  { value: "RESPONDENT", label: "Respondent changes" }, { value: "EVALUATOR", label: "Evaluator changes" },
-  { value: "EVIDENCE", label: "Evidence" },
+  { value: "ALL", label: "allActivity" }, { value: "LIFECYCLE", label: "lifecycle" },
+  { value: "RESPONDENT", label: "respondentChanges" }, { value: "EVALUATOR", label: "evaluatorChanges" },
+  { value: "EVIDENCE", label: "evidence" },
 ] as const;
 export type LogActivityView = typeof logActivityViews[number]["value"];
 const lifecycleActions = new Set(["ASSESSMENT_CREATED", "ASSESSMENT_SUBMITTED", "ASSESSMENT_RESUBMITTED",
   "ASSESSMENT_RESET", "EVALUATION_COMPLETED", "CHANGES_REQUESTED", "ASSESSMENT_STATUS_CHANGED"]);
 export function isLifecycleLog(log: AssessmentLog): boolean { return lifecycleActions.has(log.action); }
 
-export function logStatusTransition(log: AssessmentLog): string {
-  const labels: Record<string, string> = { DRAFT: "Draft", PENDING_REVIEW: "Pending review", COMPLETED: "Completed", CHANGES_REQUESTED: "Changes requested" };
+export function logStatusTransition(ta: AssessmentTranslator, log: AssessmentLog): string {
+  const labels: Record<string, string> = { DRAFT: ta("draft"), PENDING_REVIEW: ta("pendingReview"), COMPLETED: ta("completed"), CHANGES_REQUESTED: ta("changesRequested") };
   const status = (value: unknown): string => {
     const code = typeof value === "string" ? value : value && typeof value === "object" && "status" in value ? String(value.status) : "";
     return labels[code] || code;
   };
   const before = status(log.beforeValue), after = status(log.afterValue);
-  if (log.action === "ASSESSMENT_CREATED") return after ? `Created · ${after}` : "Created";
-  return before && after && before !== after ? `${before} → ${after}` : after || before || "Lifecycle";
+  if (log.action === "ASSESSMENT_CREATED") return after ? ta("logCreatedStatus", { status: after }) : ta("created");
+  return before && after && before !== after ? `${before} → ${after}` : after || before || ta("lifecycle");
 }

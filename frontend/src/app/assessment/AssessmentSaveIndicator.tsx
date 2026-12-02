@@ -1,11 +1,12 @@
 "use client";
+import { useTranslations } from "next-intl";
 
+import { cn } from "@/lib/utils";
 import {
   AlertCircle,
   CheckCircle2,
   Loader2,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { AssessmentSaveStatus } from "./assessmentAutosave";
 
 type AssessmentSaveIndicatorProps = {
@@ -21,26 +22,26 @@ export default function AssessmentSaveIndicator({
   onRetry,
   className,
 }: AssessmentSaveIndicatorProps) {
+  const ta = useTranslations("assessment");
+  const errors = useTranslations("errors");
   if (status === "error") {
     return (
       <div
         role="alert"
-        title={error || "Could not save your changes."}
+        title={error || errors("assessmentSaveFailed")}
         className={cn(
           "inline-flex min-h-9 items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-700",
           className
         )}
       >
         <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>Changes not saved</span>
+        <span>{ta("changesUnsaved")}</span>
         <span aria-hidden="true">·</span>
         <button
           type="button"
           onClick={onRetry}
           className="rounded-sm underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
-        >
-          Retry
-        </button>
+        > {ta("retry")} </button>
       </div>
     );
   }
@@ -66,7 +67,7 @@ export default function AssessmentSaveIndicator({
         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
       )}
       <span>
-        {status === "saving" ? "Saving…" : "All changes saved"}
+        {status === "saving" ? ta("savingEllipsis") : ta("allSaved")}
       </span>
     </div>
   );

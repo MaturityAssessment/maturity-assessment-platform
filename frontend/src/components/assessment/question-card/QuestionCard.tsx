@@ -1,8 +1,8 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { cva } from "class-variance-authority";
+import { cn } from "@/lib/utils";
 import Tippy from "@tippyjs/react";
+import { cva } from "class-variance-authority";
 import {
   AlertCircle,
   Bot,
@@ -12,7 +12,7 @@ import {
   PencilLine,
   RotateCcw,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 import type {
   QuestionCardFeedbackModel,
   QuestionCardFeedbackTone,
@@ -102,6 +102,7 @@ export function QuestionCard({
   anchors,
   children,
 }: QuestionCardProps) {
+  const ta = useTranslations("assessment");
   const assistant = useTranslations("assistant");
   const disabled = status === "disabled";
   // Review markers remain visible when a dependency disables the answer.
@@ -137,9 +138,7 @@ export function QuestionCard({
                 >
                   {instruction}
                   {required && !disabled && (
-                    <span className="ml-2 normal-case tracking-normal text-indigo-600">
-                      Required
-                    </span>
+                    <span className="ml-2 normal-case tracking-normal text-indigo-600"> {ta("required")} </span>
                   )}
                 </p>
                 <h3
@@ -169,12 +168,12 @@ export function QuestionCard({
                 )}
 
                 {onClear && (
-                  <Tippy content="Clear answer">
+                  <Tippy content={ta("clearAnswer")}>
                     <button
                       type="button"
                       onClick={onClear}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                      aria-label="Clear answer"
+                      aria-label={ta("clearAnswer")}
                     >
                       <RotateCcw className="h-4 w-4" />
                     </button>
@@ -193,7 +192,7 @@ export function QuestionCard({
                       type="button"
                       data-help-tour={anchors?.guidance || undefined}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                      aria-label="Question guidance"
+                      aria-label={ta("questionGuidance")}
                     >
                       <AlertCircle className="h-4 w-4" />
                     </button>
@@ -230,6 +229,7 @@ function QuestionCardFeedback({
 }: {
   feedback: QuestionCardFeedbackModel;
 }) {
+  const ta = useTranslations("assessment");
   const Icon = getFeedbackIcon(feedback.tone);
 
   return (
@@ -247,9 +247,7 @@ function QuestionCardFeedback({
 
         {feedback.readOnly && (
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-            <LockKeyhole className="h-3 w-3" aria-hidden="true" />
-            Read only
-          </span>
+            <LockKeyhole className="h-3 w-3" aria-hidden="true" /> {ta("readOnly")} </span>
         )}
         {feedback.result && (
           <span

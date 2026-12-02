@@ -1,8 +1,9 @@
 "use client";
+import { useTranslations } from "next-intl";
 
+import { cn } from "@/lib/utils";
 import { Check, X } from "lucide-react";
 import { useId } from "react";
-import { cn } from "@/lib/utils";
 import type { QuestionInputProps } from "./types";
 
 export type BooleanQuestionInputProps = QuestionInputProps<
@@ -15,10 +16,11 @@ export function BooleanQuestionInput({
   name,
   onChange,
 }: BooleanQuestionInputProps) {
+  const ta = useTranslations("assessment");
   const generatedName = useId();
   const options = [
-    { label: "Yes", value: 1, icon: Check },
-    { label: "No", value: 0, icon: X },
+    { label: ta("booleanYes"), value: 1, icon: Check },
+    { label: ta("booleanNo"), value: 0, icon: X },
   ];
 
   return (
@@ -28,7 +30,7 @@ export function BooleanQuestionInput({
         const Icon = option.icon;
         return (
           <label
-            key={option.label}
+            key={option.value}
             className={cn(
               "flex min-h-14 cursor-pointer items-center justify-center gap-2.5 rounded-xl border px-4 text-sm font-semibold transition",
               selected

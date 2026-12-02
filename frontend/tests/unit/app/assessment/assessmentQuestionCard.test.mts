@@ -1,17 +1,17 @@
+import { NextIntlClientProvider, createFormatter, createTranslator } from "next-intl";
 import assert from "node:assert/strict";
-import test from "node:test";
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
+import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup as renderStatic } from "react-dom/server";
 import ts from "typescript";
-import { NextIntlClientProvider } from "next-intl";
 import en from "../../../../messages/en.json" with { type: "json" };
 
 const renderToStaticMarkup = (node: Parameters<typeof renderStatic>[0]) =>
-  renderStatic(createElement(NextIntlClientProvider, { locale: "en", messages: en, children: node }));
+  renderStatic(createElement(NextIntlClientProvider, { locale: "en", messages: en, timeZone: "UTC", children: node }));
 
 // The existing Node test runner strips TS but cannot load TSX. Compile in
 // memory so these checks exercise the real adapter and rendered controls.
@@ -25,7 +25,7 @@ function load(path: string): any {
   if (cache.has(filename)) return cache.get(filename);
   const exports = {};
   cache.set(filename, exports);
-  const localRequire = (id: string) => id.startsWith("@/")
+  const localRequire = (id: string) => id === "next-intl" ? { useTranslations: (namespace: any) => createTranslator({ locale: "en", messages: en, namespace }), useFormatter: () => createFormatter({ locale: "en", timeZone: "UTC" }) } : id.startsWith("@/")
     ? load(resolve(sourceRoot, id.slice(2)))
     : id.startsWith(".") ? load(resolve(dirname(filename), id)) : require(id);
   const { outputText } = ts.transpileModule(readFileSync(filename, "utf8"), {
@@ -117,7 +117,6 @@ test("evaluation read-only answers stay visible without a misleading dependency 
     assert.equal(element.props.disabledMessage, undefined);
   }
 });
-
 
 test("single choice keeps equal-score options exclusive and emits distinct identities", () => {
   const choices = [{ label: "Yes", score: 1 }, { label: "No", score: 0 }, { label: "Not Applicable", score: 1 }];

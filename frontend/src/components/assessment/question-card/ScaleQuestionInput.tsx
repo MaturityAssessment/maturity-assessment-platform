@@ -1,7 +1,8 @@
 "use client";
+import { useTranslations } from "next-intl";
 
-import { useId } from "react";
 import { cn } from "@/lib/utils";
+import { useId } from "react";
 import type { QuestionInputProps } from "./types";
 
 export interface ScaleQuestionInputProps
@@ -20,6 +21,7 @@ export function ScaleQuestionInput({
   maxLabel,
   onChange,
 }: ScaleQuestionInputProps) {
+  const ta = useTranslations("assessment");
   const generatedId = useId();
   const inputId = name ?? generatedId;
 
@@ -28,7 +30,7 @@ export function ScaleQuestionInput({
       <div style={{ minWidth: `${Math.max(280, pointCount * 44)}px` }}>
         <div className="flex items-center justify-between gap-3">
           <span className="max-w-[40%] truncate text-xs font-medium text-slate-500">
-            {minLabel?.trim() || "Minimum"}
+            {minLabel?.trim() || ta("minimum")}
           </span>
           <output
             htmlFor={inputId}
@@ -39,10 +41,10 @@ export function ScaleQuestionInput({
                 : "bg-slate-100 text-slate-500"
             )}
           >
-            {value !== undefined ? `Point ${value}` : "Select a point"}
+            {value !== undefined ? ta("point", { point: Number(value) }) : ta("selectPoint")}
           </output>
           <span className="max-w-[40%] truncate text-right text-xs font-medium text-slate-500">
-            {maxLabel?.trim() || "Maximum"}
+            {maxLabel?.trim() || ta("maximum")}
           </span>
         </div>
 
@@ -106,7 +108,7 @@ export function ScaleQuestionInput({
               }
             }}
             onChange={(event) => onChange(Number(event.target.value))}
-            aria-label="Scale point"
+            aria-label={ta("scalePoint")}
             className="absolute left-2 right-2 top-0 h-7 cursor-pointer opacity-0 disabled:cursor-not-allowed"
           />
           <div className="absolute bottom-0 left-2 right-2 flex justify-between text-[11px] font-semibold text-slate-500">

@@ -1,5 +1,14 @@
 "use client";
 
+import { requestErrorKey, type RequestIssue } from "@/i18n/requestError";
+import { useTranslations } from "next-intl";
+
+import apiClient from "@/api/axios";
+import type {
+  AssessmentData,
+  AssessmentResponse,
+  QuestionResponseRequest,
+} from "@/api/types";
 import {
   useCallback,
   useEffect,
@@ -8,23 +17,17 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import type {
-  AssessmentData,
-  AssessmentResponse,
-  QuestionResponseRequest,
-} from "@/api/types";
-import apiClient from "@/api/axios";
-import {
-  buildEvidencePayload,
-  validateEvidenceForSave,
-  type AssessmentEvidenceByField,
-} from "./assessmentEvidence";
 import {
   cloneEvidenceSnapshot,
   reconcileSavedEvidence,
   SingleFlightAutosaveQueue,
   type AssessmentSaveStatus,
 } from "./assessmentAutosave";
+import {
+  buildEvidencePayload,
+  validateEvidenceForSave,
+  type AssessmentEvidenceByField,
+} from "./assessmentEvidence";
 
 type LatestAssessmentState = {
   enabled: boolean;
@@ -62,6 +65,7 @@ export type AssessmentAutosaveController = {
   acceptPersistedSnapshot: () => void;
   status: AssessmentSaveStatus;
   error: string | null;
+  issue: RequestIssue | null;
   isDirty: boolean;
   retry: () => Promise<boolean>;
   flush: () => Promise<boolean>;
@@ -86,9 +90,10 @@ export default function useAssessmentAutosave({
   onSaved,
   saveSnapshot,
 }: AssessmentAutosaveOptions): AssessmentAutosaveController {
+  const errors = useTranslations("errors");
   const [status, setStatusState] =
     useState<AssessmentSaveStatus>("saved");
-  const [error, setError] = useState<string | null>(null);
+  const [issue, setError] = useState<RequestIssue | null>(null);
   const [savedRevision, setSavedRevision] = useState(0);
   const latestRef = useRef<LatestAssessmentState>({
     enabled,
@@ -132,7 +137,7 @@ export default function useAssessmentAutosave({
   setEvidenceFilesRef.current = setEvidenceFiles;
 
   const setStatus = useCallback(
-    (nextStatus: AssessmentSaveStatus, nextError: string | null = null) => {
+    (nextStatus: AssessmentSaveStatus, nextError: RequestIssue | null = null) => {
       statusRef.current = nextStatus;
       if (!mountedRef.current) return;
       setStatusState(nextStatus);
@@ -155,7 +160,7 @@ export default function useAssessmentAutosave({
       !latest.draftId ||
       !latest.maturityModelId
     ) {
-      throw new Error("This draft is not ready to save.");
+      throw new AutosaveValidationError({ key: "assessmentNotReady" });
     }
 
     const snapshot = {
@@ -367,7 +372,8 @@ export default function useAssessmentAutosave({
 
   return {
     status,
-    error,
+    error: issue ? errors(issue.key, issue.values) : null,
+    issue,
     isDirty,
     acceptPersistedSnapshot,
     retry,
@@ -376,34 +382,12 @@ export default function useAssessmentAutosave({
   };
 }
 
-function getAutosaveErrorMessage(error: unknown) {
-  if (error instanceof AutosaveValidationError) {
-    return error.message;
-  }
-
-  if (
-    typeof navigator !== "undefined" &&
-    navigator.onLine === false
-  ) {
-    return "You are offline. Your changes have not been saved.";
-  }
-
-  const responseMessage = (
-    error as {
-      errorMessage?: unknown;
-      response?: { data?: { message?: unknown } };
-    }
-  ).errorMessage;
-  if (typeof responseMessage === "string" && responseMessage.trim()) {
-    return responseMessage;
-  }
-
-  const bodyMessage = (
-    error as { response?: { data?: { message?: unknown } } }
-  ).response?.data?.message;
-  return typeof bodyMessage === "string" && bodyMessage.trim()
-    ? bodyMessage
-    : "Could not save your changes. Please retry.";
+function getAutosaveErrorMessage(error: unknown): RequestIssue {
+  if (error instanceof AutosaveValidationError) return error.issue;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return { key: "assessmentOffline" };
+  return { key: requestErrorKey(error, "assessmentSaveFailed") };
 }
 
-class AutosaveValidationError extends Error {}
+class AutosaveValidationError extends Error {
+  constructor(readonly issue: RequestIssue) { super(issue.key); }
+}

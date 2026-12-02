@@ -4,6 +4,7 @@ import type {
   MaturityModelSummary,
 } from "@/api/types";
 import type { MaturityModelGroup } from "../../maturity-models/catalog";
+import type { AssessmentTranslator } from "../assessmentMessages";
 
 export type SetupSortOrder =
   | "domain-asc"
@@ -23,6 +24,8 @@ export type AssessmentSetupItem = {
 export function buildSetupCatalogItems(
   groups: MaturityModelGroup[],
   drafts: AssessmentResponse[],
+  ta: AssessmentTranslator,
+  locale: string,
   now = Date.now()
 ): AssessmentSetupItem[] {
   return groups.flatMap((group) => {
@@ -63,7 +66,7 @@ export function buildSetupCatalogItems(
         updatedLabel: latestDraft
           ? formatRelativeDate(
               latestDraft.updatedAt || latestDraft.createdAt,
-              now
+              now, ta, locale
             )
           : null,
         latestDraftTime: latestDraft ? getDraftTime(latestDraft) : 0,
@@ -76,9 +79,10 @@ export function filterAndSortSetupItems(
   items: AssessmentSetupItem[],
   searchQuery: string,
   selectedDomainId: number | null,
-  sortOrder: SetupSortOrder
+  sortOrder: SetupSortOrder,
+  locale: string
 ) {
-  const query = searchQuery.trim().toLocaleLowerCase();
+  const query = searchQuery.trim().toLocaleLowerCase(locale);
 
   return items
     .filter(({ model }) => {
@@ -91,12 +95,13 @@ export function filterAndSortSetupItems(
         selectedDomainId == null || model.domainId === selectedDomainId;
       return matchesSearch && matchesDomain;
     })
-    .sort((a, b) => compareSetupItems(a, b, sortOrder));
+    .sort((a, b) => compareSetupItems(a, b, sortOrder, locale));
 }
 
 export function getSetupDomainOptions(
   domains: Domain[],
-  items: AssessmentSetupItem[]
+  items: AssessmentSetupItem[],
+  locale: string
 ) {
   const availableIds = new Set(
     items
@@ -123,20 +128,21 @@ export function getSetupDomainOptions(
   });
 
   return Array.from(domainById.values()).sort((a, b) =>
-    compareText(a.name, b.name)
+    compareText(a.name, b.name, locale)
   );
 }
 
 function compareSetupItems(
   a: AssessmentSetupItem,
   b: AssessmentSetupItem,
-  sortOrder: SetupSortOrder
+  sortOrder: SetupSortOrder,
+  locale: string
 ) {
   const domainComparison = compareText(
     a.model.domainName,
-    b.model.domainName
+    b.model.domainName, locale
   );
-  const modelComparison = compareText(a.model.name, b.model.name);
+  const modelComparison = compareText(a.model.name, b.model.name, locale);
   const stableFallback =
     domainComparison || modelComparison || a.model.id - b.model.id;
 
@@ -167,8 +173,8 @@ function getDraftRank(item: AssessmentSetupItem) {
   return 2;
 }
 
-function compareText(a?: string, b?: string) {
-  return (a ?? "").localeCompare(b ?? "", undefined, {
+function compareText(a: string | undefined, b: string | undefined, locale: string) {
+  return (a ?? "").localeCompare(b ?? "", locale, {
     sensitivity: "base",
     numeric: true,
   });
@@ -201,30 +207,30 @@ function getDraftProgress(
   );
 }
 
-function formatRelativeDate(value: string, now: number) {
+function formatRelativeDate(value: string, now: number, ta: AssessmentTranslator, locale: string) {
   const timestamp = new Date(value).getTime();
-  if (!Number.isFinite(timestamp)) return "Recently";
+  if (!Number.isFinite(timestamp)) return ta("recently");
 
   const elapsed = Math.max(0, now - timestamp);
   const minute = 60 * 1000;
   const hour = 60 * minute;
   const day = 24 * hour;
 
-  if (elapsed < minute) return "Just now";
+  if (elapsed < minute) return ta("justNow");
   if (elapsed < hour) {
     const minutes = Math.floor(elapsed / minute);
-    return `${minutes} min${minutes === 1 ? "" : "s"} ago`;
+    return ta("minutesAgo", { count: minutes });
   }
   if (elapsed < day) {
     const hours = Math.floor(elapsed / hour);
-    return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+    return ta("hoursAgo", { count: hours });
   }
   if (elapsed < 7 * day) {
     const days = Math.floor(elapsed / day);
-    return `${days} day${days === 1 ? "" : "s"} ago`;
+    return ta("daysAgo", { count: days });
   }
 
-  return new Date(value).toLocaleDateString(undefined, {
+  return new Date(value).toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
     year:

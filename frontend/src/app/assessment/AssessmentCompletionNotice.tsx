@@ -1,5 +1,6 @@
-import { CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CircleAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   getAssessmentCompletionIssueLabel,
   type AssessmentCompletionIssues,
@@ -12,7 +13,8 @@ export default function AssessmentCompletionNotice({
   issues: AssessmentCompletionIssues;
   className?: string;
 }) {
-  const label = getAssessmentCompletionIssueLabel(issues);
+  const ta = useTranslations("assessment");
+  const label = getAssessmentCompletionIssueLabel(ta, issues);
   if (!label) return null;
 
   return (

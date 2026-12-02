@@ -1,5 +1,6 @@
 package com.master_thesis.maturity_assessment.assessments.services;
 
+import com.master_thesis.maturity_assessment.config.CodedResponseStatusException;
 import com.master_thesis.maturity_assessment.maturity_models.services.EvidenceApplicability;
 import com.master_thesis.maturity_assessment.maturity_models.services.QuestionBranching;
 import com.master_thesis.maturity_assessment.maturity_models.models.ChildStateGatingRule;
@@ -267,7 +268,7 @@ public class AssessmentService {
                                                 info.selectionOptions = objectMapper.readValue(question.getSelectionOptions(),
                                                         new TypeReference<List<QuestionChoiceDTO>>() {});
                                             } catch (Exception e) {
-                                                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid selection configuration.");
+                                                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "Invalid selection configuration.");
                                             }
                                         }
                                         if ("multiple_choice".equals(question.getType())) {
@@ -340,7 +341,7 @@ public class AssessmentService {
 
         if (NotApplicableAnswers.isAnswer(responseValue)) {
             if (!questionInfo.allowNotApplicable || questionInfo.notApplicableScore == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "N/A is not allowed for this question.");
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "N/A is not allowed for this question.");
             }
             return questionInfo.notApplicableScore;
         }
@@ -807,15 +808,15 @@ public class AssessmentService {
 
             QuestionInfo question = metadata.get(responseKey);
             if (question == null || question.getQuestionId() == null) {
-                throw new ResponseStatusException(
+                throw new CodedResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Invalid question response key for this maturity model: " + responseKey
+                        "ASSESSMENT_RESPONSE_INVALID", "Invalid question response key for this maturity model: " + responseKey
                 );
             }
             if (!Objects.equals(question.getQuestionId(), submitted.getQuestionId())) {
-                throw new ResponseStatusException(
+                throw new CodedResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "questionId does not match response key: " + responseKey
+                        "ASSESSMENT_RESPONSE_INVALID", "questionId does not match response key: " + responseKey
                 );
             }
             if (!seenQuestionIds.add(submitted.getQuestionId())) {
@@ -825,14 +826,14 @@ public class AssessmentService {
                 );
             }
             if (!isAnswered(submitted.getResponse())) {
-                throw new ResponseStatusException(
+                throw new CodedResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Question response must contain an answer: " + responseKey
+                        "ASSESSMENT_RESPONSE_INVALID", "Question response must contain an answer: " + responseKey
                 );
             }
             if (submitted.getResponse() instanceof Map<?, ?>) {
                 if (!NotApplicableAnswers.isAnswer(submitted.getResponse()) || submitted.getChoiceIndex() != null) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid N/A answer: " + responseKey);
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "Invalid N/A answer: " + responseKey);
                 }
                 convertResponseToScore(submitted.getResponse(), question);
             }
@@ -843,16 +844,16 @@ public class AssessmentService {
                         || index < 0 || index >= question.choiceOptions.size()
                         || score == null || question.choiceOptions.get(index).getScore() == null
                         || Math.abs(score - question.choiceOptions.get(index).getScore()) > 1e-9) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid selected choice: " + responseKey);
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "Invalid selected choice: " + responseKey);
                 }
             }
             if ("multiple_selection".equals(question.getType())) {
                 convertResponseToScore(submitted.getResponse(), question);
             }
             if (submitted.getResponse() instanceof String text && text.length() > TextLimits.OPEN_ANSWER) {
-                throw new ResponseStatusException(
+                throw new CodedResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Open answer must be " + TextLimits.OPEN_ANSWER + " characters or fewer."
+                        "ASSESSMENT_ANSWER_LENGTH", "Open answer must be " + TextLimits.OPEN_ANSWER + " characters or fewer."
                 );
             }
             TextLimits.requireAtMost(
@@ -1044,9 +1045,9 @@ public class AssessmentService {
         AssessmentStatus status = resolveAssessmentStatus(assessment);
         if (status != AssessmentStatus.DRAFT
                 && status != AssessmentStatus.CHANGES_REQUESTED) {
-            throw new ResponseStatusException(
+            throw new CodedResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Only a draft or returned assessment can be modified."
+                    "ASSESSMENT_NOT_EDITABLE", "Only a draft or returned assessment can be modified."
             );
         }
         return assessment;
@@ -1066,13 +1067,13 @@ public class AssessmentService {
                         participant.getId()
                 )
                 .orElseThrow(() -> new ResourceNotFoundException("Campaign assessment not found"));
-        if (assessment.isShared()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Shared work requires practice-scoped saves and administrator submission.");
+        if (assessment.isShared()) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "SHARED_WORKFLOW_REQUIRED", "Shared work requires practice-scoped saves and administrator submission.");
         AssessmentStatus status = resolveAssessmentStatus(assessment);
         if (status != AssessmentStatus.DRAFT
                 && status != AssessmentStatus.CHANGES_REQUESTED) {
-            throw new ResponseStatusException(
+            throw new CodedResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Only a draft or returned assessment can be modified."
+                    "ASSESSMENT_NOT_EDITABLE", "Only a draft or returned assessment can be modified."
             );
         }
         assessmentAccess.lockActor(participant.getUser());
@@ -1123,9 +1124,9 @@ public class AssessmentService {
             boolean sameChoice = candidate == null ? row.getChoiceIndex() == null
                     : Objects.equals(row.getChoiceIndex(), candidate.getChoiceIndex());
             if (!sameResponse || !sameJustification || !sameChoice || !active.containsKey(row.getResponseKey())) {
-                throw new ResponseStatusException(
+                throw new CodedResponseStatusException(
                         HttpStatus.CONFLICT,
-                        "Accepted responses cannot be changed: " + row.getResponseKey()
+                        "ACCEPTED_RESPONSES_LOCKED", "Accepted responses cannot be changed: " + row.getResponseKey()
                 );
             }
         }
@@ -1145,9 +1146,9 @@ public class AssessmentService {
                 .map(QuestionEvaluation::getResponseKey)
                 .toList();
         if (!unresolved.isEmpty()) {
-            throw new ResponseStatusException(
+            throw new CodedResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Every flagged item must be updated before resubmission: "
+                    "FLAGGED_UPDATES_REQUIRED", "Every flagged item must be updated before resubmission: "
                             + String.join(", ", unresolved)
             );
         }
@@ -1209,8 +1210,8 @@ public class AssessmentService {
         for (Map.Entry<String, Object> entry : responses.entrySet()) {
             QuestionInfo question = metadata.get(entry.getKey());
             if (entry.getValue() instanceof String text && text.length() > TextLimits.OPEN_ANSWER) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Open answer must be " + TextLimits.OPEN_ANSWER + " characters or fewer.");
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "ASSESSMENT_ANSWER_LENGTH", "Open answer must be " + TextLimits.OPEN_ANSWER + " characters or fewer.");
             }
             if (NotApplicableAnswers.isAnswer(entry.getValue())) continue;
             if (question == null
@@ -1330,7 +1331,7 @@ public class AssessmentService {
         assessment.setMaturityModelId(request.getMaturityModelId());
         if (request.getReferenceDate() != null) {
             if (request.getReferenceDate().isAfter(java.time.LocalDate.now(java.time.ZoneOffset.UTC))) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Assessment reference date cannot be in the future.");
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_REFERENCE_DATE_INVALID", "Assessment reference date cannot be in the future.");
             }
             boolean changed = !Objects.equals(assessment.getReferenceDate(), request.getReferenceDate());
             assessment.setReferenceDate(request.getReferenceDate());
@@ -2081,9 +2082,9 @@ public class AssessmentService {
             }
             if (requested.getQuestionId() != null
                     && !Objects.equals(requested.getQuestionId(), questionInfo.getQuestionId())) {
-                throw new ResponseStatusException(
+                throw new CodedResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "questionId does not match evaluation key: " + responseKey
+                        "ASSESSMENT_RESPONSE_INVALID", "questionId does not match evaluation key: " + responseKey
                 );
             }
             Double manualScore = requested.getManualScore();

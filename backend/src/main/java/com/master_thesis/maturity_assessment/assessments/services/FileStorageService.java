@@ -1,5 +1,6 @@
 package com.master_thesis.maturity_assessment.assessments.services;
 
+import com.master_thesis.maturity_assessment.config.CodedResponseStatusException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -69,24 +70,24 @@ public class FileStorageService {
 
     public void validateFile(MultipartFile file) {
         if (file == null) {
-            throw new IllegalArgumentException("File is required");
+            throw new CodedResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "EVIDENCE_FILE_REQUIRED", "File is required");
         }
         if (file.isEmpty()) {
-            throw new IllegalArgumentException("File is empty");
+            throw new CodedResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "EVIDENCE_FILE_TOO_LARGE", "File is empty");
         }
 
         if (!isValidFileType(file.getContentType())) {
-            throw new IllegalArgumentException("File type not allowed: " + file.getContentType());
+            throw new CodedResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "EVIDENCE_FILE_TYPE", "File type not allowed: " + file.getContentType());
         }
 
         if (!isValidFileSize(file.getSize())) {
-            throw new IllegalArgumentException("File size exceeds maximum allowed size of " + (maxFileSize / 1024 / 1024) + "MB");
+            throw new CodedResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "EVIDENCE_FILE_TOO_LARGE", "File size exceeds maximum allowed size of " + (maxFileSize / 1024 / 1024) + "MB");
         }
 
         // Generate unique filename
         String originalFilename = file.getOriginalFilename();
         if (originalFilename == null || originalFilename.isEmpty()) {
-            throw new IllegalArgumentException("Filename is empty");
+            throw new CodedResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "EVIDENCE_FILE_TOO_LARGE", "Filename is empty");
         }
     }
 

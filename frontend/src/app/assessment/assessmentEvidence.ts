@@ -1,6 +1,7 @@
 "use client";
 
-import { evidenceIndicatorActive } from "../../lib/questionBranching.ts";
+import type { RequestIssue } from "@/i18n/requestError";
+
 import type {
   AssessmentEvidenceInputItem,
   AssessmentEvidenceMetadataItem,
@@ -9,6 +10,7 @@ import type {
   Practice,
 } from "@/api/types";
 import { TEXT_LIMITS } from "../../config/textLimits.ts";
+import { evidenceIndicatorActive } from "../../lib/questionBranching.ts";
 import type { AssessmentPracticeStep } from "./AssessmentStep";
 
 export type AssessmentEvidenceByField = Map<
@@ -58,7 +60,7 @@ export function hasValidEvidenceItems(
   return Boolean(items?.some(isValidEvidenceItem));
 }
 
-export function validateEvidenceForSave(evidence: AssessmentEvidenceByField) {
+export function validateEvidenceForSave(evidence: AssessmentEvidenceByField): RequestIssue | null {
   let uploadedBytes = 0;
 
   for (const items of evidence.values()) {
@@ -68,32 +70,32 @@ export function validateEvidenceForSave(evidence: AssessmentEvidenceByField) {
       groups.set(key, [...(groups.get(key) ?? []), item]);
     }
     if ([...groups.values()].some(group => group.length > MAX_EVIDENCE_ITEMS_PER_FIELD && group.some(item => !item.evidenceId))) {
-      return "Each evidence requirement or additional-evidence group can contain at most five items.";
+      return { key: "evidenceGroupLimit" };
     }
 
     for (const item of items) {
       const descriptionLimit = item.type === "text" ? TEXT_LIMITS.evidenceNote : TEXT_LIMITS.evidenceDescription;
       if (item.description.length > descriptionLimit) {
-        return item.type === "text" ? "Evidence notes cannot exceed 10,000 characters."
-          : "Evidence descriptions cannot exceed 500 characters.";
+        return item.type === "text" ? { key: "evidenceNoteLimit" }
+          : { key: "evidenceDescriptionLimit" };
       }
       if (!isValidEvidenceItem(item)) {
-        return item.type === "text" ? "Enter text for every evidence note." : item.type === "link"
-          ? "Evidence links must use a complete https:// URL."
-          : "Select a file for every file evidence item.";
+        return item.type === "text" ? { key: "evidenceNoteRequired" } : item.type === "link"
+          ? { key: "evidenceHttpsRequired" }
+          : { key: "evidenceFileRequired" };
       }
       if (item.collectedAt && !isValidCollectedAt(item.collectedAt)) {
-        return "Evidence dates must be valid dates on or before today.";
+        return { key: "evidenceDateInvalid" };
       }
       if (!item.collectedAt && (!item.evidenceId || item.file)) {
-        return "Enter the document date or reporting-period end for every new evidence record.";
+        return { key: "evidenceDateRequired" };
       }
       if (item.file) {
         if (!ACCEPTED_EVIDENCE_TYPES.includes(item.file.type)) {
-          return `File type not allowed: ${item.file.name}`;
+          return { key: "evidenceFileType", values: { file: item.file.name } };
         }
         if (item.file.size <= 0 || item.file.size > MAX_EVIDENCE_FILE_SIZE) {
-          return `Evidence files cannot exceed 50MB: ${item.file.name}`;
+          return { key: "evidenceFileSize", values: { file: item.file.name } };
         }
         uploadedBytes += item.file.size;
       }
@@ -101,7 +103,7 @@ export function validateEvidenceForSave(evidence: AssessmentEvidenceByField) {
   }
 
   if (uploadedBytes > MAX_EVIDENCE_REQUEST_FILE_SIZE) {
-    return "New evidence uploads cannot exceed 250MB in one save.";
+    return { key: "evidenceTotalSize" };
   }
   return null;
 }

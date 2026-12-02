@@ -1,10 +1,22 @@
 "use client";
+import { useFormatter } from "next-intl";
+
+import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
+import { useTranslations } from "next-intl";
 
 import type { QuestionResponseValue } from "@/components/assessment/question-card";
 
-import AssessmentLogsTab from "./AssessmentLogsTab";
+import type {
+  AssessmentData,
+  AssessmentEvidenceInputItem,
+  AssessmentResponse,
+  MaturityModel,
+} from "@/api/types";
 import EvidenceLifecyclePanel from "@/components/assessment/EvidenceLifecyclePanel";
-import { useMemo, type ReactNode } from "react";
+import TourInvitation from "@/components/guided-tour/TourInvitation";
+import TopNavbarWithTabs from "@/components/navigation/TopNavbarWithTabs";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   ArrowRight,
   BadgeCheck,
@@ -29,32 +41,25 @@ import {
   ShieldCheck,
   Siren,
 } from "lucide-react";
-import type {
-  AssessmentData,
-  AssessmentEvidenceInputItem,
-  AssessmentResponse,
-  MaturityModel,
-} from "@/api/types";
-import TourInvitation from "@/components/guided-tour/TourInvitation";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import TopNavbarWithTabs from "@/components/navigation/TopNavbarWithTabs";
+import { useMemo, type ReactNode } from "react";
+import AssessmentCompletionNotice from "./AssessmentCompletionNotice";
+import AssessmentFeedbackReviewTab from "./AssessmentFeedbackReviewTab";
+import UserMenu from "@/components/navigation/UserMenu";
+import AssessmentLogsTab from "./AssessmentLogsTab";
+import AssessmentResultsTab from "./AssessmentResultsTab";
+import AssessmentSaveIndicator from "./AssessmentSaveIndicator";
 import type { AssessmentPracticeStep } from "./AssessmentStep";
-import type { AssessmentEvidenceByField } from "./assessmentEvidence";
+import AssessmentTargetProfileSummary from "./AssessmentTargetProfileSummary";
+import type { AssessmentSaveStatus } from "./assessmentAutosave";
+import type { AssessmentDimensionSummary } from "./assessmentDashboard";
 import {
   buildAssessmentDashboardSummary,
   formatAssessmentTitle,
   getAssessmentJourneyStage,
 } from "./assessmentDashboard";
-import type { AssessmentDimensionSummary } from "./assessmentDashboard";
-import AssessmentSaveIndicator from "./AssessmentSaveIndicator";
-import AssessmentCompletionNotice from "./AssessmentCompletionNotice";
-import type { AssessmentSaveStatus } from "./assessmentAutosave";
-import type { AssessmentTourInvitationContent } from "./assessmentTour";
-import AssessmentFeedbackReviewTab from "./AssessmentFeedbackReviewTab";
-import AssessmentResultsTab from "./AssessmentResultsTab";
-import AssessmentTargetProfileSummary from "./AssessmentTargetProfileSummary";
+import type { AssessmentEvidenceByField } from "./assessmentEvidence";
 import type { AssessmentRouteContext } from "./assessmentRoutes";
+import type { AssessmentTourInvitationContent } from "./assessmentTour";
 import EvaluatorOverview from "./evaluation/EvaluatorOverview";
 import type { EvaluationController } from "./evaluation/useEvaluation";
 
@@ -173,6 +178,7 @@ export default function AssessmentDashboard({
   onClearAnswer,
   onEvidenceItemsChange,
 }: AssessmentDashboardProps) {
+  const ta = useTranslations("assessment");
   const summary = useMemo(
     () =>
       buildAssessmentDashboardSummary(
@@ -210,7 +216,7 @@ export default function AssessmentDashboard({
     <div className="min-h-screen bg-slate-50">
       <TopNavbarWithTabs
         beforeNavigateHome={beforeNavigateHome}
-        title={formatAssessmentTitle(model.name)}
+        title={formatAssessmentTitle(ta, model.name)}
         subtitle={model.domain?.name}
         rightActions={
           <div
@@ -221,9 +227,7 @@ export default function AssessmentDashboard({
           >
             {completed ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-                <BadgeCheck className="h-4 w-4" aria-hidden="true" />
-                Evaluation complete
-              </span>
+                <BadgeCheck className="h-4 w-4" aria-hidden="true" /> {ta("evaluationComplete")} </span>
             ) : (
               <div data-help-tour="assessment-dashboard-autosave">
                 <AssessmentSaveIndicator
@@ -237,13 +241,11 @@ export default function AssessmentDashboard({
               type="button"
               variant="ghost"
               onClick={onStartTour}
-              title="Show assessment dashboard tour"
-              aria-label="Show assessment dashboard tour"
+              title={ta("dashboardTour")}
+              aria-label={ta("dashboardTour")}
               className="text-slate-600"
             >
-              <CircleHelp className="h-4 w-4" aria-hidden="true" />
-              Guide me
-            </Button>}
+              <CircleHelp className="h-4 w-4" aria-hidden="true" /> {ta("guide")} </Button>}
             {showLeaveAction && (
               <Button
                 type="button"
@@ -253,29 +255,30 @@ export default function AssessmentDashboard({
                 data-help-tour="assessment-dashboard-leave"
                 className="border-slate-200 bg-white text-slate-700"
               >
-                {evaluationActive ? "Back to evaluations" : completed || changesRequested
-                  ? "Back to assessments"
+                {evaluationActive ? ta("backEvaluations") : completed || changesRequested
+                  ? ta("backAssessments")
                   : isLeaving
-                    ? "Saving..."
-                    : "Continue Later"}
+                    ? ta("saving")
+                    : ta("continueLater")}
               </Button>
             )}
+            <UserMenu beforeLogout={beforeNavigateHome} />
           </div>
         }
-        tabsLabel="Assessment dashboard"
+        tabsLabel={ta("dashboard")}
         tabs={
           <>
             <DashboardTab
-              label="Overview"
+              label={ta("overview")}
               tab="overview"
               activeTab={activeTab}
               onSelect={onTabChange}
             />
-            {teamPanel && <DashboardTab label="Team" tab="team" count={teamCount} activeTab={activeTab} onSelect={onTabChange} />}
-            {evaluationPanel && <DashboardTab label="Evaluation" tab="evaluation" activeTab={activeTab} onSelect={onTabChange} />}
+            {teamPanel && <DashboardTab label={ta("team")} tab="team" count={teamCount} activeTab={activeTab} onSelect={onTabChange} />}
+            {evaluationPanel && <DashboardTab label={ta("evaluation")} tab="evaluation" activeTab={activeTab} onSelect={onTabChange} />}
             {!completed && feedbackItemCount > 0 && (
               <DashboardTab
-                label="Review"
+                label={ta("review")}
                 tab="review"
                 count={feedbackItemCount}
                 activeTab={activeTab}
@@ -284,20 +287,20 @@ export default function AssessmentDashboard({
             )}
             {completed && (
               <DashboardTab
-                label="Results"
+                label={ta("results")}
                 tab="results"
                 activeTab={activeTab}
                 onSelect={onTabChange}
               />
             )}
             <DashboardTab
-              label="Discussion"
+              label={ta("discussion")}
               tab="discussion"
               activeTab={activeTab}
               onSelect={onTabChange}
             />
             <DashboardTab
-              label="Logs"
+              label={ta("logs")}
               tab="logs"
               activeTab={activeTab}
               onSelect={onTabChange}
@@ -455,6 +458,7 @@ function OverviewTab({
   onDimensionSelect: (dimension: AssessmentDimensionSummary) => void;
   onReview: () => void;
 }) {
+  const ta = useTranslations("assessment");
   return (
     <main
       id="assessment-panel-overview"
@@ -474,27 +478,21 @@ function OverviewTab({
             <h1
               id="assessment-dimensions-title"
               className="text-xl font-bold tracking-tight text-slate-950"
-            >
-              Assessment dimensions
-            </h1>
+            > {ta("dimensions")} </h1>
             <p className="mt-1 text-sm leading-6 text-slate-600">
               {changesRequested
-                ? "Use this overview to see where the evaluator requested updates."
+                ? ta("dimensionsCorrections")
                 : completed
-                  ? "Review the completed assessment structure or open Results for the final evaluation."
-                : "Work through the assessment one dimension at a time. Choose where you want to continue."}
+                  ? ta("dimensionsFinal")
+                : ta("dimensionsHelp")}
             </p>
           </div>
 
           {summary.dimensions.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
               <ClipboardList className="mx-auto h-7 w-7 text-slate-400" />
-              <h2 className="mt-3 font-semibold text-slate-900">
-                No dimensions available
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                This maturity model does not contain assessment dimensions yet.
-              </p>
+              <h2 className="mt-3 font-semibold text-slate-900"> {ta("noDimensions")} </h2>
+              <p className="mt-1 text-sm text-slate-500"> {ta("noDimensionsHelp")} </p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -515,7 +513,7 @@ function OverviewTab({
                       type="button"
                       onClick={() => onDimensionSelect(dimension)}
                       disabled={!canOpen}
-                      aria-label={`Open ${dimension.dimension.name} dimension`}
+                      aria-label={ta("openDimension", { name: dimension.dimension.name })}
                       className="grid min-w-0 gap-4 px-4 py-4 text-left focus:outline-none disabled:cursor-default sm:grid-cols-[auto_minmax(0,1fr)_140px] sm:items-center sm:px-5"
                     >
                       <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 transition group-hover:bg-indigo-100">
@@ -537,11 +535,7 @@ function OverviewTab({
                                   className="h-3 w-3"
                                   aria-hidden="true"
                                 />
-                                {dimension.outstandingFlaggedCount} need
-                                {dimension.outstandingFlaggedCount === 1
-                                  ? "s"
-                                  : ""}{" "}
-                                changes
+                                {ta("needsChangesCount", { count: dimension.outstandingFlaggedCount })}
                               </span>
                             )}
                           {changesRequested &&
@@ -551,9 +545,7 @@ function OverviewTab({
                                 <Check
                                   className="h-3 w-3"
                                   aria-hidden="true"
-                                />
-                                Updates complete
-                              </span>
+                                /> {ta("updatesComplete")} </span>
                             )}
                           {changesRequested &&
                             dimension.adjustedCount > 0 && (
@@ -562,18 +554,17 @@ function OverviewTab({
                                   className="h-3 w-3"
                                   aria-hidden="true"
                                 />
-                                {dimension.adjustedCount} adjusted
+                                {ta("adjustedCount", { count: dimension.adjustedCount })}
                               </span>
                             )}
                           {dimension.optionalUnansweredCount > 0 && (
                             <span className="text-[11px] font-medium text-slate-400">
-                              · {dimension.optionalUnansweredCount} optional{" "}
-                              unanswered
+                              · {ta("optionalUnanswered", { count: dimension.optionalUnansweredCount })}
                             </span>
                           )}
                         </span>
-                        <span title={getDimensionDescription(dimension)} className="mt-1 block truncate text-sm leading-5 text-slate-500">
-                          {getDimensionDescription(dimension)}
+                        <span title={getDimensionDescription(ta, dimension)} className="mt-1 block truncate text-sm leading-5 text-slate-500">
+                          {getDimensionDescription(ta, dimension)}
                         </span>
                         {!completed && (
                           <AssessmentCompletionNotice issues={dimension.warningIssues} className="mt-1" />
@@ -582,16 +573,11 @@ function OverviewTab({
 
                       <span className="text-sm sm:text-right">
                         <span className="block font-medium text-slate-700">
-                          {dimension.practiceCount}{" "}
-                          {dimension.practiceCount === 1
-                            ? "Practice"
-                            : "Practices"}
+                          {ta("practiceCount", { count: dimension.practiceCount })}
                         </span>
                         <span className="mt-1 block whitespace-nowrap text-xs text-slate-500">
                           <span className="font-semibold text-slate-700">
-                            {dimension.answeredCount}/{dimension.totalCount}
-                          </span>{" "}
-                          answered
+                            {ta("answered", { answered: dimension.answeredCount, total: dimension.totalCount })}</span>
                         </span>
                       </span>
                     </button>
@@ -603,15 +589,13 @@ function OverviewTab({
                           size="sm"
                           variant="outline"
                           onClick={() => onDimensionSelect(dimension)}
-                          aria-label={`Review ${dimension.dimension.name}`}
+                          aria-label={ta("reviewDimension", { name: dimension.dimension.name })}
                           className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800"
                         >
                           <ClipboardCheck
                             className="h-4 w-4"
                             aria-hidden="true"
-                          />
-                          Review
-                        </Button>
+                          /> {ta("review")} </Button>
                       ) : canOpen ? (
                         <ChevronRight
                           className="hidden h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600 sm:block"
@@ -670,6 +654,7 @@ function AssessmentJourney({
   isPreparingReview: boolean;
   onReview: () => void;
 }) {
+  const ta = useTranslations("assessment");
   const currentStage = getAssessmentJourneyStage(summary, canReview);
   const currentIndex = {
     overview: 1,
@@ -679,32 +664,32 @@ function AssessmentJourney({
   const steps = [
     {
       key: "domain",
-      label: "Choose domain",
-      detail: "Domain selected",
+      label: ta("chooseDomain"),
+      detail: ta("domainSelected"),
       icon: Grid2X2,
     },
     {
       key: "overview",
-      label: "Overview",
-      detail: "Review dimensions",
+      label: ta("overview"),
+      detail: ta("reviewDimensions"),
       icon: LayoutDashboard,
     },
     {
       key: "questions",
-      label: "Answer questions",
-      detail: "Complete each dimension",
+      label: ta("answerQuestions"),
+      detail: ta("completeDimensions"),
       icon: ListChecks,
     },
     {
       key: "review",
-      label: "Review",
-      detail: canReview ? "Ready to review" : "Complete required items",
+      label: ta("review"),
+      detail: canReview ? ta("readyReview") : ta("completeRequired"),
       icon: ClipboardCheck,
     },
     {
       key: "submit",
-      label: "Submit",
-      detail: "Submit from review",
+      label: ta("submit"),
+      detail: ta("submitFromReview"),
       icon: Flag,
     },
   ] as const;
@@ -718,9 +703,7 @@ function AssessmentJourney({
       <h2
         id="assessment-journey-title"
         className="px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400"
-      >
-        Assessment journey
-      </h2>
+      > {ta("journey")} </h2>
       <div className="mt-4 overflow-x-auto pb-1">
         <ol className="flex min-w-[920px] items-center">
           {steps.map((step, index) => {
@@ -742,7 +725,7 @@ function AssessmentJourney({
                   label={step.label}
                   detail={
                     step.key === "review" && isPreparingReview
-                      ? "Saving progress..."
+                      ? ta("savingProgress")
                       : step.detail
                   }
                   Icon={step.icon}
@@ -851,15 +834,16 @@ function DimensionStatus({
 }: {
   status: AssessmentDimensionSummary["status"];
 }) {
+  const ta = useTranslations("assessment");
   const styles = {
     "not-started": "bg-slate-100 text-slate-600",
     "in-progress": "bg-blue-50 text-blue-700",
     completed: "bg-emerald-50 text-emerald-700",
   };
   const labels = {
-    "not-started": "Not started",
-    "in-progress": "In progress",
-    completed: "Completed",
+    "not-started": ta("notStarted"),
+    "in-progress": ta("inProgress"),
+    completed: ta("completed"),
   };
 
   return (
@@ -885,6 +869,7 @@ function ProgressCard({
   evaluatorInsight?: string | null;
   targetProfileContent?: ReactNode;
 }) {
+  const ta = useTranslations("assessment");
   const regularAnsweredCount = changesRequested
     ? Math.max(
         0,
@@ -900,16 +885,14 @@ function ProgressCard({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Overall progress
-        </h2>
+        <h2 className="text-sm font-semibold text-slate-900"> {ta("overallProgress")} </h2>
         {changesRequested && (
           <span
             className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-orange-50 text-orange-700"
-            title="Evaluator feedback received"
+            title={ta("feedbackReceived")}
           >
             <MessageSquareWarning className="h-4 w-4" aria-hidden="true" />
-            <span className="sr-only">Evaluator feedback received</span>
+            <span className="sr-only">{ta("feedbackReceived")}</span>
           </span>
         )}
       </div>
@@ -922,26 +905,26 @@ function ProgressCard({
       <dl className="mt-3 space-y-2">
         <ProgressLegendRow
           color="bg-indigo-500"
-          label="Answered"
+          label={ta("answeredLabel")}
           value={regularAnsweredCount}
         />
         {changesRequested && (
           <>
             <ProgressLegendRow
               color="bg-cyan-600"
-              label="Adjusted"
+              label={ta("adjusted")}
               value={summary.adjustedCount}
             />
             <ProgressLegendRow
               color="bg-orange-500"
-              label="Changes left"
+              label={ta("changesLeftLabel")}
               value={summary.outstandingFlaggedCount}
             />
           </>
         )}
         <ProgressLegendRow
           color="bg-slate-300"
-          label="Unanswered"
+          label={ta("unansweredLabel")}
           value={summary.unansweredCount}
         />
       </dl>
@@ -954,33 +937,31 @@ function ProgressCard({
             <MessageSquareWarning
               className="h-4 w-4 text-orange-700"
               aria-hidden="true"
-            />
-            Evaluator feedback received
-          </p>
+            /> {ta("feedbackReceived")} </p>
 
           <dl className="mt-3 space-y-3">
             <FeedbackLegendRow
               color="bg-orange-500"
-              label="Changes left"
+              label={ta("changesLeftLabel")}
               value={summary.outstandingFlaggedCount}
               description={
                 summary.outstandingFlaggedCount === 0
-                  ? "All flagged items have been updated."
-                  : "Revise these items using the evaluator’s feedback."
+                  ? ta("allFlaggedUpdated")
+                  : ta("reviseFlagged")
               }
             />
             <FeedbackLegendRow
               color="bg-cyan-600"
-              label="Adjusted"
+              label={ta("adjusted")}
               value={summary.adjustedCount}
-              description="Updated by the evaluator and shown for context."
+              description={ta("adjustedContext")}
             />
           </dl>
 
           {evaluatorInsight?.trim() && (
             <div className="mt-4 rounded-lg bg-slate-50 px-3 py-2.5">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                Evaluator&apos;s note
+                {ta("evaluatorNote")}
               </p>
               <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">
                 {evaluatorInsight}
@@ -1030,6 +1011,7 @@ function ReviewReadyCard({
   changesRequested: boolean;
   onReview: () => void;
 }) {
+  const ta = useTranslations("assessment");
   return (
     <section
       aria-labelledby="assessment-ready-to-review-title"
@@ -1040,14 +1022,12 @@ function ReviewReadyCard({
           <Check className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-600">
-            Next step
-          </p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-600"> {ta("nextStep")} </p>
           <h2
             id="assessment-ready-to-review-title"
             className="mt-1 text-base font-bold text-slate-950"
           >
-            {changesRequested ? "Updates ready to review" : "Ready to review"}
+            {changesRequested ? ta("updatesReady") : ta("readyReview")}
           </h2>
         </div>
       </div>
@@ -1057,8 +1037,8 @@ function ReviewReadyCard({
         className="mt-3 text-sm leading-6 text-slate-600"
       >
         {changesRequested
-          ? "Every flagged item has been updated. Review the changes before sending the assessment back for evaluation."
-          : "All required items across every dimension are complete. Review your answers and evidence before submitting for evaluation."}
+          ? ta("reviewUpdatesHelp")
+          : ta("reviewReadyHelp")}
       </p>
 
       <Button
@@ -1075,10 +1055,10 @@ function ReviewReadyCard({
         )}
         <span aria-live="polite">
           {isPreparingReview
-            ? "Preparing review..."
+            ? ta("preparingReview")
             : changesRequested
-              ? "Review updates"
-              : "Review assessment"}
+              ? ta("reviewUpdates")
+              : ta("reviewAssessment")}
         </span>
       </Button>
     </section>
@@ -1092,6 +1072,8 @@ function ProgressRing({
   summary: ReturnType<typeof buildAssessmentDashboardSummary>;
   showFeedbackSegments: boolean;
 }) {
+  const format = useFormatter();
+  const ta = useTranslations("assessment");
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
   const regularAnsweredCount = showFeedbackSegments
@@ -1207,13 +1189,10 @@ function ProgressRing({
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         <p className="text-2xl font-bold tracking-tight text-slate-950">
-          {summary.progressPercentage}
-          <span className="ml-0.5 text-base">%</span>
+          {format.number(summary.progressPercentage / 100, { style: "percent" })}
         </p>
         <p className="mt-0.5 text-[11px] font-medium leading-4 text-slate-500">
-          {summary.answeredCount}/{summary.totalCount}
-          <br />
-          answered
+          {ta("answered", { answered: summary.answeredCount, total: summary.totalCount })}
         </p>
       </div>
     </div>
@@ -1248,12 +1227,13 @@ function PlaceholderTab({
     "overview" | "review" | "results"
   >;
 }) {
+  const ta = useTranslations("assessment");
   const isDiscussion = tab === "discussion";
   const Icon = isDiscussion ? MessagesSquare : FileClock;
-  const title = isDiscussion ? "Discussion" : "Logs";
+  const title = isDiscussion ? ta("discussion") : ta("logs");
   const description = isDiscussion
-    ? "A shared space for assessment notes and conversations will live here."
-    : "Assessment activity and change history will appear here.";
+    ? ta("discussionPlaceholder")
+    : ta("logsPlaceholder");
 
   return (
     <main
@@ -1270,16 +1250,14 @@ function PlaceholderTab({
           <h1 className="mt-4 text-xl font-bold text-slate-950">{title}</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
           <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            Coming soon
-          </span>
+            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" /> {ta("comingSoon")} </span>
         </div>
       </section>
     </main>
   );
 }
 
-function getDimensionDescription(summary: AssessmentDimensionSummary) {
+function getDimensionDescription(ta: AssessmentTranslator, summary: AssessmentDimensionSummary) {
   const description = summary.dimension.description?.trim();
   if (description) return description;
 
@@ -1288,5 +1266,5 @@ function getDimensionDescription(summary: AssessmentDimensionSummary) {
     .filter(Boolean);
   if (moduleNames.length > 0) return moduleNames.join(", ");
 
-  return "Open this dimension to review its assessment practices.";
+  return ta("openDimensionHelp");
 }

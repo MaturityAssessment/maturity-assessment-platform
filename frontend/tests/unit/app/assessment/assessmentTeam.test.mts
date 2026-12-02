@@ -1,9 +1,24 @@
-import test from "node:test";
+import type { Messages } from "next-intl";
+import { createTranslator } from "next-intl";
 import assert from "node:assert/strict";
+import { readFileSync as readMessages } from "node:fs";
+import test from "node:test";
 import {
-  buildTeamModules, canConvertToShared, groupByOrganization, initials, isSharedWorkEditable, keepPeopleWithModules,
-  moduleCounts, rankPeople, searchPeople, teamPeople, visibleModules, visiblePeople,
+  buildTeamModules,
+  canConvertToShared,
+  groupByOrganization,
+  initials,
+  isSharedWorkEditable,
+  keepPeopleWithModules,
+  moduleCounts,
+  rankPeople,
+  searchPeople,
+  teamPeople,
+  visibleModules,
+  visiblePeople,
 } from "../../../../src/app/assessment/assessmentTeam.ts";
+const l06Messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const ta = createTranslator({ locale: "en", messages: l06Messages, namespace: "assessment" });
 
 const person = (id: number, name: string, organizationName = "Example Org") => ({ id, name, email: `${name.split(" ")[0].toLowerCase()}@example.com`, organizationName });
 const ana = person(1, "Ana Costa"), miguel = person(2, "Miguel Reis", "Test Org"), rita = person(3, "Rita Pereira", "Test Org"), you = person(4, "Renato Marques");
@@ -66,7 +81,7 @@ test("people search matches name, email or organization and groups by organizati
   assert.deepEqual(searchPeople(state.eligiblePeople, " test org ").map(p => p.id), [2, 3]);
   assert.deepEqual(searchPeople(state.eligiblePeople, "ana@").map(p => p.id), [1]);
   assert.equal(searchPeople(state.eligiblePeople, "").length, 4);
-  assert.deepEqual(groupByOrganization([ana, miguel, { ...rita, organizationName: "" }]).map(g => [g.organization, g.members.length]),
+  assert.deepEqual(groupByOrganization(ta, [ana, miguel, { ...rita, organizationName: "" }]).map(g => [g.organization, g.members.length]),
     [["Example Org", 1], ["Test Org", 1], ["Invited individually", 1]]);
 });
 

@@ -1,17 +1,17 @@
-import test from "node:test";
+import { NextIntlClientProvider } from "next-intl";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
+import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup as renderStatic } from "react-dom/server";
 import ts from "typescript";
-import { NextIntlClientProvider } from "next-intl";
 import en from "../../../../messages/en.json" with { type: "json" };
 
 const renderToStaticMarkup = (node: Parameters<typeof renderStatic>[0]) =>
-  renderStatic(createElement(NextIntlClientProvider, { locale: "en", messages: en, children: node }));
+  renderStatic(createElement(NextIntlClientProvider, { locale: "en", messages: en, timeZone: "UTC", children: node }));
 
 const require = createRequire(import.meta.url);
 const sourceRoot = fileURLToPath(new URL("../../../../src/", import.meta.url));
@@ -21,7 +21,7 @@ function load(path: string): any {
   assert.ok(filename, path);
   if (cache.has(filename)) return cache.get(filename);
   const exports = {}; cache.set(filename, exports);
-  const localRequire = (id: string): any => id === "@/components/navigation/TopNavbarWithTabs" ||
+  const localRequire = (id: string): any => id === "@/components/navigation/UserMenu" || id === "@/components/navigation/TopNavbarWithTabs" ||
     (id === "./AssessmentResultsTab" && filename.endsWith("AssessmentDashboard.tsx"))
     ? { __esModule: true, default: () => null } : id === "@/components" ? { AgentChatModal: () => null } : id === "next/navigation" ? { redirect: (url: string) => { throw new Error(`redirect:${url}`); } } : id.startsWith("@/") ? load(resolve(sourceRoot, id.slice(2))) : id.startsWith(".") ? load(resolve(dirname(filename), id)) : require(id);
   const { outputText } = ts.transpileModule(readFileSync(filename, "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2015, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } });
@@ -160,7 +160,6 @@ test("evaluation navigation shows reviewed progress, flagged segment and complet
   assert.doesNotMatch(completed, /Next to review/);
 });
 
-
 test("respondent notes open an editor while review remains readable without link or download actions", () => {
   const Upload = load(resolve(sourceRoot, "components/assessment/EvidenceUpload.tsx")).default;
   const Review = load(resolve(sourceRoot, "app/assessment/evaluation/EvidenceReviewList.tsx")).default;
@@ -254,7 +253,6 @@ test("navigation clears evidence warnings once supplied and preserves evaluator 
   assert.doesNotMatch(evaluator, /Required evidence missing/);
 });
 
-
 test("locked modules render grey disabled navigation with unmet prerequisite names", () => {
   const Navigation = load(resolve(sourceRoot, "app/assessment/AssessmentNavigationMenu.tsx")).default;
   const locked = { key: "module-B", name: "Advanced", number: 2, locked: true, missingPrerequisites: ["Foundation", "Planning"], practices: [], totalPractices: 1, totalQuestions: 2, answeredCount: 0, completedPracticeCount: 0, isRequiredComplete: false, isFullyAnswered: false, outstandingFlaggedCount: 0, missingRequiredAnswerCount: 2, invalidAnswerCount: 0, missingEvidenceCount: 0 };
@@ -276,7 +274,6 @@ test("a locked module landing page explains the lock and disables its practice l
   assert.match(html, /disabled=""/);
 });
 
-
 test("module Relationships provides all three controls, with prerequisites restricted to earlier siblings", () => {
   const ModuleEditor = load(resolve(sourceRoot, "app/maturity-models/editor/steps/structure/ModuleEditor.tsx")).default;
   const Relationships = load(resolve(sourceRoot, "app/maturity-models/editor/steps/structure/ModuleRelationshipsField.tsx")).default;
@@ -295,7 +292,6 @@ test("module Relationships provides all three controls, with prerequisites restr
   assert.match(html, /Both modules may be hidden/);
   assert.match(html, /Visibility paths/);
 });
-
 
 test("informational badges appear on the module editor page and never in assessment module views", () => {
   const Editor = load(resolve(sourceRoot, "app/maturity-models/editor/steps/structure/ModuleEditor.tsx")).default;
@@ -330,7 +326,7 @@ test("named evidence requirements remain compact and visible in read-only review
   assert.match(html, /1 of 2 required provided/);
   assert.match(html, /Monthly incident report/);
   assert.match(html, /Missing/);
-  assert.match(html, /Evidence date: 2020-08-15/);
+  assert.match(html, /Evidence date: Aug 15, 2020/);
   assert.match(html, /Additional supporting evidence/);
   assert.doesNotMatch(html, /type="file"|Edit evidence|Add secure link/);
   assert.equal((html.match(/<details/g) || []).length, 3);
@@ -364,7 +360,6 @@ test("lifecycle warnings appear below the chart only on overview with outdated e
   assert.match(evaluatorSidebar, /aria-label="Evidence lifecycle"/);
   assert.ok(evaluatorSidebar.indexOf("Overall review progress") < evaluatorSidebar.indexOf('aria-label="Evidence lifecycle"'));
 });
-
 
 test("target profile context stays inside overall progress with draft actions and inherited campaign profiles", () => {
   const Dashboard = load(resolve(sourceRoot, "app/assessment/AssessmentDashboard.tsx")).default;

@@ -1,16 +1,20 @@
-import test from "node:test";
+import type { Messages } from "next-intl";
+import { createTranslator } from "next-intl";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readFileSync as readMessages } from "node:fs";
+import test from "node:test";
 import type { AssessmentData, Question } from "../../../../src/api/types.ts";
 import type { AssessmentPracticeStep } from "../../../../src/app/assessment/AssessmentStep.tsx";
 import {
+  getAssessmentCompletionIssueLabel,
   getAssessmentPracticeProgress,
   getAssessmentPracticeRailState,
   getAssessmentPracticeRouteChangeAction,
   getFieldName,
-  getAssessmentCompletionIssueLabel,
   sumAssessmentCompletionIssues,
 } from "../../../../src/app/assessment/assessmentFlowUtils.ts";
+const l06Messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const ta = createTranslator({ locale: "en", messages: l06Messages, namespace: "assessment" });
 
 function buildStep(questions: Question[]): AssessmentPracticeStep {
   return {
@@ -201,9 +205,9 @@ test("required evidence affects completion without changing answered progress", 
   assert.equal(withoutEvidence.answeredCount, 1);
   assert.equal(withoutEvidence.isRequiredComplete, false);
   assert.equal(withoutEvidence.missingEvidenceCount, 1);
-  assert.equal(getAssessmentCompletionIssueLabel(withoutEvidence), "Required evidence missing");
+  assert.equal(getAssessmentCompletionIssueLabel(ta, withoutEvidence), "Required evidence missing");
   assert.equal(withEvidence.missingEvidenceCount, 0);
-  assert.equal(getAssessmentCompletionIssueLabel(withEvidence), "");
+  assert.equal(getAssessmentCompletionIssueLabel(ta, withEvidence), "");
   assert.equal(withEvidence.answeredCount, 1);
   assert.equal(withEvidence.isRequiredComplete, true);
 });
@@ -322,7 +326,7 @@ test("practice pages isolate question scrolling from animated practice navigatio
   assert.doesNotMatch(source, /pager\.(scrollTop|scrollTo)/);
   assert.match(source, /node\.inert = !isVisible/);
   assert.doesNotMatch(source, /\bsnap-(start|always|end|proximity|mandatory)\b/);
-  assert.match(source, /Previous Practice/);
+  assert.match(source, /ta\("previousPractice"\)/);
   assert.ok(
     source.indexOf("Previous Practice") <
       source.indexOf('className="space-y-4"')
@@ -381,9 +385,9 @@ test("completion hints prioritize missing and invalid answers before practice ev
   assert.equal(progress.missingRequiredAnswerCount, 1);
   assert.equal(progress.invalidAnswerCount, 1);
   assert.equal(progress.missingEvidenceCount, 0);
-  assert.equal(getAssessmentCompletionIssueLabel(progress), "1 required answer missing · 1 answer needs correction");
+  assert.equal(getAssessmentCompletionIssueLabel(ta, progress), "1 required answer missing · 1 answer needs correction");
   const total = sumAssessmentCompletionIssues([progress, progress]);
-  assert.equal(getAssessmentCompletionIssueLabel(total), "2 required answers missing · 2 answers need correction");
+  assert.equal(getAssessmentCompletionIssueLabel(ta, total), "2 required answers missing · 2 answers need correction");
 
   const requiredField = getFieldName(step, step.practice.questions[0]);
   const numericField = getFieldName(step, step.practice.questions[1]);
@@ -396,7 +400,7 @@ test("completion hints prioritize missing and invalid answers before practice ev
   assert.equal(answered.answeredCount, 1);
   assert.equal(answered.missingEvidenceCount, 1);
   assert.equal(answered.isRequiredComplete, false);
-  assert.equal(getAssessmentCompletionIssueLabel(answered), "Required evidence missing");
+  assert.equal(getAssessmentCompletionIssueLabel(ta, answered), "Required evidence missing");
   assert.equal(getAssessmentPracticeProgress(step, {}, new Map()).missingEvidenceCount, 0);
 });
 
@@ -406,5 +410,5 @@ test("invalid evidence remains missing and optional evidence does not create a b
   const evidence = new Map([["practice_10_evidence", [{ id: "bad", practiceId: 10, type: "link" as const, url: "http://example.com", description: "", file: null }]]]);
   assert.equal(getAssessmentPracticeProgress(step, {}, evidence).missingEvidenceCount, 1);
   step.practice.requiresEvidence = false;
-  assert.equal(getAssessmentCompletionIssueLabel(getAssessmentPracticeProgress(step, {}, evidence)), "");
+  assert.equal(getAssessmentCompletionIssueLabel(ta, getAssessmentPracticeProgress(step, {}, evidence)), "");
 });

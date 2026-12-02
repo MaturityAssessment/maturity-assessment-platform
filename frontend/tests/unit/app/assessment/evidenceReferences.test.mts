@@ -1,11 +1,16 @@
-import test from "node:test";
+import type { Messages } from "next-intl";
+import { createTranslator } from "next-intl";
 import assert from "node:assert/strict";
+import { readFileSync as readMessages } from "node:fs";
+import test from "node:test";
 import type { AssessmentEvidenceInputItem } from "../../../../src/api/types.ts";
-import { hasEvidenceContentChanges, setEvidenceQuestionReference, questionReferenceLabel } from "../../../../src/app/assessment/evidenceReferences.ts";
 import { cloneEvidenceSnapshot, reconcileSavedEvidence } from "../../../../src/app/assessment/assessmentAutosave.ts";
 import { buildEvidencePayload, hydrateEvidenceByField } from "../../../../src/app/assessment/assessmentEvidence.ts";
+import { isPracticeRequiredComplete, pruneDisabledQuestionData } from "../../../../src/app/assessment/assessmentFlowUtils.ts";
 import { buildAssessmentResultsExportData } from "../../../../src/app/assessment/assessmentResultsExport.ts";
-import { pruneDisabledQuestionData, isPracticeRequiredComplete } from "../../../../src/app/assessment/assessmentFlowUtils.ts";
+import { hasEvidenceContentChanges, questionReferenceLabel, setEvidenceQuestionReference } from "../../../../src/app/assessment/evidenceReferences.ts";
+const messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const te = createTranslator({ locale: "en", messages, namespace: "evidence" });
 
 const item: AssessmentEvidenceInputItem = { id: "item", evidenceId: 7, practiceId: 10, type: "link",
   description: "Policy", file: null, url: "https://example.com/policy", referencedQuestionIds: [100] };
@@ -83,5 +88,5 @@ test("exports distinguish direct references from general evidence and exclude li
   assert.match(data.answers[0].evidence, /General practice evidence: https:\/\/example.com\/general/);
   assert.doesNotMatch(data.answers[1].evidence, /example.com\/policy/);
   assert.match(data.answers[1].evidence, /General practice evidence/);
-  assert.match(questionReferenceLabel(step.practice.questions[0]), /^Q1: Documented\?/);
+  assert.match(questionReferenceLabel(te, step.practice.questions[0]), /^Q1: Documented\?/);
 });

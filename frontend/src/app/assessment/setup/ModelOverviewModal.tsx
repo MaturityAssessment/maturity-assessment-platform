@@ -1,6 +1,12 @@
 "use client";
+import { useTranslations } from "next-intl";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import apiClient from "@/api/axios";
+import type { MaturityModel, MaturityModelSummary } from "@/api/types";
+import { Button, Modal } from "@/components";
+import ModelStructureExplorer from "@/components/maturity-models/ModelStructureExplorer";
+import { requestErrorKey, type RequestIssue } from "@/i18n/requestError";
+import { visibleAssessmentModel } from "@/lib/moduleVisibility";
 import {
   Boxes,
   CircleHelp,
@@ -8,12 +14,7 @@ import {
   Loader2,
   RotateCcw,
 } from "lucide-react";
-import { visibleAssessmentModel } from "@/lib/moduleVisibility";
-import apiClient from "@/api/axios";
-import type { MaturityModel, MaturityModelSummary } from "@/api/types";
-import { Button, Modal } from "@/components";
-import ModelStructureExplorer from "@/components/maturity-models/ModelStructureExplorer";
-import { getModelErrorMessage } from "../../maturity-models/[id]/ModelPageState";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type ModelOverviewModalProps = {
   modelSummary: MaturityModelSummary | null;
@@ -30,9 +31,11 @@ export default function ModelOverviewModal({
   onClose,
   onPrimaryAction,
 }: ModelOverviewModalProps) {
+  const ta = useTranslations("assessment");
+  const errors = useTranslations("errors");
   const [model, setModel] = useState<MaturityModel | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RequestIssue | null>(null);
   const requestIdRef = useRef(0);
 
   const loadModel = useCallback(async () => {
@@ -52,10 +55,7 @@ export default function ModelOverviewModal({
       if (requestId !== requestIdRef.current) return;
       console.error("Error loading maturity model overview:", loadError);
       setError(
-        getModelErrorMessage(
-          loadError,
-          "The model structure could not be loaded. You can still start the assessment."
-        )
+        { key: requestErrorKey(loadError, "modelStructureLoad") }
       );
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
@@ -73,31 +73,27 @@ export default function ModelOverviewModal({
     <Modal
       isOpen={modelSummary !== null}
       onClose={onClose}
-      title={modelSummary?.name ?? "Model overview"}
+      title={modelSummary?.name ?? ta("modelOverview")}
       maxWidth="4xl"
       closeButtonDisabled={actionInProgress}
       className="flex max-h-[calc(100vh-2rem)] flex-col"
       footer={
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-slate-500">
-            Your answers are saved as you progress through the assessment.
-          </p>
+          <p className="text-xs text-slate-500"> {ta("savedAsProgress")} </p>
           <div className="flex justify-end gap-3">
             <Button
               type="button"
               variant="outline"
               onClick={onClose}
               disabled={actionInProgress}
-            >
-              Cancel
-            </Button>
+            > {ta("cancel")} </Button>
             <Button
               type="button"
               onClick={onPrimaryAction}
               disabled={actionInProgress}
               className="bg-indigo-600 text-white hover:bg-indigo-700"
             >
-              {actionInProgress ? "Opening..." : primaryLabel}
+              {actionInProgress ? ta("opening") : primaryLabel}
             </Button>
           </div>
         </div>
@@ -107,11 +103,11 @@ export default function ModelOverviewModal({
         {modelSummary && (
           <div className="mb-6 border-b border-slate-200 pb-5">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
-              <span>{modelSummary.domainName || "General"}</span>
+              <span>{modelSummary.domainName || ta("general")}</span>
               {modelSummary.version != null && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>Version {modelSummary.version}</span>
+                  <span>{ta("version")} {modelSummary.version}</span>
                 </>
               )}
             </div>
@@ -155,21 +151,17 @@ export default function ModelOverviewModal({
             <Loader2
               className="mb-3 h-6 w-6 animate-spin text-indigo-600"
               aria-hidden="true"
-            />
-            Loading model structure...
-          </div>
+            /> {ta("loadingStructure")} </div>
         ) : error ? (
           <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 px-6 text-center">
-            <p className="max-w-lg text-sm leading-6 text-slate-600">{error}</p>
+            <p className="max-w-lg text-sm leading-6 text-slate-600">{errors(error.key, error.values)}</p>
             <Button
               type="button"
               variant="outline"
               onClick={() => void loadModel()}
               className="mt-4"
             >
-              <RotateCcw aria-hidden="true" />
-              Try again
-            </Button>
+              <RotateCcw aria-hidden="true" /> {ta("tryAgain")} </Button>
           </div>
         ) : model ? (
           <ModelStructureExplorer key={model.id} model={model} />
@@ -186,13 +178,14 @@ function ModelMetric({
 }: {
   icon: React.ReactNode;
   value: number;
-  label: string;
+  label: "dimensions" | "modules" | "questions";
 }) {
+  const ta = useTranslations("assessment");
   return (
     <div className="inline-flex items-center gap-1.5">
       <dt className="text-slate-400">{icon}</dt>
       <dd>
-        <span className="font-semibold text-slate-700">{value}</span> {label}
+        {ta(({ dimensions: "modelDimensionCount", modules: "modelModuleCount", questions: "modelQuestionCount" } as const)[label], { count: value })}
       </dd>
     </div>
   );

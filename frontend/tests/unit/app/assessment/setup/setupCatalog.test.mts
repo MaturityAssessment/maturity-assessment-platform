@@ -1,16 +1,21 @@
-import test from "node:test";
+import type { Messages } from "next-intl";
+import { createTranslator } from "next-intl";
 import assert from "node:assert/strict";
+import { readFileSync as readMessages } from "node:fs";
+import test from "node:test";
 import type {
   AssessmentResponse,
   Domain,
   MaturityModelSummary,
 } from "../../../../../src/api/types.ts";
-import type { MaturityModelGroup } from "../../../../../src/app/maturity-models/catalog.ts";
 import {
   buildSetupCatalogItems,
   filterAndSortSetupItems,
   getSetupDomainOptions,
 } from "../../../../../src/app/assessment/setup/setupCatalog.ts";
+import type { MaturityModelGroup } from "../../../../../src/app/maturity-models/catalog.ts";
+const messages: Messages = JSON.parse(readMessages(new URL("../../../../../messages/en.json", import.meta.url), "utf8"));
+const ta = createTranslator({ locale: "en", messages, namespace: "assessment" });
 
 function model(
   id: number,
@@ -102,7 +107,7 @@ test("associates current and legacy drafts with their active model lineage", () 
 
   const [item] = buildSetupCatalogItems(
     [group(securityV2, [securityV1, securityV2])],
-    [legacyDraft, currentDraft],
+    [legacyDraft, currentDraft], ta, "en",
     new Date("2026-07-11T12:00:00Z").getTime()
   );
 
@@ -122,22 +127,22 @@ test("matches search text across models, domains, and descriptions", () => {
         })
       ),
     ],
-    []
+    [], ta, "en"
   );
 
   assert.deepEqual(
-    filterAndSortSetupItems(items, "security foundations", null, "domain-asc")
+    filterAndSortSetupItems(items, "security foundations", null, "domain-asc", "en")
       .map(({ model }) => model.id),
     [security.id]
   );
   assert.deepEqual(
-    filterAndSortSetupItems(items, "technology", null, "domain-asc").map(
+    filterAndSortSetupItems(items, "technology", null, "domain-asc", "en").map(
       ({ model }) => model.id
     ),
     [30]
   );
   assert.deepEqual(
-    filterAndSortSetupItems(items, "delivery practices", null, "domain-asc")
+    filterAndSortSetupItems(items, "delivery practices", null, "domain-asc", "en")
       .map(({ model }) => model.id),
     [30]
   );
@@ -156,29 +161,29 @@ test("keeps multiple active model lineages in one domain and supports every dete
   });
   const items = buildSetupCatalogItems(
     [group(security), group(data), group(secondSecurity)],
-    [currentDataDraft]
+    [currentDataDraft], ta, "en"
   );
 
   assert.deepEqual(
-    filterAndSortSetupItems(items, "", 1, "domain-asc").map(
+    filterAndSortSetupItems(items, "", 1, "domain-asc", "en").map(
       ({ model }) => model.id
     ),
     [secondSecurity.id, security.id]
   );
   assert.deepEqual(
-    filterAndSortSetupItems(items, "", null, "model-asc").map(
+    filterAndSortSetupItems(items, "", null, "model-asc", "en").map(
       ({ model }) => model.id
     ),
     [secondSecurity.id, data.id, security.id]
   );
   assert.deepEqual(
-    filterAndSortSetupItems(items, "", null, "in-progress").map(
+    filterAndSortSetupItems(items, "", null, "in-progress", "en").map(
       ({ model }) => model.id
     ),
     [data.id, secondSecurity.id, security.id]
   );
   assert.deepEqual(
-    filterAndSortSetupItems(items, "", null, "questions-desc").map(
+    filterAndSortSetupItems(items, "", null, "questions-desc", "en").map(
       ({ model }) => model.id
     ),
     [secondSecurity.id, data.id, security.id]
@@ -193,15 +198,15 @@ test("offers only domains represented by active setup items", () => {
   ];
   const items = buildSetupCatalogItems(
     [group(security), group(data)],
-    []
+    [], ta, "en"
   );
 
   assert.deepEqual(
-    getSetupDomainOptions(domains, items).map(({ id }) => id),
+    getSetupDomainOptions(domains, items, "en").map(({ id }) => id),
     [1, 2]
   );
   assert.deepEqual(
-    getSetupDomainOptions([], items).map(({ id }) => id),
+    getSetupDomainOptions([], items, "en").map(({ id }) => id),
     [1, 2]
   );
 });

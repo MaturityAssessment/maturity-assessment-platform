@@ -1,12 +1,15 @@
-import test from "node:test";
+import type { Messages } from "next-intl";
+import { createTranslator } from "next-intl";
 import assert from "node:assert/strict";
+import { readFileSync as readMessages } from "node:fs";
+import test from "node:test";
 import {
-  ASSESSMENT_MODULE_TOUR_STEPS,
   ASSESSMENT_TOUR_IDENTITIES,
   ASSESSMENT_TOUR_KEYS,
   ASSESSMENT_TOUR_TARGETS,
   ASSESSMENT_TOUR_VERSION,
   buildAssessmentDashboardTourSteps,
+  buildAssessmentModuleTourSteps,
   buildAssessmentQuestionTour,
   buildAssessmentQuestionTourSteps,
   getAssessmentTourInvitationContent,
@@ -15,6 +18,9 @@ import {
   type AssessmentQuestionTourCandidate,
   type AssessmentTourInvitationInput,
 } from "../../../../src/app/assessment/assessmentTour.ts";
+const l06Messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const ta = createTranslator({ locale: "en", messages: l06Messages, namespace: "assessment" });
+const ASSESSMENT_MODULE_TOUR_STEPS = buildAssessmentModuleTourSteps(ta);
 
 test("defines stable versioned identities for the three assessment views", () => {
   assert.equal(ASSESSMENT_TOUR_VERSION, 1);
@@ -31,7 +37,7 @@ test("defines stable versioned identities for the three assessment views", () =>
 });
 
 test("builds the complete five-step assessment dashboard tour", () => {
-  const steps = buildAssessmentDashboardTourSteps({ isCampaign: false });
+  const steps = buildAssessmentDashboardTourSteps(ta, { isCampaign: false });
 
   assert.deepEqual(
     steps.map((step) => step.id),
@@ -49,7 +55,7 @@ test("builds the complete five-step assessment dashboard tour", () => {
 });
 
 test("omits dashboard tips whose controls are not rendered", () => {
-  const steps = buildAssessmentDashboardTourSteps({
+  const steps = buildAssessmentDashboardTourSteps(ta, {
     isCampaign: false,
     showAutosave: false,
     showJourney: false,
@@ -62,7 +68,7 @@ test("omits dashboard tips whose controls are not rendered", () => {
 });
 
 test("uses safe leave instructions for campaign respondents", () => {
-  const leaveStep = buildAssessmentDashboardTourSteps({
+  const leaveStep = buildAssessmentDashboardTourSteps(ta, {
     isCampaign: true,
   }).at(-1)!;
 
@@ -73,24 +79,24 @@ test("uses safe leave instructions for campaign respondents", () => {
 });
 
 test("matches leave guidance to completed and changes-requested dashboards", () => {
-  const completedUserLeave = buildAssessmentDashboardTourSteps({
+  const completedUserLeave = buildAssessmentDashboardTourSteps(ta, {
     isCampaign: false,
     completed: true,
     showAutosave: false,
     showJourney: false,
   }).at(-1)!;
-  const changesRequestedLeave = buildAssessmentDashboardTourSteps({
+  const changesRequestedLeave = buildAssessmentDashboardTourSteps(ta, {
     isCampaign: false,
     changesRequested: true,
     showJourney: false,
   }).at(-1)!;
-  const completedCampaignLeave = buildAssessmentDashboardTourSteps({
+  const completedCampaignLeave = buildAssessmentDashboardTourSteps(ta, {
     isCampaign: true,
     completed: true,
     showAutosave: false,
     showJourney: false,
   }).at(-1)!;
-  const submittedUserLeave = buildAssessmentDashboardTourSteps({
+  const submittedUserLeave = buildAssessmentDashboardTourSteps(ta, {
     isCampaign: false,
     savingOnLeave: false,
     showAutosave: false,
@@ -185,7 +191,7 @@ test("does not target hidden requirement badges on disabled questions", () => {
 });
 
 test("groups the question tour into four concise concepts", () => {
-  const model = buildAssessmentQuestionTour(
+  const model = buildAssessmentQuestionTour(ta,
     [candidate({ required: true, hasGuidance: true })],
     { isCampaign: false }
   );
@@ -208,7 +214,7 @@ test("groups the question tour into four concise concepts", () => {
 });
 
 test("does not promise an assistant to campaign respondents", () => {
-  const steps = buildAssessmentQuestionTourSteps({ isCampaign: true });
+  const steps = buildAssessmentQuestionTourSteps(ta, { isCampaign: true });
   const actions = steps.find((step) => step.id === "actions")!;
 
   assert.match(actions.description, /reset control/i);
@@ -218,7 +224,7 @@ test("does not promise an assistant to campaign respondents", () => {
 });
 
 test("does not expose a question tour without a rendered question", () => {
-  const model = buildAssessmentQuestionTour(
+  const model = buildAssessmentQuestionTour(ta,
     [candidate({ rendered: false })],
     { isCampaign: false }
   );
@@ -340,27 +346,27 @@ test("blocks invitations until every shared readiness gate is clear", () => {
 
 test("provides concise contextual invitation copy for each assessment view", () => {
   assert.match(
-    getAssessmentTourInvitationContent("dashboard").description,
+    getAssessmentTourInvitationContent(ta, "dashboard").description,
     /autosave/i
   );
   assert.match(
-    getAssessmentTourInvitationContent("module").description,
+    getAssessmentTourInvitationContent(ta, "module").description,
     /practices/i
   );
   assert.match(
-    getAssessmentTourInvitationContent("questions", {
+    getAssessmentTourInvitationContent(ta, "questions", {
       assistantEnabled: true,
     }).description,
     /assistant/i
   );
   assert.doesNotMatch(
-    getAssessmentTourInvitationContent("questions", {
+    getAssessmentTourInvitationContent(ta, "questions", {
       assistantEnabled: false,
     }).description,
     /assistant/i
   );
   assert.match(
-    getAssessmentTourInvitationContent("dashboard", {
+    getAssessmentTourInvitationContent(ta, "dashboard", {
       completed: true,
     }).description,
     /final progress/i

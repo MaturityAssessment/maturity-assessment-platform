@@ -1,14 +1,16 @@
 "use client";
 
+import type { AssessmentTranslator } from "./assessmentMessages";
+
 import { isNotApplicableAnswer } from "../../lib/notApplicable.ts";
 
 import type { AssessmentData, Question } from "@/api/types";
 import type { AssessmentPracticeStep } from "./AssessmentStep";
-import {
-  missingEvidenceRequirements,
-  getPracticeEvidenceField,
-} from "./assessmentEvidence.ts";
 import type { AssessmentEvidenceByField } from "./assessmentEvidence.ts";
+import {
+  getPracticeEvidenceField,
+  missingEvidenceRequirements,
+} from "./assessmentEvidence.ts";
 
 import { resolveQuestionVisibility } from "../../lib/questionBranching.ts";
 import { getSingleChoiceIndex } from "./singleChoiceResponse.ts";
@@ -140,20 +142,16 @@ export function sumAssessmentCompletionIssues(
   );
 }
 
-export function getAssessmentCompletionIssueLabel(issues: AssessmentCompletionIssues) {
+export function getAssessmentCompletionIssueLabel(ta: AssessmentTranslator, issues: AssessmentCompletionIssues) {
   const labels: string[] = [];
   if (issues.missingRequiredAnswerCount > 0) {
-    labels.push(`${issues.missingRequiredAnswerCount} required answer${issues.missingRequiredAnswerCount === 1 ? "" : "s"} missing`);
+    labels.push(ta("missingAnswers", { count: issues.missingRequiredAnswerCount }));
   }
   if (issues.invalidAnswerCount > 0) {
-    labels.push(`${issues.invalidAnswerCount} answer${issues.invalidAnswerCount === 1 ? " needs" : "s need"} correction`);
+    labels.push(ta("invalidAnswers", { count: issues.invalidAnswerCount }));
   }
   if (issues.missingEvidenceCount > 0) {
-    labels.push(
-      issues.missingEvidenceCount === 1
-        ? "Required evidence missing"
-        : `${issues.missingEvidenceCount} required evidence items missing`
-    );
+    labels.push(ta("missingEvidence", { count: issues.missingEvidenceCount }));
   }
   return labels.join(" · ");
 }
@@ -180,7 +178,6 @@ export function isPracticeFullyAnswered(
       if (!isQuestionResponseValid(question, formData[fieldName])) {
         return false;
       }
-
 
       return true;
     })

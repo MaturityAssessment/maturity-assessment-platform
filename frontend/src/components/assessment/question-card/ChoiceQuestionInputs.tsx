@@ -1,8 +1,9 @@
 "use client";
+import { useTranslations } from "next-intl";
 
+import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
 import { useId } from "react";
-import { cn } from "@/lib/utils";
 import type { QuestionInputProps } from "./types";
 
 import type { QuestionChoiceOption } from "./types";
@@ -18,15 +19,16 @@ export function SingleChoiceQuestionInput({
   disabled = false,
   name,
   options,
-  emptyMessage = "No answer options are configured for this question.",
+  emptyMessage,
   onChange,
 }: SingleChoiceQuestionInputProps) {
+  const ta = useTranslations("assessment");
   const generatedName = useId();
 
   if (options.length === 0) {
     return (
       <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-        {emptyMessage}
+        {emptyMessage ?? ta("noOptions")}
       </p>
     );
   }
@@ -70,9 +72,10 @@ export function MultiSelectQuestionInput({
   disabled = false,
   name,
   options,
-  noneLabel = "None of the above",
+  noneLabel,
   onChange,
 }: MultiSelectQuestionInputProps) {
+  const ta = useTranslations("assessment");
   const generatedName = useId();
   const selected = Array.isArray(value) ? value : undefined;
   const inputName = name ?? generatedName;
@@ -112,7 +115,7 @@ export function MultiSelectQuestionInput({
             onChange(event.target.checked ? [] : undefined)
           }
         />
-        <span>{noneLabel}</span>
+        <span>{noneLabel ?? ta("noneAbove")}</span>
       </label>
     </div>
   );

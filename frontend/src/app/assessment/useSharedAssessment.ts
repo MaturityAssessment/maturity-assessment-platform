@@ -1,13 +1,14 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
 import apiClient from "@/api/axios";
-import { ACCESS_TOKEN_STORAGE_KEY } from "@/config/authStorage";
-import { organizationError } from "@/api/organizations";
 import type { AssessmentResponse } from "@/api/types";
-import type { AssessmentPracticeStep } from "./AssessmentStep";
-import type { SharedSaveSnapshot } from "./useAssessmentAutosave";
+import { ACCESS_TOKEN_STORAGE_KEY } from "@/config/authStorage";
+import { requestErrorKey, type RequestIssue } from "@/i18n/requestError";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { buildEvidencePayload, getPracticeEvidenceField } from "./assessmentEvidence";
+import type { AssessmentPracticeStep } from "./AssessmentStep";
 import { practiceResponses, type CollaborationState, type PracticeLease } from "./sharedAssessments";
+import type { SharedSaveSnapshot } from "./useAssessmentAutosave";
 
 /** Holding a practice without any input for this long saves and releases it. */
 export const SHARED_IDLE_RELEASE_MS = 10 * 60 * 1000;
@@ -28,14 +29,18 @@ type Options = {
   onRefresh: (assessment: AssessmentResponse, preservePracticeId?: number) => void;
 };
 export default function useSharedAssessment(options: Options) {
+  const ta = useTranslations("assessment");
+  const errors = useTranslations("errors");
   const latest = useRef(options); latest.current = options;
   const [state, setState] = useState<CollaborationState | null>(null);
   const [lease, setLease] = useState<PracticeLease | null>(null);
   const leaseRef = useRef<PracticeLease | null>(null);
-  const loseRef = useRef<(message: string) => void>(() => {});
+  const loseRef = useRef<(message: RequestIssue) => void>(() => {});
   const recovery = useRef<PracticeLease | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [issue, setError] = useState<(RequestIssue & { retained?: boolean }) | null>(null);
+  const error = issue ? issue.retained ? errors("sharedRetainedWork", { reason: errors(issue.key, issue.values) }) : errors(issue.key, issue.values) : null;
+  const [refreshIssue, setRefreshError] = useState<RequestIssue | null>(null);
+  const refreshError = refreshIssue ? errors(refreshIssue.key, refreshIssue.values) : null;
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // Practice this tab stopped editing because another view took over or the session ended; it waits for "Edit here".
@@ -61,15 +66,15 @@ export default function useSharedAssessment(options: Options) {
         !snapshot.data.permissions.assignedModuleIds.includes(moduleId!) ||
         new Date(current.expiresAt).getTime() <= Date.now() ||
         !["DRAFT", "CHANGES_REQUESTED"].includes(snapshot.data.status || ""))) {
-      loseRef.current("Your editing authority ended or the assessment was submitted.");
+      loseRef.current({ key: "sharedAuthorityEnded" });
     }
     latest.current.onRefresh(snapshot.data, leaseRef.current?.practiceId ?? recovery.current?.practiceId);
   }, [base]);
-  const lose = useCallback((message: string) => {
+  const lose = useCallback((message: RequestIssue) => {
     if (leaseRef.current) setSuspended(leaseRef.current.practiceId);
     if (leaseRef.current && latest.current.hasUnsaved()) recovery.current = leaseRef.current;
     leaseRef.current = null; setLease(null);
-    setError(`${message} Unsaved work has been kept in this tab and was not marked saved.`);
+    setError({ ...message, retained: true });
   }, []);
   loseRef.current = lose;
   useEffect(() => {
@@ -80,8 +85,8 @@ export default function useSharedAssessment(options: Options) {
       catch (e) {
         if (!active) return;
         const status = (e as { response?: { status?: number } }).response?.status;
-        if (leaseRef.current && (status === 401 || status === 403)) loseRef.current(organizationError(e));
-        else setRefreshError(organizationError(e));
+        if (leaseRef.current && (status === 401 || status === 403)) loseRef.current({ key: requestErrorKey(e, "sharedOperation") });
+        else setRefreshError({ key: requestErrorKey(e, "sharedOperation") });
       }
     };
     void poll(); const timer = setInterval(() => void poll(), 8000);
@@ -99,7 +104,7 @@ export default function useSharedAssessment(options: Options) {
             expiresAt: response.data.expiresAt > leaseRef.current.expiresAt ? response.data.expiresAt : leaseRef.current.expiresAt };
           setLease(leaseRef.current);
         }
-      } catch (e) { if (leaseRef.current?.token === current.token) lose(organizationError(e)); }
+      } catch (e) { if (leaseRef.current?.token === current.token) lose({ key: requestErrorKey(e, "sharedOperation") }); }
     };
     const timer = setInterval(() => void heartbeat(), 25000);
     return () => clearInterval(timer);
@@ -112,7 +117,7 @@ export default function useSharedAssessment(options: Options) {
     const pending = (async () => {
       try {
         if (!await latest.current.flush()) {
-          if (leaseRef.current?.token === current.token) setError("Your changes could not be saved. This practice is still open here; saving and releasing will be retried.");
+          if (leaseRef.current?.token === current.token) setError({ key: "sharedReleaseSave" });
           return false;
         }
         if (leaseRef.current?.token !== current.token) return false;
@@ -120,15 +125,15 @@ export default function useSharedAssessment(options: Options) {
       } catch (e) {
         const status = (e as { response?: { status?: number } }).response?.status;
         if (leaseRef.current?.token === current.token) {
-          if (status === 401 || status === 403 || status === 409) lose(organizationError(e));
-          else setError(organizationError(e));
+          if (status === 401 || status === 403 || status === 409) lose({ key: requestErrorKey(e, "sharedOperation") });
+          else setError({ key: requestErrorKey(e, "sharedOperation") });
         }
         return false;
       }
       if (leaseRef.current?.token === current.token) { leaseRef.current = null; setLease(null); }
       setError(null);
       // Refresh failure cannot undo a successful release or suspend the next session.
-      try { await refresh(); } catch (e) { setError(organizationError(e)); }
+      try { await refresh(); } catch (e) { setError({ key: requestErrorKey(e, "sharedOperation") }); }
       return true;
     })().finally(() => { leavingRef.current = null; setLeaving(false); });
     leavingRef.current = pending;
@@ -191,10 +196,10 @@ export default function useSharedAssessment(options: Options) {
   }, []);
   const acquire = async (practiceId: number) => {
     if (busy) return;
-    if (leaseRef.current) { setError("Your previous practice has not finished saving. Try again before editing another practice."); return; }
+    if (leaseRef.current) { setError({ key: "sharedPreviousSaving" }); return; }
     if (recovery.current && recovery.current.practiceId !== practiceId) {
       setFailed({ practiceId, retry: false });
-      setError("Your unsaved changes in the previous practice are kept in this tab. Go back to it to save them, or discard them, before editing another practice.");
+      setError({ key: "sharedPreviousRecovery" });
       return;
     }
     setBusy(true); setError(null);
@@ -204,7 +209,7 @@ export default function useSharedAssessment(options: Options) {
       const snapshot = await apiClient.get<AssessmentResponse>(base);
       const preserve = recovery.current?.practiceId === practiceId;
       if (preserve && recovery.current!.revision !== response.data.revision &&
-          !window.confirm("This practice has changed since your session ended. Restore your unsaved work over the latest saved version? Cancel loads the current saved version.")) recovery.current = null;
+          !window.confirm(ta("restorePracticeConfirm"))) recovery.current = null;
       latest.current.onRefresh(snapshot.data, recovery.current?.practiceId);
       recovery.current = null; setFailed(null); setSuspended(null); setLease(response.data);
     } catch (e) {
@@ -214,7 +219,7 @@ export default function useSharedAssessment(options: Options) {
       // Retry occupancy races and temporary transport/server failures after a cooldown.
       setFailed({ practiceId, retry: status === undefined || status === 408 || status === 409 || status === 429 || status >= 500 });
       // A 409 means someone else is editing: refresh occupancy so the notice can name them.
-      if (status === 409) void refresh().catch(() => {}); else setError(organizationError(e));
+      if (status === 409) void refresh().catch(() => {}); else setError({ key: requestErrorKey(e, "sharedOperation") });
     } finally { setBusy(false); }
   };
   const target = options.autoEditPracticeId;
@@ -238,9 +243,9 @@ export default function useSharedAssessment(options: Options) {
   const editHere = () => { setFailed(null); setError(null); setSuspended(null); };
   const saveSnapshot = useCallback(async (snapshot: SharedSaveSnapshot): Promise<AssessmentResponse> => {
     const current = leaseRef.current;
-    if (!current) throw new Error("Your editing session ended. Reacquire it to save the work retained in this tab.");
+    if (!current) throw Object.assign(new Error("Editing session ended."), { errorCode: "PRACTICE_SESSION_LOST" });
     const step = latest.current.steps.find(s => s.practice.id === current.practiceId);
-    if (!step) throw new Error("Practice is unavailable.");
+    if (!step) throw Object.assign(new Error("Practice is unavailable."), { errorCode: "PRACTICE_SESSION_LOST" });
     const responses = practiceResponses(snapshot.questionResponses, new Set(step.practice.questions.map(q => q.id!)));
     const evidenceField = getPracticeEvidenceField(current.practiceId);
     const evidence = new Map([[evidenceField, snapshot.evidenceFiles.get(evidenceField) ?? []]]);
@@ -253,21 +258,21 @@ export default function useSharedAssessment(options: Options) {
     uploads.forEach(({ itemKey, file }) => { payload.append("evidenceFile", file); payload.append("evidenceFileKey", itemKey); });
     try {
       const response = await apiClient.put<{ assessment: AssessmentResponse; lease: PracticeLease }>(`${base}/practices/${current.practiceId}`, payload);
-      if (leaseRef.current?.token !== current.token) throw new Error("Editing session ended while saving. Refresh to check saved content.");
+      if (leaseRef.current?.token !== current.token) throw Object.assign(new Error("Editing session ended while saving."), { errorCode: "PRACTICE_SESSION_LOST" });
       leaseRef.current = response.data.lease;
       setLease(response.data.lease);
       return response.data.assessment;
     } catch (e) {
       const status = (e as { response?: { status?: number } })?.response?.status;
-      if (status === 401 || status === 403 || status === 409) lose(organizationError(e));
+      if (status === 401 || status === 403 || status === 409) lose({ key: requestErrorKey(e, "sharedOperation") });
       throw e;
     }
   }, [base, lose]);
   const discardRecovery = async () => {
-    if (!window.confirm("Discard the unsaved work retained in this tab and load current saved content?")) return;
+    if (!window.confirm(ta("discardRecoveryConfirm"))) return;
     setBusy(true); recovery.current = null; setError(null);
     try { await refresh(); setFailed(null); setSuspended(null); }
-    catch (e) { setError(organizationError(e)); }
+    catch (e) { setError({ key: requestErrorKey(e, "sharedOperation") }); }
     finally { setBusy(false); }
   };
   return { state, lease, error, refreshError, busy, refresh, acquire, leave, saveSnapshot, discardRecovery, editHere,

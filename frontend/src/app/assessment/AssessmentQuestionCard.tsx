@@ -1,38 +1,39 @@
 "use client";
+import { useTranslations } from "next-intl";
 
 import { isNotApplicableAnswer, NOT_APPLICABLE_ANSWER } from "@/lib/notApplicable";
 
-import { dependencySummary, isDependencyParent } from "@/lib/questionDependencies";
 import type {
   Question,
   QuestionEvaluationResponse,
 } from "@/api/types";
 import {
-  QuestionCard,
   BooleanQuestionInput,
-  ScaleQuestionInput,
-  SingleChoiceQuestionInput,
   MultiSelectQuestionInput,
   NumericQuestionInput,
-  PercentageQuestionInput,
   OpenAnswerQuestionInput,
+  PercentageQuestionInput,
+  QuestionCard,
+  ScaleQuestionInput,
+  SingleChoiceQuestionInput,
   type QuestionCardAnchors,
   type QuestionResponseValue,
 } from "@/components/assessment/question-card";
+import { TEXT_LIMITS } from "@/config/textLimits";
+import { dependencySummary, isDependencyParent } from "@/lib/questionDependencies";
 import {
+  getQuestionResponseBounds,
   isAnswered,
   isQuestionComplete,
   isQuestionResponseValid,
-  getQuestionResponseBounds,
 } from "./assessmentFlowUtils";
-import { TEXT_LIMITS } from "@/config/textLimits";
 import {
   buildQuestionCardFeedback,
   getQuestionCardStatus,
   getQuestionInstruction,
 } from "./assessmentQuestionCardModel";
 
-import { getSingleChoiceIndex, singleChoiceValue, isAmbiguousChoiceResponse } from "./singleChoiceResponse";
+import { getSingleChoiceIndex, isAmbiguousChoiceResponse, singleChoiceValue } from "./singleChoiceResponse";
 
 interface AssessmentQuestionCardProps {
   question: Question;
@@ -77,6 +78,7 @@ export default function AssessmentQuestionCard({
   onInputChange,
   onClearAnswer,
 }: AssessmentQuestionCardProps) {
+  const ta = useTranslations("assessment");
   if (!question.id) return null;
 
   const dependencyParent = practiceQuestions.find((candidate) => isDependencyParent(candidate, question));
@@ -184,7 +186,7 @@ export default function AssessmentQuestionCard({
           {...inputProps}
           value={typeof value === "string" ? value : undefined}
           maxLength={TEXT_LIMITS.openAnswer}
-          helperText="Your response is saved automatically."
+          helperText={ta("autoSaved")}
         />
       );
       break;
@@ -193,7 +195,7 @@ export default function AssessmentQuestionCard({
   return (
     <QuestionCard
       title={question.text}
-      instruction={getQuestionInstruction(question)}
+      instruction={getQuestionInstruction(ta, question)}
       status={getQuestionCardStatus({
         disabled,
         complete,
@@ -205,18 +207,18 @@ export default function AssessmentQuestionCard({
       interactionDisabled={interactionDisabled}
       disabledMessage={
         disabled
-          ? `${dependencySummary(dependencyParent, question.dependencyCondition)}.`
+          ? `${dependencySummary(dependencyParent, question.dependencyCondition, ta)}.`
           : undefined
       }
       guidance={question.help || undefined}
-      feedback={buildQuestionCardFeedback(
+      feedback={buildQuestionCardFeedback(ta,
         question,
         evaluation,
         respondentUpdated
       )}
       headerActions={headerActions}
       responseDetails={needsChoiceSelection && !interactionDisabled ? <>
-        <p role="status" className="text-sm text-amber-800">Please select an answer option again to activate dependent questions.</p>
+        <p role="status" className="text-sm text-amber-800">{ta("reactivateDependent")}</p>
         {responseDetails}
       </> : responseDetails}
       footer={footer}
@@ -240,11 +242,9 @@ export default function AssessmentQuestionCard({
               checked={notApplicable}
               disabled={interactionDisabled}
               onChange={(event) => onInputChange(fieldName, event.target.checked ? NOT_APPLICABLE_ANSWER : undefined)}
-              aria-label="N/A (Not applicable)"
+              aria-label={ta("notApplicableAccessible")}
               className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-0 focus:ring-offset-0"
-            />
-            Not applicable
-          </label>
+            /> {ta("notApplicable")} </label>
         </div>
       ) : input}
     </QuestionCard>

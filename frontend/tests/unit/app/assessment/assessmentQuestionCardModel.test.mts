@@ -1,4 +1,7 @@
+import type { Messages } from "next-intl";
+import { createTranslator } from "next-intl";
 import assert from "node:assert/strict";
+import { readFileSync as readMessages } from "node:fs";
 import test from "node:test";
 import type {
   Question,
@@ -9,6 +12,8 @@ import {
   getQuestionCardStatus,
   getQuestionInstruction,
 } from "../../../../src/app/assessment/assessmentQuestionCardModel.ts";
+const l06Messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const ta = createTranslator({ locale: "en", messages: l06Messages, namespace: "assessment" });
 
 const baseQuestion: Question = {
   id: 1,
@@ -29,7 +34,7 @@ test("maps instructions and card statuses without coupling presentation to quest
     ["open_answer", "Written response"],
   ]);
   instructions.forEach((instruction, type) => {
-    assert.equal(getQuestionInstruction({ ...baseQuestion, type }), instruction);
+    assert.equal(getQuestionInstruction(ta, { ...baseQuestion, type }), instruction);
   });
 
   const evaluation = (
@@ -96,7 +101,7 @@ test("maps instructions and card statuses without coupling presentation to quest
 
 test("normalizes evaluator feedback for the dumb card", () => {
   assert.deepEqual(
-    buildQuestionCardFeedback(
+    buildQuestionCardFeedback(ta,
       baseQuestion,
       {
         responseKey: "D_M_1_1",
@@ -114,7 +119,7 @@ test("normalizes evaluator feedback for the dumb card", () => {
     }
   );
   assert.equal(
-    buildQuestionCardFeedback(
+    buildQuestionCardFeedback(ta,
       baseQuestion,
       {
         responseKey: "D_M_1_1",
@@ -126,7 +131,7 @@ test("normalizes evaluator feedback for the dumb card", () => {
     "Update this answer or the shared practice evidence to mark it ready for review."
   );
   assert.equal(
-    buildQuestionCardFeedback(
+    buildQuestionCardFeedback(ta,
       baseQuestion,
       {
         responseKey: "D_M_1_1",

@@ -1,5 +1,6 @@
 package com.master_thesis.maturity_assessment.assessments.services;
 
+import com.master_thesis.maturity_assessment.config.CodedResponseStatusException;
 import com.master_thesis.maturity_assessment.maturity_models.services.EvidenceApplicability;
 import com.master_thesis.maturity_assessment.assessments.dto.AssessmentRequest;
 import com.master_thesis.maturity_assessment.assessments.dto.AssessmentResponse;
@@ -242,7 +243,7 @@ public class AssessmentEvidenceWorkflowService {
             List<MultipartFile> files, List<String> keys
     ) {
         if ((files != null && !files.isEmpty()) || (keys != null && !keys.isEmpty())) {
-            throw badRequest("Evidence uploads require metadata with practiceId.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_UPLOAD_INVALID", "Evidence uploads require metadata with practiceId.");
         }
         return List.of();
     }
@@ -266,12 +267,12 @@ public class AssessmentEvidenceWorkflowService {
                                     && evidence.stream().noneMatch(item ->
                                     practice.getId().equals(item.getPracticeId())
                                     && requirement.getCode().equals(item.getRequirementCode()))) {
-                                throw badRequest("Missing required evidence: " + requirement.getName() + " (practiceId: " + practice.getId() + ")");
+                                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "REQUIRED_EVIDENCE_MISSING", "Missing required evidence: " + requirement.getName() + " (practiceId: " + practice.getId() + ")");
                             }
                         }
                     } else if (active && Boolean.TRUE.equals(practice.getRequiresEvidence())
                             && !practiceIds.contains(practice.getId())) {
-                        throw badRequest("Missing required evidence for practiceId: " + practice.getId());
+                        throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "REQUIRED_EVIDENCE_MISSING", "Missing required evidence for practiceId: " + practice.getId());
                     }
                 }
             }
@@ -280,13 +281,10 @@ public class AssessmentEvidenceWorkflowService {
 
     private MaturityModel requireModel(Long maturityModelId) {
         if (maturityModelId == null) {
-            throw badRequest("Maturity model is required.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_UPLOAD_INVALID", "Maturity model is required.");
         }
         return maturityModelRepository.findById(maturityModelId)
-                .orElseThrow(() -> badRequest("Maturity model not found."));
+                .orElseThrow(() -> new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_UPLOAD_INVALID", "Maturity model not found."));
     }
 
-    private ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
-    }
 }

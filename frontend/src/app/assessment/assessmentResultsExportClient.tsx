@@ -1,5 +1,6 @@
 "use client";
 
+import { reportTargetReasonLabel as targetReasonLabel, reportTargetStatusLabel as targetStatusLabel } from "@/lib/targetProfiles";
 import {
   Document,
   Page,
@@ -8,7 +9,6 @@ import {
   View,
   pdf,
 } from "@react-pdf/renderer";
-import { targetReasonLabel, targetStatusLabel } from "@/lib/targetProfiles";
 import * as XLSX from "xlsx";
 import {
   getAssessmentExportFileName,

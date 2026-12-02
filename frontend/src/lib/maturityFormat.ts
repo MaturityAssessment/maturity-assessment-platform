@@ -1,4 +1,5 @@
 import type { MaturityLevel } from "@/api/types";
+import type { useFormatter } from "next-intl";
 
 export function getLevelNumber(
   levelName: string | null | undefined,
@@ -52,9 +53,10 @@ export function formatLevelWithNumber(
 
 export function formatScore1ToN(
   avg: number | null | undefined,
-  scaleN: number
+  scaleN: number,
+  format?: ReturnType<typeof useFormatter>
 ): string {
   if (avg == null) return "—";
   const n = Number(avg);
-  return Number.isFinite(n) ? `${n.toFixed(1)} / ${scaleN}` : "—";
+  return Number.isFinite(n) ? `${format ? format.number(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : n.toFixed(1)} / ${scaleN}` : "—";
 }

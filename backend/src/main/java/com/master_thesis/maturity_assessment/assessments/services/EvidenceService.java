@@ -1,5 +1,6 @@
 package com.master_thesis.maturity_assessment.assessments.services;
 
+import com.master_thesis.maturity_assessment.config.CodedResponseStatusException;
 import com.master_thesis.maturity_assessment.assessments.dto.EvidenceDTO;
 import com.master_thesis.maturity_assessment.assessments.dto.EvidenceSubmissionItemRequest;
 import com.master_thesis.maturity_assessment.assessments.models.Assessment;
@@ -80,7 +81,7 @@ public class EvidenceService {
         Practice practice = requirePracticeForModel(practiceId, assessment.getMaturityModelId());
         assessmentService.requireModuleUnlockedForEvidence(assessment, practice);
         if (collectedAt == null || collectedAt.isAfter(java.time.LocalDate.now(java.time.ZoneOffset.UTC))) {
-            throw badRequest("A valid collectedAt date is required for new evidence.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DATE_INVALID", "A valid collectedAt date is required for new evidence.");
         }
         requireRoomForEvidence(assessmentId, practiceId);
         Evidence evidence = createFileEntity(file, assessment, practice, user, description);
@@ -103,7 +104,7 @@ public class EvidenceService {
         Practice practice = requirePracticeForModel(practiceId, assessment.getMaturityModelId());
         assessmentService.requireModuleUnlockedForEvidence(assessment, practice);
         if (collectedAt == null || collectedAt.isAfter(java.time.LocalDate.now(java.time.ZoneOffset.UTC))) {
-            throw badRequest("A valid collectedAt date is required for new evidence.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DATE_INVALID", "A valid collectedAt date is required for new evidence.");
         }
         requireRoomForEvidence(assessmentId, practiceId);
         Evidence evidence = createUrlEntity(assessment, practice, user, description, url);
@@ -179,7 +180,7 @@ public class EvidenceService {
     List<EvidenceDTO> synchronizeSharedPractice(Assessment assessment, Practice practice, User actor,
             List<EvidenceSubmissionItemRequest> metadata, List<MultipartFile> files, List<String> keys) throws IOException {
         if (metadata == null || metadata.stream().anyMatch(item -> item == null || !practice.getId().equals(item.getPracticeId())))
-            throw badRequest("Evidence must be a complete snapshot of the leased practice only.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Evidence must be a complete snapshot of the leased practice only.");
         return synchronizeEvidenceForUploader(assessment.getId(), assessment.getMaturityModelId(), actor, null,
                 metadata, files, keys, true, assessment, practice.getId());
     }
@@ -195,7 +196,7 @@ public class EvidenceService {
                 campaignParticipant
         );
         if (maturityModelId == null || !maturityModelId.equals(assessment.getMaturityModelId())) {
-            throw badRequest("Evidence does not match the assessment maturity model.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Evidence does not match the assessment maturity model.");
         }
 
         List<EvidenceSubmissionItemRequest> items = metadata == null ? List.of() : metadata;
@@ -229,7 +230,7 @@ public class EvidenceService {
 
         for (EvidenceSubmissionItemRequest item : items) {
             if (item == null || item.getPracticeId() == null || item.getType() == null) {
-                throw badRequest("practiceId and type are required for each evidence item.");
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "practiceId and type are required for each evidence item.");
             }
 
             Practice practice = practices.get(item.getPracticeId());
@@ -237,20 +238,20 @@ public class EvidenceService {
             if (item.getEvidenceId() != null) {
                 persisted = existingById.get(item.getEvidenceId());
                 if (persisted == null) {
-                    throw badRequest("Evidence item does not belong to this assessment: " + item.getEvidenceId());
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Evidence item does not belong to this assessment: " + item.getEvidenceId());
                 }
                 if (!retainedIds.add(item.getEvidenceId())) {
-                    throw badRequest("Duplicate evidenceId: " + item.getEvidenceId());
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Duplicate evidenceId: " + item.getEvidenceId());
                 }
                 if (!persisted.getPractice().getId().equals(item.getPracticeId())) {
-                    throw badRequest("Persisted evidence cannot be moved to another practice.");
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_TYPE_LOCKED", "Persisted evidence cannot be moved to another practice.");
                 }
                 EvidenceType persistedType = effectiveType(persisted);
                 if (persistedType != item.getType()) {
-                    throw badRequest("Persisted evidence type cannot be changed.");
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_TYPE_LOCKED", "Persisted evidence type cannot be changed.");
                 }
                 if (!authoritative) {
-                    throw badRequest("Persisted evidence IDs require authoritative snapshot mode.");
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Persisted evidence IDs require authoritative snapshot mode.");
                 }
             }
 
@@ -281,7 +282,7 @@ public class EvidenceService {
                 }
             } else if (item.getType() == EvidenceType.URL) {
                 if (item.getItemKey() != null && !item.getItemKey().isBlank()) {
-                    throw badRequest("URL evidence cannot reference an uploaded file.");
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_UPLOAD_INVALID", "URL evidence cannot reference an uploaded file.");
                 }
                 if (persisted == null) {
                     synchronizedItem = createUrlEntity(
@@ -300,12 +301,12 @@ public class EvidenceService {
             } else if (item.getType() == EvidenceType.TEXT) {
                 if ((item.getItemKey() != null && !item.getItemKey().isBlank())
                         || (item.getUrl() != null && !item.getUrl().isBlank())) {
-                    throw badRequest("Text evidence cannot reference a file or URL.");
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Text evidence cannot reference a file or URL.");
                 }
                 String text = item.getDescription();
                 TextLimits.requireAtMost(text, TextLimits.OPEN_ANSWER, "Evidence note");
                 if (text == null || text.isBlank()) {
-                    throw badRequest("Evidence note must contain text.");
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_NOTE_REQUIRED", "Evidence note must contain text.");
                 }
                 synchronizedItem = persisted != null ? persisted : new Evidence();
                 synchronizedItem.setAssessment(assessment);
@@ -316,7 +317,7 @@ public class EvidenceService {
                 synchronizedItem.setEvidenceType(EvidenceType.TEXT);
                 synchronizedItem.setDescription(text.trim());
             } else {
-                throw badRequest("Unsupported evidence type.");
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_FORMAT_REJECTED", "Unsupported evidence type.");
             }
 
             if (item.getReferencedQuestionIds() != null) {
@@ -333,7 +334,7 @@ public class EvidenceService {
         if (!referencedFileKeys.equals(filesByKey.keySet())) {
             Set<String> unused = new HashSet<>(filesByKey.keySet());
             unused.removeAll(referencedFileKeys);
-            throw badRequest("Uploaded files were not referenced by evidence metadata: " + unused);
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Uploaded files were not referenced by evidence metadata: " + unused);
         }
 
         validateItemCounts(desired, previousGroups);
@@ -361,9 +362,9 @@ public class EvidenceService {
         String code = item.getRequirementCode();
         var requirement = code == null ? null : practice.getEvidenceRequirements().stream()
                 .filter(candidate -> code.equals(candidate.getCode())).findFirst()
-                .orElseThrow(() -> badRequest("Evidence requirement does not belong to this practice: " + code));
+                .orElseThrow(() -> new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Evidence requirement does not belong to this practice: " + code));
         if (requirement != null && !requirement.accepts(item.getType().name())) {
-            throw badRequest("Evidence format is not accepted for requirement: " + requirement.getName());
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_FORMAT_REJECTED", "Evidence format is not accepted for requirement: " + requirement.getName());
         }
         boolean changedContent = previous == null
                 || (item.getItemKey() != null && !item.getItemKey().isBlank())
@@ -372,10 +373,10 @@ public class EvidenceService {
                 || (item.getType() == EvidenceType.TEXT && !java.util.Objects.equals(previous.getDescription(), item.getDescription()));
         if (item.getCollectedAt() == null
                 && (changedContent || (previous != null && previous.getCollectedAt() != null))) {
-            throw badRequest("collectedAt is required for every new, replaced or reclassified evidence record.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DATE_INVALID", "collectedAt is required for every new, replaced or reclassified evidence record.");
         }
         if (item.getCollectedAt() != null && item.getCollectedAt().isAfter(java.time.LocalDate.now(java.time.ZoneOffset.UTC))) {
-            throw badRequest("Evidence date cannot be in the future.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DATE_INVALID", "Evidence date cannot be in the future.");
         }
     }
 
@@ -385,14 +386,14 @@ public class EvidenceService {
         Set<Long> allIds = new LinkedHashSet<>();
         for (EvidenceSubmissionItemRequest item : items) {
             if (item == null || item.getPracticeId() == null || item.getType() == null) {
-                throw badRequest("practiceId and type are required for each evidence item.");
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "practiceId and type are required for each evidence item.");
             }
             List<Long> ids = item.getReferencedQuestionIds();
             if (ids == null) continue;
             Set<Long> unique = new HashSet<>();
             for (Long id : ids) {
                 if (id == null || id <= 0 || !unique.add(id)) {
-                    throw badRequest("Question references must contain unique positive integer IDs.");
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_REFERENCE_INVALID", "Question references must contain unique positive integer IDs.");
                 }
             }
             allIds.addAll(ids);
@@ -406,7 +407,7 @@ public class EvidenceService {
                 Question question = questions.get(id);
                 if (question == null || question.getPractice() == null
                         || !item.getPracticeId().equals(question.getPractice().getId())) {
-                    throw badRequest("Referenced question must belong to the evidence practice: " + id);
+                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_REFERENCE_INVALID", "Referenced question must belong to the evidence practice: " + id);
                 }
                 selected.add(question);
             }
@@ -450,7 +451,7 @@ public class EvidenceService {
         requireViewableAssessment(evidence.getAssessment().getId(), user);
 
         if (effectiveType(evidence) != EvidenceType.FILE) {
-            throw badRequest("Only file evidence can be downloaded.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DOWNLOAD_TYPE", "Only file evidence can be downloaded.");
         }
         return fileStorageService.loadFileAsResource(evidence.getFilePath());
     }
@@ -464,7 +465,7 @@ public class EvidenceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Evidence not found"));
         requireOwnedAssessment(evidence.getAssessment().getId(), null, participant, false);
         if (effectiveType(evidence) != EvidenceType.FILE) {
-            throw badRequest("Only file evidence can be downloaded.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DOWNLOAD_TYPE", "Only file evidence can be downloaded.");
         }
         return fileStorageService.loadFileAsResource(evidence.getFilePath());
     }
@@ -474,14 +475,14 @@ public class EvidenceService {
         Evidence evidence = evidenceRepository.findById(evidenceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Evidence not found"));
         assessmentRepository.lockIdentity(evidence.getAssessment().getId()).orElseThrow();
-        if (evidence.getAssessment().isShared()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Use the leased practice save to change shared evidence.");
+        if (evidence.getAssessment().isShared()) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "SHARED_WORKFLOW_REQUIRED", "Use the leased practice save to change shared evidence.");
         if (!evidence.getAssessment().getUser().getId().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to delete this evidence.");
         }
 
         if (evidence.getAssessment().getStatus() == AssessmentStatus.COMPLETED
                 || evidence.getAssessment().getStatus() == AssessmentStatus.PENDING_REVIEW) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Submitted evidence is immutable. Use the assessment revision workflow.");
+            throw new CodedResponseStatusException(HttpStatus.CONFLICT, "EVIDENCE_SUBMITTED_LOCKED", "Submitted evidence is immutable. Use the assessment revision workflow.");
         }
         assessmentService.requireModuleUnlockedForEvidence(evidence.getAssessment(), evidence.getPractice());
         if (effectiveType(evidence) == EvidenceType.FILE) {
@@ -532,7 +533,7 @@ public class EvidenceService {
         List<MultipartFile> files = evidenceFiles == null ? List.of() : evidenceFiles;
         List<String> keys = evidenceFileKeys == null ? List.of() : evidenceFileKeys;
         if (files.size() != keys.size()) {
-            throw badRequest("Each uploaded evidence file must have exactly one evidenceFileKey.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_UPLOAD_INVALID", "Each uploaded evidence file must have exactly one evidenceFileKey.");
         }
 
         long totalSize = 0L;
@@ -541,10 +542,10 @@ public class EvidenceService {
             MultipartFile file = files.get(i);
             String key = keys.get(i);
             if (file == null || file.isEmpty() || key == null || key.isBlank()) {
-                throw badRequest("Evidence files and evidenceFileKey values cannot be empty.");
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_UPLOAD_INVALID", "Evidence files and evidenceFileKey values cannot be empty.");
             }
             if (byKey.putIfAbsent(key, file) != null) {
-                throw badRequest("Duplicate evidenceFileKey: " + key);
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_UPLOAD_INVALID", "Duplicate evidenceFileKey: " + key);
             }
             fileStorageService.validateFile(file);
             totalSize += file.getSize();
@@ -567,16 +568,16 @@ public class EvidenceService {
         String itemKey = item.getItemKey();
         if (itemKey == null || itemKey.isBlank()) {
             if (persisted == null) {
-                throw badRequest("itemKey is required for new FILE evidence.");
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_UPLOAD_INVALID", "itemKey is required for new FILE evidence.");
             }
             return null;
         }
         if (!referencedFileKeys.add(itemKey)) {
-            throw badRequest("Duplicate FILE evidence itemKey: " + itemKey);
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_UPLOAD_INVALID", "Duplicate FILE evidence itemKey: " + itemKey);
         }
         MultipartFile file = filesByKey.get(itemKey);
         if (file == null) {
-            throw badRequest("Missing uploaded file for itemKey: " + itemKey);
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_UPLOAD_INVALID", "Missing uploaded file for itemKey: " + itemKey);
         }
         return file;
     }
@@ -600,7 +601,7 @@ public class EvidenceService {
             String description
     ) throws IOException {
         if (file == null || file.isEmpty()) {
-            throw badRequest("Evidence file is required for FILE evidence.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_FILE_REQUIRED", "Evidence file is required for FILE evidence.");
         }
         fileStorageService.validateFile(file);
         String filePath = storeFileWithRollback(file, assessment.getId(), practice.getId());
@@ -658,7 +659,7 @@ public class EvidenceService {
         if (evidenceRepository.findByAssessmentIdAndPracticeId(assessmentId, practiceId).stream()
                 .filter(item -> item.getRequirementCode() == null).count()
                 >= MAX_ITEMS_PER_FIELD) {
-            throw badRequest("Additional supporting evidence can contain at most five items.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_GROUP_LIMIT", "Additional supporting evidence can contain at most five items.");
         }
     }
 
@@ -672,7 +673,7 @@ public class EvidenceService {
         }
         for (String group : groupsWithNewItems) {
             if (counts.get(group) > MAX_ITEMS_PER_FIELD) {
-                throw badRequest("Each evidence requirement or additional-evidence group can contain at most five items.");
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_GROUP_LIMIT", "Each evidence requirement or additional-evidence group can contain at most five items.");
             }
         }
     }
@@ -693,7 +694,7 @@ public class EvidenceService {
         if (mutation) assessmentRepository.lockIdentity(assessmentId).orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
         Assessment assessment = assessmentRepository.findById(assessmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
-        if (mutation && assessment.isShared()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Use the leased practice save to change shared evidence.");
+        if (mutation && assessment.isShared()) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "SHARED_WORKFLOW_REQUIRED", "Use the leased practice save to change shared evidence.");
         boolean authenticatedOwner = assessment.getCampaign() == null && user != null
                 && user.getId() != null
                 && assessment.getUser() != null
@@ -740,10 +741,10 @@ public class EvidenceService {
                 ? practice.getModule().getDimension().getMaturityModel().getId()
                 : null;
         if (maturityModelId == null || !maturityModelId.equals(practiceModelId)) {
-            throw badRequest("Evidence practice does not belong to the assessment maturity model.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Evidence practice does not belong to the assessment maturity model.");
         }
         if (practice.getModule() != null && Boolean.FALSE.equals(practice.getModule().getVisible())) {
-            throw badRequest("Evidence cannot be attached to a hidden module.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_HIDDEN_MODULE", "Evidence cannot be attached to a hidden module.");
         }
         return practice;
     }
@@ -791,7 +792,7 @@ public class EvidenceService {
 
     private String normalizeAndValidateUrl(String url) {
         if (url == null || url.trim().isEmpty()) {
-            throw badRequest("Evidence URL is required for URL evidence.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_HTTPS_REQUIRED", "Evidence URL is required for URL evidence.");
         }
         String trimmed = url.trim();
         TextLimits.requireAtMost(trimmed, 1_000, "Evidence URL");
@@ -800,10 +801,10 @@ public class EvidenceService {
             if (!"https".equalsIgnoreCase(parsed.getScheme())
                     || parsed.getHost() == null
                     || parsed.getHost().isBlank()) {
-                throw badRequest("Evidence URL must be a valid https:// URL.");
+                throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_HTTPS_REQUIRED", "Evidence URL must be a valid https:// URL.");
             }
         } catch (IllegalArgumentException ex) {
-            throw badRequest("Evidence URL must start with https://.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_HTTPS_REQUIRED", "Evidence URL must start with https://.");
         }
         return trimmed;
     }
@@ -856,7 +857,4 @@ public class EvidenceService {
         }
     }
 
-    private ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
-    }
 }

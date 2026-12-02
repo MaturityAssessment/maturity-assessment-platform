@@ -1,5 +1,9 @@
 "use client";
+import { useTranslations } from "next-intl";
 
+import type { Dimension, Module } from "@/api/types";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   ArrowRight,
   Check,
@@ -11,12 +15,9 @@ import {
   Layers3,
   LockKeyhole,
 } from "lucide-react";
-import type { Dimension, Module } from "@/api/types";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import AssessmentCompletionNotice from "./AssessmentCompletionNotice";
-import AssessmentNavigationMenu, {
-  type AssessmentNavigationModule,
+import AssessmentNavigationMenu,{
+type AssessmentNavigationModule,
 } from "./AssessmentNavigationMenu";
 
 interface AssessmentModuleOverviewProps {
@@ -44,6 +45,7 @@ export default function AssessmentModuleOverview({
   onModuleSelect,
   onPracticeSelect,
 }: AssessmentModuleOverviewProps) {
+  const ta = useTranslations("assessment");
   const navigationModule = navigationModules.find(
     (item) => item.key === activeModuleKey
   );
@@ -81,7 +83,7 @@ export default function AssessmentModuleOverview({
           <nav
             data-help-tour="assessment-module-path"
             className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500"
-            aria-label="Assessment location"
+            aria-label={ta("assessmentLocation")}
           >
             <button
               type="button"
@@ -112,9 +114,7 @@ export default function AssessmentModuleOverview({
 
               <div className="relative max-w-3xl">
                 <Badge color="indigo" className="gap-2 border border-indigo-100 px-3 py-1 text-xs">
-                  <Layers3 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Module {String(moduleNumber).padStart(2, "0")} of{" "}
-                  {String(moduleCount).padStart(2, "0")}
+                  <Layers3 className="h-3.5 w-3.5" aria-hidden="true" /> {ta("modulePosition", { number: String(moduleNumber).padStart(2, "0"), total: String(moduleCount).padStart(2, "0") })}
                 </Badge>
 
                 <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
@@ -122,7 +122,7 @@ export default function AssessmentModuleOverview({
                 </h1>
                 <p className="mt-3 max-w-2xl whitespace-pre-wrap break-words text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
                   {module.description?.trim() ||
-                    `Explore the practices and questions included in the ${module.name} module.`}
+                    ta("moduleDescription", { name: module.name })}
                 </p>
               </div>
             </div>
@@ -133,8 +133,8 @@ export default function AssessmentModuleOverview({
                 value={navigationModule?.totalPractices ?? 0}
                 label={
                   navigationModule?.totalPractices === 1
-                    ? "Practice"
-                    : "Practices"
+                    ? ta("practice")
+                    : ta("practices")
                 }
               />
               <ModuleStat
@@ -142,8 +142,8 @@ export default function AssessmentModuleOverview({
                 value={navigationModule?.totalQuestions ?? 0}
                 label={
                   navigationModule?.totalQuestions === 1
-                    ? "Question"
-                    : "Questions"
+                    ? ta("question")
+                    : ta("questions")
                 }
               />
               <ModuleStat
@@ -151,16 +151,16 @@ export default function AssessmentModuleOverview({
                 value={`${navigationModule?.completedPracticeCount ?? 0}/${
                   navigationModule?.totalPractices ?? 0
                 }`}
-                label="Practices complete"
+                label={ta("practicesComplete")}
               />
             </div>
           </section>
 
           {locked && <div role="status" className="mt-5 rounded-xl border border-slate-200 bg-slate-100 p-5 text-slate-600">
-            <p className="flex items-center gap-2 font-semibold"><LockKeyhole className="h-4 w-4" aria-hidden="true" /> Module locked</p>
-            <p className="mt-2 text-sm">Complete the required answers and evidence in these modules first:</p>
+            <p className="flex items-center gap-2 font-semibold"><LockKeyhole className="h-4 w-4" aria-hidden="true" /> {ta("moduleLocked")}</p>
+            <p className="mt-2 text-sm">{ta("prerequisitesHelp")}</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{navigationModule?.missingPrerequisites?.map((name, index) => <li key={`${index}-${name}`}>{name}</li>)}</ul>
-            <p className="mt-3 text-sm">Your existing answers and evidence are retained. This module will unlock when its prerequisites are complete again.</p>
+            <p className="mt-3 text-sm">{ta("moduleRetained")}</p>
           </div>}
           <section
             className="mt-6"
@@ -168,25 +168,19 @@ export default function AssessmentModuleOverview({
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  Module structure
-                </p>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400"> {ta("moduleStructure")} </p>
                 <h2
                   id="module-structure-heading"
                   className="mt-1 text-xl font-bold tracking-tight text-slate-950"
-                >
-                  What you’ll work through
-                </h2>
+                > {ta("moduleContents")} </h2>
               </div>
 
               {navigationModule && navigationModule.totalQuestions > 0 && (
                 <div className="w-full max-w-xs">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-500">
-                      Module progress
-                    </span>
+                    <span className="font-medium text-slate-500"> {ta("moduleProgress")} </span>
                     <span className="font-semibold tabular-nums text-slate-700">
-                      {navigationModule.reviewProgress || `${navigationModule.answeredCount}/${navigationModule.totalQuestions} answered`}
+                      {navigationModule.reviewProgress || ta("answered", { answered: navigationModule.answeredCount, total: navigationModule.totalQuestions })}
                     </span>
                   </div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
@@ -251,7 +245,7 @@ export default function AssessmentModuleOverview({
                             ? "question"
                             : "questions"}
                           {practice.reviewProgress ? ` · ${practice.reviewProgress}` : (practice.answeredCount > 0 &&
-                            ` · ${practice.answeredCount} answered`)}
+                            ` · ${ta("answeredCount", { count: practice.answeredCount })}`)}
                         </span>
                         {!practice.reviewProgress && practice.warningIssues && (
                           <AssessmentCompletionNotice issues={practice.warningIssues} className="mt-1" />
@@ -276,12 +270,8 @@ export default function AssessmentModuleOverview({
             ) : (
               <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
                 <ClipboardList className="mx-auto h-6 w-6 text-slate-400" />
-                <p className="mt-2 text-sm font-semibold text-slate-700">
-                  No practices available
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  This module does not contain any practices yet.
-                </p>
+                <p className="mt-2 text-sm font-semibold text-slate-700"> {ta("noPractices")} </p>
+                <p className="mt-1 text-xs text-slate-500"> {ta("noPracticesHelp")} </p>
               </div>
             )}
           </section>
@@ -293,7 +283,7 @@ export default function AssessmentModuleOverview({
                 onClick={() => onPracticeSelect(firstIncomplete.key)}
                 className="group inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2"
               >
-                {hasProgress ? "Continue module" : "Start module"}
+                {hasProgress ? ta("continueModule") : ta("startModule")}
                 <ArrowRight
                   className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
                   aria-hidden="true"
@@ -340,11 +330,12 @@ function PracticeStatus({
   answeredCount: number;
   outstandingFlaggedCount: number;
 }) {
+  const ta = useTranslations("assessment");
   if (outstandingFlaggedCount > 0) {
     return (
       <Badge color="orange" className="hidden gap-1 px-2.5 py-1 text-[11px] sm:inline-flex">
         <Flag className="h-3 w-3" aria-hidden="true" />
-        {outstandingFlaggedCount} left
+        {ta("remaining", { count: outstandingFlaggedCount })}
       </Badge>
     );
   }
@@ -352,24 +343,18 @@ function PracticeStatus({
   if (requiredComplete) {
     return (
       <Badge color="emerald" className="hidden gap-1 px-2.5 py-1 text-[11px] sm:inline-flex">
-        <Check className="h-3 w-3" aria-hidden="true" />
-        Complete
-      </Badge>
+        <Check className="h-3 w-3" aria-hidden="true" /> {ta("complete")} </Badge>
     );
   }
 
   if (answeredCount > 0) {
     return (
       <Badge color="amber" className="hidden gap-1 px-2.5 py-1 text-[11px] sm:inline-flex">
-        <CircleDot className="h-3 w-3" aria-hidden="true" />
-        In progress
-      </Badge>
+        <CircleDot className="h-3 w-3" aria-hidden="true" /> {ta("inProgress")} </Badge>
     );
   }
 
   return (
-    <Badge color="slate" className="hidden px-2.5 py-1 text-[11px] text-slate-500 sm:inline-flex">
-      Not started
-    </Badge>
+    <Badge color="slate" className="hidden px-2.5 py-1 text-[11px] text-slate-500 sm:inline-flex"> {ta("notStarted")} </Badge>
   );
 }

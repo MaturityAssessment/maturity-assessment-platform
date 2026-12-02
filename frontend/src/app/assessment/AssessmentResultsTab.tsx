@@ -1,6 +1,17 @@
 "use client";
+import { formatAssessmentTimestamp } from "@/app/assessment/assessmentDates";
 
-import { useMemo, useState } from "react";
+import { useFormatter } from "next-intl";
+
+import { useTranslations } from "next-intl";
+
+import type {
+  AssessmentResponse,
+  MaturityModel,
+} from "@/api/types";
+import EvidenceUpload from "@/components/assessment/EvidenceUpload";
+import { formatScore1ToN } from "@/lib/maturityFormat";
+import { cn } from "@/lib/utils";
 import {
   ArrowDown,
   ArrowUp,
@@ -8,8 +19,8 @@ import {
   BarChart3,
   CheckCircle2,
   Download,
-  FileText,
   FileSpreadsheet,
+  FileText,
   Lightbulb,
   Loader2,
   Minus,
@@ -17,6 +28,7 @@ import {
   Sparkles,
   Target,
 } from "lucide-react";
+import { useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -32,24 +44,17 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type {
-  AssessmentResponse,
-  MaturityModel,
-} from "@/api/types";
-import { cn } from "@/lib/utils";
-import { formatScore1ToN } from "@/lib/maturityFormat";
-import type { AssessmentPracticeStep } from "./AssessmentStep";
+import AssessmentCompletionResults from "./AssessmentCompletionResults";
+import { getPracticeEvidenceField, hydrateEvidenceByField } from "./assessmentEvidence";
+import { isDependentQuestionDisabled } from "./assessmentFlowUtils";
+import { hydrateQuestionResponses } from "./assessmentQuestionResponses";
 import {
   buildAssessmentResultMetrics,
   type AssessmentAdjustmentMetric,
 } from "./assessmentResults";
 import { buildAssessmentResultsExportData } from "./assessmentResultsExport";
+import type { AssessmentPracticeStep } from "./AssessmentStep";
 import TargetProfileResults from "./TargetProfileResults";
-import AssessmentCompletionResults from "./AssessmentCompletionResults";
-import EvidenceUpload from "@/components/assessment/EvidenceUpload";
-import { hydrateEvidenceByField, getPracticeEvidenceField } from "./assessmentEvidence";
-import { hydrateQuestionResponses } from "./assessmentQuestionResponses";
-import { isDependentQuestionDisabled } from "./assessmentFlowUtils";
 
 type AssessmentResultsTabProps = {
   assessment: AssessmentResponse;
@@ -62,12 +67,15 @@ export default function AssessmentResultsTab({
   model,
   practiceSteps,
 }: AssessmentResultsTabProps) {
+  const format = useFormatter();
+  const ta = useTranslations("assessment");
+  const errors = useTranslations("errors");
   const [exporting, setExporting] = useState<"pdf" | "xlsx" | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportError, setExportError] = useState(false);
   const metrics = buildAssessmentResultMetrics(
     assessment,
     model,
-    practiceSteps
+    practiceSteps, ta
   );
   const exportData = useMemo(
     () => buildAssessmentResultsExportData(assessment, model, practiceSteps),
@@ -104,7 +112,7 @@ export default function AssessmentResultsTab({
   const submittedResponses = hydrateQuestionResponses(assessment.questionEvaluations);
 
   const handleExport = async (format: "pdf" | "xlsx") => {
-    setExportError(null);
+    setExportError(false);
     setExporting(format);
     try {
       const { exportAssessmentResults } = await import(
@@ -113,9 +121,7 @@ export default function AssessmentResultsTab({
       await exportAssessmentResults(exportData, format);
     } catch (error) {
       console.error(`Failed to export assessment results as ${format}`, error);
-      setExportError(
-        "The export could not be created. Please try again in a moment."
-      );
+      setExportError(true);
     } finally {
       setExporting(null);
     }
@@ -141,23 +147,21 @@ export default function AssessmentResultsTab({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200">
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Final evaluation
-              </span>
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> {ta("finalEvaluation")} </span>
               <div
                 className="flex flex-wrap items-center gap-2"
-                aria-label="Export assessment results"
+                aria-label={ta("exportResults")}
               >
                 <ExportButton
                   format="pdf"
-                  label="Export PDF"
+                  label={ta("exportPdf")}
                   icon={FileText}
                   exporting={exporting}
                   onExport={handleExport}
                 />
                 <ExportButton
                   format="xlsx"
-                  label="Export XLSX"
+                  label={ta("exportXlsx")}
                   icon={FileSpreadsheet}
                   exporting={exporting}
                   onExport={handleExport}
@@ -169,47 +173,37 @@ export default function AssessmentResultsTab({
                 className="mt-3 rounded-lg border border-rose-300/20 bg-rose-400/10 px-3 py-2 text-xs text-rose-100"
                 role="alert"
               >
-                {exportError}
+                {errors("assessmentExport")}
               </p>
             )}
-            <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-200">
-              Overall maturity level
-            </p>
+            <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-200"> {ta("overallLevel")} </p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-              {assessment.scoreState === "withheld" ? "Withheld" : assessment.overallMaturityLevel || "Not available"}
+              {assessment.scoreState === "withheld" ? ta("withheld") : assessment.overallMaturityLevel || ta("notAvailable")}
             </h1>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold ring-1 ring-inset ring-white/10">
                 <Award className="h-4 w-4 text-amber-300" aria-hidden="true" />
-                {assessment.scoreState === "withheld" ? "Withheld" : formatScore1ToN(metrics.overallScore, scaleMax)}
+                {assessment.scoreState === "withheld" ? ta("withheld") : formatScore1ToN(metrics.overallScore, scaleMax, format)}
               </span>
               {metrics.finalLevelNumber != null && (
                 <span className="text-sm text-slate-300">
-                  Level {metrics.finalLevelNumber} of {scaleMax}
+                  {ta("levelPosition", { level: metrics.finalLevelNumber!, total: scaleMax })}
                 </span>
               )}
-              <span className="text-sm text-slate-400">
-                Finalized{" "}
+              <span className="text-sm text-slate-400"> {ta("finalized")}{" "}
                 {createdAt
-                  ? new Date(createdAt).toLocaleDateString()
-                  : "after evaluation"}
+                  ? formatAssessmentTimestamp(format, createdAt, false)
+                  : ta("afterEvaluation")}
               </span>
             </div>
-            <p className="mt-5 max-w-2xl text-sm leading-6 text-slate-300">
-              This result is final and reflects the completed scoring outcome
-              across all scorable assessment items.
-            </p>
+            <p className="mt-5 max-w-2xl text-sm leading-6 text-slate-300"> {ta("finalResultHelp")} </p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-white">
-                  Maturity progression
-                </p>
-                <p className="mt-1 text-xs text-slate-400">
-                  Your final position on this model’s scale
-                </p>
+                <p className="text-sm font-semibold text-white"> {ta("progression")} </p>
+                <p className="mt-1 text-xs text-slate-400"> {ta("finalPosition")} </p>
               </div>
               <Target className="h-5 w-5 text-indigo-300" aria-hidden="true" />
             </div>
@@ -223,7 +217,7 @@ export default function AssessmentResultsTab({
                   const levelName =
                     orderedLevels.find(
                       (level) => level.number === levelNumber
-                    )?.name || `Level ${levelNumber}`;
+                    )?.name || ta("level", { level: levelNumber });
                   return (
                     <li
                       key={levelNumber}
@@ -254,9 +248,7 @@ export default function AssessmentResultsTab({
                         {levelName}
                       </span>
                       {current && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-200">
-                          Final
-                        </span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-200"> {ta("final")} </span>
                       )}
                     </li>
                   );
@@ -277,38 +269,38 @@ export default function AssessmentResultsTab({
       >
         <ResultInsightCard
           icon={Sparkles}
-          eyebrow="Strongest dimension"
-          title={strongestDimension?.name || "Not available"}
+          eyebrow={ta("strongest")}
+          title={strongestDimension?.name || ta("notAvailable")}
           detail={
             strongestDimension
-              ? `${strongestDimension.score.toFixed(1)} / ${scaleMax} · ${strongestDimension.maturityLevel}`
-              : "No dimension result was recorded."
+              ? ta("scoreLevel", { score: format.number(strongestDimension.score, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), total: scaleMax, level: strongestDimension.maturityLevel })
+              : ta("noDimensionResult")
           }
           tone="indigo"
         />
         <ResultInsightCard
           icon={Target}
-          eyebrow="Best improvement focus"
-          title={focusDimension?.name || "Not available"}
+          eyebrow={ta("improvementFocus")}
+          title={focusDimension?.name || ta("notAvailable")}
           detail={
             focusDimension
-              ? `${focusDimension.score.toFixed(1)} / ${scaleMax} · Lowest dimension result`
-              : "No dimension result was recorded."
+              ? ta("lowestScore", { score: format.number(focusDimension.score, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), total: scaleMax })
+              : ta("noDimensionResult")
           }
           tone="orange"
         />
         <ResultInsightCard
           icon={BarChart3}
-          eyebrow="Scored item pattern"
+          eyebrow={ta("itemPattern")}
           title={
             metrics.dominantLevel
-              ? `${metrics.dominantLevel.count} items at Level ${metrics.dominantLevel.level}`
-              : "No scored items"
+              ? ta("dominantItems", { count: metrics.dominantLevel.count, level: metrics.dominantLevel.level })
+              : ta("noScoredItems")
           }
           detail={
             metrics.dominantLevel
-              ? `${metrics.dominantLevel.name} is the most common evaluated level.`
-              : "This assessment did not expose item-level scores."
+              ? ta("dominantLevel", { name: metrics.dominantLevel.name })
+              : ta("noItemScores")
           }
           tone="cyan"
         />
@@ -319,13 +311,8 @@ export default function AssessmentResultsTab({
           <h2
             id="result-representation-title"
             className="text-xl font-bold tracking-tight text-slate-950"
-          >
-            What shaped this result
-          </h2>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-            Read the overall level alongside variation between dimensions and
-            the distribution of individual item scores.
-          </p>
+          > {ta("resultFactors")} </h2>
+          <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600"> {ta("resultFactorsHelp")} </p>
         </div>
 
         <div className="mt-5 grid gap-5 xl:grid-cols-2">
@@ -367,15 +354,11 @@ export default function AssessmentResultsTab({
               <Lightbulb className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-600">
-                Final guidance
-              </p>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-600"> {ta("finalGuidance")} </p>
               <h2
                 id="evaluator-guidance-title"
                 className="mt-0.5 text-lg font-bold text-slate-950"
-              >
-                Evaluator recommendations
-              </h2>
+              > {ta("recommendations")} </h2>
             </div>
           </div>
           {assessment.evaluatorInsight?.trim() ? (
@@ -383,22 +366,15 @@ export default function AssessmentResultsTab({
               {assessment.evaluatorInsight}
             </p>
           ) : (
-            <p className="mt-5 text-sm leading-6 text-slate-600">
-              The evaluator did not add final recommendations for this
-              assessment.
-            </p>
+            <p className="mt-5 text-sm leading-6 text-slate-600"> {ta("noRecommendations")} </p>
           )}
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                Supporting context
-              </p>
-              <h2 className="mt-0.5 text-lg font-bold text-slate-950">
-                Notes on evaluated items
-              </h2>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500"> {ta("supportingContext")} </p>
+              <h2 className="mt-0.5 text-lg font-bold text-slate-950"> {ta("itemNotes")} </h2>
             </div>
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold tabular-nums text-slate-600">
               {metrics.evaluatorNotes.length}
@@ -442,16 +418,14 @@ export default function AssessmentResultsTab({
           ) : (
             <div className="mt-5 rounded-xl border border-dashed border-slate-300 px-5 py-8 text-center">
               <FileText className="mx-auto h-6 w-6 text-slate-400" />
-              <p className="mt-2 text-sm font-medium text-slate-700">
-                No item-specific notes were recorded.
-              </p>
+              <p className="mt-2 text-sm font-medium text-slate-700"> {ta("noItemNotes")} </p>
             </div>
           )}
         </div>
       </section>
       {evidenceByPractice.size > 0 && <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-        <summary className="cursor-pointer text-lg font-semibold text-slate-900">Submitted evidence</summary>
-        <p className="mt-2 text-sm text-slate-500">Practice evidence and its optional question references.</p>
+        <summary className="cursor-pointer text-lg font-semibold text-slate-900">{ta("submittedEvidence")}</summary>
+        <p className="mt-2 text-sm text-slate-500">{ta("submittedEvidenceHelp")}</p>
         <div className="mt-5 space-y-5">{practiceSteps.filter(step => evidenceByPractice.has(getPracticeEvidenceField(step.practice.id))).map(step => <section key={step.key}>
           <h3 className="mb-2 text-sm font-semibold text-slate-800">{step.dimension.name} / {step.module.name} / {step.practice.name}</h3>
           <EvidenceUpload readOnly practiceId={step.practice.id!} questions={step.practice.questions}
@@ -476,6 +450,7 @@ function ExportButton({
   exporting: "pdf" | "xlsx" | null;
   onExport: (format: "pdf" | "xlsx") => Promise<void>;
 }) {
+  const ta = useTranslations("assessment");
   const active = exporting === format;
   return (
     <button
@@ -489,7 +464,7 @@ function ExportButton({
       ) : (
         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       )}
-      {active ? "Preparing…" : label}
+      {active ? ta("preparing") : label}
     </button>
   );
 }
@@ -545,6 +520,8 @@ function DimensionProfile({
   overallScore: number | null;
   scaleMax: number;
 }) {
+  const format = useFormatter();
+  const ta = useTranslations("assessment");
   const radarData = dimensions.map((dimension) => ({
     name: dimension.name,
     dimensionScore: dimension.score,
@@ -555,16 +532,14 @@ function DimensionProfile({
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="font-bold text-slate-950">Dimension profile</h3>
-          <p className="mt-1 text-xs leading-5 text-slate-500">
-            Each dimension is compared with the final overall score.
-          </p>
+          <h3 className="font-bold text-slate-950">{ta("dimensionProfile")}</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-500"> {ta("dimensionProfileHelp")} </p>
         </div>
         <Scale className="h-5 w-5 shrink-0 text-indigo-500" aria-hidden="true" />
       </div>
 
       {dimensions.length > 2 ? (
-        <div className="mt-4 h-[330px] w-full" aria-label="Dimension radar chart">
+        <div className="mt-4 h-[330px] w-full" aria-label={ta("radarChart")}>
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart data={radarData} outerRadius="68%">
               <PolarGrid stroke="#e2e8f0" />
@@ -582,7 +557,7 @@ function DimensionProfile({
                 axisLine={false}
               />
               <Radar
-                name="Final overall"
+                name={ta("finalOverall")}
                 dataKey="overallScore"
                 stroke="#06b6d4"
                 fill="#06b6d4"
@@ -591,7 +566,7 @@ function DimensionProfile({
                 strokeWidth={2}
               />
               <Radar
-                name="Dimension score"
+                name={ta("dimensionScore")}
                 dataKey="dimensionScore"
                 stroke="#4f46e5"
                 fill="#6366f1"
@@ -600,7 +575,7 @@ function DimensionProfile({
               />
               <Tooltip
                 formatter={(value: number, name: string) => [
-                  `${Number(value).toFixed(1)} / ${scaleMax}`,
+                  ta("score", { score: format.number(Number(value), { minimumFractionDigits: 1, maximumFractionDigits: 1 }), total: scaleMax }),
                   name,
                 ]}
                 contentStyle={chartTooltipStyle}
@@ -652,6 +627,8 @@ function DimensionScoreRow({
   scaleMax: number;
   compact?: boolean;
 }) {
+  const format = useFormatter();
+  const ta = useTranslations("assessment");
   const difference = overallScore == null ? null : dimension.score - overallScore;
   return (
     <div>
@@ -661,9 +638,9 @@ function DimensionScoreRow({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <span className="font-bold tabular-nums text-slate-900">
-            {dimension.score.toFixed(1)}
+            {format.number(dimension.score, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
           </span>
-          {difference != null && <DeltaBadge value={difference} suffix=" vs overall" />}
+          {difference != null && <DeltaBadge value={difference} suffix={` ${ta("versusOverall")}`} />}
         </span>
       </div>
       {!compact && (
@@ -696,23 +673,22 @@ function ScoreDistribution({
   finalLevelNumber: number | null;
   belowFinalLevelCount: number;
 }) {
+  const ta = useTranslations("assessment");
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="font-bold text-slate-950">Item score distribution</h3>
-          <p className="mt-1 text-xs leading-5 text-slate-500">
-            Shows which maturity levels are most common across evaluated items.
-          </p>
+          <h3 className="font-bold text-slate-950">{ta("scoreDistribution")}</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-500"> {ta("scoreDistributionHelp")} </p>
         </div>
         <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold tabular-nums text-indigo-700">
-          {scoredQuestionCount} scored
+          {ta("scoredCount", { count: scoredQuestionCount })}
         </span>
       </div>
 
       {scoredQuestionCount > 0 ? (
         <>
-          <div className="mt-5 h-[300px] w-full" aria-label="Question score distribution bar chart">
+          <div className="mt-5 h-[300px] w-full" aria-label={ta("scoreDistributionChart")}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={data}
@@ -722,7 +698,7 @@ function ScoreDistribution({
                 <XAxis
                   dataKey="level"
                   tick={{ fill: "#64748b", fontSize: 11 }}
-                  tickFormatter={(level: number) => `Level ${level}`}
+                  tickFormatter={(level: number) => ta("level", { level: Number(level) })}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -734,20 +710,20 @@ function ScoreDistribution({
                 />
                 <Tooltip
                   formatter={(value: number) => [
-                    `${value} ${Number(value) === 1 ? "item" : "items"}`,
-                    "Evaluated",
+                    ta("itemCount", { count: Number(value) }),
+                    ta("evaluated"),
                   ]}
                   labelFormatter={(level) => {
                     const item = data.find(
                       (candidate) => candidate.level === Number(level)
                     );
-                    return `Level ${level}${item ? ` · ${item.name}` : ""}`;
+                    return ta("levelName", { level: Number(level), name: item ? ` · ${item.name}` : "" });
                   }}
                   contentStyle={chartTooltipStyle}
                 />
                 <Bar
                   dataKey="count"
-                  name="Evaluated items"
+                  name={ta("evaluatedItems")}
                   fill="#4f46e5"
                   radius={[6, 6, 0, 0]}
                   maxBarSize={54}
@@ -759,25 +735,15 @@ function ScoreDistribution({
             {finalLevelNumber != null && belowFinalLevelCount > 0 ? (
               <>
                 <span className="font-bold text-slate-800">
-                  {belowFinalLevelCount}{" "}
-                  {belowFinalLevelCount === 1 ? "item sits" : "items sit"} below
-                  the final Level {finalLevelNumber}.
-                </span>{" "}
-                These lower-scoring items are the clearest candidates to
-                investigate when planning the next maturity step.
-              </>
+                  {ta("belowFinal", { count: belowFinalLevelCount, level: finalLevelNumber! })}
+                </span>{" "} {ta("lowerItemsHelp")} </>
             ) : (
-              <>
-                No scored items fall below the final maturity level. Continue
-                strengthening consistency across dimensions.
-              </>
+              <> {ta("noLowerItems")} </>
             )}
           </div>
         </>
       ) : (
-        <EmptyChartMessage>
-          Item-level scoring was not available for this assessment.
-        </EmptyChartMessage>
+        <EmptyChartMessage> {ta("noItemScoring")} </EmptyChartMessage>
       )}
     </article>
   );
@@ -800,44 +766,41 @@ function AdjustmentComparison({
   totalDelta: number;
   scaleMax: number;
 }) {
+  const format = useFormatter();
+  const ta = useTranslations("assessment");
   return (
     <section className="mt-9" aria-labelledby="evaluator-impact-title">
       <div>
         <h2
           id="evaluator-impact-title"
           className="text-xl font-bold tracking-tight text-slate-950"
-        >
-          Evaluator adjustment impact
-        </h2>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-          Compares original automatic scores with revised evaluator scores.
-          Open answers and other items without an automatic score are excluded.
-        </p>
+        > {ta("adjustmentImpact")} </h2>
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600"> {ta("adjustmentImpactHelp")} </p>
       </div>
 
       <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="grid gap-4 sm:grid-cols-4">
           <AdjustmentStat
-            label="Adjusted"
+            label={ta("adjusted")}
             value={adjustedItemCount}
             icon={Scale}
             tone="slate"
           />
           <AdjustmentStat
-            label="Raised"
+            label={ta("raised")}
             value={raisedItemCount}
             icon={ArrowUp}
             tone="emerald"
           />
           <AdjustmentStat
-            label="Lowered"
+            label={ta("lowered")}
             value={loweredItemCount}
             icon={ArrowDown}
             tone="orange"
           />
           <AdjustmentStat
-            label="Net points"
-            value={`${totalDelta > 0 ? "+" : ""}${totalDelta.toFixed(1)}`}
+            label={ta("netPoints")}
+            value={format.number(totalDelta, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" })}
             icon={totalDelta > 0 ? ArrowUp : totalDelta < 0 ? ArrowDown : Minus}
             tone={totalDelta > 0 ? "emerald" : totalDelta < 0 ? "orange" : "slate"}
           />
@@ -847,7 +810,7 @@ function AdjustmentComparison({
           <>
             <div
               className="mt-7 h-[300px] w-full"
-              aria-label="Original and evaluator-adjusted score comparison"
+              aria-label={ta("adjustmentChart")}
             >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
@@ -877,7 +840,7 @@ function AdjustmentComparison({
                   />
                   <Tooltip
                     formatter={(value: number, name: string) => [
-                      `${Number(value).toFixed(1)} / ${scaleMax}`,
+                      ta("score", { score: format.number(Number(value), { minimumFractionDigits: 1, maximumFractionDigits: 1 }), total: scaleMax }),
                       name,
                     ]}
                     contentStyle={chartTooltipStyle}
@@ -885,14 +848,14 @@ function AdjustmentComparison({
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Bar
                     dataKey="initialAverage"
-                    name="Original automatic"
+                    name={ta("originalAutomatic")}
                     fill="#94a3b8"
                     radius={[0, 5, 5, 0]}
                     maxBarSize={18}
                   />
                   <Bar
                     dataKey="finalAverage"
-                    name="Evaluator revised"
+                    name={ta("evaluatorRevised")}
                     fill="#06b6d4"
                     radius={[0, 5, 5, 0]}
                     maxBarSize={18}
@@ -912,12 +875,10 @@ function AdjustmentComparison({
                       {adjustment.name}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-500">
-                      {adjustment.itemCount} adjusted ·{" "}
-                      {adjustment.raisedCount} raised ·{" "}
-                      {adjustment.loweredCount} lowered
+                      {ta("adjustmentSummary", { adjusted: adjustment.itemCount, raised: adjustment.raisedCount, lowered: adjustment.loweredCount })}
                     </p>
                   </div>
-                  <DeltaBadge value={adjustment.delta} suffix=" avg" />
+                  <DeltaBadge value={adjustment.delta} suffix={` ${ta("averageSuffix")}`} />
                 </div>
               ))}
             </div>
@@ -926,9 +887,7 @@ function AdjustmentComparison({
 
         {unchangedItemCount > 0 && (
           <p className="mt-4 text-xs text-slate-500">
-            {unchangedItemCount} adjusted{" "}
-            {unchangedItemCount === 1 ? "item retained" : "items retained"} the
-            original automatic score.
+            {ta("unchangedAdjusted", { count: unchangedItemCount })}
           </p>
         )}
       </div>
@@ -968,6 +927,7 @@ function AdjustmentStat({
 }
 
 function DeltaBadge({ value, suffix }: { value: number; suffix: string }) {
+  const format = useFormatter();
   const nearlyEqual = Math.abs(value) < 0.05;
   return (
     <span
@@ -988,7 +948,7 @@ function DeltaBadge({ value, suffix }: { value: number; suffix: string }) {
         <ArrowDown className="h-2.5 w-2.5" aria-hidden="true" />
       )}
       {value > 0 ? "+" : ""}
-      {value.toFixed(1)}
+      {format.number(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
       {suffix}
     </span>
   );

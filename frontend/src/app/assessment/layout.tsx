@@ -1,9 +1,9 @@
 "use client";
+import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
-import { useSearchParams, usePathname } from "next/navigation";
 import AssessmentFlow from "./AssessmentFlow";
 
 export default function AssessmentLayout({
@@ -11,6 +11,7 @@ export default function AssessmentLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const ta = useTranslations("assessment");
   const pathname = usePathname();
 
   if (
@@ -20,10 +21,11 @@ export default function AssessmentLayout({
     return children;
   }
 
-  return <Suspense fallback={<p className="p-8">Loading assessment...</p>}><AssessmentSession /></Suspense>;
+  return <Suspense fallback={<p className="p-8">{ta("loadingAssessment")}</p>}><AssessmentSession /></Suspense>;
 }
 
 function AssessmentSession() {
+  const ta = useTranslations("assessment");
   const search = useSearchParams();
   const { isAuthenticated } = useAuth();
   const router = useRouter();
@@ -33,7 +35,7 @@ function AssessmentSession() {
       router.replace(`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     }
   }, [campaignId, isAuthenticated, router]);
-  if (search.has("campaignToken")) return <p className="p-8">This invitation is no longer valid. Request a new campaign invitation.</p>;
-  if (!isAuthenticated) return <p className="p-8">Sign in to open this assessment...</p>;
+  if (search.has("campaignToken")) return <p className="p-8">{ta("invalidInvitation")}</p>;
+  if (!isAuthenticated) return <p className="p-8">{ta("signInAssessment")}</p>;
   return <AssessmentFlow key={search.get("draftId") ? `assessment-${search.get("draftId")}` : `campaign-${campaignId || "none"}`} />;
 }

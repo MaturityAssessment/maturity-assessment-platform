@@ -2,8 +2,20 @@
 
 import type { QuestionResponseValue } from "@/components/assessment/question-card";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import type {
+  AssessmentData,
+  AssessmentEvidenceInputItem,
+  Dimension,
+  MaturityLevel,
+  Module,
+  Practice,
+  Question,
+  QuestionEvaluationResponse,
+} from "@/api/types";
+import { AgentChatModal } from "@/components";
+import PracticeEvidence from "@/components/assessment/PracticeEvidence";
+import QuestionEvidence from "@/components/assessment/QuestionEvidence";
+import { cn } from "@/lib/utils";
 import {
   ArrowDown,
   ArrowUp,
@@ -11,36 +23,23 @@ import {
   Flag,
   LayoutDashboard,
 } from "lucide-react";
-import type {
-  AssessmentData,
-  AssessmentEvidenceInputItem,
-  Dimension,
-  Module,
-  Practice,
-  QuestionEvaluationResponse,
-  Question,
-} from "@/api/types";
-import QuestionEvaluationControls from "./evaluation/QuestionEvaluationControls";
-import type { EvaluationController } from "./evaluation/useEvaluation";
-import type { MaturityLevel } from "@/api/types";
-import { AgentChatModal } from "@/components";
-import { cn } from "@/lib/utils";
-import AssessmentNavigationMenu, {
-  type AssessmentNavigationModule,
-} from "./AssessmentNavigationMenu";
-import PracticeEvidence from "@/components/assessment/PracticeEvidence";
-import QuestionEvidence from "@/components/assessment/QuestionEvidence";
-import { getPracticeEvidenceField } from "./assessmentEvidence";
-import { hydrateEvidenceByField } from "./assessmentEvidence";
-import AssessmentQuestionCard from "./AssessmentQuestionCard";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { buildAssessmentAssistantContext } from "./assessmentAssistantContext";
+import type { AssessmentEvidenceByField } from "./assessmentEvidence";
+import { getPracticeEvidenceField, hydrateEvidenceByField } from "./assessmentEvidence";
 import {
   getAssessmentPracticeRouteChangeAction,
   getFieldName,
   isDependentQuestionDisabled,
 } from "./assessmentFlowUtils";
-import type { AssessmentEvidenceByField } from "./assessmentEvidence";
-import { buildAssessmentAssistantContext } from "./assessmentAssistantContext";
+import AssessmentNavigationMenu,{
+type AssessmentNavigationModule,
+} from "./AssessmentNavigationMenu";
+import AssessmentQuestionCard from "./AssessmentQuestionCard";
 import type { AssessmentQuestionTourTargetIndexes } from "./assessmentTour";
+import QuestionEvaluationControls from "./evaluation/QuestionEvaluationControls";
+import type { EvaluationController } from "./evaluation/useEvaluation";
 
 export interface AssessmentPracticeStep {
   key: string;
@@ -113,6 +112,7 @@ export default function AssessmentStep({
   onEvidenceItemsChange,
   onOverview,
 }: AssessmentStepProps) {
+  const ta = useTranslations("assessment");
   const practiceSectionRefs = useRef(new Map<string, HTMLElement>());
   const pendingPracticeKeyRef = useRef<string | null>(null);
   const historyNavigationRef = useRef(false);
@@ -186,7 +186,7 @@ export default function AssessmentStep({
       window.removeEventListener("popstate", handleHistoryNavigation);
   }, []);
 
-  const moduleName = practiceSteps[0]?.module.name ?? "Module";
+  const moduleName = practiceSteps[0]?.module.name ?? ta("module");
   const displayedEvidence = evaluationController
     ? hydrateEvidenceByField(evaluationController.evidence, practiceSteps) : evidenceFiles;
   const visiblePracticeIndex = Math.max(
@@ -230,7 +230,7 @@ export default function AssessmentStep({
       <div
         data-practice-pager
         className="relative min-h-0 min-w-0 overflow-clip"
-        aria-label={`${moduleName} practices`}
+        aria-label={ta("modulePractices", { name: moduleName })}
       >
         {practiceSteps.map((step, practiceIndex) => {
           const headingId = `practice-${practiceIndex}-heading`;
@@ -272,7 +272,7 @@ export default function AssessmentStep({
                 <header className="pb-4 sm:pb-5">
                   <nav
                     className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500"
-                    aria-label="Assessment location"
+                    aria-label={ta("assessmentLocation")}
                   >
                     <button
                       type="button"
@@ -321,9 +321,7 @@ export default function AssessmentStep({
                   {outstandingFlaggedCount > 0 && (
                     <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-800">
                       <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                      {outstandingFlaggedCount} flagged item
-                      {outstandingFlaggedCount === 1 ? "" : "s"} left to
-                      update before review
+                      {ta("flaggedRemaining", { count: outstandingFlaggedCount })}
                     </p>
                   )}
                 </header>
@@ -343,16 +341,14 @@ export default function AssessmentStep({
                       aria-hidden="true"
                     />
                     {previousPractice
-                      ? "Previous Practice"
-                      : "Module Overview"}
+                      ? ta("previousPractice")
+                      : ta("moduleOverview")}
                   </button>
                 </div>
 
                 <div className="space-y-4">
                   {step.practice.questions.length === 0 ? (
-                    <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-                      This practice does not have questions yet.
-                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600"> {ta("practiceNoQuestions")} </div>
                   ) : (
                     step.practice.questions.map((question, questionIndex) => {
                       const fieldName = getFieldName(step, question);
@@ -384,7 +380,7 @@ export default function AssessmentStep({
                         <fieldset disabled={!evaluationController.editable || evaluationController.busy}>
                           <QuestionEvaluationControls part={part} question={reviewQuestion}
                             review={evaluationController.reviews[fieldName] || { reviewerNote: "" }}
-                            scoreOptions={Array.from({ length: modelMaxLevel }, (_, i) => ({ value: i + 1, label: `Level ${i + 1}${maturityLevels.find(l => l.number === i + 1)?.name ? `: ${maturityLevels.find(l => l.number === i + 1)!.name}` : ""}` }))}
+                            scoreOptions={Array.from({ length: modelMaxLevel }, (_, i) => ({ value: i + 1, label: ta("levelName", { level: i + 1, name: maturityLevels.find(l => l.number === i + 1)?.name ? `: ${maturityLevels.find(l => l.number === i + 1)!.name}` : "" }) }))}
                             onChange={evaluationController.updateReview} />
                         </fieldset>
                       ) : undefined;
@@ -432,8 +428,8 @@ export default function AssessmentStep({
 
                 {step.practice.id != null && (
                   <div className="mt-4 rounded-xl border bg-white p-5">
-                    <h3 className="font-semibold">Practice evidence {evidenceRequired ? "(required)" : "(optional)"}</h3>
-                    <p className="mb-3 mt-1 text-xs leading-5 text-slate-500">Evidence belongs to this practice. Optionally link it to the questions it supports.</p>
+                    <h3 className="font-semibold">{ta("practiceEvidence")} {evidenceRequired ? ta("requiredParenthetical") : ta("optionalParenthetical")}</h3>
+                    <p className="mb-3 mt-1 text-xs leading-5 text-slate-500">{ta("practiceEvidenceHelp")}</p>
                     <PracticeEvidence currentEvidenceFreshness={currentEvidenceFreshness} historicalEvidenceValidity={historicalEvidenceValidity} practice={step.practice} readOnly={readOnly || Boolean(evaluationController)}
                       questions={step.practice.questions} inactiveQuestionIds={inactiveQuestionIds}
                       items={practiceEvidence} required={evidenceRequired} onDownload={evaluationController?.download}
@@ -453,9 +449,7 @@ export default function AssessmentStep({
                     className="group inline-flex flex-col items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-slate-500 transition hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
                   >
                     {nextPractice ? (
-                      <>
-                        Next Practice
-                        <ArrowDown
+                      <> {ta("nextPractice")} <ArrowDown
                           className="h-4 w-4 transition-transform group-hover:translate-y-1"
                           aria-hidden="true"
                         />
@@ -463,8 +457,8 @@ export default function AssessmentStep({
                     ) : (
                       <>
                         {nextModuleName
-                          ? `Continue to ${nextModuleName}`
-                          : "Back to Assessment Overview"}
+                          ? ta("continueModuleName", { name: nextModuleName ?? "" })
+                          : ta("backOverview")}
                         {nextModuleName ? (
                           <ArrowDown
                             className="h-4 w-4 transition-transform group-hover:translate-y-1"

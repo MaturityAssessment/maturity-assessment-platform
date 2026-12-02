@@ -1,7 +1,15 @@
 "use client";
+import { useFormatter } from "next-intl";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useLocale } from "next-intl";
+
+import { useTranslations } from "next-intl";
+
+import apiClient from "@/api/axios";
+import type { AssessmentResponse } from "@/api/types";
+import { AlertNotification, PageLoading, TopNavbar } from "@/components";
+import DraftSelectionModal from "@/components/assessment/DraftSelectionModal";
+import { DomainIcon } from "@/components/visualization/DomainIcon";
 import {
   ArrowRight,
   Boxes,
@@ -13,25 +21,24 @@ import {
   Search,
   X,
 } from "lucide-react";
-import apiClient from "@/api/axios";
-import type { AssessmentResponse } from "@/api/types";
-import { AlertNotification, PageLoading, TopNavbar } from "@/components";
-import { DomainIcon } from "@/components/visualization/DomainIcon";
-import DraftSelectionModal from "@/components/assessment/DraftSelectionModal";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import useMaturityModelCatalog from "../../maturity-models/useMaturityModelCatalog";
 import useModelAssessmentStart from "../../maturity-models/useModelAssessmentStart";
 import ModelOverviewModal from "./ModelOverviewModal";
+import type {
+  AssessmentSetupItem,
+  SetupSortOrder,
+} from "./setupCatalog";
 import {
   buildSetupCatalogItems,
   filterAndSortSetupItems,
   getSetupDomainOptions,
 } from "./setupCatalog";
-import type {
-  AssessmentSetupItem,
-  SetupSortOrder,
-} from "./setupCatalog";
 
 export default function AssessmentSetupPage() {
+  const locale = useLocale();
+  const ta = useTranslations("assessment");
   const catalog = useMaturityModelCatalog();
   const assessmentStart = useModelAssessmentStart();
   const [drafts, setDrafts] = useState<AssessmentResponse[]>([]);
@@ -67,12 +74,12 @@ export default function AssessmentSetupPage() {
   }, []);
 
   const catalogItems = useMemo(
-    () => buildSetupCatalogItems(catalog.modelGroups, drafts),
-    [catalog.modelGroups, drafts]
+    () => buildSetupCatalogItems(catalog.modelGroups, drafts, ta, locale),
+    [catalog.modelGroups, drafts, ta, locale]
   );
   const domainOptions = useMemo(
-    () => getSetupDomainOptions(catalog.domains, catalogItems),
-    [catalog.domains, catalogItems]
+    () => getSetupDomainOptions(catalog.domains, catalogItems, locale),
+    [catalog.domains, catalogItems, locale]
   );
   const visibleItems = useMemo(
     () =>
@@ -80,9 +87,9 @@ export default function AssessmentSetupPage() {
         catalogItems,
         searchQuery,
         selectedDomainId,
-        sortOrder
+        sortOrder, locale
       ),
-    [catalogItems, searchQuery, selectedDomainId, sortOrder]
+    [catalogItems, searchQuery, selectedDomainId, sortOrder, locale]
   );
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
@@ -117,11 +124,11 @@ export default function AssessmentSetupPage() {
     return (
       <div className="min-h-screen bg-slate-50">
         <TopNavbar
-          title="Maturity Assessment Platform"
-          subtitle="Assess your organization’s maturity across domains and dimensions."
-          backButton={{ href: "/dashboard", label: "Back to dashboard" }}
+          title={ta("platformName")}
+          subtitle={ta("setupSubtitle")}
+          backButton={{ href: "/dashboard", label: ta("backDashboard") }}
         />
-        <PageLoading message="Preparing available assessments..." />
+        <PageLoading message={ta("preparingAssessments")} />
       </div>
     );
   }
@@ -134,7 +141,7 @@ export default function AssessmentSetupPage() {
           (assessmentStart.error && assessmentStart.selection === null
             ? {
                 variant: "error",
-                title: "Could not open assessment",
+                title: ta("openFailed"),
                 message: assessmentStart.error,
               }
             : null)
@@ -148,23 +155,16 @@ export default function AssessmentSetupPage() {
 
       <div className="min-h-screen bg-slate-50">
         <TopNavbar
-          title="Maturity Assessment Platform"
-          subtitle="Assess your organization’s maturity across domains and dimensions."
-          backButton={{ href: "/dashboard", label: "Back to dashboard" }}
+          title={ta("platformName")}
+          subtitle={ta("setupSubtitle")}
+          backButton={{ href: "/dashboard", label: ta("backDashboard") }}
         />
 
         <main className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
           <header>
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
-              New assessment
-            </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-              Choose a maturity model
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-              Find the model that fits the area you want to assess, or continue
-              work you’ve already started.
-            </p>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600"> {ta("newAssessment")} </p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl"> {ta("chooseModel")} </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base"> {ta("chooseModelHelp")} </p>
           </header>
 
           {catalog.listLoadFailed ? (
@@ -191,7 +191,7 @@ export default function AssessmentSetupPage() {
                 <NoSearchResults onClear={clearFilters} />
               ) : (
                 <section
-                  aria-label="Available maturity models"
+                  aria-label={ta("availableModels")}
                   className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3"
                 >
                   {visibleItems.map((item) => (
@@ -220,7 +220,7 @@ export default function AssessmentSetupPage() {
 
       <DraftSelectionModal
         isOpen={assessmentStart.selection !== null}
-        modelName={assessmentStart.selectedModel?.name ?? "Maturity model"}
+        modelName={assessmentStart.selectedModel?.name ?? ta("maturityModel")}
         activeVersion={assessmentStart.selectedModel?.version}
         selection={assessmentStart.selection}
         actionInProgress={assessmentStart.actionInProgress}
@@ -234,8 +234,8 @@ export default function AssessmentSetupPage() {
         modelSummary={overviewItem?.model ?? null}
         primaryLabel={
           overviewItem?.currentDraft
-            ? "Continue assessment"
-            : "Start assessment"
+            ? ta("continueAssessment")
+            : ta("startAssessment")
         }
         actionInProgress={
           overviewItem != null &&
@@ -275,16 +275,15 @@ function DiscoveryToolbar({
   onSortChange: (value: SetupSortOrder) => void;
   onClear: () => void;
 }) {
+  const ta = useTranslations("assessment");
   const selectClassName =
     "h-11 w-full rounded-lg border border-slate-200 bg-white px-3 pr-9 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100";
 
   return (
-    <section aria-label="Model discovery controls" className="mt-8">
+    <section aria-label={ta("modelDiscovery")} className="mt-8">
       <div className="grid gap-3 lg:grid-cols-[minmax(260px,1fr)_220px_220px]">
         <label className="relative block">
-          <span className="sr-only">
-            Search maturity models, domains, or descriptions
-          </span>
+          <span className="sr-only"> {ta("searchLabel")} </span>
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
             aria-hidden="true"
@@ -293,14 +292,14 @@ function DiscoveryToolbar({
             type="search"
             value={searchQuery}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search models, domains, or descriptions"
+            placeholder={ta("searchPlaceholder")}
             className="h-11 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => onSearchChange("")}
-              aria-label="Clear search"
+              aria-label={ta("clearSearch")}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -309,7 +308,7 @@ function DiscoveryToolbar({
         </label>
 
         <label>
-          <span className="sr-only">Filter by domain</span>
+          <span className="sr-only">{ta("filterDomain")}</span>
           <select
             value={selectedDomainId ?? ""}
             onChange={(event) =>
@@ -319,7 +318,7 @@ function DiscoveryToolbar({
             }
             className={selectClassName}
           >
-            <option value="">All domains</option>
+            <option value="">{ta("allDomains")}</option>
             {domains.map((domain) => (
               <option key={domain.id} value={domain.id}>
                 {domain.name}
@@ -329,7 +328,7 @@ function DiscoveryToolbar({
         </label>
 
         <label>
-          <span className="sr-only">Sort maturity models</span>
+          <span className="sr-only">{ta("sortModels")}</span>
           <select
             value={sortOrder}
             onChange={(event) =>
@@ -337,28 +336,24 @@ function DiscoveryToolbar({
             }
             className={selectClassName}
           >
-            <option value="domain-asc">Domain: A–Z</option>
-            <option value="model-asc">Model: A–Z</option>
-            <option value="in-progress">In progress first</option>
-            <option value="questions-desc">Most questions</option>
+            <option value="domain-asc">{ta("sortDomain")}</option>
+            <option value="model-asc">{ta("sortModel")}</option>
+            <option value="in-progress">{ta("sortProgress")}</option>
+            <option value="questions-desc">{ta("sortQuestions")}</option>
           </select>
         </label>
       </div>
 
       <div className="mt-3 flex min-h-6 items-center justify-between gap-4 text-sm">
         <p className="text-slate-500" aria-live="polite">
-          Showing <span className="font-medium text-slate-700">{resultCount}</span>{" "}
-          of <span className="font-medium text-slate-700">{totalCount}</span>{" "}
-          model{totalCount === 1 ? "" : "s"}
+          {ta("modelsShown", { shown: resultCount, total: totalCount })}
         </p>
         {hasActiveFilters && (
           <button
             type="button"
             onClick={onClear}
             className="font-semibold text-indigo-600 transition hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-          >
-            Clear filters
-          </button>
+          > {ta("clearFilters")} </button>
         )}
       </div>
     </section>
@@ -380,8 +375,10 @@ function ModelSelectionCard({
   onViewDetails: () => void;
   onPrimaryAction: () => void;
 }) {
+  const format = useFormatter();
+  const ta = useTranslations("assessment");
   const { model, currentDraft, legacyDrafts } = item;
-  const domainName = model.domainName || "General";
+  const domainName = model.domainName || ta("general");
   const latestLegacyDraft = legacyDrafts[0] ?? null;
 
   return (
@@ -406,21 +403,16 @@ function ModelSelectionCard({
               {domainName}
             </p>
             {model.version != null && (
-              <p className="mt-0.5 text-xs text-slate-400">
-                Active version {model.version}
+              <p className="mt-0.5 text-xs text-slate-400"> {ta("activeVersion")} {model.version}
               </p>
             )}
           </div>
         </div>
 
         {currentDraft ? (
-          <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
-            In progress
-          </span>
+          <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700"> {ta("inProgress")} </span>
         ) : latestLegacyDraft ? (
-          <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
-            Earlier draft
-          </span>
+          <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700"> {ta("earlierDraft")} </span>
         ) : null}
       </div>
 
@@ -428,7 +420,7 @@ function ModelSelectionCard({
         {model.name}
       </h2>
       <p className="mt-2 line-clamp-2 min-h-12 text-sm leading-6 text-slate-600">
-        {model.description || "No model description is available."}
+        {model.description || ta("noModelDescription")}
       </p>
 
       <dl className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
@@ -453,11 +445,10 @@ function ModelSelectionCard({
         <div className="mt-4 rounded-lg bg-indigo-50/70 px-3.5 py-3">
           <div className="flex items-center justify-between gap-3 text-xs">
             <span className="font-semibold text-indigo-950">
-              {item.progress ?? 0}% complete
+              {ta("progressPercent", { percent: format.number((item.progress ?? 0) / 100, { style: "percent" }) })}
             </span>
             <span className="inline-flex items-center gap-1 text-indigo-700">
-              <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-              Saved {item.updatedLabel}
+              <Clock3 className="h-3.5 w-3.5" aria-hidden="true" /> {ta("savedLabel")} {item.updatedLabel}
             </span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-indigo-100">
@@ -470,11 +461,7 @@ function ModelSelectionCard({
       ) : latestLegacyDraft ? (
         <div className="mt-4 flex items-center gap-2 rounded-lg bg-amber-50 px-3.5 py-3 text-xs text-amber-900">
           <Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>
-            Draft saved
-            {latestLegacyDraft.maturityModelVersion != null
-              ? ` on version ${latestLegacyDraft.maturityModelVersion}`
-              : " on an earlier version"}
+          <span> {latestLegacyDraft.maturityModelVersion != null ? ta("savedVersion", { version: latestLegacyDraft.maturityModelVersion }) : ta("savedEarlierVersion")}
             {item.updatedLabel ? ` · ${item.updatedLabel}` : ""}
           </span>
         </div>
@@ -489,9 +476,7 @@ function ModelSelectionCard({
           disabled={isDisabled}
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Eye className="h-4 w-4" aria-hidden="true" />
-          View details
-        </button>
+          <Eye className="h-4 w-4" aria-hidden="true" /> {ta("viewDetails")} </button>
         <button
           type="button"
           onClick={onPrimaryAction}
@@ -501,11 +486,11 @@ function ModelSelectionCard({
           {isStarting || isOpening ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              {isOpening ? "Opening..." : "Checking..."}
+              {isOpening ? ta("opening") : ta("checking")}
             </>
           ) : (
             <>
-              {currentDraft ? "Continue" : "Start assessment"}
+              {currentDraft ? ta("continue") : ta("startAssessment")}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </>
           )}
@@ -522,73 +507,59 @@ function ModelMetric({
 }: {
   icon: React.ReactNode;
   value: number;
-  label: string;
+  label: "dimensions" | "modules" | "questions";
 }) {
+  const ta = useTranslations("assessment");
   return (
     <div className="inline-flex items-center gap-1.5">
       <dt className="text-slate-400">{icon}</dt>
       <dd>
-        <span className="font-semibold text-slate-700">{value}</span> {label}
+        {ta(({ dimensions: "modelDimensionCount", modules: "modelModuleCount", questions: "modelQuestionCount" } as const)[label], { count: value })}
       </dd>
     </div>
   );
 }
 
 function LoadError({ onRetry }: { onRetry: () => void }) {
+  const ta = useTranslations("assessment");
   return (
     <div className="mt-8 rounded-xl border border-red-200 bg-white px-6 py-10 text-center shadow-sm">
-      <h2 className="text-lg font-semibold text-slate-950">
-        Maturity models could not be loaded
-      </h2>
-      <p className="mt-2 text-sm text-slate-600">
-        Check your connection and try again.
-      </p>
+      <h2 className="text-lg font-semibold text-slate-950"> {ta("modelsLoadFailed")} </h2>
+      <p className="mt-2 text-sm text-slate-600"> {ta("connectionHelp")} </p>
       <button
         type="button"
         onClick={onRetry}
         className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-      >
-        Try again
-      </button>
+      > {ta("tryAgain")} </button>
     </div>
   );
 }
 
 function EmptyCatalog() {
+  const ta = useTranslations("assessment");
   return (
     <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-      <h2 className="text-lg font-semibold text-slate-950">
-        No active maturity models
-      </h2>
-      <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">
-        There are no active maturity models available for assessment yet.
-      </p>
+      <h2 className="text-lg font-semibold text-slate-950"> {ta("noActiveModels")} </h2>
+      <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600"> {ta("noActiveModelsHelp")} </p>
       <Link
         href="/dashboard"
         className="mt-5 inline-flex text-sm font-semibold text-indigo-600 hover:text-indigo-800"
-      >
-        Return to dashboard
-      </Link>
+      > {ta("returnDashboard")} </Link>
     </div>
   );
 }
 
 function NoSearchResults({ onClear }: { onClear: () => void }) {
+  const ta = useTranslations("assessment");
   return (
     <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
-      <h2 className="text-lg font-semibold text-slate-950">
-        No matching maturity models
-      </h2>
-      <p className="mt-2 text-sm text-slate-600">
-        Adjust your search, domain filter, or sorting preference.
-      </p>
+      <h2 className="text-lg font-semibold text-slate-950"> {ta("noMatchingModels")} </h2>
+      <p className="mt-2 text-sm text-slate-600"> {ta("adjustSearch")} </p>
       <button
         type="button"
         onClick={onClear}
         className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-      >
-        Clear filters
-      </button>
+      > {ta("clearFilters")} </button>
     </div>
   );
 }

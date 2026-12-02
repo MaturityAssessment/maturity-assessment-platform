@@ -1,5 +1,8 @@
-import test from "node:test";
+import type { Messages } from "next-intl";
+import { createTranslator } from "next-intl";
 import assert from "node:assert/strict";
+import { readFileSync as readMessages } from "node:fs";
+import test from "node:test";
 import type {
   AssessmentData,
   MaturityModel,
@@ -11,6 +14,8 @@ import {
   formatAssessmentTitle,
   getAssessmentJourneyStage,
 } from "../../../../src/app/assessment/assessmentDashboard.ts";
+const l06Messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const ta = createTranslator({ locale: "en", messages: l06Messages, namespace: "assessment" });
 
 const questionOne = {
   id: 100,
@@ -299,9 +304,9 @@ test("opens a completed dimension at its first unresolved optional practice", ()
 });
 
 test("formats the workspace title without duplicating the assessment suffix", () => {
-  assert.equal(formatAssessmentTitle("Cybersecurity"), "Cybersecurity Assessment");
+  assert.equal(formatAssessmentTitle(ta, "Cybersecurity"), "Cybersecurity Assessment");
   assert.equal(
-    formatAssessmentTitle("Cybersecurity Assessment"),
+    formatAssessmentTitle(ta, "Cybersecurity Assessment"),
     "Cybersecurity Assessment"
   );
 });
@@ -339,7 +344,6 @@ test("summarizes evaluator feedback overall and by dimension", () => {
   assert.equal(summary.dimensions[0].adjustedCount, 1);
 });
 
-
 test("dimension warnings only include practices the respondent has moved past", () => {
   const formData = { D1_M1_10_100: false };
   const current = buildAssessmentDashboardSummary(model, steps, formData, emptyEvidence);
@@ -357,7 +361,6 @@ test("dimension warnings only include practices the respondent has moved past", 
   assert.equal(skipped.dimensions[0].status, "not-started");
   assert.equal(skipped.warningIssues.missingRequiredAnswerCount, 2);
 });
-
 
 test("dashboard warning totals exclude upcoming practices in the same dimension", () => {
   const upcoming = { ...steps[0], key: "upcoming", practice: { ...practice, id: 11 } };

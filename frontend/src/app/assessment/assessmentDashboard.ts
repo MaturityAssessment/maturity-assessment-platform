@@ -8,13 +8,14 @@ import type {
 } from "../../api/types";
 import type { AssessmentPracticeStep } from "./AssessmentStep";
 import {
-  isPracticeRequiredComplete,
-  isDependentQuestionDisabled,
-  getPracticeCompletionIssues,
   getAssessmentCompletionWarnings,
+  getPracticeCompletionIssues,
+  isDependentQuestionDisabled,
+  isPracticeRequiredComplete,
   sumAssessmentCompletionIssues,
   type AssessmentCompletionIssues,
 } from "./assessmentFlowUtils.ts";
+import type { AssessmentTranslator } from "./assessmentMessages";
 import { isReviewedItemUpdated } from "./assessmentReviewFeedback.ts";
 
 export type DashboardQuestionStatus =
@@ -232,9 +233,9 @@ export function findDimensionEntryPractice(
   return firstUnresolved ?? dimensionSteps[0] ?? null;
 }
 
-export function formatAssessmentTitle(modelName: string) {
+export function formatAssessmentTitle(ta: AssessmentTranslator, modelName: string) {
   const name = modelName.trim();
-  return /\bassessment$/i.test(name) ? name : `${name} Assessment`;
+  return /\bassessment$/i.test(name) ? name : ta("assessmentTitle", { name });
 }
 
 function getDashboardQuestionStatus(
@@ -250,7 +251,6 @@ function getDashboardQuestionStatus(
   if (!isDashboardResponseValid(question, formData[fieldName])) {
     return "in-progress";
   }
-
 
   return "completed";
 }
@@ -288,7 +288,6 @@ function isDashboardResponseValid(question: Question, value: unknown) {
     numericValue <= maximum
   );
 }
-
 
 function isPopulated(value: unknown) {
   return value !== undefined && value !== null && value !== "";

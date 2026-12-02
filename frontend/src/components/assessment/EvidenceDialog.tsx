@@ -1,13 +1,15 @@
 "use client";
+import { useTranslations } from "next-intl";
 
+import { X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
 
 /** Native modal dialogs contain keyboard focus and escape inert practice panes. */
 export default function EvidenceDialog({ title, onClose, children }: {
   title: string; onClose: () => void; children: React.ReactNode;
 }) {
+  const te = useTranslations("evidence");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -44,7 +46,7 @@ export default function EvidenceDialog({ title, onClose, children }: {
       <div className="p-5 sm:p-6">
         <div className="mb-5 flex items-start justify-between gap-4">
           <h2 id={titleId} className="text-lg font-semibold text-slate-950">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close evidence dialog"
+          <button type="button" onClick={onClose} aria-label={te("closeDialog")}
             className="rounded-md p-1 text-slate-500 hover:bg-slate-100 focus-visible:outline-indigo-600">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

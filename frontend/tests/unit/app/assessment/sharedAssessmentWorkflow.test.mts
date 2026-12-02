@@ -1,14 +1,19 @@
-import test from "node:test";
+import { createFormatter, createTranslator } from "next-intl";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
+import test from "node:test";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
+import en from "../../../../messages/en.json" with { type: "json" };
 import { SingleFlightAutosaveQueue } from "../../../../src/app/assessment/assessmentAutosave.ts";
 import { assessmentHref } from "../../../../src/app/assessment/sharedAssessments.ts";
+import { requestErrorKey } from "../../../../src/i18n/requestError.ts";
+const translations = (namespace: any) => createTranslator({ locale: "en", messages: en, namespace });
+const intl = { useTranslations: translations, useFormatter: () => createFormatter({ locale: "en", timeZone: "UTC" }) };
 
 const require = createRequire(import.meta.url);
 const sourceRoot = fileURLToPath(new URL("../../../../src/", import.meta.url));
@@ -56,7 +61,7 @@ function harness(initialOptions: Record<string, any> = {}) {
   };
   const exports: any = {};
   const output = ts.transpileModule(readFileSync(resolve(sourceRoot, "app/assessment/useSharedAssessment.ts"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
-  const scopedRequire = (id: string) => id === "react" ? react : id === "@/api/axios" ? api : id === "@/config/authStorage" ? { ACCESS_TOKEN_STORAGE_KEY: "test-access-token" } : id === "@/api/organizations" ? { organizationError: (e: any) => e?.response?.data?.message || e.message || "Request failed" }
+  const scopedRequire = (id: string) => id === "next-intl" ? intl : id === "@/i18n/requestError" ? { requestErrorKey } : id === "react" ? react : id === "@/api/axios" ? api : id === "@/config/authStorage" ? { ACCESS_TOKEN_STORAGE_KEY: "test-access-token" } : id === "@/api/organizations" ? { organizationError: (e: any) => e?.response?.data?.message || e.message || "Request failed" }
     : id === "./sharedAssessments" ? requireTypeScript("app/assessment/sharedAssessments.ts") : id === "./assessmentEvidence" ? { getPracticeEvidenceField: (id: number) => `practice_${id}_evidence`, buildEvidencePayload: (evidence: Map<string, any[]>) => ({ metadata: [...evidence.values()].flat(), uploads: [] }) } : require(id);
   const clearTimer = (id: number) => timers.delete(id);
   new Function("require", "exports", "window", "setInterval", "clearInterval", "setTimeout", "clearTimeout", "Date", output)(scopedRequire, exports, window,
@@ -207,11 +212,11 @@ test("a non-transient acquisition error offers an explicit retry without a reque
   const h = harness({ userId: 3 });
   try {
     await pump(h); h.options.autoEditPracticeId = 11;
-    h.setPost(async () => { throw { response: { status: 400, data: { message: "Module prerequisites are incomplete." } } }; });
+    h.setPost(async () => { throw { response: { status: 400, data: { errorCode: "MODULE_PREREQUISITES_INCOMPLETE", message: "Private diagnostic" } } }; });
     await pump(h); h.tick(5000); h.tick(8000); await pump(h);
     assert.equal(h.requests.filter(r => r.method === "POST").length, 1);
     assert.equal(h.render().canRetryAcquire, true);
-    assert.match(renderPanel(h.render()), /Module prerequisites are incomplete.*Try again/);
+    assert.match(renderPanel(h.render()), /prerequisite modules before submitting.*Try again/);
     h.setPost(async () => ({ data: lease() })); h.render().editHere();
     assert.equal((await pump(h)).canEditPractice, true);
   } finally { h.dispose(); }
@@ -334,7 +339,7 @@ test("a refresh failure after release does not undo release or suspend editing",
     assert.equal(h.render().lease, null);
     assert.equal(h.render().suspended, false);
     assert.equal(h.render().idleNotice, "away");
-    assert.match(h.render().error, /Refresh unavailable/);
+    assert.match(h.render().error, /Could not update shared work/);
   } finally { h.dispose(); }
 });
 
@@ -396,7 +401,7 @@ function renderSharedComponent(name: string, props: any) {
   const load = (path: string): any => {
     const filename = [path, `${path}.ts`, `${path}.tsx`].find(p => existsSync(p)); assert.ok(filename);
     if (cache.has(filename)) return cache.get(filename); const exports = {}; cache.set(filename, exports);
-    const localRequire = (id: string) => id === "@/api/axios" ? {} : id === "@/api/organizations" ? { organizationError: () => "" }
+    const localRequire = (id: string) => id === "next-intl" ? intl : id === "@/api/axios" ? {} : id === "@/api/organizations" ? { organizationError: () => "" }
       : id.startsWith("@/") ? load(resolve(sourceRoot, id.slice(2))) : id.startsWith(".") ? load(resolve(dirname(filename), id)) : require(id);
     new Function("require", "exports", ts.transpileModule(readFileSync(filename, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText)(localRequire, exports); return exports;
   };
@@ -422,7 +427,6 @@ test("retired organization-viewer bookmarks redirect to the same standard-flow a
   assert.throws(() => exports.default({ params: { id: "0" } }), /not-found/);
 });
 
-
 test("collaboration load failures clear after a successful retry", async () => {
   const h = harness();
   try {
@@ -431,7 +435,7 @@ test("collaboration load failures clear after a successful retry", async () => {
     h.options.assessment = { ...assessment, id: 42 };
     h.setGet(async () => { throw new Error("Team temporarily unavailable"); });
     const failed = await pump(h);
-    assert.match(failed.refreshError, /Team temporarily unavailable/);
+    assert.match(failed.refreshError, /Could not update shared work/);
     assert.equal(failed.error, null);
     h.setGet(async url => ({ data: url.endsWith("collaboration") ? emptyState : h.options.assessment }));
     await h.render().refresh();
@@ -450,7 +454,7 @@ test("successful polling clears transport failures while preserving editing warn
     assert.match(warning, /not finished saving/);
     h.setGet(async () => { throw new Error("Connection lost"); });
     h.tick(8000); await pump(h);
-    assert.match(h.render().refreshError, /Connection lost/);
+    assert.match(h.render().refreshError, /Could not update shared work/);
     h.setGet(async url => ({ data: url.endsWith("collaboration") ? emptyState : assessment }));
     h.tick(8000); await pump(h);
     assert.equal(h.render().refreshError, null);
@@ -465,9 +469,9 @@ const teamProps = { assessment, model: { dimensions: [] }, user: null, state: nu
 test("the Team tab replaces loading with a visible error and retry after a load failure", () => {
   const loading = renderSharedComponent("AssessmentTeamTab", teamProps);
   assert.match(loading, /Loading the team/);
-  const failed = renderSharedComponent("AssessmentTeamTab", { ...teamProps, sharedError: "Team temporarily unavailable" });
+  const failed = renderSharedComponent("AssessmentTeamTab", { ...teamProps, sharedError: en.errors.sharedOperation });
   assert.match(failed, /role="alert"/);
-  assert.match(failed, /Team temporarily unavailable/);
+  assert.match(failed, /Could not update shared work/);
   assert.match(failed, /Try again/);
   assert.doesNotMatch(failed, /Loading the team/);
   const recovered = renderSharedComponent("AssessmentTeamTab", { ...teamProps, state: emptyState });
@@ -475,7 +479,7 @@ test("the Team tab replaces loading with a visible error and retry after a load 
 });
 
 test("the Team tab shows refresh errors even when a previous team snapshot exists", () => {
-  const html = renderSharedComponent("AssessmentTeamTab", { ...teamProps, state: emptyState, sharedError: "Connection lost" });
-  assert.match(html, /Connection lost/);
+  const html = renderSharedComponent("AssessmentTeamTab", { ...teamProps, state: emptyState, sharedError: en.errors.sharedOperation });
+  assert.match(html, /Could not update shared work/);
   assert.match(html, /Try again/);
 });

@@ -1,11 +1,12 @@
 "use client";
+import { useTranslations } from "next-intl";
 
-import { Description, Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { Check, Loader2, Target, X } from "lucide-react";
 import type { TargetProfileConfiguration } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { profilingPath } from "@/lib/targetProfiles";
 import { cn } from "@/lib/utils";
+import { Description, Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Check, Loader2, Target, X } from "lucide-react";
 
 type AssessmentProfilingDialogProps = {
   open: boolean;
@@ -21,6 +22,7 @@ type AssessmentProfilingDialogProps = {
 export default function AssessmentProfilingDialog({
   open, config, answers, saving, error, onChange, onSave, onDismiss,
 }: AssessmentProfilingDialogProps) {
+  const ta = useTranslations("assessment");
   const path = profilingPath(config, answers);
   const profile = config.profiles.find(item => item.id === path.selection.profileId);
   const answeredCount = Object.keys(path.selection.answers).length;
@@ -35,17 +37,17 @@ export default function AssessmentProfilingDialog({
               <Target className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Assessment context</p>
-              <DialogTitle className="text-lg font-semibold tracking-tight text-slate-950 sm:text-xl">Find your target profile</DialogTitle>
-              <Description className="mt-2 text-sm leading-6 text-slate-500">Tell us about your organization to find the right expectations for your results. Your answers won’t change assessment questions or scores.</Description>
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{ta("context")}</p>
+              <DialogTitle className="text-lg font-semibold tracking-tight text-slate-950 sm:text-xl">{ta("findProfile")}</DialogTitle>
+              <Description className="mt-2 text-sm leading-6 text-slate-500">{ta("findProfileHelp")}</Description>
             </div>
-            <button type="button" data-autofocus onClick={onDismiss} aria-label="Close target profile questions" className="-mr-1 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+            <button type="button" data-autofocus onClick={onDismiss} aria-label={ta("closeProfile")} className="-mr-1 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
           <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6">
-            <p className="text-xs font-medium text-slate-500">{answeredCount} {answeredCount === 1 ? "question" : "questions"} answered{path.selection.complete ? " · Profile ready" : " · Follow-up questions may appear"}</p>
+            <p className="text-xs font-medium text-slate-500">{ta("answeredQuestions", { count: answeredCount })}{path.selection.complete ? ta("profileReady") : ta("profileFollowups")}</p>
             {path.questions.map((question, index) => (
               <fieldset key={question.id}>
                 <legend className="mb-3 text-sm font-semibold leading-6 text-slate-900"><span className="mr-2 text-slate-400">{String(index + 1).padStart(2, "0")}</span>{question.text}</legend>
@@ -64,22 +66,22 @@ export default function AssessmentProfilingDialog({
               <div role="status" className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" aria-hidden="true" />
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Your target profile</p>
-                  <p className="mt-1 break-words text-sm font-semibold text-slate-950">{profile?.name || "No target profile applies"}</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">{profile?.description || (profile ? "Your evaluated results will be compared with this profile’s requirements." : "You can complete this assessment without a target comparison.")}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{ta("yourProfile")}</p>
+                  <p className="mt-1 break-words text-sm font-semibold text-slate-950">{profile?.name || ta("noProfileApplies")}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">{profile?.description || (profile ? ta("profileCompareHelp") : ta("profileOptionalHelp"))}</p>
                 </div>
               </div>
             )}
-            {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error} Your answers are kept here. Try saving again.</p>}
+            {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error} {ta("profileAnswersRetained")}</p>}
           </div>
 
           <div className="shrink-0 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-7">
-            <p className="mb-4 text-xs leading-5 text-slate-500">You can do this later from Overall progress. You may submit without a profile after confirmation. Answers remain editable until first submission.</p>
+            <p className="mb-4 text-xs leading-5 text-slate-500">{ta("profileLaterHelp")}</p>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button type="button" variant="ghost" onClick={onDismiss} className="text-slate-600">Skip for now</Button>
+              <Button type="button" variant="ghost" onClick={onDismiss} className="text-slate-600">{ta("skipNow")}</Button>
               <Button type="button" disabled={!path.selection.complete || saving} onClick={onSave}>
                 {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                {saving ? "Saving…" : "Save profile"}
+                {saving ? ta("savingEllipsis") : ta("saveProfile")}
               </Button>
             </div>
           </div>

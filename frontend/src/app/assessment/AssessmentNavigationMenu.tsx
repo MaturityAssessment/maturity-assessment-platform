@@ -1,10 +1,11 @@
 "use client";
+import { useTranslations } from "next-intl";
 
-import { Check, ChevronDown, Flag, Layers3, LockKeyhole } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Check, ChevronDown, Flag, Layers3, LockKeyhole } from "lucide-react";
 import {
-  getAssessmentPracticeRailState,
   getAssessmentCompletionIssueLabel,
+  getAssessmentPracticeRailState,
   type AssessmentCompletionIssues,
 } from "./assessmentFlowUtils";
 
@@ -57,6 +58,7 @@ export default function AssessmentNavigationMenu({
   onModuleSelect,
   onPracticeSelect,
 }: AssessmentNavigationMenuProps) {
+  const ta = useTranslations("assessment");
   const activeModule =
     modules.find((module) => module.key === activeModuleKey) ?? null;
 
@@ -65,9 +67,7 @@ export default function AssessmentNavigationMenu({
       <p
         data-help-tour="assessment-navigation"
         className="text-sm text-slate-500"
-      >
-        No modules available in this dimension.
-      </p>
+      > {ta("noModules")} </p>
     );
   }
 
@@ -75,7 +75,7 @@ export default function AssessmentNavigationMenu({
     <nav
       data-help-tour="assessment-navigation"
       className="min-w-0 lg:flex lg:h-full lg:flex-col"
-      aria-label={`${dimensionName} module and practice progress`}
+      aria-label={ta("navigationProgress", { name: dimensionName })}
     >
       <div className="lg:hidden">
         <p className="mb-2 truncate px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
@@ -107,9 +107,7 @@ export default function AssessmentNavigationMenu({
       <div className="hidden min-h-0 lg:flex lg:flex-1 lg:flex-col">
         <div className="mb-3 border-b border-slate-200 px-1 pb-3">
           <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-            <Layers3 className="h-3.5 w-3.5" aria-hidden="true" />
-            Dimension
-          </span>
+            <Layers3 className="h-3.5 w-3.5" aria-hidden="true" /> {ta("dimension")} </span>
           <p className="mt-1.5 line-clamp-2 text-sm font-semibold leading-5 text-slate-800">
             {dimensionName}
           </p>
@@ -136,9 +134,7 @@ export default function AssessmentNavigationMenu({
                         onPracticeSelect={onPracticeSelect}
                       />
                     ) : (
-                      <p className="px-2 py-2 text-xs leading-5 text-slate-400">
-                        No practices in this module
-                      </p>
+                      <p className="px-2 py-2 text-xs leading-5 text-slate-400"> {ta("moduleNoPractices")} </p>
                     )}
                   </div>
                 )}
@@ -162,22 +158,21 @@ function ModuleButton({
   compact?: boolean;
   onSelect: (moduleKey: string) => void;
 }) {
-  const completionIssue = module.reviewProgress ? "" : module.warningIssues && getAssessmentCompletionIssueLabel(module.warningIssues);
+  const ta = useTranslations("assessment");
+  const completionIssue = module.reviewProgress ? "" : module.warningIssues && getAssessmentCompletionIssueLabel(ta, module.warningIssues);
   const supportingLabel = module.locked
-    ? `Complete first: ${(module.missingPrerequisites ?? []).join(", ")}`
+    ? ta("completeFirst", { names: (module.missingPrerequisites ?? []).join(", ") })
     : module.totalPractices === 0
-      ? "No practices"
+      ? ta("noPracticesShort")
       : module.outstandingFlaggedCount > 0
-        ? `${module.outstandingFlaggedCount} change${
-            module.outstandingFlaggedCount === 1 ? "" : "s"
-          } left`
+        ? ta("changesLeft", { count: module.outstandingFlaggedCount })
       : completionIssue
         ? completionIssue
       : module.isFullyAnswered
-        ? "All questions answered"
+        ? ta("allAnswered")
         : module.isRequiredComplete
-          ? "Required items complete"
-          : `${module.completedPracticeCount}/${module.totalPractices} practices`;
+          ? ta("requiredComplete")
+          : ta("practiceProgress", { count: module.completedPracticeCount, total: module.totalPractices });
 
   return (
     <button
@@ -186,7 +181,7 @@ function ModuleButton({
       disabled={module.locked}
       title={module.locked ? supportingLabel : undefined}
       aria-expanded={active}
-      aria-label={`Module ${module.number}, ${module.name}, ${module.reviewProgress ? `${module.reviewProgress}, ` : ""}${supportingLabel}`}
+      aria-label={ta("moduleNavigationLabel", { number: module.number, name: module.name, progress: module.reviewProgress ? `${module.reviewProgress}, ` : "", status: supportingLabel })}
       className={cn(
         "group flex min-w-0 items-center text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-70",
         compact
@@ -272,6 +267,7 @@ function PracticeList({
   horizontal?: boolean;
   onPracticeSelect: (practiceKey: string) => void;
 }) {
+  const ta = useTranslations("assessment");
   const activeIndex = practices.findIndex(
     (practice) => practice.key === activePracticeKey
   );
@@ -290,28 +286,26 @@ function PracticeList({
           activeIndex,
           practice.isRequiredComplete
         );
-        const completionIssue = practice.reviewProgress ? "" : practice.warningIssues && getAssessmentCompletionIssueLabel(practice.warningIssues);
+        const completionIssue = practice.reviewProgress ? "" : practice.warningIssues && getAssessmentCompletionIssueLabel(ta, practice.warningIssues);
         const state = railState === "behind-incomplete" && !completionIssue && !practice.reviewProgress
           ? "following" : railState;
         const active = state === "current";
         const complete = state === "completed";
         const behindIncomplete = state === "behind-incomplete";
-        const progressLabel = practice.reviewProgress || `${practice.answeredCount}/${practice.totalEnabledQuestions} answered`;
+        const progressLabel = practice.reviewProgress || ta("answered", { answered: practice.answeredCount, total: practice.totalEnabledQuestions });
         const supportingLabel =
           practice.outstandingFlaggedCount > 0
-            ? `${practice.outstandingFlaggedCount} change${
-                practice.outstandingFlaggedCount === 1 ? "" : "s"
-              } left`
+            ? ta("changesLeft", { count: practice.outstandingFlaggedCount })
             : completionIssue
-              ? `${active ? "Current · " : ""}${completionIssue}`
+              ? active ? ta("currentStatus", { status: completionIssue }) : completionIssue
             : active
-          ? `Current · ${progressLabel}`
+          ? ta("currentStatus", { status: progressLabel })
           : complete
             ? practice.isFullyAnswered
-              ? "All questions answered"
-              : "Required complete"
+              ? ta("allAnswered")
+              : ta("requiredCompleteShort")
             : behindIncomplete
-              ? `Incomplete · ${progressLabel}`
+              ? ta("incompleteStatus", { status: progressLabel })
               : progressLabel;
 
         return (

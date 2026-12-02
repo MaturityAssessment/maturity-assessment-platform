@@ -1,7 +1,12 @@
-import test from "node:test";
+import type { Messages } from "next-intl";
+import { createTranslator } from "next-intl";
 import assert from "node:assert/strict";
-import { effectiveMaxAgeDays, nextFreshnessRefresh, freshnessWarning } from "../../../../src/app/assessment/evidenceLifecycle.ts";
-import type { EvidenceRequirement, EvidenceFreshnessSummary } from "../../../../src/api/types.ts";
+import { readFileSync as readMessages } from "node:fs";
+import test from "node:test";
+import type { EvidenceFreshnessSummary, EvidenceRequirement } from "../../../../src/api/types.ts";
+import { effectiveMaxAgeDays, freshnessWarning, nextFreshnessRefresh } from "../../../../src/app/assessment/evidenceLifecycle.ts";
+const messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const te = createTranslator({ locale: "en", messages, namespace: "evidence" });
 
 const requirement: EvidenceRequirement = { code: "report", name: "Report", instructions: "", required: true, format: "FILE_OR_URL" };
 
@@ -25,7 +30,7 @@ test("refresh uses server transition or UTC midnight, including a suspended tab"
 test("warnings concern current freshness without changing completion or result data", () => {
   const summary: EvidenceFreshnessSummary = { evaluatedOn: "2026-12-02", calculatedAt: "2026-12-02T10:00:00Z", nextRefreshAt: null,
     requiredIndicatorCount: 2, outdatedIndicatorCount: 1, unknownDateIndicatorCount: 0, missingIndicatorCount: 0, indicators: [] };
-  assert.equal(freshnessWarning(summary), "1 evidence requirement needs updating");
-  assert.match(freshnessWarning({ ...summary, outdatedIndicatorCount: 0, unknownDateIndicatorCount: 1 })!, /unknown legacy dates/);
-  assert.equal(freshnessWarning({ ...summary, outdatedIndicatorCount: 0 }), null);
+  assert.equal(freshnessWarning(te, summary), "1 evidence requirement needs updating");
+  assert.match(freshnessWarning(te, { ...summary, outdatedIndicatorCount: 0, unknownDateIndicatorCount: 1 })!, /unknown legacy dates/);
+  assert.equal(freshnessWarning(te, { ...summary, outdatedIndicatorCount: 0 }), null);
 });

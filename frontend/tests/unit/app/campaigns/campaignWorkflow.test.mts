@@ -1,13 +1,16 @@
-import test from "node:test";
-import { createTranslator, createFormatter } from "next-intl";
-import { requestErrorKey } from "../../../../src/i18n/requestError.ts";
-import { invitationStatusLabel } from "../../../../src/app/dashboard/dashboardAssessments.ts";
+import type { Messages } from "next-intl";
+import { createFormatter, createTranslator } from "next-intl";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readFileSync as readMessages } from "node:fs";
 import { createRequire } from "node:module";
+import test from "node:test";
 import ts from "typescript";
 import { readAssessmentRouteContext, replaceAssessmentPathContext } from "../../../../src/app/assessment/assessmentRoutes.ts";
+import { invitationStatusLabel } from "../../../../src/app/dashboard/dashboardAssessments.ts";
+import { requestErrorKey } from "../../../../src/i18n/requestError.ts";
 import { safeReturnTo } from "../../../../src/lib/authRedirect.ts";
+const l06Messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const ta = createTranslator({ locale: "en", messages: l06Messages, namespace: "assessment" });
 
 const require = createRequire(import.meta.url);
 const settle = async () => { for (let i=0;i<24;i++) await Promise.resolve(); };
@@ -79,9 +82,9 @@ test("missing-profile submission requires confirmation and supports cancelling w
   const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/assessment/assessmentProfile.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
   new Function("require","exports",output)((id:string)=>id==="@/lib/targetProfiles"?{profilingPath:()=>({selection:{profileId:null}})}:require(id),exports);
   let prompts=0;const confirm=(message:string)=>{prompts++;assert.match(message,/no profile evaluation/);return false;};
-  assert.equal(exports.confirmMissingProfile(false,confirm),false);assert.equal(prompts,1);
-  assert.equal(exports.confirmMissingProfile(false,()=>true),true);
-  assert.equal(exports.confirmMissingProfile(true,confirm),true);assert.equal(prompts,1);
+  assert.equal(exports.confirmMissingProfile(ta, false,confirm),false);assert.equal(prompts,1);
+  assert.equal(exports.confirmMissingProfile(ta, false,()=>true),true);
+  assert.equal(exports.confirmMissingProfile(ta, true,confirm),true);assert.equal(prompts,1);
   assert.equal(exports.hasTargetProfile({campaignId:7,targetProfile:{id:"inherited"}}),true);
   assert.equal(exports.hasTargetProfile({campaignId:7,profiling:{complete:true,profileId:"old-local-profile"}}),false);
 });
@@ -89,12 +92,11 @@ test("assessment exports omit profiling evaluation when no profile comparison ex
   const sheets:string[]=[];
   const xlsx={utils:{book_new:()=>({}),aoa_to_sheet:()=>({}),json_to_sheet:()=>({}),book_append_sheet:(_b:any,_s:any,name:string)=>sheets.push(name)},writeFile(){}};
   const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/assessment/assessmentResultsExportClient.tsx",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  new Function("require","exports",output)((id:string)=>id==="xlsx"?xlsx:id==="@react-pdf/renderer"?{StyleSheet:{create:(styles:any)=>styles}}:id==="@/lib/targetProfiles"?{targetReasonLabel:()=>"",targetStatusLabel:()=>"Met"}:id==="./assessmentResultsExport"?{getAssessmentExportFileName:()=>"results.xlsx"}:require(id),exports);
+  new Function("require","exports",output)((id:string)=>id==="xlsx"?xlsx:id==="@react-pdf/renderer"?{StyleSheet:{create:(styles:any)=>styles}}:id==="@/lib/targetProfiles"?{reportTargetReasonLabel:()=>"",reportTargetStatusLabel:()=>"Met"}:id==="./assessmentResultsExport"?{getAssessmentExportFileName:()=>"results.xlsx"}:require(id),exports);
   const data={modelName:"Model",dimensions:[],answers:[],elementResults:[],scoreDistribution:[],profiling:{complete:false,answers:{}},targetProfileComparison:null};
   await exports.exportAssessmentResults(data,"xlsx");assert.equal(sheets.includes("Target profile"),false);assert.equal(sheets.includes("Results"),true);
   await exports.exportAssessmentResults({...data,targetProfileComparison:{status:"MET",profileName:"Selected",requirements:[]}},"xlsx");assert.equal(sheets.includes("Target profile"),true);
 });
-
 
 test("rejected account requests conceal identity and disable acceptance and reissue",async()=>{
   const assignment={id:12,campaignId:7,campaignName:"Closed",displayName:"Rejected account",email:null,recipientRejected:true,invitationStatus:"ACCOUNT_REJECTED"};

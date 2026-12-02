@@ -1,3 +1,4 @@
+import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
 import type { TourPlacement } from "@/components/guided-tour/guidedTourGeometry";
 
 export const ASSESSMENT_TOUR_VERSION = 1;
@@ -63,7 +64,7 @@ export interface AssessmentDashboardTourOptions {
   showJourney?: boolean;
 }
 
-export function buildAssessmentDashboardTourSteps({
+export function buildAssessmentDashboardTourSteps(ta: AssessmentTranslator, {
   isCampaign,
   completed = false,
   changesRequested = false,
@@ -75,17 +76,17 @@ export function buildAssessmentDashboardTourSteps({
     {
       id: "dimensions",
       target: ASSESSMENT_TOUR_TARGETS.dashboard.dimensions,
-      title: "Work through each dimension",
+      title: ta("tourDimensionsTitle"),
       description:
-        "Dimensions organize the assessment into its main areas. Open one to continue its modules, practices, and questions, and return here to track what remains.",
+        ta("tourDimensionsBody"),
       placement: "right",
     },
     {
       id: "progress",
       target: ASSESSMENT_TOUR_TARGETS.dashboard.progress,
-      title: "See your overall progress",
+      title: ta("tourProgressTitle"),
       description:
-        "This side panel summarizes answered items, remaining work, and any feedback that needs attention across the assessment.",
+        ta("tourProgressBody"),
       placement: "left",
     },
   ];
@@ -94,9 +95,9 @@ export function buildAssessmentDashboardTourSteps({
     steps.push({
       id: "autosave",
       target: ASSESSMENT_TOUR_TARGETS.dashboard.autosave,
-      title: "Your work saves automatically",
+      title: ta("tourAutosaveTitle"),
       description:
-        "Watch this indicator to confirm that changes are saved. If saving fails, it will show an error and let you retry.",
+        ta("tourAutosaveBody"),
       placement: "bottom",
     });
   }
@@ -105,9 +106,9 @@ export function buildAssessmentDashboardTourSteps({
     steps.push({
       id: "journey",
       target: ASSESSMENT_TOUR_TARGETS.dashboard.journey,
-      title: "Follow the assessment journey",
+      title: ta("tourJourneyTitle"),
       description:
-        "Once every required answer and required item of evidence is complete, Review becomes available so you can check your responses before submitting.",
+        ta("tourJourneyBody"),
       placement: "top",
     });
   }
@@ -117,54 +118,54 @@ export function buildAssessmentDashboardTourSteps({
     target: ASSESSMENT_TOUR_TARGETS.dashboard.leave,
     title: isCampaign
       ? completed
-        ? "You can safely leave"
-        : "Leave when your work is saved"
+        ? ta("tourSafeLeave")
+        : ta("tourLeaveSaved")
       : completed || changesRequested
-        ? "Return to your assessments"
-        : "Continue later",
+        ? ta("tourReturn")
+        : ta("tourContinue"),
     description: isCampaign
       ? completed
-        ? "This evaluation is complete, so you can safely close this tab. Use your campaign invitation link if you need to return to the results."
-        : "Wait until the save indicator says all changes are saved, then you can safely close this tab. Use your campaign invitation link to return."
+        ? ta("tourCampaignComplete")
+        : ta("tourCampaignSave")
       : completed
-        ? "Choose Back to assessments to return to your assessment list. This completed evaluation has no unsaved answers."
+        ? ta("tourCompleteReturn")
         : changesRequested
-          ? "Choose Back to assessments when you are finished. The platform saves your latest updates before returning to your assessment list."
+          ? ta("tourCorrectionsReturn")
           : savingOnLeave
-            ? "Choose Continue Later when you want to leave. The platform finishes saving your latest changes before returning you to your assessments."
-            : "Choose Continue Later to return to your assessments. This submitted assessment has no unsaved answers.",
+            ? ta("tourSaveReturn")
+            : ta("tourSubmittedReturn"),
     placement: "bottom",
   });
 
   return steps;
 }
 
-export const ASSESSMENT_MODULE_TOUR_STEPS = [
+export function buildAssessmentModuleTourSteps(ta: AssessmentTranslator) { return [
   {
     id: "module-overview",
     target: ASSESSMENT_TOUR_TARGETS.module.overview,
-    title: "Understand this module",
+    title: ta("tourModuleTitle"),
     description:
-      "The module overview introduces the topic and summarizes its practices, questions, and current progress before you begin.",
+      ta("tourModuleBody"),
     placement: "left",
   },
   {
     id: "assessment-path",
     target: ASSESSMENT_TOUR_TARGETS.module.path,
-    title: "Know where you are",
+    title: ta("tourLocationTitle"),
     description:
-      "This path shows the assessment, dimension, and module you are viewing. Use its links to move back up the assessment structure.",
+      ta("tourLocationBody"),
     placement: "bottom",
   },
   {
     id: "navigation",
     target: ASSESSMENT_TOUR_TARGETS.module.navigation,
-    title: "Move between modules and practices",
+    title: ta("tourNavigationTitle"),
     description:
-      "Each dimension contains modules. Open a module to see its practices; each practice is a focused set of questions, with progress shown as you work.",
+      ta("tourNavigationBody"),
     placement: "right",
   },
-] as const satisfies readonly AssessmentTourStep[];
+] as const satisfies readonly AssessmentTourStep[]; }
 
 export interface AssessmentQuestionTourCandidate {
   /** False when the card will not be rendered, for example when its question has no ID. */
@@ -226,7 +227,7 @@ export interface AssessmentQuestionTourOptions {
   assistantEnabled?: boolean;
 }
 
-export function buildAssessmentQuestionTourSteps({
+export function buildAssessmentQuestionTourSteps(ta: AssessmentTranslator, {
   isCampaign,
   assistantEnabled = !isCampaign,
 }: AssessmentQuestionTourOptions): readonly AssessmentTourStep[] {
@@ -236,34 +237,34 @@ export function buildAssessmentQuestionTourSteps({
     {
       id: "question",
       target: ASSESSMENT_TOUR_TARGETS.questions.question,
-      title: "Answer one item at a time",
+      title: ta("tourQuestionTitle"),
       description:
-        "Each card explains what is being assessed and provides the answer controls for that question.",
+        ta("tourQuestionBody"),
       placement: "left",
     },
     {
       id: "requirements",
       target: ASSESSMENT_TOUR_TARGETS.questions.requirements,
-      title: "Check what the item requires",
+      title: ta("tourRequiredTitle"),
       description:
-        "Items marked Required must be completed before review. Practices may also require supporting evidence, collected once in the practice evidence area.",
+        ta("tourRequiredBody"),
       placement: "right",
     },
     {
       id: "actions",
       target: ASSESSMENT_TOUR_TARGETS.questions.actions,
-      title: canUseAssistant ? "Clear an answer or ask for help" : "Clear an answer",
+      title: canUseAssistant ? ta("tourActionsAssistantTitle") : ta("tourActionsTitle"),
       description: canUseAssistant
-        ? "Ask the assistant when you need help understanding an item. After you add an answer, the reset control lets you clear it and start again."
-        : "After you add an answer, the reset control appears here so you can clear it and start again.",
+        ? ta("tourActionsAssistantBody")
+        : ta("tourActionsBody"),
       placement: "left",
     },
     {
       id: "guidance",
       target: ASSESSMENT_TOUR_TARGETS.questions.guidance,
-      title: "Look for question guidance",
+      title: ta("tourGuidanceTitle"),
       description:
-        "When guidance is configured for an item, hover over its guidance icon or focus the icon with your keyboard to read it.",
+        ta("tourGuidanceBody"),
       placement: "left",
     },
   ];
@@ -274,7 +275,7 @@ export interface AssessmentQuestionTourModel {
   targetIndexes: AssessmentQuestionTourTargetIndexes;
 }
 
-export function buildAssessmentQuestionTour(
+export function buildAssessmentQuestionTour(ta: AssessmentTranslator,
   candidates: readonly AssessmentQuestionTourCandidate[],
   options: AssessmentQuestionTourOptions
 ): AssessmentQuestionTourModel {
@@ -285,7 +286,7 @@ export function buildAssessmentQuestionTour(
     steps:
       targetIndexes.question === null
         ? []
-        : buildAssessmentQuestionTourSteps(options),
+        : buildAssessmentQuestionTourSteps(ta, options),
   };
 }
 
@@ -300,7 +301,7 @@ export interface AssessmentTourInvitationContentOptions {
   assistantEnabled?: boolean;
 }
 
-export function getAssessmentTourInvitationContent(
+export function getAssessmentTourInvitationContent(ta: AssessmentTranslator,
   view: AssessmentTourView,
   {
     completed = false,
@@ -310,41 +311,41 @@ export function getAssessmentTourInvitationContent(
 ): AssessmentTourInvitationContent {
   if (view === "module") {
     return {
-      title: "Want a quick tour of this module?",
+      title: ta("tourModuleInvite"),
       description:
-        "See how the module overview, assessment path, practices, and question navigation fit together.",
+        ta("tourModuleInviteBody"),
     };
   }
 
   if (view === "questions") {
     return {
-      title: "Want a quick tour of these questions?",
+      title: ta("tourQuestionsInvite"),
       description: assistantEnabled
-        ? "See how answers, required items, evidence, guidance, and assistant help work."
-        : "See how answers, required items, evidence, clearing responses, and guidance work.",
+        ? ta("tourQuestionsInviteAssistant")
+        : ta("tourQuestionsInviteBody"),
     };
   }
 
   if (completed) {
     return {
-      title: "Want a quick tour of this assessment?",
+      title: ta("tourAssessmentInvite"),
       description:
-        "See how to explore its dimensions, understand the final progress, and return to your assessments.",
+        ta("tourAssessmentFinal"),
     };
   }
 
   if (changesRequested) {
     return {
-      title: "Want a quick tour of this assessment?",
+      title: ta("tourAssessmentInvite"),
       description:
-        "See how to find requested updates, follow progress, confirm autosave, and return when you are finished.",
+        ta("tourAssessmentCorrections"),
     };
   }
 
   return {
-    title: "Want a quick tour of this assessment?",
+    title: ta("tourAssessmentInvite"),
     description:
-      "See how dimensions, progress, autosave, review, and submitting work.",
+      ta("tourAssessmentBody"),
   };
 }
 
