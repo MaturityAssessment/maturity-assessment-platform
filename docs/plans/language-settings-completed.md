@@ -122,3 +122,11 @@ PLAYWRIGHT_MODULE=/absolute/path/to/playwright LANGUAGE_SETTINGS_BASE_URL=http:/
 **Existing check limitation:** normal `yarn lint`/`yarn build` still encounter exactly the eight unchanged `no-assign-module-variable` errors recorded under L02. No lint rules were disabled. This pass uses isolated service tests and browser API fixtures; it does not claim a live multi-user/disposable-database integration run. Cross-feature/live integration and full release readiness remain L12.
 
 L07 can now translate the evaluation queue and `app/assessment/evaluation/` controls, feedback/review validation and agent UI. Reuse the localized respondent/evidence components and explicit UI formatters, retain review drafts and assistant thread identity, and keep exported/generated report content independent of the UI language.
+
+## L07A completion evidence and L07B handoff
+
+- Completed 2 December 2026: English/Portuguese evaluation queue, delete dialog, overview/navigation, loading/empty/errors, accessible names, progress, scores and browser-local timestamps. Canonical routes/identifiers remain unchanged.
+- Stable domain-filter identities and queue error keys retain filters, sort, deletion/error context and review location across locale changes without API refetch or writes.
+- Passed `yarn check:messages`, `yarn typecheck`, `yarn test` (68 files), changed-runtime lint, `yarn build-storybook` and `git diff --check`. Production build is due at L07 completion; the baseline lint blocker remains L12A.
+- Extended the assessment checkpoint: `LANGUAGE_CHECK_SLICE=L07A node scripts/check-language-assessment.cjs`, with documented Playwright/base URL variables. Both-language queue/open/overview/question/next/summary journeys, delete/403 errors, retry/loading/empty, legacy redirect, respondent permissions and 390px layouts passed without hydration/message errors. APIs are mocked; live integration remains unverified.
+- Next: L07B review controls, hook feedback and agent/report interface. Preserve unsaved reviews/assistant threads and canonical payload/report content.

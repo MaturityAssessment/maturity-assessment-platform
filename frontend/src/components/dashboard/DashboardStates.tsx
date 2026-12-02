@@ -3,10 +3,10 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@/components";
 
-export function DashboardLoading() {
+export function DashboardLoading({ label }: { label?: string }) {
   const t = useTranslations("dashboard");
   return (
-    <div className="space-y-6" aria-label={t("loading")}>
+    <div className="space-y-6" aria-label={label ?? t("loading")}>
       {[210, 250, 330].map((height) => (
         <div
           key={height}

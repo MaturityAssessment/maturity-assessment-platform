@@ -1,4 +1,5 @@
-// L06: real locale actions and assessment components with intercepted API fixtures.
+// L06/L07: real locale actions and assessment components with intercepted API fixtures.
+// LANGUAGE_CHECK_SLICE=L07A runs only the evaluation queue/overview/navigation check.
 // Does not create accounts or change backend data.
 const assert = require('node:assert/strict');
 const playwrightModule = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -38,11 +39,12 @@ const log = { id: 1, assessmentId: 42, actorName: 'Authored colleague', actorRol
       const call = { method, path, body: req.postData() }; state.calls.push(call);
       if (state.handlers[`${method} ${path}`]) return route.fulfill(await state.handlers[`${method} ${path}`](call));
       let data = [];
-      if (path.endsWith('/user/me')) data = user;
+      if (path.endsWith('/user/me')) data = state.user || user;
       else if (path.endsWith('/maturity-model/7')) data = model;
       else if (path.endsWith('/maturity-model')) data = [model];
       else if (path.endsWith('/domain')) data = [{ id: 1, name: 'Authored domain' }];
       else if (path.endsWith('/drafts')) data = [state.assessment];
+      else if (path.endsWith('/assessments/pending')) data = state.pending || [];
       else if (path.endsWith('/assessments/42')) data = state.assessment;
       else if (path.endsWith('/assessments/drafts/42')) data = state.assessment;
       else if (path.endsWith('/logs')) data = { entries: [log], hasMore: false };
@@ -76,6 +78,128 @@ const log = { id: 1, assessmentId: 42, actorName: 'Authored colleague', actorRol
     assert.equal(page.url(), url); assert.equal(await page.evaluate(() => window.l06Marker), 'retained');
   }
   try {
+    if (process.env.LANGUAGE_CHECK_SLICE === 'L07A') {
+      const pending = { ...draft, status: 'PENDING_REVIEW', userEmail: user.email, overallAverage: 1.5, overallMaturityLevel: 'Authored final', updatedAt: '2026-12-02T00:30:00Z',
+        questionEvaluations: Object.fromEntries(questions.map((q, i) => [`D1_M1_21_${q.id}`, { questionId: q.id, response: [true, 2, 'a', [], 3, 50, 'Authored written response'][i], initialScore: 0.5,
+          validationStatus: i === 0 ? 'ACCEPTED' : i === 1 ? 'FLAGGED' : null, reviewerNote: i === 1 ? 'Authored reviewer note' : '' }])) };
+      const fallback = { ...pending, id: 44, name: 'Fallback assessment', maturityModelId: null, maturityModelVersion: null, userEmail: null, overallAverage: null, overallMaturityLevel: null, scoreState: 'withheld' };
+      const evaluator = { ...user, role: 'CURATOR' };
+      const queue = await fixture(pending, { user: evaluator, pending: [pending, { ...pending, id: 43, name: 'Other assessment', domainName: 'Other domain' }, fallback] });
+      await queue.page.goto(base + '/evaluate?keep=queue');
+      await expect(queue.page.getByRole('heading', { name: en.evaluation.queueTitle, exact: true })).toBeVisible();
+      await expect(queue.page.getByText('1.5 / 5', { exact: true }).first()).toBeVisible();
+      await queue.page.getByRole('searchbox', { name: en.evaluation.searchLabel }).fill('Fallback');
+      await queue.page.getByRole('combobox', { name: en.common.filterDomain }).selectOption({ label: en.dashboard.generalDomain });
+      await queue.page.getByRole('button', { name: en.dashboard.assessment, exact: true }).click();
+      await expect(queue.page.getByRole('row')).toHaveCount(2);
+      const filterValue = await queue.page.getByRole('combobox', { name: en.common.filterDomain }).inputValue();
+      const queueCalls = queue.state.calls.length;
+      await switchTo(queue.page, 'pt-PT');
+      await expect(queue.page.getByRole('searchbox', { name: pt.evaluation.searchLabel })).toHaveValue('Fallback');
+      await expect(queue.page.getByRole('combobox', { name: pt.common.filterDomain })).toHaveValue(filterValue);
+      await expect(queue.page.getByRole('columnheader', { name: pt.dashboard.assessment, exact: true })).toHaveAttribute('aria-sort', 'ascending');
+      await expect(queue.page.getByRole('row')).toHaveCount(2);
+      await expect(queue.page.getByText(pt.evaluation.unknownSubmitter, { exact: true })).toBeVisible();
+      await expect(queue.page.getByText(pt.assessment.withheld, { exact: true })).toBeVisible();
+      assert.equal(queue.state.calls.length, queueCalls);
+      await queue.page.getByRole('searchbox', { name: pt.evaluation.searchLabel }).fill('No matches');
+      await expect(queue.page.getByRole('heading', { name: pt.dashboard.noMatches })).toBeVisible();
+      await switchTo(queue.page, 'en');
+      await expect(queue.page.getByRole('heading', { name: en.dashboard.noMatches })).toBeVisible();
+      await queue.page.getByRole('searchbox', { name: en.evaluation.searchLabel }).fill('Fallback');
+      queue.state.handlers['DELETE /api/v1/assessments/44'] = () => ({ status: 400, json: { errorCode: 'REQUEST_REJECTED', message: 'Private diagnostic' } });
+      await queue.page.getByRole('button', { name: 'Delete assessment 44', exact: true }).click();
+      let deletion = queue.page.getByRole('dialog', { name: en.evaluation.deleteTitle, exact: true });
+      await deletion.getByRole('button', { name: en.common.actions.delete, exact: true }).click();
+      await expect(deletion.getByRole('alert')).toHaveText(en.errors.evaluationQueueDelete);
+      const deleteCalls = queue.state.calls.length;
+      await switchTo(queue.page, 'pt-PT', true);
+      deletion = queue.page.getByRole('dialog', { name: pt.evaluation.deleteTitle, exact: true });
+      await expect(deletion.getByRole('alert')).toHaveText(pt.errors.evaluationQueueDelete);
+      assert.equal(queue.state.calls.length, deleteCalls);
+      await deletion.getByRole('button', { name: pt.common.actions.cancel, exact: true }).click();
+      await expect(queue.page.getByRole('searchbox', { name: pt.evaluation.searchLabel })).toHaveValue('Fallback');
+      await queue.page.getByRole('button', { name: pt.common.actions.clearFilters, exact: true }).click();
+      await expect(queue.page.getByText('1,5 / 5', { exact: true }).first()).toBeVisible();
+      await expect(queue.page.getByText(pt.common.status.pendingReview, { exact: true })).toHaveCount(3);
+      const dateTitle = new Intl.DateTimeFormat('pt-PT', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(pending.updatedAt));
+      await expect(queue.page.locator('td[title]').first()).toHaveAttribute('title', dateTitle);
+      await queue.page.setViewportSize({ width: 390, height: 844 });
+      assert.equal(await queue.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await queue.page.screenshot({ path: '/tmp/l07a-queue-mobile.png', fullPage: true });
+      await queue.page.setViewportSize({ width: 1440, height: 1000 });
+      await queue.page.getByRole('row').filter({ hasText: 'Authored assessment' }).getByRole('button', { name: pt.assessment.review, exact: true }).click();
+      await expect(queue.page).toHaveURL(/assessment\?draftId=42&mode=evaluation&tab=evaluation/);
+      await queue.page.getByRole('tab', { name: pt.assessment.overview, exact: true }).click();
+      await expect(queue.page).toHaveURL(/assessment\?draftId=42&mode=evaluation&tab=overview/);
+      await expect(queue.page.getByRole('heading', { name: pt.assessment.dimensions, exact: true })).toBeVisible();
+      await expect(queue.page.getByRole('progressbar', { name: pt.evaluation.overallProgress, exact: true })).toHaveAttribute('aria-valuenow', '2');
+      const overviewCalls = queue.state.calls.length;
+      await switchTo(queue.page, 'en');
+      await expect(queue.page.getByRole('heading', { name: en.assessment.dimensions, exact: true })).toBeVisible();
+      await expect(queue.page.getByRole('button', { name: 'Review Authored dimension', exact: true })).toBeVisible();
+      assert.equal(queue.state.calls.length, overviewCalls);
+      await queue.page.getByRole('button', { name: 'Review Authored dimension', exact: true }).click();
+      await expect(queue.page).toHaveURL(/assessment\/D1\/M1\/P1\?.*draftId=42.*mode=evaluation.*#evaluation-question-D1_M1_21_32/);
+      const questionCalls = queue.state.calls.length;
+      await switchTo(queue.page, 'pt-PT');
+      await expect(queue.page.getByRole('navigation', { name: pt.evaluation.navigation })).toBeVisible();
+      await expect(queue.page.getByRole('progressbar', { name: pt.evaluation.navigationProgress, exact: true })).toHaveAttribute('aria-valuetext', '2 de 7 revistas, 1 sinalizada');
+      assert.equal(queue.state.calls.length, questionCalls);
+      await queue.page.getByRole('button', { name: pt.evaluation.nextReview, exact: true }).click();
+      await expect(queue.page).toHaveURL(/#evaluation-question-D1_M1_21_33$/);
+      await queue.page.setViewportSize({ width: 390, height: 844 });
+      assert.equal(await queue.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await queue.page.getByRole('navigation', { name: pt.evaluation.navigation }).screenshot({ path: '/tmp/l07a-navigation-mobile.png' });
+      await queue.page.setViewportSize({ width: 1440, height: 1000 });
+      await queue.page.getByRole('button', { name: pt.evaluation.summary, exact: true }).click();
+      await expect(queue.page).toHaveURL(/assessment\?draftId=42&mode=evaluation&tab=evaluation/);
+      await queue.page.getByRole('tab', { name: pt.assessment.overview, exact: true }).click();
+      await expect(queue.page).toHaveURL(/assessment\?draftId=42&mode=evaluation&tab=overview/);
+      await queue.page.setViewportSize({ width: 390, height: 844 });
+      assert.equal(await queue.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await queue.page.screenshot({ path: '/tmp/l07a-overview-mobile.png', fullPage: true });
+      assert.equal(queue.state.calls.filter(call => call.method !== 'GET').length, 1);
+      await queue.ctx.close();
+      console.log('PASS L07A both-language queue/open/overview/question/next/summary journey; stable filters/sort/fallback identity, localized score/date/status/a11y and delete error; no locale refetch or writes; narrow layouts');
+
+      const failure = await fixture(pending, { user: evaluator, pending: [] });
+      let rejectQueue = true;
+      failure.state.handlers['GET /api/v1/assessments/pending'] = async () => { await new Promise(resolve => setTimeout(resolve, 750)); return rejectQueue ? { status: 403, json: { errorCode: 'INSUFFICIENT_PERMISSIONS', message: 'Private diagnostic' } } : { status: 200, json: [] }; };
+      await failure.page.goto(base + '/evaluate');
+      await expect(failure.page.getByLabel(en.evaluation.loading, { exact: true })).toBeVisible();
+      await expect(failure.page.getByText(en.errors.insufficientPermissions, { exact: true })).toBeVisible();
+      const failureCalls = failure.state.calls.length;
+      await switchTo(failure.page, 'pt-PT');
+      await expect(failure.page.getByText(pt.errors.insufficientPermissions, { exact: true })).toBeVisible();
+      assert.equal(failure.state.calls.length, failureCalls);
+      rejectQueue = false;
+      await failure.page.getByRole('button', { name: pt.common.actions.retry, exact: true }).click();
+      await expect(failure.page.getByLabel(pt.evaluation.loading, { exact: true })).toBeVisible();
+      await expect(failure.page.getByRole('heading', { name: pt.evaluation.emptyTitle, exact: true })).toBeVisible();
+      await switchTo(failure.page, 'en');
+      await expect(failure.page.getByRole('heading', { name: en.evaluation.emptyTitle, exact: true })).toBeVisible();
+      await failure.ctx.close();
+
+      const legacy = await fixture(pending, { user: evaluator });
+      await legacy.page.goto(base + '/evaluate/42');
+      await expect(legacy.page).toHaveURL(/assessment\?draftId=42&mode=evaluation&tab=evaluation/);
+      await expect(legacy.page.getByRole('tab', { name: en.assessment.evaluation, exact: true })).toBeVisible();
+      await legacy.ctx.close();
+      const respondent = await fixture(pending);
+      await respondent.page.goto(base + '/assessment?draftId=42&mode=evaluation&tab=evaluation');
+      await expect(respondent.page.getByRole('tab', { name: en.assessment.overview, exact: true })).toBeVisible();
+      await respondent.page.goto(base + '/assessment/D1/M1/P1?draftId=42&mode=evaluation&tab=evaluation');
+      await expect(respondent.page.getByText('Authored boolean question', { exact: true })).toBeVisible();
+      await expect(respondent.page.getByRole('navigation', { name: en.evaluation.navigation })).toHaveCount(0);
+      await switchTo(respondent.page, 'pt-PT');
+      await expect(respondent.page.getByRole('navigation', { name: pt.evaluation.navigation })).toHaveCount(0);
+      assert.equal(respondent.state.calls.filter(call => call.method !== 'GET').length, 0);
+      await respondent.ctx.close();
+      assert.deepEqual(browserErrors, []);
+      console.log('PASS L07A loading/permission error/retry/empty states, legacy redirect and respondent permissions; no page/hydration/message errors');
+      return;
+    }
     const { ctx, page, state } = await fixture();
     await page.goto(base + '/assessment/setup?keep=setup');
     const search = page.getByRole('searchbox', { name: en.assessment.searchLabel });

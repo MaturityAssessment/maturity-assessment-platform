@@ -35,6 +35,7 @@ type EvaluationQueueItem = {
   model?: MaturityModelSummary;
   name: string;
   domain: string;
+  domainKey: string;
   version?: number;
   submitter: string;
   submittedAt: string;
@@ -118,8 +119,9 @@ export default function EvaluationQueuePanel({
           model: getAssessmentModel(assessment, models),
           name: getAssessmentName(assessment, models, t),
           domain: getAssessmentDomain(assessment, models, t),
+          domainKey: JSON.stringify(assessment.domainName ?? getAssessmentModel(assessment, models)?.domainName ?? null),
           version: getAssessmentVersion(assessment, models),
-          submitter: assessment.userEmail || "Unknown submitter",
+          submitter: assessment.userEmail || t("evaluation.unknownSubmitter"),
           submittedAt,
           submittedAtTime: new Date(submittedAt).getTime(),
         };
@@ -129,8 +131,8 @@ export default function EvaluationQueuePanel({
 
   const domains = useMemo(
     () =>
-      Array.from(new Set(queueItems.map((item) => item.domain))).sort((a, b) =>
-        a.localeCompare(b)
+      Array.from(new Map(queueItems.map((item) => [item.domainKey, { key: item.domainKey, label: item.domain }])).values()).sort((a, b) =>
+        a.label.localeCompare(b.label)
       ),
     [queueItems]
   );
@@ -145,13 +147,13 @@ export default function EvaluationQueuePanel({
           item.domain,
           item.submitter,
           item.assessment.overallMaturityLevel,
-          `assessment ${item.assessment.id}`,
-          item.version == null ? "" : `version ${item.version}`,
+          t("dashboard.assessmentId", { id: item.assessment.id }),
+          item.version == null ? "" : t("models.version", { version: item.version }),
         ].some((value) =>
           value?.toLocaleLowerCase().includes(normalizedQuery)
         );
       const matchesDomain =
-        domainFilter === "all" || item.domain === domainFilter;
+        domainFilter === "all" || item.domainKey === domainFilter;
       return matchesSearch && matchesDomain;
     });
 
@@ -179,7 +181,7 @@ export default function EvaluationQueuePanel({
       if (comparison === 0) comparison = a.name.localeCompare(b.name);
       return sortDirection === "asc" ? comparison : -comparison;
     });
-  }, [domainFilter, queueItems, searchQuery, sortDirection, sortKey]);
+  }, [domainFilter, queueItems, searchQuery, sortDirection, sortKey, t]);
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 || domainFilter !== "all";
@@ -201,21 +203,19 @@ export default function EvaluationQueuePanel({
   return (
     <DashboardPanel
       id="evaluation-queue"
-      title="Evaluation queue"
-      description={`${assessments.length} assessment${
-        assessments.length === 1 ? "" : "s"
-      } awaiting review`}
+      title={t("evaluation.queueTitle")}
+      description={t("evaluation.awaitingCount", { count: assessments.length })}
     >
       {assessments.length === 0 ? (
         <EmptyState
-          title="The evaluation queue is clear"
-          description="There are no submitted assessments waiting for review."
+          title={t("evaluation.emptyTitle")}
+          description={t("evaluation.emptyDescription")}
         />
       ) : (
         <>
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
             <label className="relative min-w-0 flex-1">
-              <span className="sr-only">Search pending assessments</span>
+              <span className="sr-only">{t("evaluation.searchLabel")}</span>
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                 aria-hidden="true"
@@ -224,7 +224,7 @@ export default function EvaluationQueuePanel({
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search assessments or submitters"
+                placeholder={t("evaluation.searchPlaceholder")}
                 className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               />
               {searchQuery && (
@@ -232,7 +232,7 @@ export default function EvaluationQueuePanel({
                   type="button"
                   onClick={() => setSearchQuery("")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                  aria-label="Clear search"
+                  aria-label={t("common.actions.clearSearch")}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -240,16 +240,16 @@ export default function EvaluationQueuePanel({
             </label>
 
             <label>
-              <span className="sr-only">Filter by domain</span>
+              <span className="sr-only">{t("common.filterDomain")}</span>
               <select
                 value={domainFilter}
                 onChange={(event) => setDomainFilter(event.target.value)}
                 className="h-10 w-full min-w-40 rounded-lg border border-slate-200 bg-white px-3 pr-8 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-auto"
               >
-                <option value="all">Any domain</option>
+                <option value="all">{t("common.anyDomain")}</option>
                 {domains.map((domain) => (
-                  <option key={domain} value={domain}>
-                    {domain}
+                  <option key={domain.key} value={domain.key}>
+                    {domain.label}
                   </option>
                 ))}
               </select>
@@ -258,8 +258,7 @@ export default function EvaluationQueuePanel({
 
           <div className="mb-2 flex min-h-6 items-center justify-between gap-4 text-xs text-slate-500">
             <span aria-live="polite">
-              Showing {visibleItems.length} of {assessments.length} assessment
-              {assessments.length === 1 ? "" : "s"}
+              {t("dashboard.showing", { visible: visibleItems.length, total: assessments.length })}
             </span>
             {hasActiveFilters && (
               <button
@@ -267,7 +266,7 @@ export default function EvaluationQueuePanel({
                 onClick={clearFilters}
                 className="font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               >
-                Clear filters
+                {t("common.actions.clearFilters")}
               </button>
             )}
           </div>
@@ -275,17 +274,17 @@ export default function EvaluationQueuePanel({
           {visibleItems.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center">
               <h3 className="font-semibold text-slate-900">
-                No assessments found
+                {t("dashboard.noMatches")}
               </h3>
               <p className="mt-1 text-sm text-slate-500">
-                Try adjusting your search or domain filter.
+                {t("evaluation.adjustFilters")}
               </p>
               <button
                 type="button"
                 onClick={clearFilters}
                 className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               >
-                Clear filters
+                {t("common.actions.clearFilters")}
               </button>
             </div>
           ) : (
@@ -294,7 +293,7 @@ export default function EvaluationQueuePanel({
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                     <SortableHeader
-                      label="Assessment"
+                      label={t("dashboard.assessment")}
                       sortKey="name"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -302,7 +301,7 @@ export default function EvaluationQueuePanel({
                       className="pb-2 pr-5"
                     />
                     <SortableHeader
-                      label="Submitter"
+                      label={t("evaluation.submitter")}
                       sortKey="submitter"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -310,7 +309,7 @@ export default function EvaluationQueuePanel({
                       className="px-5 pb-2"
                     />
                     <SortableHeader
-                      label="Domain"
+                      label={t("models.domain")}
                       sortKey="domain"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -318,7 +317,7 @@ export default function EvaluationQueuePanel({
                       className="px-5 pb-2"
                     />
                     <SortableHeader
-                      label="Submitted score"
+                      label={t("evaluation.submittedScore")}
                       sortKey="score"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -326,15 +325,15 @@ export default function EvaluationQueuePanel({
                       className="px-5 pb-2"
                     />
                     <SortableHeader
-                      label="Submitted"
+                      label={t("evaluation.submitted")}
                       sortKey="submitted"
                       activeSortKey={sortKey}
                       direction={sortDirection}
                       onSort={handleSort}
                       className="px-5 pb-2"
                     />
-                    <th className="px-5 pb-3">Status</th>
-                    <th className="pb-3 pl-5 text-right">Actions</th>
+                    <th className="px-5 pb-3">{t("common.statusLabel")}</th>
+                    <th className="pb-3 pl-5 text-right">{t("common.actionsLabel")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -361,9 +360,8 @@ export default function EvaluationQueuePanel({
                               </span>
                               <span className="mt-0.5 block text-xs text-slate-500">
                                 {item.version != null
-                                  ? `Version ${item.version} · `
-                                  : ""}
-                                Assessment #{item.assessment.id}
+                                  ? t("evaluation.versionAssessment", { version: item.version, id: item.assessment.id })
+                                  : t("dashboard.assessmentId", { id: item.assessment.id })}
                               </span>
                             </span>
                           </button>
@@ -380,17 +378,18 @@ export default function EvaluationQueuePanel({
                           <span className="block text-sm font-semibold text-slate-800">
                             {formatScore1ToN(
                               item.assessment.overallAverage,
-                              scaleN
+                              scaleN,
+                              format
                             )}
                           </span>
                           <span className="mt-0.5 block max-w-40 truncate text-xs text-slate-500">
-                            {item.assessment.scoreState === "withheld" ? "Withheld" : item.assessment.overallMaturityLevel ||
-                              "Not calculated"}
+                            {item.assessment.scoreState === "withheld" ? t("assessment.withheld") : item.assessment.overallMaturityLevel ||
+                              t("evaluation.notCalculated")}
                           </span>
                         </td>
                         <td
                           className="whitespace-nowrap px-5 py-4 text-sm text-slate-600"
-                          title={new Date(item.submittedAt).toLocaleString()}
+                          title={format.dateTime(new Date(item.submittedAt), { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, dateStyle: "medium", timeStyle: "medium" })}
                         >
                           {formatRelativeDate(item.submittedAt, t, format)}
                         </td>
@@ -405,14 +404,14 @@ export default function EvaluationQueuePanel({
                               disabled={deleting}
                               className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:opacity-50"
                             >
-                              Review
+                              {t("assessment.review")}
                             </button>
                             <button
                               type="button"
                               onClick={() => onDelete(item.assessment.id)}
                               disabled={deleting}
                               className="rounded-md p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:opacity-50"
-                              aria-label={`Delete assessment ${item.assessment.id}`}
+                              aria-label={t("evaluation.deleteAssessment", { id: item.assessment.id })}
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
