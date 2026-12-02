@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import { Plus } from "lucide-react";
 import apiClient from "@/api/axios";
-import { organizationError, type OrganizationInvitation, type OrganizationMember } from "@/api/organizations";
+import { type OrganizationInvitation, type OrganizationMember } from "@/api/organizations";
 import type { CollaborationInvitation } from "@/app/assessment/sharedAssessments";
 import { useAuth } from "@/context/AuthContext";
 import OrganizationShell, { Notice, primaryButton } from "./components/OrganizationShell";
@@ -12,17 +14,19 @@ import { PeopleSummary, ProfileCard } from "./components/SideCards";
 import StartTeamAssessmentDialog from "./components/StartTeamAssessmentDialog";
 import useOrganizationPeople from "./useOrganizationPeople";
 import useOrganizationAssessments from "./useOrganizationAssessments";
-import { expiringInvitations, isOpenInvitation } from "./organizationView";
+import { expiringInvitations, isOpenInvitation, type OrganizationMessage } from "./organizationView";
 
 export default function OrganizationOverviewPage() {
+  const t = useTranslations("organization");
+  const errorText = useTranslations("errors");
   const { user, refreshUserData } = useAuth();
   const people = useOrganizationPeople();
   const work = useOrganizationAssessments(user?.organizationId);
   const [collaborations, setCollaborations] = useState<CollaborationInvitation[]>([]);
   const [starting, setStarting] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState<RequestErrorKey | null>(null);
+  const [message, setMessage] = useState<OrganizationMessage | null>(null);
   const [newLink, setNewLink] = useState("");
   const { administrator } = people;
 
@@ -30,52 +34,52 @@ export default function OrganizationOverviewPage() {
     if (!administrator) return;
     apiClient.get<CollaborationInvitation[]>("/api/v1/assessments/collaboration-invitations")
       .then(response => setCollaborations(response.data.filter(invitation => invitation.organizationId != null && isOpenInvitation(invitation))))
-      .catch(loadError => setError(organizationError(loadError)));
+      .catch(loadError => setError(requestErrorKey(loadError, "organizationDecisionsLoad")));
   }, [administrator]);
 
   const requests = useMemo(() => people.members.filter(member => member.access === "REQUESTED"), [people.members]);
   const expiring = useMemo(() => expiringInvitations(people.invitations), [people.invitations]);
   const invited = useMemo(() => people.invitations.filter(invitation => isOpenInvitation(invitation)).length, [people.invitations]);
 
-  const run = async (action: () => Promise<unknown>, success: string) => {
-    setBusy(true); setError(""); setMessage(""); setNewLink("");
+  const run = async (action: () => Promise<unknown>, success: OrganizationMessage, fallback: RequestErrorKey = "organizationActionFailed") => {
+    setBusy(true); setError(null); setMessage(null); setNewLink("");
     try { await action(); setMessage(success); await people.reload(); }
-    catch (actionError) { setError(organizationError(actionError)); }
+    catch (actionError) { setError(requestErrorKey(actionError, fallback)); }
     finally { setBusy(false); }
   };
   const decideAccess = (member: OrganizationMember, grant: boolean) => run(
     () => apiClient.patch(`/api/v1/organizations/me/members/${member.id}`, { access: grant ? "ACTIVE" : "DENIED" }),
-    grant ? `${member.name || member.email} now has access.` : `The request from ${member.name || member.email} was declined.`);
+    { key: grant ? "accessGranted" : "accessDeclined", values: { name: member.name || member.email } });
   const decideCollaboration = (invitation: CollaborationInvitation, accept: boolean) => run(async () => {
     await apiClient.post(`/api/v1/assessments/collaboration-invitations/${invitation.id}/${accept ? "accept" : "decline"}`);
     setCollaborations(current => current.filter(item => item.id !== invitation.id));
     if (accept) await work.reload();
-  }, accept ? "Invitation accepted. The assessment is now visible to your organization." : "Invitation declined.");
+  }, { key: accept ? "collaborationAccepted" : "collaborationDeclined" });
   const resend = (invitation: OrganizationInvitation) => run(async () => {
     const response = await apiClient.post<OrganizationInvitation>("/api/v1/organizations/me/invitations", { email: invitation.email });
     setNewLink(response.data.registrationUrl || "");
-  }, `A new invitation was created for ${invitation.email}. The old link no longer works.`);
+  }, { key: "invitationResent", values: { email: invitation.email } });
   const revoke = (invitation: OrganizationInvitation) => run(
-    () => apiClient.post(`/api/v1/organizations/me/invitations/${invitation.id}/revoke`), "Invitation revoked.");
+    () => apiClient.post(`/api/v1/organizations/me/invitations/${invitation.id}/revoke`), { key: "invitationRevoked" });
   const saveRole = (role: string) => run(async () => {
     await apiClient.put("/api/v1/organizations/me/role", { informativeRole: role });
     await refreshUserData();
-  }, "Your job title was updated.");
+  }, { key: "roleUpdated" }, "organizationRoleSave");
 
   return (
     <OrganizationShell
       tab="overview"
-      subtitle={administrator ? "See what needs you and how the team's assessments are going." : "Your team's assessments and latest results."}
+      subtitle={t(administrator ? "overviewAdminSubtitle" : "overviewMemberSubtitle")}
       waitingCount={requests.length}
       actions={administrator && (
         <button type="button" className={primaryButton} onClick={() => setStarting(true)}>
-          <Plus className="h-4 w-4" aria-hidden="true" />Start team assessment
+          <Plus className="h-4 w-4" aria-hidden="true" />{t("startTeam")}
         </button>
       )}
     >
-      {error && <Notice tone="error">{error}</Notice>}
-      {message && <Notice tone="success">{message}{newLink && <input aria-label="New invitation link" readOnly value={newLink} onFocus={event => event.target.select()} className="mt-2 block min-h-9 w-full rounded-lg border border-emerald-200 bg-white px-3 text-sm text-slate-800" />}</Notice>}
-      {people.error && <Notice tone="error">{people.error}</Notice>}
+      {error && <Notice tone="error">{errorText(error)}</Notice>}
+      {message && <Notice tone="success">{t(message.key, message.values)}{newLink && <input aria-label={t("newInvitationLink")} readOnly value={newLink} onFocus={event => event.target.select()} className="mt-2 block min-h-9 w-full rounded-lg border border-emerald-200 bg-white px-3 text-sm text-slate-800" />}</Notice>}
+      {people.error && <Notice tone="error">{errorText(people.error)}</Notice>}
       <div className="space-y-6">
         {administrator && !people.loading && (
           <NeedsDecision requests={requests} collaborations={collaborations} expiring={expiring} busy={busy}
@@ -84,12 +88,12 @@ export default function OrganizationOverviewPage() {
         <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
           <div className="min-w-0 flex-1 space-y-6">
             {work.loading ? (
-              <div className="space-y-6" aria-busy="true" aria-label="Loading assessments">
+              <div className="space-y-6" aria-busy="true" aria-label={t("assessmentsLoading")}>
                 <div className="h-48 animate-pulse rounded-xl border border-slate-200 bg-white" />
                 <div className="h-36 animate-pulse rounded-xl border border-slate-200 bg-white" />
               </div>
             ) : work.error ? (
-              <Notice tone="error">{work.error}</Notice>
+              <Notice tone="error">{errorText(work.error)}</Notice>
             ) : (
               <>
                 <TeamAssessments assessments={work.inProgress} models={work.models} teams={work.teams} administrator={administrator} onStart={() => setStarting(true)} />

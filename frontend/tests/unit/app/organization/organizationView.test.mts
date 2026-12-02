@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createFormatter } from "next-intl";
 import type { OrganizationInvitation, OrganizationMember } from "../../../../src/api/organizations.ts";
 import type { AssessmentResponse } from "../../../../src/api/types.ts";
 import type { CollaborationInvitation } from "../../../../src/app/assessment/sharedAssessments.ts";
 import {
   buildPeopleRows,
   expiringInvitations,
+  formatShortDate,
   initials,
   invitationStatus,
   isOpenInvitation,
@@ -51,18 +53,19 @@ test("organization history includes every status and previous result, excluding 
   assert.equal(list[0].id, 1);
 });
 
-test("member status uses plain words and accounts for platform approval", () => {
-  assert.deepEqual(memberStatus(member(1)), { label: "Active", tone: "green" });
-  assert.equal(memberStatus(member(1, { access: "REQUESTED" })).label, "Asked to join");
-  assert.equal(memberStatus(member(1, { access: "REVOKED" })).label, "Access removed");
-  assert.equal(memberStatus(member(1, { platformApproval: "PENDING" })).label, "Waiting for platform approval");
+test("member status keeps display keys and accounts for platform approval", () => {
+  assert.deepEqual(memberStatus(member(1)), { messageKey: "statusActive", tone: "green" });
+  assert.equal(memberStatus(member(1, { access: "REQUESTED" })).messageKey, "statusRequested");
+  assert.equal(memberStatus(member(1, { access: "REVOKED" })).messageKey, "statusRevoked");
+  assert.equal(memberStatus(member(1, { platformApproval: "PENDING" })).messageKey, "statusPlatformPending");
   assert.equal(memberStatus(member(1, { platformApproval: "REJECTED" })).tone, "red");
 });
 
 test("a pending invitation past its expiry reads as expired", () => {
-  assert.equal(invitationStatus(invitation(1, "a@example.com", { expiresAt: new Date(now - 1000).toISOString() }), now).label, "Invitation expired");
-  assert.match(invitationStatus(invitation(1, "a@example.com"), now).label, /^Invited · expires /);
-  assert.equal(invitationStatus(invitation(1, "a@example.com", { status: "REVOKED" }), now).label, "Invitation revoked");
+  assert.equal(invitationStatus(invitation(1, "a@example.com", { expiresAt: new Date(now - 1000).toISOString() }), now).messageKey, "statusInvitationExpired");
+  const pending = invitation(1, "a@example.com");
+  assert.deepEqual(invitationStatus(pending, now), { messageKey: "statusInvited", expiresAt: pending.expiresAt, tone: "blue" });
+  assert.equal(invitationStatus(invitation(1, "a@example.com", { status: "REVOKED" }), now).messageKey, "statusInvitationRevoked");
 });
 
 test("people rows put requests first, members without access last and drop invitations already used", () => {
@@ -139,4 +142,26 @@ test("latest results keep the most recent completed assessment per model", () =>
   ];
   const lineage = (item: AssessmentResponse) => (item.maturityModelId === 9 ? "7" : String(item.maturityModelId));
   assert.deepEqual(latestResultsByModel(list, 1, lineage).map(item => item.id), [2, 3]);
+});
+
+
+test("short dates preserve browser-local offset and offset-free timestamp meaning in both locales", () => {
+  const previous = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  try {
+    const offsetTimestamp = "2026-07-14T00:30:00Z";
+    const localTimestamp = "2026-07-14T00:30:00";
+    for (const locale of ["en", "pt-PT"] as const) {
+      // Deliberately different provider timezone: the existing UI uses browser-local dates.
+      const format = createFormatter({ locale, timeZone: "UTC" });
+      const options = { month: "short", day: "numeric", timeZone: "America/New_York" } as const;
+      assert.equal(formatShortDate(offsetTimestamp, format, now), format.dateTime(new Date("2026-07-13T12:00:00Z"), options));
+      assert.equal(formatShortDate(localTimestamp, format, now), format.dateTime(new Date("2026-07-14T12:00:00Z"), options));
+      assert.match(formatShortDate("2025-07-14T00:30:00", format, now), /2025/);
+      assert.equal(formatShortDate("invalid", format, now), "");
+    }
+  } finally {
+    if (previous == null) delete process.env.TZ;
+    else process.env.TZ = previous;
+  }
 });

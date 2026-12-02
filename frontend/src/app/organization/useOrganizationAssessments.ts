@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import apiClient from "@/api/axios";
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import type { AssessmentResponse, MaturityModelSummary } from "@/api/types";
 import type { CollaborationPerson, CollaborationState } from "@/app/assessment/sharedAssessments";
 import { latestResultsByModel, teamAssessmentsInProgress } from "./organizationView";
@@ -11,7 +12,7 @@ export default function useOrganizationAssessments(organizationId: number | unde
   const [models, setModels] = useState<Record<number, MaturityModelSummary>>({});
   const [teams, setTeams] = useState<Record<number, CollaborationPerson[]>>({});
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<RequestErrorKey | null>(null);
 
   const load = useCallback(async () => {
     if (organizationId == null) return;
@@ -22,7 +23,7 @@ export default function useOrganizationAssessments(organizationId: number | unde
       ]);
       setAssessments(visible.data);
       setModels(Object.fromEntries(modelList.data.map(model => [model.id, model])));
-      setError("");
+      setError(null);
       const inProgress = teamAssessmentsInProgress(visible.data, organizationId);
       const states = await Promise.allSettled(inProgress.map(item => apiClient.get<CollaborationState>(`/api/v1/assessments/${item.id}/collaboration`)));
       setTeams(Object.fromEntries(states.flatMap((state, index) => {
@@ -31,8 +32,8 @@ export default function useOrganizationAssessments(organizationId: number | unde
         state.value.data.assignments.forEach(assignment => assignment.people.forEach(person => people.set(person.id, person)));
         return [[inProgress[index].id, [...people.values()]]];
       })));
-    } catch {
-      setError("We could not load your organization's assessments. Please try again.");
+    } catch (loadError) {
+      setError(requestErrorKey(loadError, "organizationAssessmentsLoad"));
     } finally { setLoading(false); }
   }, [organizationId]);
 

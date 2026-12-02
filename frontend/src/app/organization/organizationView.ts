@@ -1,15 +1,18 @@
 import type { OrganizationAccess, OrganizationInvitation, OrganizationMember } from "@/api/organizations";
 import type { AssessmentResponse } from "@/api/types";
+import type { Messages, useFormatter } from "next-intl";
+
+export type OrganizationMessage = { key: keyof Messages["organization"]; values?: Record<string, string | number> };
 
 export type OrganizationTab = "overview" | "history" | "people" | "details";
 export type Tone = "amber" | "green" | "slate" | "blue" | "red";
 export type PeopleFilter = "all" | "waiting" | "invited" | "administrators" | "no-access";
 
-export const ORGANIZATION_TABS: { id: OrganizationTab; label: string; href: string; adminOnly: boolean }[] = [
-  { id: "overview", label: "Overview", href: "/organization", adminOnly: false },
-  { id: "history", label: "Assessment history", href: "/organization/history", adminOnly: false },
-  { id: "people", label: "People", href: "/organization/people", adminOnly: true },
-  { id: "details", label: "Details", href: "/organization/details", adminOnly: true },
+export const ORGANIZATION_TABS: { id: OrganizationTab; href: string; adminOnly: boolean }[] = [
+  { id: "overview", href: "/organization", adminOnly: false },
+  { id: "history", href: "/organization/history", adminOnly: false },
+  { id: "people", href: "/organization/people", adminOnly: true },
+  { id: "details", href: "/organization/details", adminOnly: true },
 ];
 
 export function visibleTabs(administrator: boolean) {
@@ -20,38 +23,39 @@ export function visibleTabs(administrator: boolean) {
 export type PersonRow =
   | { kind: "member"; key: string; member: OrganizationMember; status: StatusLabel }
   | { kind: "invitation"; key: string; invitation: OrganizationInvitation; status: StatusLabel };
-export type StatusLabel = { label: string; tone: Tone };
+export type StatusLabel = { messageKey: keyof Messages["organization"]; tone: Tone; expiresAt?: string };
 
 export function memberStatus(member: Pick<OrganizationMember, "access" | "platformApproval">): StatusLabel {
   const labels: Record<OrganizationAccess, StatusLabel> = {
-    REQUESTED: { label: "Asked to join", tone: "amber" },
-    ACTIVE: { label: "Active", tone: "green" },
-    DENIED: { label: "Request declined", tone: "slate" },
-    REVOKED: { label: "Access removed", tone: "red" },
+    REQUESTED: { messageKey: "statusRequested", tone: "amber" },
+    ACTIVE: { messageKey: "statusActive", tone: "green" },
+    DENIED: { messageKey: "statusDenied", tone: "slate" },
+    REVOKED: { messageKey: "statusRevoked", tone: "red" },
   };
-  if (member.platformApproval === "REJECTED") return { label: "Account rejected by the platform", tone: "red" };
-  if (member.access === "ACTIVE" && member.platformApproval !== "APPROVED") return { label: "Waiting for platform approval", tone: "slate" };
+  if (member.platformApproval === "REJECTED") return { messageKey: "statusRejected", tone: "red" };
+  if (member.access === "ACTIVE" && member.platformApproval !== "APPROVED") return { messageKey: "statusPlatformPending", tone: "slate" };
   return labels[member.access];
 }
 
-export function formatShortDate(value: string, now = Date.now()) {
+export function formatShortDate(value: string, format: Pick<ReturnType<typeof useFormatter>, "dateTime">, now = Date.now()) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "";
-  return date.toLocaleDateString(undefined, {
+  return format.dateTime(date, {
     month: "short", day: "numeric",
     year: date.getFullYear() === new Date(now).getFullYear() ? undefined : "numeric",
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
 }
 
 export function invitationStatus(invitation: Pick<OrganizationInvitation, "status" | "expiresAt">, now = Date.now()): StatusLabel {
-  if (invitation.status === "PENDING" && new Date(invitation.expiresAt).getTime() <= now) return { label: "Invitation expired", tone: "slate" };
+  if (invitation.status === "PENDING" && new Date(invitation.expiresAt).getTime() <= now) return { messageKey: "statusInvitationExpired", tone: "slate" };
   switch (invitation.status) {
-    case "PENDING": return { label: `Invited · expires ${formatShortDate(invitation.expiresAt, now)}`, tone: "blue" };
-    case "DECLINED": return { label: "Invitation declined", tone: "slate" };
-    case "REVOKED": return { label: "Invitation revoked", tone: "slate" };
-    case "EXPIRED": return { label: "Invitation expired", tone: "slate" };
-    case "ACCOUNT_REJECTED": return { label: "Account rejected by the platform", tone: "red" };
-    default: return { label: "Joined", tone: "green" };
+    case "PENDING": return { messageKey: "statusInvited", expiresAt: invitation.expiresAt, tone: "blue" };
+    case "DECLINED": return { messageKey: "statusInvitationDeclined", tone: "slate" };
+    case "REVOKED": return { messageKey: "statusInvitationRevoked", tone: "slate" };
+    case "EXPIRED": return { messageKey: "statusInvitationExpired", tone: "slate" };
+    case "ACCOUNT_REJECTED": return { messageKey: "statusRejected", tone: "red" };
+    default: return { messageKey: "statusJoined", tone: "green" };
   }
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import { useFormatter } from "next-intl";
 import Link from "next/link";
 import type { OrganizationInvitation, OrganizationMember } from "@/api/organizations";
 import type { CollaborationInvitation } from "@/app/assessment/sharedAssessments";
@@ -17,6 +18,7 @@ export default function NeedsDecision({ requests, collaborations, expiring, busy
   onResend: (invitation: OrganizationInvitation) => void;
   onRevoke: (invitation: OrganizationInvitation) => void;
 }) {
+  const format = useFormatter();
   const total = requests.length + collaborations.length + expiring.length;
   return (
     <section aria-labelledby="needs-decision" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -59,7 +61,7 @@ export default function NeedsDecision({ requests, collaborations, expiring, busy
           <li key={`e-${invitation.id}`} className="flex flex-wrap items-center gap-4 border-t border-slate-100 px-5 py-4">
             <Avatar text={initials(invitation)} tone="slate" />
             <div className="min-w-0 flex-[1_1_280px]">
-              <p className="font-semibold text-slate-900">Invitation to {invitation.email} expires {formatShortDate(invitation.expiresAt)}</p>
+              <p className="font-semibold text-slate-900">Invitation to {invitation.email} expires {formatShortDate(invitation.expiresAt, format)}</p>
               <p className="text-sm text-slate-600">Not accepted yet. Sending it again creates a new link.</p>
             </div>
             <div className="flex gap-2">

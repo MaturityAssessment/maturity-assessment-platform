@@ -138,3 +138,11 @@ L07 can now translate the evaluation queue and `app/assessment/evaluation/` cont
 - Passed `check:messages`, `typecheck`, `yarn test` (68 files), changed-runtime lint, Storybook and `git diff --check`. Standard production build hit the eight known L12A lint errors; diagnostic `--no-lint` build passed.
 - Production-artifact checkpoint `LANGUAGE_CHECK_SLICE=L07B node scripts/check-language-assessment.cjs` passed: EN/PT errors/drafts/agent state, matching JSON exports, completion/return payloads, cancellation, read-only permissions and 1440/1280/390px checks. Assistant Settings uses nested state isolation; APIs are fixtures, not live integration.
 - Next: L08A. L12A also owns the recorded crowded mobile practice header; Portuguese stays development-only until L12B.
+
+## L08A completion evidence and L08B handoff
+
+- Completed 2 December 2026: EN/PT organization overview, details editing, people filters/labels/statuses and history wrappers. Authored names/history and assessment scope remain unchanged; L08B owns action-dialog internals.
+- Statuses/notices/errors retain stable keys; locale changes preserve organization/profile/member drafts and people/history filters without extra API calls. Rename conflicts use the existing HTTP 409 contract; no backend changes.
+- Passed `check:messages`, `typecheck`, `yarn test` (68 files), changed-runtime lint and `git diff --check`. Added a date-boundary test for offset-bearing/offset-free timestamps and explicit browser-local formatting.
+- Dev checkpoint `LANGUAGE_CHECK_SLICE=L08A node scripts/check-language-discovery.cjs` passed: EN/PT administrator/member views, recoverable errors, notices, canonical saves, local expiry dates, history scope and 360px layouts. Fixed hidden table-header overflow within this slice. APIs are fixtures.
+- Next: L08B; production build at L08 completion. Known L12A lint blocker unchanged; Portuguese remains development-only until L12B.

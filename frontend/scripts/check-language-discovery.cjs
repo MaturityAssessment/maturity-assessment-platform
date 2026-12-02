@@ -1,4 +1,4 @@
-// L05 checkpoint: intercepted API fixtures with the real locale Server Action.
+// L05/L08A checkpoints (LANGUAGE_CHECK_SLICE=L08A selects the organization flow): intercepted API fixtures with the real locale Server Action.
 // Does not create accounts or change backend data. See docs/plans/language-settings.md.
 const assert = require('node:assert/strict');
 const playwrightModule = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -38,6 +38,9 @@ const failure = code => ({ status: 400, json: { errorCode: code, message: 'Priva
       let data = [];
       if (path.endsWith('/user/me')) data = state.user;
       else if (path.includes('/user/me/help-tours/')) data = { ...state.user, completedHelpTours: { dashboard: 1 } };
+      else if (path.endsWith('/organizations/me/members')) data = state.members || [];
+      else if (path.endsWith('/organizations/me/invitations')) data = state.organizationInvitations || [];
+      else if (/\/assessments\/\d+\/collaboration$/.test(path)) data = { assignments: [{ moduleId: 11, people: [state.user] }] };
       else if (path.endsWith('/domain')) data = state.domains;
       else if (path.endsWith('/maturity-model')) data = state.models;
       else if (path.endsWith('/maturity-model/8/versions')) data = state.models;
@@ -58,7 +61,7 @@ const failure = code => ({ status: 400, json: { errorCode: code, message: 'Priva
     const before = old === 'en' ? en : pt, after = locale === 'en' ? en : pt;
     const count = state.calls.length, url = page.url();
     await page.evaluate(() => { window.discoveryMarker = 'retained'; });
-    const menu = page.getByRole('button', { name: /João Authored/, includeHidden: nested });
+    const menu = page.getByRole('button', { name: /João Authored/, includeHidden: nested }).first();
     // Programmatic trigger also exercises retained modal state while a feature dialog
     // makes the background inert. Ordinary navigation uses the visible trigger.
     if (nested) await menu.evaluate(el => el.click()); else await menu.click();
@@ -72,11 +75,146 @@ const failure = code => ({ status: 400, json: { errorCode: code, message: 'Priva
     const close = page.getByRole('dialog', { name: after.settings.title, exact: true }).getByRole('button', { name: after.common.closeModal, exact: true });
     if (nested) await close.evaluate(el => el.click()); else await close.click();
     await expect(page.getByRole('dialog', { name: after.settings.title, exact: true })).toHaveCount(0);
-    assert.equal(state.calls.length, count, 'Locale change must not repeat API requests or mutate data');
+    assert.equal(state.calls.length, count, `Locale change must not repeat API requests or mutate data: ${state.calls.slice(count).map(call => call.method + ' ' + call.path).join(', ')}`);
     assert.equal(page.url(), url); assert.equal(await page.evaluate(() => window.discoveryMarker), 'retained');
   }
   async function goto(page, path) { await page.goto(base + path, { waitUntil: 'domcontentloaded' }); }
   try {
+    if (process.env.LANGUAGE_CHECK_SLICE === 'L08A') {
+      const shared = { ...assessment, shared: true, assessedOrganizationId: 1, permissions: { canEditResponses: true, assignedModuleIds: [11] } };
+      const result = { ...completed, name: 'Authored latest result', shared: false, assessedOrganizationId: 1 };
+      const previous = { ...result, id: 45, name: 'Authored previous result', updatedAt: '2026-06-02T00:30:00' };
+      const individual = { ...shared, id: 46, name: 'Authored individual work', shared: false };
+      const orgUser = { ...user, informativeRole: 'Authored job title' };
+      const members = [
+        { ...orgUser, platformApproval: 'APPROVED', administrator: true, access: 'ACTIVE' },
+        { id: 2, name: 'Authored applicant', email: 'applicant@example.test', informativeRole: 'Authored applicant job', platformApproval: 'APPROVED', administrator: false, access: 'REQUESTED' },
+        { id: 3, name: 'Authored removed member', email: 'removed@example.test', informativeRole: null, platformApproval: 'APPROVED', administrator: false, access: 'REVOKED' },
+        { id: 4, name: 'Authored pending member', email: 'pending@example.test', informativeRole: null, platformApproval: 'PENDING', administrator: false, access: 'ACTIVE' },
+      ];
+      const pendingInvite = { id: 21, organization: { id: 1, name: user.organizationName }, email: 'invited@example.test', status: 'PENDING', expiresAt: '2027-07-14T00:30:00Z', registrationUrl: null };
+      const organizationInvitations = [pendingInvite, { ...pendingInvite, id: 22, email: 'expired@example.test', expiresAt: '2026-07-14T00:30:00Z' }];
+      const fixtures = { user: orgUser, members, organizationInvitations, assessments: [shared, result, previous, individual, { ...shared, id: 99, name: 'Other organization work', assessedOrganizationId: 2 }] };
+      const { ctx, page, state } = await fixture('en', fixtures);
+      await goto(page, '/organization');
+      await expect(page.getByRole('heading', { name: en.organization.teamTitle })).toBeVisible();
+      await expect(page.getByRole('progressbar', { name: en.organization.questionsAnswered })).toHaveAttribute('aria-valuenow', '50');
+      await expect(page.getByRole('region', { name: en.organization.latestResults, exact: true }).getByText(result.name, { exact: true })).toBeVisible();
+      await expect(page.getByRole('region', { name: en.organization.latestResults, exact: true }).getByText(previous.name, { exact: true })).toHaveCount(0);
+      await page.locator('#own-role').fill('Unsubmitted authored role');
+      await switchTo(page, state, 'pt-PT');
+      await expect(page.locator('#own-role')).toHaveValue('Unsubmitted authored role');
+      await expect(page.getByRole('heading', { name: pt.organization.teamTitle })).toBeVisible();
+      await expect(page.getByRole('progressbar', { name: pt.organization.questionsAnswered })).toHaveAttribute('aria-valuenow', '50');
+      await expect(page.getByText(pt.dashboard.withheld, { exact: true })).toBeVisible();
+      await expect(page.getByLabel('Pessoas atribuídas: João Authored')).toBeVisible();
+      await page.setViewportSize({ width: 360, height: 800 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Portuguese overview must fit narrow screens');
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      state.handlers['PUT /api/v1/organizations/me/role'] = () => ({ status: 400, json: { errorCode: 'REQUEST_REJECTED', message: 'Private diagnostic' } });
+      await page.locator('#own-role').locator('..').getByRole('button', { name: pt.common.actions.save, exact: true }).click();
+      await expect(page.locator('main').getByRole('alert')).toHaveText(pt.errors.organizationRoleSave);
+      await switchTo(page, state, 'en');
+      await expect(page.locator('main').getByRole('alert')).toHaveText(en.errors.organizationRoleSave);
+      await expect(page.locator('#own-role')).toHaveValue('Unsubmitted authored role');
+      assert.deepEqual(state.calls.find(c => c.method === 'PUT').body, { informativeRole: 'Unsubmitted authored role' });
+      await page.setViewportSize({ width: 360, height: 800 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Overview must fit narrow screens');
+      await page.setViewportSize({ width: 1440, height: 1000 });
+
+      await goto(page, '/organization/details');
+      await expect(page.getByRole('heading', { name: en.organization.detailsTitle })).toBeVisible();
+      await expect(page.getByLabel('1 person waiting for you', { exact: true })).toBeVisible();
+      await expect(page.locator('#organization-name')).toHaveValue(state.user.organizationName);
+      await page.locator('#organization-name').fill('  Unsubmitted authored organization  ');
+      await switchTo(page, state, 'pt-PT');
+      await expect(page.locator('#organization-name')).toHaveValue('  Unsubmitted authored organization  ');
+      let rejectName = true;
+      state.handlers['PUT /api/v1/organizations/me'] = call => {
+        if (rejectName) return { status: 409, json: { errorCode: 'REQUEST_REJECTED', message: 'Private diagnostic' } };
+        state.user = { ...state.user, organizationName: call.body.name };
+        return { status: 200, json: state.user };
+      };
+      await page.getByRole('button', { name: pt.organization.saveName, exact: true }).click();
+      await expect(page.locator('main').getByRole('alert')).toHaveText(pt.errors.organizationNameInUse);
+      await switchTo(page, state, 'en');
+      await expect(page.locator('main').getByRole('alert')).toHaveText(en.errors.organizationNameInUse);
+      await expect(page.locator('#organization-name')).toHaveValue('  Unsubmitted authored organization  ');
+      rejectName = false;
+      await page.getByRole('button', { name: en.organization.saveName, exact: true }).click();
+      await expect(page.getByRole('status')).toHaveText(en.organization.nameUpdated);
+      await switchTo(page, state, 'pt-PT');
+      await expect(page.getByRole('status')).toHaveText(pt.organization.nameUpdated);
+      assert.deepEqual(state.calls.filter(c => c.path.endsWith('/organizations/me') && c.method === 'PUT').map(c => c.body), [{ name: 'Unsubmitted authored organization' }, { name: 'Unsubmitted authored organization' }]);
+      await page.locator('#organization-name').fill('Another draft');
+      await page.getByRole('button', { name: pt.organization.discard, exact: true }).click();
+      await expect(page.locator('#organization-name')).toHaveValue('Unsubmitted authored organization');
+      await expect(page.getByRole('button', { name: pt.organization.saveName, exact: true })).toBeDisabled();
+      await page.setViewportSize({ width: 360, height: 800 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Details must fit narrow screens');
+      await page.setViewportSize({ width: 1440, height: 1000 });
+
+      await goto(page, '/organization/people?filter=waiting');
+      await expect(page.getByText('Authored applicant', { exact: true })).toBeVisible();
+      await page.getByRole('textbox', { name: pt.organization.searchPeople, exact: true }).fill('applicant');
+      await switchTo(page, state, 'en');
+      await expect(page.getByRole('textbox', { name: en.organization.searchPeople, exact: true })).toHaveValue('applicant');
+      await expect(page.getByRole('button', { name: 'Waiting for you 1', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      assert.ok(page.url().endsWith('?filter=waiting'));
+      await page.getByRole('button', { name: 'Everyone 6', exact: true }).click();
+      await page.getByRole('textbox', { name: en.organization.searchPeople, exact: true }).fill('João');
+      await page.getByRole('button', { name: 'Edit João Authored', exact: true }).click();
+      await page.locator('#member-role').fill('Unsubmitted member role');
+      await switchTo(page, state, 'pt-PT');
+      await expect(page.locator('#member-role')).toHaveValue('Unsubmitted member role');
+      await expect(page.getByRole('button', { name: 'Editar João Authored', exact: true })).toHaveAttribute('aria-expanded', 'true');
+      // MemberPanel action internals remain owned by L08B; only its retained state/shared status are checked here.
+      await page.getByRole('button', { name: 'Editar João Authored', exact: true }).click();
+      await page.getByRole('textbox', { name: pt.organization.searchPeople, exact: true }).fill('');
+      await expect(page.getByText(pt.organization.statusPlatformPending, { exact: true })).toBeVisible();
+      await expect(page.getByText(pt.organization.statusInvitationExpired, { exact: true })).toBeVisible();
+      await expect(page.getByText('Convite enviado · expira em 13/07/2027', { exact: true })).toBeVisible();
+      await page.setViewportSize({ width: 360, height: 800 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'People table must scroll inside its container');
+      if (process.env.LANGUAGE_DISCOVERY_SCREENSHOT) await page.screenshot({ path: process.env.LANGUAGE_DISCOVERY_SCREENSHOT, fullPage: true });
+      await page.setViewportSize({ width: 1440, height: 1000 });
+
+      await goto(page, '/organization/history');
+      const table = page.locator('#all-assessments');
+      await expect(table.getByText(previous.name, { exact: true })).toBeVisible();
+      await expect(table.getByText(individual.name, { exact: true })).toBeVisible();
+      await expect(table.getByText('Other organization work', { exact: true })).toHaveCount(0);
+      await table.getByRole('searchbox').fill('Authored previous');
+      await table.getByRole('combobox', { name: pt.dashboard.filterStatus }).selectOption('completed');
+      await switchTo(page, state, 'en');
+      await expect(table.getByRole('searchbox')).toHaveValue('Authored previous');
+      await expect(table.getByRole('combobox', { name: en.dashboard.filterStatus })).toHaveValue('completed');
+      await expect(table.getByText(previous.name, { exact: true })).toBeVisible();
+      await page.setViewportSize({ width: 360, height: 800 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'History must fit narrow screens');
+      await ctx.close();
+
+      const memberFlow = await fixture('en', { ...fixtures, user: { ...orgUser, role: 'USER', organizationAdministrator: false } });
+      await goto(memberFlow.page, '/organization');
+      await expect(memberFlow.page.getByText('You answer 1 module', { exact: true })).toBeVisible();
+      await switchTo(memberFlow.page, memberFlow.state, 'pt-PT');
+      await expect(memberFlow.page.getByText('Responde a 1 módulo', { exact: true })).toBeVisible();
+      const nav = memberFlow.page.getByRole('navigation', { name: pt.organization.sections });
+      assert.deepEqual(await nav.getByRole('link').allTextContents(), [pt.organization.overview, pt.organization.history]);
+      assert.equal(memberFlow.state.calls.some(c => /organizations\/me\/(members|invitations)/.test(c.path)), false);
+      await memberFlow.ctx.close();
+
+      const failed = await fixture('en', fixtures);
+      failed.state.handlers['GET /api/v1/organizations/me/members'] = () => ({ status: 502, body: 'Bad gateway' });
+      await goto(failed.page, '/organization/people');
+      await expect(failed.page.locator('main').getByRole('alert')).toHaveText(en.errors.organizationPeopleLoad);
+      await switchTo(failed.page, failed.state, 'pt-PT');
+      await expect(failed.page.locator('main').getByRole('alert')).toHaveText(pt.errors.organizationPeopleLoad);
+      await failed.ctx.close();
+      assert.deepEqual(errors, []);
+      console.log('PASS L08A organization admin/member views, retained name/profile/member drafts and filters, stable errors/notices, canonical saves, local expiry dates, history scope and narrow layouts');
+      return;
+    }
     {
       const { ctx, page, state } = await fixture();
       await goto(page, '/dashboard?keep=1');
