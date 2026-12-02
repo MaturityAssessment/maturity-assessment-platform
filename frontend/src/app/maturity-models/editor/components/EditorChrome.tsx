@@ -1,6 +1,7 @@
 import { useRef, type ChangeEvent, type ReactNode } from "react";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
-import { TopNavbarWithTabs } from "@/components";
+import { TopNavbarWithTabs, UserMenu } from "@/components";
+import { confirmLeaveEditor } from "../hooks/useUnsavedNavigationGuard";
 import EditorNoticeView from "./EditorNoticeView";
 import { EDIT_VERSION_IMPORT_WARNING } from "../model/editorImport";
 import {
@@ -114,6 +115,7 @@ export default function EditorChrome({
             >
               {importing ? "Importing..." : "Import Excel"}
             </button>
+            <UserMenu beforeLogout={() => !dirty || confirmLeaveEditor()} />
           </div>
         }
       />

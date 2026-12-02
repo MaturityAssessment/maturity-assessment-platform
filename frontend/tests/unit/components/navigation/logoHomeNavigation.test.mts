@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { createFormatter, createTranslator } from "next-intl";
+import en from "../../../../messages/en.json" with { type: "json" };
 
 const require = createRequire(import.meta.url);
 const sourceRoot = fileURLToPath(new URL("../../../../src/", import.meta.url));
@@ -31,6 +33,10 @@ function harness() {
     const exports = {};
     cache.set(filename, exports);
     const localRequire = (id: string): any => {
+      if (id === "next-intl") return {
+        useTranslations: (namespace: any) => createTranslator({ locale: "en", messages: en, namespace }),
+        useFormatter: () => createFormatter({ locale: "en" }),
+      };
       if (id === "react") return {
         ...React,
         useRef: (current: unknown) => ({ current }),

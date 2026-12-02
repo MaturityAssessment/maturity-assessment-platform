@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 
@@ -24,6 +25,7 @@ export default function Notice({
   onDismiss,
   durationMs,
 }: NoticeProps) {
+  const t = useTranslations("common");
   useEffect(() => {
     if (durationMs === null) return;
     const timeout = window.setTimeout(
@@ -49,7 +51,7 @@ export default function Notice({
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Dismiss notice"
+        aria-label={t("dismissNotice")}
         className="shrink-0 rounded p-0.5 opacity-70 transition hover:bg-black/5 hover:opacity-100"
       >
         <XMarkIcon className="h-4 w-4" aria-hidden="true" />

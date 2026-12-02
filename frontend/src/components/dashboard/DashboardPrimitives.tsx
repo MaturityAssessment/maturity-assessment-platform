@@ -1,3 +1,6 @@
+"use client";
+
+import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -81,16 +84,17 @@ export function StatusBadge({
 }: {
   status: DashboardAssessmentView["status"];
 }) {
+  const t = useTranslations("common.status");
   if (status === "draft") {
-    return <Badge color="blue">In progress</Badge>;
+    return <Badge color="blue">{t("inProgress")}</Badge>;
   }
   if (status === "pending-review") {
-    return <Badge color="amber">Pending review</Badge>;
+    return <Badge color="amber">{t("pendingReview")}</Badge>;
   }
   if (status === "changes-requested") {
-    return <Badge color="orange">Changes requested</Badge>;
+    return <Badge color="orange">{t("changesRequested")}</Badge>;
   }
-  return <Badge color="emerald">Completed</Badge>;
+  return <Badge color="emerald">{t("completed")}</Badge>;
 }
 
 export function ProgressResult({
@@ -98,6 +102,10 @@ export function ProgressResult({
 }: {
   assessment: DashboardAssessmentView;
 }) {
+  const t = useTranslations("dashboard");
+  const common = useTranslations("common.progress");
+  const format = useFormatter();
+  const progress = format.number(assessment.progress / 100, { style: "percent", maximumFractionDigits: 2 });
   if (assessment.status === "changes-requested") {
     return (
       <div className="flex min-w-32 items-center gap-2 text-sm font-medium text-orange-700">
@@ -105,7 +113,7 @@ export function ProgressResult({
           className="h-4 w-4 shrink-0"
           aria-hidden="true"
         />
-        <span>Review feedback</span>
+        <span>{t("reviewFeedback")}</span>
       </div>
     );
   }
@@ -114,7 +122,7 @@ export function ProgressResult({
     return (
       <div className="flex min-w-32 items-center gap-2 text-sm font-medium text-amber-700">
         <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>Awaiting evaluation</span>
+        <span>{t("awaitingEvaluation")}</span>
       </div>
     );
   }
@@ -128,10 +136,10 @@ export function ProgressResult({
         />
         <span className="min-w-0">
           <span className="block text-[11px] font-medium uppercase tracking-wide text-slate-400">
-            Final maturity level
+            {t("finalMaturityLevel")}
           </span>
           <span className="block truncate text-sm font-semibold text-slate-800">
-            {assessment.maturityLevel || "Not available"}
+            {assessment.maturityLevel || t("notAvailable")}
           </span>
         </span>
       </div>
@@ -141,7 +149,7 @@ export function ProgressResult({
   return (
     <div
       className="flex min-w-32 items-center gap-3"
-      aria-label={`${assessment.progress}% complete`}
+      aria-label={common("complete", { progress })}
     >
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
         <div
@@ -150,7 +158,7 @@ export function ProgressResult({
         />
       </div>
       <span className="w-9 text-right text-xs font-medium text-slate-600">
-        {assessment.progress}%
+        {progress}
       </span>
     </div>
   );

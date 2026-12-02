@@ -1527,7 +1527,7 @@ export default function AssessmentFlow() {
             </div>
           ) : null
         }
-        showUserMenu={!campaignId && assessmentStep === "intro"}
+        showUserMenu={Boolean(user)}
         showNavigationMenu={!campaignId && assessmentStep === "intro"}
         sticky={
           isAssessmentPracticePath(pathname) ||

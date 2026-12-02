@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
+import { useFormatter, useTranslations } from "next-intl";
 import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -22,7 +23,8 @@ import { useNavigationCounts } from "./useNavigationCounts";
 export default function SideNavbar() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const groups = navigationGroups(user);
+  const t = useTranslations("navigation");
+  const groups = navigationGroups(user, t);
   const counts = useNavigationCounts(user);
   // The phone menu belongs to the page it was opened on, so navigating closes it.
   const [openedOnPath, setOpenedOnPath] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export default function SideNavbar() {
   const setMobileOpen = (open: boolean) => setOpenedOnPath(open ? pathname : null);
   const drawerId = useId();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const currentLabel = activeNavigationItem(groups, pathname)?.label ?? "Maturity Assessment";
+  const currentLabel = activeNavigationItem(groups, pathname)?.label ?? t("platformName");
 
   useEffect(() => {
     if (openedOnPath !== null && openedOnPath !== pathname) setOpenedOnPath(null);
@@ -51,7 +53,7 @@ export default function SideNavbar() {
         <button
           data-help-tour="dashboard-side-nav"
           type="button"
-          aria-label="Open menu"
+          aria-label={t("openMenu")}
           aria-expanded={mobileOpen}
           aria-controls={drawerId}
           onClick={() => setMobileOpen(true)}
@@ -67,7 +69,7 @@ export default function SideNavbar() {
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
         initialFocus={closeButtonRef}
-        aria-label="Main navigation"
+        aria-label={t("main")}
         className="fixed inset-0 z-50"
       >
         <div className="fixed inset-0 lg:hidden">
@@ -85,7 +87,7 @@ export default function SideNavbar() {
                 <button
                   ref={closeButtonRef}
                   type="button"
-                  aria-label="Close menu"
+                  aria-label={t("closeMenu")}
                   onClick={() => setMobileOpen(false)}
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
                 >
@@ -117,6 +119,8 @@ interface SidebarContentProps {
 function SidebarContent({ groups, counts, pathname, closeButton }: SidebarContentProps) {
   const { user } = useAuth();
   const organizationName = user?.organizationName?.trim();
+  const t = useTranslations("navigation");
+  const format = useFormatter();
 
   return (
     <>
@@ -124,7 +128,7 @@ function SidebarContent({ groups, counts, pathname, closeButton }: SidebarConten
         <LogoHomeLink className="block min-w-0 flex-1 px-1">
           <Image
             src={logo}
-            alt="Maturity Assessment Platform"
+            alt={t("platformName")}
             className="h-auto w-44 object-contain"
             priority
           />
@@ -181,9 +185,9 @@ function SidebarContent({ groups, counts, pathname, closeButton }: SidebarConten
                         aria-hidden="true"
                         className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-indigo-600 px-1.5 text-xs font-semibold text-white"
                       >
-                        {count}
+                        {format.number(count)}
                       </span>
-                      <span className="sr-only">, {count} waiting</span>
+                      <span className="sr-only">{t("waiting", { count })}</span>
                     </>
                   )}
                 </Link>

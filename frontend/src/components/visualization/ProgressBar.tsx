@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -28,6 +29,7 @@ export default function ProgressBar({
   onNext,
   disableNext = false,
 }: ProgressBarProps) {
+  const t = useTranslations("common.progress");
   const safeTotal = total > 0 ? total : 1;
   const clampedCompleted = Math.min(Math.max(completed, 0), safeTotal);
   const percentage = Math.round((clampedCompleted / safeTotal) * 100);
@@ -39,7 +41,7 @@ export default function ProgressBar({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-            Step {clampedCompleted}/{safeTotal}
+            {t("step", { completed: clampedCompleted, total: safeTotal })}
           </p>
           {stepTitle && (
             <h2 className="mt-1 text-xl font-semibold text-gray-950">
@@ -88,7 +90,7 @@ export default function ProgressBar({
           />
         </div>
         <p className="whitespace-nowrap text-xs font-medium text-gray-600">
-          {clampedCompleted}/{safeTotal}
+          {t("count", { completed: clampedCompleted, total: safeTotal })}
         </p>
       </div>
     </section>

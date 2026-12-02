@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type MouseEvent, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -16,6 +17,7 @@ export default function LogoHomeLink({
   beforeNavigateHome,
 }: LogoHomeLinkProps) {
   const router = useRouter();
+  const t = useTranslations("common.actions");
   const navigating = useRef(false);
 
   const handleClick = async (event: MouseEvent<HTMLAnchorElement>) => {
@@ -35,8 +37,8 @@ export default function LogoHomeLink({
   return (
     <Link
       href="/dashboard"
-      aria-label="Go to home"
-      title="Go to home"
+      aria-label={t("home")}
+      title={t("home")}
       className={`shrink-0 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${className}`}
       // Page-owned saving takes precedence over document-level link guards.
       data-navigation-guard={beforeNavigateHome ? "page" : undefined}

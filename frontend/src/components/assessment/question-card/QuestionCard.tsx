@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cva } from "class-variance-authority";
 import Tippy from "@tippyjs/react";
 import {
@@ -101,6 +102,7 @@ export function QuestionCard({
   anchors,
   children,
 }: QuestionCardProps) {
+  const assistant = useTranslations("assistant");
   const disabled = status === "disabled";
   // Review markers remain visible when a dependency disables the answer.
   const indicatorStatus = disabled && feedback
@@ -153,15 +155,15 @@ export function QuestionCard({
               <div className="flex shrink-0 flex-wrap items-center gap-1 self-end sm:self-start">
                 {headerActions}
                 {onAskAssistant && (
-                  <Tippy content="Ask the assistant about this item">
+                  <Tippy content={assistant("askAboutItem")}>
                     <button
                       type="button"
                       onClick={onAskAssistant}
                       className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                      aria-label="Ask the assistant about this item"
+                      aria-label={assistant("askAboutItem")}
                     >
                       <Bot className="h-4 w-4" aria-hidden="true" />
-                      <span className="hidden sm:inline">Ask assistant</span>
+                      <span className="hidden sm:inline">{assistant("ask")}</span>
                     </button>
                   </Tippy>
                 )}

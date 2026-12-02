@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import apiClient from "@/api/axios";
 import {
-  AGENT_CHAT_CONTEXTS,
   buildAgentContextPrompt,
   type AgentChatContext,
 } from "./agentChatContexts";
@@ -36,24 +36,10 @@ function createThreadId(): string {
   return `thread_${Date.now().toString(36)}_${randomPart}`;
 }
 
-function getRequestErrorMessage(requestError: unknown): string {
-  const error = requestError as {
-    errorMessage?: string;
-    response?: { data?: { message?: string } };
-  };
-
-  return (
-    error?.errorMessage ||
-    error?.response?.data?.message ||
-    "The assistant is not available yet. Check the IAedu API configuration and try again."
-  );
-}
-
 export function useAgentChat({
   context,
   contextDetails,
 }: UseAgentChatOptions) {
-  const contextConfig = AGENT_CHAT_CONTEXTS[context];
   const systemPrompt = useMemo(
     () => buildAgentContextPrompt(context, contextDetails),
     [context, contextDetails]
@@ -69,13 +55,11 @@ export function useAgentChat({
   const activeSessionRef = useRef(session);
   activeSessionRef.current = session;
 
-  const [messages, setMessages] = useState<AgentChatMessage[]>([
-    { role: "assistant", content: contextConfig.welcomeMessage },
-  ]);
+  const [messages, setMessages] = useState<AgentChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isInitializing, setIsInitializing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RequestErrorKey | null>(null);
 
   const initializeSession = useCallback(
     (targetSession: AgentChatSession): Promise<void> => {
@@ -114,19 +98,17 @@ export function useAgentChat({
   );
 
   useEffect(() => {
-    setMessages([
-      { role: "assistant", content: contextConfig.welcomeMessage },
-    ]);
+    setMessages([]);
     setDraft("");
     setError(null);
     setIsSending(false);
 
     initializeSession(session).catch((requestError: unknown) => {
       if (activeSessionRef.current === session) {
-        setError(getRequestErrorMessage(requestError));
+        setError(requestErrorKey(requestError, "assistantUnavailable"));
       }
     });
-  }, [contextConfig.welcomeMessage, initializeSession, session]);
+  }, [initializeSession, session]);
 
   const sendMessage = useCallback(async () => {
     const question = draft.trim();
@@ -148,7 +130,7 @@ export function useAgentChat({
       const response = await apiClient.post<{ answer: string }>(
         "/api/v1/assistant/chat",
         {
-          messages: nextMessages.slice(1),
+          messages: nextMessages,
           threadId: session.threadId,
         }
       );
@@ -161,7 +143,7 @@ export function useAgentChat({
       }
     } catch (requestError: unknown) {
       if (activeSessionRef.current === session) {
-        setError(getRequestErrorMessage(requestError));
+        setError(requestErrorKey(requestError, "assistantUnavailable"));
         setMessages(nextMessages);
       }
     } finally {
@@ -179,6 +161,5 @@ export function useAgentChat({
     isSending,
     isInitializing,
     error,
-    inputPlaceholder: contextConfig.inputPlaceholder,
   };
 }

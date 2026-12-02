@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import apiClient from "@/api/axios";
 import { UserDTO } from "@/api/types";
+import SettingsButton from "@/components/settings/SettingsButton";
 import OrganizationAccessStatus from "@/components/auth/OrganizationAccessStatus";
 import CompleteProfileForm from "@/components/auth/CompleteProfileForm";
 import { currentReturnTo } from "@/lib/authRedirect";
@@ -107,7 +108,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }}
     >
       {user?.passwordChangeRequired ? (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+        <div className="relative flex min-h-screen items-center justify-center bg-slate-50 p-6">
+          <div className="absolute right-4 top-4"><SettingsButton /></div>
           <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <ChangePasswordForm required onSuccess={() => handleLogout(`/login?status=password-changed&returnTo=${encodeURIComponent(currentReturnTo())}`)} />
             <button type="button" onClick={() => handleLogout("/login")}
@@ -117,14 +119,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           </div>
         </div>
       ) : user?.profileCompletionRequired ? (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+        <div className="relative flex min-h-screen items-center justify-center bg-slate-50 p-6">
+          <div className="absolute right-4 top-4"><SettingsButton /></div>
           <div className="w-full max-w-md rounded-xl border bg-white p-6 shadow-sm">
             <CompleteProfileForm onSuccess={refreshUserData} />
             <button className="mt-5 text-sm" onClick={() => handleLogout(`/login?returnTo=${encodeURIComponent(currentReturnTo())}`)}>Sign out</button>
           </div>
         </div>
       ) : user && user.organizationAccess !== "ACTIVE" ? (
-        <OrganizationAccessStatus user={user} refresh={refreshUserData} signOut={() => handleLogout(`/login?returnTo=${encodeURIComponent(currentReturnTo())}`)} />
+        <div className="relative">
+          <div className="absolute right-4 top-4"><SettingsButton /></div>
+          <OrganizationAccessStatus user={user} refresh={refreshUserData} signOut={() => handleLogout(`/login?returnTo=${encodeURIComponent(currentReturnTo())}`)} />
+        </div>
       ) : children}
     </AuthContext.Provider>
   );

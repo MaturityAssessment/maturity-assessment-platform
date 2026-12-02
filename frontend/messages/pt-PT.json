@@ -7,17 +7,135 @@
     "skipToMainContent": "Saltar para o conteúdo principal",
     "actions": {
       "retry": "Tentar novamente",
-      "home": "Ir para o início"
+      "home": "Ir para o início",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "A guardar...",
+      "back": "Voltar",
+      "next": "Seguinte",
+      "done": "Concluir"
     },
     "errors": {
       "unexpectedTitle": "Ocorreu um erro",
       "unexpectedDescription": "Não foi possível apresentar a página. Tente novamente.",
       "notFoundTitle": "Página não encontrada",
       "notFoundDescription": "Não foi possível encontrar a página que pediu."
+    },
+    "loading": "A carregar...",
+    "closeModal": "Fechar janela",
+    "dismissNotice": "Fechar aviso",
+    "dismissNotification": "Fechar notificação",
+    "roles": {
+      "user": "Utilizador",
+      "member": "Membro",
+      "organizationAdmin": "Administrador da organização",
+      "platformAdmin": "Administrador da plataforma",
+      "admin": "Administrador",
+      "curator": "Curador",
+      "membership": "{role} · {organization}"
+    },
+    "status": {
+      "inProgress": "Em curso",
+      "pendingReview": "A aguardar revisão",
+      "changesRequested": "Alterações solicitadas",
+      "completed": "Concluído"
+    },
+    "progress": {
+      "step": "Passo {completed, number}/{total, number}",
+      "count": "{completed, number}/{total, number}",
+      "complete": "{progress} concluído"
     }
   },
   "errors": {
     "invalidLocale": "Escolha um idioma disponível.",
-    "localeSaveFailed": "Não foi possível guardar o idioma. Tente novamente."
+    "localeSaveFailed": "Não foi possível guardar o idioma. Tente novamente.",
+    "unauthorized": "A sua sessão já não está disponível. Inicie sessão novamente.",
+    "invalidCredentials": "O email ou a palavra-passe está incorreto.",
+    "insufficientPermissions": "Não tem permissão para realizar esta ação.",
+    "resourceNotFound": "Não foi possível encontrar o item pedido.",
+    "internalServerError": "O serviço está temporariamente indisponível. Tente novamente.",
+    "uploadTooLarge": "O ficheiro é demasiado grande. Escolha um ficheiro mais pequeno e tente novamente.",
+    "badRequest": "Verifique os dados introduzidos e tente novamente.",
+    "requestRejected": "Não foi possível concluir esta ação. Verifique os dados e tente novamente.",
+    "requestFailed": "Não foi possível concluir o pedido. Tente novamente.",
+    "assistantUnavailable": "O assistente está indisponível de momento. Tente novamente mais tarde."
+  },
+  "settings": {
+    "title": "Definições",
+    "account": "Conta",
+    "name": "Nome",
+    "email": "Email",
+    "organization": "Organização",
+    "role": "Função",
+    "notSet": "Por definir",
+    "none": "Nenhuma",
+    "password": "Palavra-passe",
+    "changePassword": "Alterar palavra-passe",
+    "passwordSignOut": "Ao alterá-la, termina a sessão em todos os dispositivos.",
+    "language": {
+      "title": "Idioma",
+      "label": "Idioma da interface",
+      "saved": "Idioma guardado."
+    }
+  },
+  "navigation": {
+    "workspace": "Área de trabalho",
+    "home": "Início",
+    "organization": "Organização",
+    "campaigns": "Campanhas",
+    "modelLibrary": "Biblioteca de modelos",
+    "reviewing": "Revisão",
+    "evaluations": "Revisões",
+    "platformAdmin": "Administração da plataforma",
+    "usersApprovals": "Utilizadores e aprovações",
+    "allAssessments": "Todas as avaliações",
+    "models": "Modelos",
+    "domains": "Domínios",
+    "openUserMenu": "Abrir menu do utilizador",
+    "help": "Ajuda",
+    "resources": "Recursos",
+    "signOut": "Terminar sessão",
+    "openMenu": "Abrir menu",
+    "closeMenu": "Fechar menu",
+    "main": "Navegação principal",
+    "goBack": "Voltar",
+    "platformName": "Plataforma de avaliação de maturidade",
+    "waiting": ", {count, plural, one {# pendente} other {# pendentes}}"
+  },
+  "dashboard": {
+    "loading": "A carregar o painel",
+    "reviewFeedback": "Consultar comentários da revisão",
+    "awaitingEvaluation": "A aguardar revisão",
+    "finalMaturityLevel": "Nível de maturidade final",
+    "notAvailable": "Indisponível"
+  },
+  "tours": {
+    "pageTour": "Visita guiada da página",
+    "progress": "Sugestão {current, number} de {total, number}",
+    "skipPageTour": "Saltar visita guiada da página",
+    "skip": "Saltar visita guiada",
+    "optional": "Visita guiada opcional",
+    "accept": "Mostrar visita guiada",
+    "dismiss": "Explorar sem ajuda",
+    "note": "Pode iniciar esta visita a qualquer momento através do ícone de ajuda."
+  },
+  "assistant": {
+    "title": "Assistente de avaliação",
+    "description": "Obtenha orientação enquanto realiza as tarefas de avaliação de maturidade.",
+    "responding": "O assistente está a responder",
+    "send": "Enviar mensagem",
+    "open": "Abrir assistente de avaliação",
+    "message": "Mensagem para o assistente",
+    "dashboard": {
+      "welcome": "Faz-me questões sobre avaliações de maturidade, evidências, pontuação ou próximos passos de melhoria.",
+      "placeholder": "O que são avaliações de maturidade..."
+    },
+    "assessment": {
+      "welcome": "Peça ajuda para compreender este item da avaliação ou preparar a sua resposta.",
+      "placeholder": "Peça ajuda com este item da avaliação..."
+    },
+    "itemHelp": "Ajuda com este item da avaliação",
+    "askAboutItem": "Pedir ajuda ao assistente sobre este item",
+    "ask": "Pedir ajuda ao assistente"
   }
 }

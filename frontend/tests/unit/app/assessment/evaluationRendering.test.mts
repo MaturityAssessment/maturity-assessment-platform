@@ -5,8 +5,13 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as renderStatic } from "react-dom/server";
 import ts from "typescript";
+import { NextIntlClientProvider } from "next-intl";
+import en from "../../../../messages/en.json" with { type: "json" };
+
+const renderToStaticMarkup = (node: Parameters<typeof renderStatic>[0]) =>
+  renderStatic(createElement(NextIntlClientProvider, { locale: "en", messages: en, children: node }));
 
 const require = createRequire(import.meta.url);
 const sourceRoot = fileURLToPath(new URL("../../../../src/", import.meta.url));

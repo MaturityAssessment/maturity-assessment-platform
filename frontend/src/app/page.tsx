@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button, PageLoading } from "@/components";
 import { useAuth } from "@/context";
+import SettingsButton from "@/components/settings/SettingsButton";
 import Link from "next/link";
 
 export default function Home() {
@@ -25,7 +26,8 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+    <div className="relative min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="absolute right-4 top-4"><SettingsButton /></div>
       <div className="text-center space-y-6">
         <div>
           <h1 className="text-4xl font-bold text-gray-900 mb-4">

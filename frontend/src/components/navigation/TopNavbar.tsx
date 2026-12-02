@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -30,6 +31,7 @@ export default function TopNavbar({
   sticky = false,
   beforeNavigateHome,
 }: TopNavbarProps) {
+  const t = useTranslations("navigation");
   return (
     <header
       className={`shrink-0 border-b border-slate-200 bg-white ${
@@ -41,15 +43,15 @@ export default function TopNavbar({
           {backButton && (
             <Link
               href={backButton.href}
-              aria-label={backButton.label ?? "Go back"}
-              title={backButton.label ?? "Go back"}
+              aria-label={backButton.label ?? t("goBack")}
+              title={backButton.label ?? t("goBack")}
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
           )}
           <LogoHomeLink beforeNavigateHome={beforeNavigateHome}>
-            <Image src={logoIcon} alt="Maturity Assessment Platform" className="h-11 w-11 shrink-0 object-contain" priority />
+            <Image src={logoIcon} alt={t("platformName")} className="h-11 w-11 shrink-0 object-contain" priority />
           </LogoHomeLink>
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{title}</h1>
@@ -59,7 +61,7 @@ export default function TopNavbar({
 
         <div className="flex shrink-0 items-center gap-4">
           {rightActions}
-          {showUserMenu && <UserMenu />}
+          {showUserMenu && <UserMenu beforeLogout={beforeNavigateHome} />}
         </div>
       </div>
     </header>

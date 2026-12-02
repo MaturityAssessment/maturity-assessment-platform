@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -27,6 +28,7 @@ const defaultDuration = (variant: "error" | "success") =>
   variant === "success" ? 5000 : 8000;
 
 export function AlertNotification({ payload, onDismiss }: AlertNotificationProps) {
+  const t = useTranslations("common");
   useEffect(() => {
     if (!payload) return;
     const ms =
@@ -91,7 +93,7 @@ export function AlertNotification({ payload, onDismiss }: AlertNotificationProps
                 type="button"
                 onClick={onDismiss}
                 className="shrink-0 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                aria-label="Dismiss notification"
+                aria-label={t("dismissNotification")}
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>

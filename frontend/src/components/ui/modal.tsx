@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import React from "react";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
@@ -13,6 +14,7 @@ interface ModalProps {
   maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl" | "4xl" | "full";
   closeButtonDisabled?: boolean;
   showCloseButton?: boolean;
+  unmountOnClose?: boolean;
   className?: string;
 }
 
@@ -35,11 +37,14 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidth = "md",
   closeButtonDisabled = false,
   showCloseButton = true,
+  unmountOnClose = true,
   className = "",
 }) => {
+  const t = useTranslations("common");
   return (
     <Dialog
       open={isOpen}
+      unmount={unmountOnClose}
       onClose={() => { if (!closeButtonDisabled) onClose(); }}
       className="fixed inset-0 z-50"
     >
@@ -58,7 +63,7 @@ export const Modal: React.FC<ModalProps> = ({
                   onClick={onClose}
                   disabled={closeButtonDisabled}
                   className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  aria-label="Close modal"
+                  aria-label={t("closeModal")}
                 >
                   <XMarkIcon className="w-5 h-5" />
                 </button>

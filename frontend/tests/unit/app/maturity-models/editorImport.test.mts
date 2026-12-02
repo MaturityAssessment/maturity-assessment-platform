@@ -254,11 +254,12 @@ function component(relative: string, exportName = "default") {
   }).outputText;
   const mocks: Record<string, any> = {
     react: { ...React, useRef: (current: unknown) => ({ current }) },
-    "@/components": { TopNavbar: "navbar", TopNavbarWithTabs: "navbar", Notice: "notice" },
+    "@/components": { TopNavbar: "navbar", TopNavbarWithTabs: "navbar", UserMenu: "user-menu", Notice: "notice" },
     "./EditorNoticeView": { __esModule: true, default: "notice-view" },
     "./components/EditorNoticeView": { __esModule: true, default: "notice-view" },
     "../model/editorTypes": { EDITOR_STEPS }, "../model/editorImport": importModule,
     "../model/editorCodes": codeModule, "@/config/textLimits": { TEXT_LIMITS },
+    "../hooks/useUnsavedNavigationGuard": { confirmLeaveEditor: () => true },
   };
   new Function("require", "exports", code)((id: string) => mocks[id] ?? require(id), exports);
   return exports[exportName];

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import LanguageSettings from "@/components/settings/LanguageSettings";
 import { KeyRound } from "lucide-react";
 import { useAuth } from "@/context";
 import { Modal } from "@/components/ui/modal";
@@ -14,6 +16,9 @@ interface SettingsDialogProps {
 /** Account settings, opened from the account menu so people keep their place. */
 export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps) {
   const { user, handleLogout } = useAuth();
+  const t = useTranslations("settings");
+  const common = useTranslations("common");
+  const [languagePending, setLanguagePending] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
 
   const close = () => {
@@ -22,15 +27,16 @@ export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps)
   };
 
   const details = [
-    { label: "Name", value: user?.name?.trim() || "Not set" },
-    { label: "Email", value: user?.email ?? "" },
-    { label: "Organization", value: user?.organizationName?.trim() || "None" },
+    { id: "name", label: t("name"), value: user?.name?.trim() || t("notSet") },
+    { id: "email", label: t("email"), value: user?.email ?? "" },
+    { id: "organization", label: t("organization"), value: user?.organizationName?.trim() || t("none") },
     {
-      label: "Role",
+      id: "role",
+      label: t("role"),
       value: [
-        user?.organizationAdministrator ? "Organization admin" : "Member",
-        ...(user?.role === "ADMIN" ? ["Platform admin"] : []),
-        ...(user?.role === "CURATOR" ? ["Curator"] : []),
+        common(user?.organizationAdministrator ? "roles.organizationAdmin" : "roles.member"),
+        ...(user?.role === "ADMIN" ? [common("roles.platformAdmin")] : []),
+        ...(user?.role === "CURATOR" ? [common("roles.curator")] : []),
       ],
     },
   ];
@@ -41,22 +47,23 @@ export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps)
     <Modal
       isOpen={isOpen}
       onClose={close}
-      title="Settings"
+      title={t("title")}
+      closeButtonDisabled={languagePending}
       maxWidth="lg"
       className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
     >
       <div className="space-y-6">
         <section aria-labelledby="settings-account">
           <h3 id="settings-account" className="text-sm font-semibold text-slate-900">
-            Account
+            {t("account")}
           </h3>
           <dl className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200">
             {details.map((detail) => (
-              <div key={detail.label} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[8rem_1fr] sm:gap-4">
+              <div key={detail.id} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[8rem_1fr] sm:gap-4">
                 <dt className="text-sm text-slate-500">{detail.label}</dt>
                 <dd className="min-w-0 break-words text-sm text-slate-900">
                   {Array.isArray(detail.value)
-                    ? detail.value.map((line) => <span key={line} className="block">{line}</span>)
+                    ? detail.value.map((line, index) => <span key={index} className="block">{line}</span>)
                     : detail.value}
                 </dd>
               </div>
@@ -64,9 +71,14 @@ export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps)
           </dl>
         </section>
 
+        <section aria-labelledby="settings-language">
+          <h3 id="settings-language" className="mb-3 text-sm font-semibold text-slate-900">{t("language.title")}</h3>
+          <LanguageSettings onPendingChange={setLanguagePending} />
+        </section>
+
         <section aria-labelledby="settings-password">
           <h3 id="settings-password" className="text-sm font-semibold text-slate-900">
-            Password
+            {t("password")}
           </h3>
           {changingPassword ? (
             <div className="mt-3 rounded-lg border border-slate-200 p-4">
@@ -79,13 +91,13 @@ export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps)
                 onClick={() => setChangingPassword(false)}
                 className="mt-3 w-full rounded-md py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
               >
-                Cancel
+                {common("actions.cancel")}
               </button>
             </div>
           ) : (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3">
               <p className="min-w-0 flex-1 basis-48 text-sm text-slate-600">
-                Changing it signs you out on every device.
+                {t("passwordSignOut")}
               </p>
               <button
                 type="button"
@@ -93,7 +105,7 @@ export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps)
                 className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
               >
                 <KeyRound className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                Change password
+                {t("changePassword")}
               </button>
             </div>
           )}

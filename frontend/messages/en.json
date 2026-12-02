@@ -7,17 +7,135 @@
     "skipToMainContent": "Skip to main content",
     "actions": {
       "retry": "Try again",
-      "home": "Go to home"
+      "home": "Go to home",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving...",
+      "back": "Back",
+      "next": "Next",
+      "done": "Done"
     },
     "errors": {
       "unexpectedTitle": "Something went wrong",
       "unexpectedDescription": "The page could not be displayed. Please try again.",
       "notFoundTitle": "Page not found",
       "notFoundDescription": "The page you requested could not be found."
+    },
+    "loading": "Loading...",
+    "closeModal": "Close modal",
+    "dismissNotice": "Dismiss notice",
+    "dismissNotification": "Dismiss notification",
+    "roles": {
+      "user": "User",
+      "member": "Member",
+      "organizationAdmin": "Organization admin",
+      "platformAdmin": "Platform admin",
+      "admin": "Admin",
+      "curator": "Curator",
+      "membership": "{role} · {organization}"
+    },
+    "status": {
+      "inProgress": "In progress",
+      "pendingReview": "Pending review",
+      "changesRequested": "Changes requested",
+      "completed": "Completed"
+    },
+    "progress": {
+      "step": "Step {completed, number}/{total, number}",
+      "count": "{completed, number}/{total, number}",
+      "complete": "{progress} complete"
     }
   },
   "errors": {
     "invalidLocale": "Choose a supported language.",
-    "localeSaveFailed": "Your language could not be saved. Please try again."
+    "localeSaveFailed": "Your language could not be saved. Please try again.",
+    "unauthorized": "Your session is no longer available. Please sign in again.",
+    "invalidCredentials": "The email or password is incorrect.",
+    "insufficientPermissions": "You do not have permission to perform this action.",
+    "resourceNotFound": "The requested item could not be found.",
+    "internalServerError": "The service is temporarily unavailable. Please try again.",
+    "uploadTooLarge": "The file is too large. Choose a smaller file and try again.",
+    "badRequest": "Check the information you entered and try again.",
+    "requestRejected": "This action could not be completed. Check your information and try again.",
+    "requestFailed": "The request could not be completed. Please try again.",
+    "assistantUnavailable": "The assistant is currently unavailable. Please try again later."
+  },
+  "settings": {
+    "title": "Settings",
+    "account": "Account",
+    "name": "Name",
+    "email": "Email",
+    "organization": "Organization",
+    "role": "Role",
+    "notSet": "Not set",
+    "none": "None",
+    "password": "Password",
+    "changePassword": "Change password",
+    "passwordSignOut": "Changing it signs you out on every device.",
+    "language": {
+      "title": "Language",
+      "label": "Interface language",
+      "saved": "Language saved."
+    }
+  },
+  "navigation": {
+    "workspace": "Workspace",
+    "home": "Home",
+    "organization": "Organization",
+    "campaigns": "Campaigns",
+    "modelLibrary": "Model library",
+    "reviewing": "Reviewing",
+    "evaluations": "Evaluations",
+    "platformAdmin": "Platform admin",
+    "usersApprovals": "Users & approvals",
+    "allAssessments": "All assessments",
+    "models": "Models",
+    "domains": "Domains",
+    "openUserMenu": "Open user menu",
+    "help": "Help",
+    "resources": "Resources",
+    "signOut": "Sign out",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "main": "Main navigation",
+    "goBack": "Go back",
+    "platformName": "Maturity Assessment Platform",
+    "waiting": ", {count, plural, one {# waiting} other {# waiting}}"
+  },
+  "dashboard": {
+    "loading": "Loading dashboard",
+    "reviewFeedback": "Review feedback",
+    "awaitingEvaluation": "Awaiting evaluation",
+    "finalMaturityLevel": "Final maturity level",
+    "notAvailable": "Not available"
+  },
+  "tours": {
+    "pageTour": "Page tour",
+    "progress": "Tip {current, number} of {total, number}",
+    "skipPageTour": "Skip page tour",
+    "skip": "Skip tour",
+    "optional": "Optional guided tour",
+    "accept": "Show me around",
+    "dismiss": "Explore on my own",
+    "note": "You can start this tour anytime from the help icon."
+  },
+  "assistant": {
+    "title": "Assessment assistant",
+    "description": "Get quick guidance while you work through maturity assessment tasks.",
+    "responding": "Assistant is responding",
+    "send": "Send message",
+    "open": "Open assessment assistant",
+    "message": "Message to the assistant",
+    "dashboard": {
+      "welcome": "Ask me about maturity assessments, evidence, scoring, or next improvement steps.",
+      "placeholder": "Ask a question about maturity assessments..."
+    },
+    "assessment": {
+      "welcome": "Ask me for help understanding this assessment item or preparing your answer.",
+      "placeholder": "Ask for help with this assessment item..."
+    },
+    "itemHelp": "Help with this assessment item",
+    "askAboutItem": "Ask the assistant about this item",
+    "ask": "Ask assistant"
   }
 }

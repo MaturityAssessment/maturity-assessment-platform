@@ -3,6 +3,7 @@
 import type { QuestionResponseValue } from "@/components/assessment/question-card";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   ArrowDown,
   ArrowUp,
@@ -121,6 +122,8 @@ export default function AssessmentStep({
   const [animatePracticeTransition, setAnimatePracticeTransition] =
     useState(false);
   const [assistantContext, setAssistantContext] = useState<string | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const assistant = useTranslations("assistant");
 
   activePracticeKeyRef.current = activePracticeKey;
 
@@ -196,6 +199,7 @@ export default function AssessmentStep({
     question: Question,
     evaluation?: QuestionEvaluationResponse
   ) => {
+    setAssistantOpen(true);
     setAssistantContext(
       buildAssessmentAssistantContext({
         modelName,
@@ -484,11 +488,11 @@ export default function AssessmentStep({
 
       {assistantEnabled && (
         <AgentChatModal
-          isOpen={assistantContext !== null}
-          onClose={() => setAssistantContext(null)}
+          isOpen={assistantOpen}
+          onClose={() => setAssistantOpen(false)}
           context="assessment"
           contextDetails={assistantContext ?? undefined}
-          title="Help with this assessment item"
+          title={assistant("itemHelp")}
         />
       )}
     </div>

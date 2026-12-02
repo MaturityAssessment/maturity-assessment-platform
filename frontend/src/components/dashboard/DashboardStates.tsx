@@ -1,8 +1,12 @@
+"use client";
+
+import { useTranslations } from "next-intl";
 import { Button } from "@/components";
 
 export function DashboardLoading() {
+  const t = useTranslations("dashboard");
   return (
-    <div className="space-y-6" aria-label="Loading dashboard">
+    <div className="space-y-6" aria-label={t("loading")}>
       {[210, 250, 330].map((height) => (
         <div
           key={height}
@@ -24,11 +28,12 @@ export function DashboardError({
   message: string;
   onRetry: () => void;
 }) {
+  const t = useTranslations("common.actions");
   return (
     <div className="rounded-xl border border-red-200 bg-white px-6 py-12 text-center shadow-sm">
       <p className="font-medium text-red-700">{message}</p>
       <Button className="mt-4" onClick={onRetry}>
-        Try again
+        {t("retry")}
       </Button>
     </div>
   );

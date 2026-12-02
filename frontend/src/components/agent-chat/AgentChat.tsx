@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { Bot, Loader2, Send, User } from "lucide-react";
 import type { AgentChatContext } from "./agentChatContexts";
 import { useAgentChat } from "./useAgentChat";
@@ -16,6 +17,8 @@ export default function AgentChat({
   contextDetails,
   hideHeader = false,
 }: AgentChatProps) {
+  const t = useTranslations("assistant");
+  const errors = useTranslations("errors");
   const {
     messages,
     draft,
@@ -23,8 +26,9 @@ export default function AgentChat({
     sendMessage,
     isSending,
     error,
-    inputPlaceholder,
   } = useAgentChat({ context, contextDetails });
+  // The fixed welcome is presentation, never conversation state or API input.
+  const displayedMessages = [{ role: "assistant" as const, content: t(`${context}.welcome`) }, ...messages];
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const canSend = useMemo(
@@ -52,11 +56,10 @@ export default function AgentChat({
         <div className="flex items-center justify-between gap-4 p-4 pb-0">
           <div>
             <h2 className="text-2xl font-semibold text-gray-900">
-              Assessment assistant
+              {t("title")}
             </h2>
             <p className="mt-1 text-sm text-gray-600">
-              Get quick guidance while you work through maturity assessment
-              tasks.
+              {t("description")}
             </p>
           </div>
         </div>
@@ -64,7 +67,7 @@ export default function AgentChat({
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-          {messages.map((message, index) => (
+          {displayedMessages.map((message, index) => (
             <div
               key={`${message.role}-${index}`}
               className={`flex gap-3 ${
@@ -94,7 +97,7 @@ export default function AgentChat({
           ))}
 
           {isSending && (
-            <div className="flex gap-3" aria-label="Assistant is responding">
+            <div className="flex gap-3" role="status" aria-label={t("responding")}>
               <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-blue-100 text-blue-700">
                 <Bot className="h-4 w-4" />
               </div>
@@ -110,7 +113,7 @@ export default function AgentChat({
             role="alert"
             className="flex-none border-t border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"
           >
-            {error}
+            {errors(error)}
           </div>
         )}
 
@@ -131,14 +134,15 @@ export default function AgentChat({
               }}
               rows={2}
               className="max-h-32 min-h-11 flex-1 resize-y rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              placeholder={inputPlaceholder}
+              placeholder={t(`${context}.placeholder`)}
+              aria-label={t("message")}
               disabled={isSending}
             />
             <button
               type="submit"
               disabled={!canSend}
               className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-md bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
-              aria-label="Send message"
+              aria-label={t("send")}
             >
               {isSending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

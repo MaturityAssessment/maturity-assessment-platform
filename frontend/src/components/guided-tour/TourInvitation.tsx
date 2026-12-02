@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { CircleHelp, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -21,15 +22,16 @@ export default function TourInvitation({
   description,
   onAccept,
   onDismiss,
-  acceptLabel = "Show me around",
-  dismissLabel = "Explore on my own",
-  note = "You can start this tour anytime from the help icon.",
+  acceptLabel,
+  dismissLabel,
+  note,
   compact = false,
   className,
 }: TourInvitationProps) {
+  const t = useTranslations("tours");
   return (
     <section
-      aria-label="Optional guided tour"
+      aria-label={t("optional")}
       className={cn(
         "relative overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-r from-white via-white to-indigo-50/80 shadow-sm",
         compact ? "px-4 py-3.5 sm:px-5" : "p-5 sm:p-6",
@@ -70,17 +72,17 @@ export default function TourInvitation({
             </p>
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
               <CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />
-              {note}
+              {note ?? t("note")}
             </p>
           </div>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2 sm:pl-[3.25rem] lg:pl-0">
           <Button type="button" onClick={onAccept}>
-            {acceptLabel}
+            {acceptLabel ?? t("accept")}
           </Button>
           <Button type="button" variant="outline" onClick={onDismiss}>
-            {dismissLabel}
+            {dismissLabel ?? t("dismiss")}
           </Button>
         </div>
       </div>

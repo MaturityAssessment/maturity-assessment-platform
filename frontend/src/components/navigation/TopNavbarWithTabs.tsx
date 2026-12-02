@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import logoIcon from "../../../images/map-logo-icon.png";
 import LogoHomeLink from "./LogoHomeLink";
@@ -22,6 +23,7 @@ export default function TopNavbarWithTabs({
   tabsLabel,
   beforeNavigateHome,
 }: TopNavbarWithTabsProps) {
+  const t = useTranslations("navigation");
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-4 pt-5 sm:px-6 lg:px-10">
@@ -30,7 +32,7 @@ export default function TopNavbarWithTabs({
             <LogoHomeLink beforeNavigateHome={beforeNavigateHome}>
               <Image
                 src={logoIcon}
-                alt="Maturity Assessment Platform"
+                alt={t("platformName")}
                 className="h-10 w-10 shrink-0 object-contain"
                 priority
               />

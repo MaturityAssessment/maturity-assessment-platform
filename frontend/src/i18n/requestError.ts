@@ -1,0 +1,34 @@
+import type { Messages } from "next-intl";
+
+export type RequestErrorKey = keyof Messages["errors"];
+
+const codeMessages: Record<string, RequestErrorKey> = {
+  UNAUTHORIZED: "unauthorized",
+  INVALID_CREDENTIALS: "invalidCredentials",
+  INSUFFICIENT_PERMISSIONS: "insufficientPermissions",
+  RESOURCE_NOT_FOUND: "resourceNotFound",
+  INTERNAL_SERVER_ERROR: "internalServerError",
+  UPLOAD_TOO_LARGE: "uploadTooLarge",
+  BAD_REQUEST: "badRequest",
+  REQUEST_REJECTED: "requestRejected",
+  ASSISTANT_UNAVAILABLE: "assistantUnavailable",
+};
+
+/** Return a display key; never interpret or expose diagnostic server wording. */
+export function requestErrorKey(error: unknown, fallback?: RequestErrorKey): RequestErrorKey {
+  const failure = error as { errorCode?: unknown; response?: { status?: number; data?: { errorCode?: unknown } } } | null;
+  const code = failure?.errorCode ?? failure?.response?.data?.errorCode;
+  if (typeof code === "string" && Object.hasOwn(codeMessages, code)) {
+    // Broad validation/rejection codes do not describe the operation's remedy.
+    if (fallback && (code === "BAD_REQUEST" || code === "REQUEST_REJECTED")) return fallback;
+    return codeMessages[code];
+  }
+
+  switch (failure?.response?.status) {
+    case 401: return "unauthorized";
+    case 403: return "insufficientPermissions";
+    case 404: return "resourceNotFound";
+    case 413: return "uploadTooLarge";
+    default: return fallback ?? "requestFailed";
+  }
+}

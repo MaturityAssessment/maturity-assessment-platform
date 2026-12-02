@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   useCallback,
   useEffect,
@@ -67,8 +68,10 @@ export default function GuidedTour({
   open,
   steps,
   onExit,
-  label = "Page tour",
+  label,
 }: GuidedTourProps) {
+  const t = useTranslations("tours");
+  const actions = useTranslations("common.actions");
   const [mounted, setMounted] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<TourRect | null>(null);
@@ -269,7 +272,7 @@ export default function GuidedTour({
         key={step.id}
         ref={dialogRef}
         role="dialog"
-        aria-roledescription={label}
+        aria-roledescription={label ?? t("pageTour")}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={`${descriptionId} ${progressId}`}
@@ -298,7 +301,7 @@ export default function GuidedTour({
                 className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-600"
                 aria-live="polite"
               >
-                Tip {activeIndex + 1} of {steps.length}
+                {t("progress", { current: activeIndex + 1, total: steps.length })}
               </p>
               <h2
                 id={titleId}
@@ -311,7 +314,7 @@ export default function GuidedTour({
               type="button"
               onClick={() => exitTour("skipped")}
               className="-mr-2 -mt-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-              aria-label="Skip page tour"
+              aria-label={t("skipPageTour")}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -342,7 +345,7 @@ export default function GuidedTour({
               onClick={() => exitTour("skipped")}
               className="rounded-lg px-2 py-2 text-sm font-semibold text-slate-500 transition hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
             >
-              Skip tour
+              {t("skip")}
             </button>
 
             <div className="ml-auto flex items-center gap-2">
@@ -353,7 +356,7 @@ export default function GuidedTour({
                   className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-300"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  Back
+                  {actions("back")}
                 </button>
               )}
               <button
@@ -365,7 +368,7 @@ export default function GuidedTour({
                 }
                 className="inline-flex min-h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2"
               >
-                {isLastStep ? "Done" : "Next"}
+                {isLastStep ? actions("done") : actions("next")}
               </button>
             </div>
           </div>

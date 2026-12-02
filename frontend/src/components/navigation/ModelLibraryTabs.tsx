@@ -1,8 +1,11 @@
+"use client";
+
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 const tabs = [
-  { href: "/maturity-models", label: "Models" },
-  { href: "/domains", label: "Domains" },
+  { href: "/maturity-models", label: "models" },
+  { href: "/domains", label: "domains" },
 ] as const;
 
 interface ModelLibraryTabsProps {
@@ -11,8 +14,9 @@ interface ModelLibraryTabsProps {
 
 /** Switches between the two views of the model library: models and their domains. */
 export default function ModelLibraryTabs({ current }: ModelLibraryTabsProps) {
+  const t = useTranslations("navigation");
   return (
-    <nav aria-label="Model library" className="mb-8 flex gap-6 border-b border-slate-200">
+    <nav aria-label={t("modelLibrary")} className="mb-8 flex gap-6 border-b border-slate-200">
       {tabs.map((tab) => {
         const active = tab.href === current;
         return (
@@ -26,7 +30,7 @@ export default function ModelLibraryTabs({ current }: ModelLibraryTabsProps) {
                 : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900"
             }`}
           >
-            {tab.label}
+            {t(tab.label)}
           </Link>
         );
       })}
