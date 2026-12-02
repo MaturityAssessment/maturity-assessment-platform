@@ -1,3 +1,7 @@
+import type { useTranslations, useFormatter } from "next-intl";
+export type DashboardTranslator = ReturnType<typeof useTranslations<never>>;
+export type DashboardFormatter = ReturnType<typeof useFormatter>;
+
 import type { AssessmentResponse, MaturityModelSummary } from "@/api/types";
 import type {
   DashboardAssessmentStatus,
@@ -27,16 +31,17 @@ export function getAssessmentModel(
 
 export function getAssessmentName(
   assessment: AssessmentResponse,
-  models: ModelDetails
+  models: ModelDetails,
+  t: DashboardTranslator
 ) {
   if (assessment.name?.trim()) return assessment.name;
   const model = getAssessmentModel(assessment, models);
   if (model) return model.name;
-  if (assessment.domainName) return `${assessment.domainName} assessment`;
+  if (assessment.domainName) return t("dashboard.domainAssessment", { domain: assessment.domainName });
   if (assessment.maturityModelId) {
-    return `Maturity Model #${assessment.maturityModelId}`;
+    return t("dashboard.modelId", { id: assessment.maturityModelId });
   }
-  return "Maturity assessment";
+  return t("dashboard.assessmentFallback");
 }
 
 export function getAssessmentVersion(
@@ -51,12 +56,13 @@ export function getAssessmentVersion(
 
 export function getAssessmentDomain(
   assessment: AssessmentResponse,
-  models: ModelDetails
+  models: ModelDetails,
+  t: DashboardTranslator
 ) {
   return (
     assessment.domainName ??
     getAssessmentModel(assessment, models)?.domainName ??
-    "General"
+    t("dashboard.generalDomain")
   );
 }
 
@@ -113,61 +119,43 @@ export function canOpenAssessment(assessment: AssessmentResponse) {
   );
 }
 
-export function formatRelativeDate(value: string, now = Date.now()) {
-  const timestamp = new Date(value).getTime();
-  if (!Number.isFinite(timestamp)) return "Recently";
-
-  const elapsed = Math.max(0, now - timestamp);
-  const minute = 60 * 1000;
-  const hour = 60 * minute;
-  const day = 24 * hour;
-
-  if (elapsed < minute) return "Just now";
-  if (elapsed < hour) {
-    const minutes = Math.floor(elapsed / minute);
-    return `${minutes} min${minutes === 1 ? "" : "s"} ago`;
-  }
-  if (elapsed < day) {
-    const hours = Math.floor(elapsed / hour);
-    return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  }
-  if (elapsed < 7 * day) {
-    const days = Math.floor(elapsed / day);
-    return `${days} day${days === 1 ? "" : "s"} ago`;
-  }
-
+export function formatRelativeDate(value: string, t: DashboardTranslator, format: DashboardFormatter, now = Date.now()) {
   const date = new Date(value);
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year:
-      date.getFullYear() === new Date(now).getFullYear()
-        ? undefined
-        : "numeric",
-  });
+  const timestamp = date.getTime();
+  if (!Number.isFinite(timestamp)) return t("dashboard.recently");
+  const elapsed = Math.max(0, now - timestamp);
+  const minute = 60 * 1000, hour = 60 * minute, day = 24 * hour;
+  if (elapsed < minute) return t("dashboard.justNow");
+  if (elapsed < hour) return t("dashboard.minutesAgo", { count: Math.floor(elapsed / minute) });
+  if (elapsed < day) return t("dashboard.hoursAgo", { count: Math.floor(elapsed / hour) });
+  if (elapsed < 7 * day) return t("dashboard.daysAgo", { count: Math.floor(elapsed / day) });
+  return format.dateTime(date, { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, month: "short", day: "numeric", year: date.getFullYear() === new Date(now).getFullYear() ? undefined : "numeric" });
 }
 
 export function buildAssessmentView(
   assessment: AssessmentResponse,
   models: ModelDetails,
+  t: DashboardTranslator,
+  format: DashboardFormatter,
   now = Date.now()
 ): DashboardAssessmentView {
   const status = getAssessmentStatus(assessment);
   return {
     assessment,
     id: assessment.id,
-    name: getAssessmentName(assessment, models),
-    domain: getAssessmentDomain(assessment, models),
+    name: getAssessmentName(assessment, models, t),
+    domain: getAssessmentDomain(assessment, models, t),
+    domainKey: `domain:${assessment.domainName ?? getAssessmentModel(assessment, models)?.domainName ?? ""}`,
     domainIconKey: getAssessmentModel(assessment, models)?.domainIconKey,
     domainColorKey: getAssessmentModel(assessment, models)?.domainColorKey,
     version: getAssessmentVersion(assessment, models),
     progress: getAssessmentProgress(assessment, models),
     scorePercentage: getAssessmentScorePercentage(assessment, models),
-    maturityLevel: assessment.scoreState === "withheld" ? "Withheld" : assessment.overallMaturityLevel ?? "",
+    maturityLevel: assessment.scoreState === "withheld" ? t("dashboard.withheld") : assessment.overallMaturityLevel ?? "",
     updatedAtTime: getAssessmentTime(assessment),
     updatedLabel: formatRelativeDate(
       assessment.updatedAt || assessment.createdAt,
-      now
+      t, format, now
     ),
     status,
     isDraft: status === "draft",
@@ -175,4 +163,15 @@ export function buildAssessmentView(
     isCompleted: status === "completed",
     canOpen: canOpenAssessment(assessment),
   };
+}
+
+export function invitationStatusLabel(status: string | undefined, t: DashboardTranslator) {
+  switch (status) {
+    case "PENDING": return t("dashboard.invitationStatuses.PENDING");
+    case "ACCEPTED": return t("dashboard.invitationStatuses.ACCEPTED");
+    case "DECLINED": return t("dashboard.invitationStatuses.DECLINED");
+    case "REVOKED": return t("dashboard.invitationStatuses.REVOKED");
+    case "EXPIRED": return t("dashboard.invitationStatuses.EXPIRED");
+    default: return t("dashboard.invitationUnknown");
+  }
 }

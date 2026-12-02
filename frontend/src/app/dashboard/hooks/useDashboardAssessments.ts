@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations, useFormatter } from "next-intl";
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useFreshnessRefresh from "@/hooks/useFreshnessRefresh";
 import apiClient from "@/api/axios";
@@ -11,11 +13,13 @@ import {
 } from "../dashboardAssessments";
 
 export default function useDashboardAssessments() {
+  const t = useTranslations();
+  const format = useFormatter();
   const [assessments, setAssessments] = useState<AssessmentResponse[]>([]);
   const [modelDetails, setModelDetails] = useState<ModelDetails>({});
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [error, setError] = useState<RequestErrorKey | null>(null);
+  const [refreshError, setRefreshError] = useState<RequestErrorKey | null>(null);
   const loadingRef = useRef(false);
   const mounted = useRef(true);
 
@@ -39,8 +43,8 @@ export default function useDashboardAssessments() {
     } catch (loadError) {
       console.error("Error loading dashboard:", loadError);
       if (mounted.current) {
-        if (silent) setRefreshError("Evidence freshness could not be refreshed. Values shown are from the last successful check.");
-        else setError("We could not load your assessments. Please try again.");
+        if (silent) setRefreshError(requestErrorKey(loadError, "freshnessRefreshFailed"));
+        else setError(requestErrorKey(loadError, "dashboardLoadFailed"));
       }
     } finally {
       loadingRef.current = false;
@@ -69,9 +73,9 @@ export default function useDashboardAssessments() {
   const assessmentViews = useMemo(() => {
     const now = Date.now();
     return sortedAssessments.map((assessment) =>
-      buildAssessmentView(assessment, modelDetails, now)
+      buildAssessmentView(assessment, modelDetails, t, format, now)
     );
-  }, [modelDetails, sortedAssessments]);
+  }, [modelDetails, sortedAssessments, t, format]);
   const draftViews = useMemo(
     () => assessmentViews.filter((assessment) => assessment.isDraft && assessment.assessment.permissions?.canEditResponses !== false),
     [assessmentViews]
@@ -88,9 +92,9 @@ export default function useDashboardAssessments() {
     draftViews,
     draftAssessments,
     loading,
-    error,
+    error: error ? t(`errors.${error}`) : null,
     retry: () => loadAssessments(),
-    refreshError,
+    refreshError: refreshError ? t(`errors.${refreshError}`) : null,
     removeAssessment,
   };
 }

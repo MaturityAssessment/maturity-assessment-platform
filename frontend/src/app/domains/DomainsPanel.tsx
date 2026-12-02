@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations, useFormatter, useLocale } from "next-intl";
+
 import { useMemo, useState } from "react";
 import {
   ArrowDown,
@@ -80,17 +82,20 @@ export default function DomainsPanel({
   onEditAppearance: (domain: Domain) => void;
   onDelete: (domain: Domain) => void;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
+  const locale = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
 
   const visibleDomains = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
+    const normalizedQuery = searchQuery.trim().toLocaleLowerCase(locale);
     const filtered = domains.filter(
       (domain) =>
         !normalizedQuery ||
         [domain.name, domain.description].some((value) =>
-          value?.toLocaleLowerCase().includes(normalizedQuery)
+          value?.toLocaleLowerCase(locale).includes(normalizedQuery)
         )
     );
 
@@ -107,14 +112,14 @@ export default function DomainsPanel({
             Number(Boolean(b.hasActiveMaturityModel));
           break;
         case "name":
-          comparison = a.name.localeCompare(b.name);
+          comparison = a.name.localeCompare(b.name, locale);
           break;
       }
 
-      if (comparison === 0) comparison = a.name.localeCompare(b.name);
+      if (comparison === 0) comparison = a.name.localeCompare(b.name, locale);
       return sortDirection === "asc" ? comparison : -comparison;
     });
-  }, [domains, searchQuery, sortDirection, sortKey]);
+  }, [domains, searchQuery, sortDirection, sortKey, locale]);
 
   const handleSort = (nextSortKey: SortKey) => {
     if (nextSortKey === sortKey) {
@@ -128,23 +133,23 @@ export default function DomainsPanel({
   return (
     <DashboardPanel
       id="all-domains"
-      title="All domains"
-      description={`${domains.length} domain${domains.length === 1 ? "" : "s"} in your workspace`}
+      title={t("domains.all")}
+      description={t("domains.workspaceCount", { count: domains.length })}
     >
       {domains.length === 0 ? (
         <EmptyState
-          title="No assessment domains yet"
+          title={t("domains.empty")}
           description={
             canManage
-              ? "Create your first domain to organize maturity models and assessment content."
-              : "There are currently no assessment domains available to view."
+              ? t("domains.createFirst")
+              : t("domains.emptyDescription")
           }
         />
       ) : (
         <>
           <div className="mb-5">
             <label className="relative block min-w-0">
-              <span className="sr-only">Search domains</span>
+              <span className="sr-only">{t("domains.search")}</span>
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                 aria-hidden="true"
@@ -153,7 +158,7 @@ export default function DomainsPanel({
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search domains"
+                placeholder={t("domains.search")}
                 className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               />
               {searchQuery && (
@@ -161,7 +166,7 @@ export default function DomainsPanel({
                   type="button"
                   onClick={() => setSearchQuery("")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                  aria-label="Clear search"
+                  aria-label={t("common.actions.clearSearch")}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -171,8 +176,7 @@ export default function DomainsPanel({
 
           <div className="mb-2 flex min-h-6 items-center justify-between gap-4 text-xs text-slate-500">
             <span aria-live="polite">
-              Showing {visibleDomains.length} of {domains.length} domain
-              {domains.length === 1 ? "" : "s"}
+              {t("domains.showing", { visible: visibleDomains.length, total: domains.length })}
             </span>
             {searchQuery.trim() && (
               <button
@@ -180,23 +184,23 @@ export default function DomainsPanel({
                 onClick={() => setSearchQuery("")}
                 className="font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               >
-                Clear search
+                {t("common.actions.clearSearch")}
               </button>
             )}
           </div>
 
           {visibleDomains.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center">
-              <h3 className="font-semibold text-slate-900">No domains found</h3>
+              <h3 className="font-semibold text-slate-900">{t("domains.noMatches")}</h3>
               <p className="mt-1 text-sm text-slate-500">
-                Try a different search term.
+                {t("domains.adjustSearch")}
               </p>
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
                 className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               >
-                Clear search
+                {t("common.actions.clearSearch")}
               </button>
             </div>
           ) : (
@@ -205,16 +209,16 @@ export default function DomainsPanel({
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                     <SortableHeader
-                      label="Domain"
+                      label={t("models.domain")}
                       sortKey="name"
                       activeSortKey={sortKey}
                       direction={sortDirection}
                       onSort={handleSort}
                       className="pb-2 pr-5"
                     />
-                    <th className="px-5 pb-3">Description</th>
+                    <th className="px-5 pb-3">{t("domains.description")}</th>
                     <SortableHeader
-                      label="Models"
+                      label={t("models.models")}
                       sortKey="models"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -222,7 +226,7 @@ export default function DomainsPanel({
                       className="px-5 pb-2"
                     />
                     <SortableHeader
-                      label="Active model"
+                      label={t("domains.activeModel")}
                       sortKey="active"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -230,7 +234,7 @@ export default function DomainsPanel({
                       className="px-5 pb-2"
                     />
                     {canManage && (
-                      <th className="pb-3 pl-5 text-right">Actions</th>
+                      <th className="pb-3 pl-5 text-right">{t("common.actionsLabel")}</th>
                     )}
                   </tr>
                 </thead>
@@ -251,22 +255,22 @@ export default function DomainsPanel({
                               {domain.name}
                             </span>
                             <span className="mt-0.5 block text-xs text-slate-500">
-                              Domain #{domain.id}
+                              {t("domains.id", { id: domain.id })}
                             </span>
                           </span>
                         </div>
                       </td>
                       <td className="max-w-md px-5 py-4 text-sm leading-5 text-slate-600">
                         <span className="line-clamp-2">
-                          {domain.description || "No description provided."}
+                          {domain.description || t("models.noDescription")}
                         </span>
                       </td>
                       <td className="px-5 py-4 text-sm font-medium tabular-nums text-slate-700">
-                        {domain.maturityModelCount ?? 0}
+                        {format.number(domain.maturityModelCount ?? 0)}
                       </td>
                       <td className="px-5 py-4">
                         <Badge color={domain.hasActiveMaturityModel ? "emerald" : "slate"}>
-                          {domain.hasActiveMaturityModel ? "Available" : "Not available"}
+                          {domain.hasActiveMaturityModel ? t("domains.available") : t("domains.unavailable")}
                         </Badge>
                       </td>
                       {canManage && (
@@ -276,8 +280,8 @@ export default function DomainsPanel({
                               type="button"
                               onClick={() => onEditAppearance(domain)}
                               className="rounded-md p-2 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                              aria-label={`Edit ${domain.name} appearance`}
-                              title="Edit icon and color"
+                              aria-label={t("domains.editLabel", { name: domain.name })}
+                              title={t("domains.editAppearance")}
                             >
                               <Pencil className="h-4 w-4" />
                             </button>
@@ -285,8 +289,8 @@ export default function DomainsPanel({
                               type="button"
                               onClick={() => onDelete(domain)}
                               className="rounded-md p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
-                              aria-label={`Delete ${domain.name} domain`}
-                              title="Delete domain"
+                              aria-label={t("domains.deleteLabel", { name: domain.name })}
+                              title={t("domains.delete")}
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>

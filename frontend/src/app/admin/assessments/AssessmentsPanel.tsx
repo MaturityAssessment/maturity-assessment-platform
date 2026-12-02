@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations, useFormatter } from "next-intl";
 
 import { useMemo, useState } from "react";
 import { Search, Trash2, X } from "lucide-react";
@@ -65,6 +66,8 @@ export default function AssessmentsPanel({
   onReview: (assessmentId: number) => void;
   onDelete: (assessment: AssessmentResponse) => void;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
   const [activeMode, setActiveMode] = useState<AssessmentMode>("NORMAL");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -74,10 +77,10 @@ export default function AssessmentsPanel({
       assessments
         .map((assessment) => ({
           assessment,
-          view: buildAssessmentView(assessment, models),
+          view: buildAssessmentView(assessment, models, t, format),
         }))
         .sort((left, right) => right.view.updatedAtTime - left.view.updatedAtTime),
-    [assessments, models]
+    [assessments, models, t, format]
   );
 
   const normalItems = useMemo(

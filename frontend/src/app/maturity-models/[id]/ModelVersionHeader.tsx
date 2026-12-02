@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslations } from "next-intl";
 import {
   CalendarDays,
   ChevronRight,
@@ -31,17 +34,18 @@ export default function ModelVersionHeader({
   activeTab: VersionTab;
   actions: ReactNode;
 }) {
+  const t = useTranslations();
   return (
     <header className="mb-8">
       <nav
-        aria-label="Breadcrumb"
+        aria-label={t("common.breadcrumb")}
         className="mb-6 flex min-w-0 items-center gap-2 text-xs font-medium text-slate-500"
       >
         <Link
           href="/maturity-models"
           className="rounded px-1 py-0.5 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
         >
-          Maturity models
+          {t("models.title")}
         </Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <Link
@@ -52,7 +56,7 @@ export default function ModelVersionHeader({
         </Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="text-indigo-600" aria-current="page">
-          Version details
+          {t("models.versionDetails")}
         </span>
       </nav>
 
@@ -69,7 +73,7 @@ export default function ModelVersionHeader({
 
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                {model.domainName ?? "Maturity model"}
+                {model.domainName ?? t("models.model")}
               </p>
 
               <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
@@ -81,23 +85,23 @@ export default function ModelVersionHeader({
                 </span>
                 {isActive ? (
                   <Badge color="emerald" outlined className="gap-1 px-2 py-1 text-[11px] ring-emerald-600/10">
-                    Active
+                    {t("models.active")}
                   </Badge>
                 ) : (
                   <Badge color="slate" dot className="gap-1.5 px-2 py-1 text-[11px]">
-                    Inactive
+                    {t("models.inactive")}
                   </Badge>
                 )}
               </div>
 
               <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
-                {model.description?.trim() || "No model description provided."}
+                {model.description?.trim() || t("models.noModelDescription")}
               </p>
 
               {createdAt && (
                 <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-slate-400">
                   <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                  Created {createdAt}
+                  {t("models.createdAt", { date: createdAt })}
                 </p>
               )}
             </div>
@@ -107,7 +111,7 @@ export default function ModelVersionHeader({
         </div>
 
         <nav
-          aria-label="Version views"
+          aria-label={t("models.versionViews")}
           className="flex gap-1 border-t border-slate-200 bg-slate-50/60 px-3 sm:px-5"
         >
           <Link
@@ -120,7 +124,7 @@ export default function ModelVersionHeader({
             }`}
           >
             <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-            Overview
+            {t("models.overview")}
           </Link>
           <Link
             href={`/maturity-models/${modelRootId}/versions/${versionId}?tab=structure`}
@@ -132,7 +136,7 @@ export default function ModelVersionHeader({
             }`}
           >
             <GitBranch className="h-4 w-4" aria-hidden="true" />
-            Structure
+            {t("models.structure")}
           </Link>
         </nav>
       </section>

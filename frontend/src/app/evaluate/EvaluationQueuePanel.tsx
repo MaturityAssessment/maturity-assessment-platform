@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations, useFormatter } from "next-intl";
 
 import { useMemo, useState } from "react";
 import {
@@ -101,6 +102,8 @@ export default function EvaluationQueuePanel({
   onReview: (assessmentId: number) => void;
   onDelete: (assessmentId: number) => void;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
   const [searchQuery, setSearchQuery] = useState("");
   const [domainFilter, setDomainFilter] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("submitted");
@@ -113,15 +116,15 @@ export default function EvaluationQueuePanel({
         return {
           assessment,
           model: getAssessmentModel(assessment, models),
-          name: getAssessmentName(assessment, models),
-          domain: getAssessmentDomain(assessment, models),
+          name: getAssessmentName(assessment, models, t),
+          domain: getAssessmentDomain(assessment, models, t),
           version: getAssessmentVersion(assessment, models),
           submitter: assessment.userEmail || "Unknown submitter",
           submittedAt,
           submittedAtTime: new Date(submittedAt).getTime(),
         };
       }),
-    [assessments, models]
+    [assessments, models, t]
   );
 
   const domains = useMemo(
@@ -389,7 +392,7 @@ export default function EvaluationQueuePanel({
                           className="whitespace-nowrap px-5 py-4 text-sm text-slate-600"
                           title={new Date(item.submittedAt).toLocaleString()}
                         >
-                          {formatRelativeDate(item.submittedAt)}
+                          {formatRelativeDate(item.submittedAt, t, format)}
                         </td>
                         <td className="px-5 py-4">
                           <StatusBadge status="pending-review" />

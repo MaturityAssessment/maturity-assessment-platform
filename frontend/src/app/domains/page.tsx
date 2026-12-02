@@ -1,5 +1,8 @@
 "use client";
 
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
+import { useTranslations } from "next-intl";
+
 import React, { useEffect, useRef, useState } from "react";
 import ModelLibraryTabs from "@/components/navigation/ModelLibraryTabs";
 import { useRouter } from "next/navigation";
@@ -22,12 +25,13 @@ import {
 } from "@/lib/domainAppearance";
 
 const DomainsPage = () => {
+  const t = useTranslations();
   const router = useRouter();
   const { isAuthenticated, user: currentUser } = useAuth();
   const [domains, setDomains] = useState<Domain[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [error, setError] = useState<RequestErrorKey | null>(null);
+  const [successMessage, setSuccessMessage] = useState<{ key: "created" | "updated" | "deleted"; name: string } | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [domainToDelete, setDomainToDelete] = useState<Domain | null>(null);
@@ -53,14 +57,7 @@ const DomainsPage = () => {
       setError(null);
     } catch (err: any) {
       console.error("Error fetching domains:", err);
-      if (err.response?.status === 403) {
-        const errorMessage =
-          err.response?.data?.message ||
-          "You do not have access to view domains.";
-        setError(errorMessage);
-      } else {
-        setError("Failed to load domains. Please try again later.");
-      }
+      setError(requestErrorKey(err, "domainsLoadFailed"));
     } finally {
       setLoading(false);
     }
@@ -82,15 +79,12 @@ const DomainsPage = () => {
       );
       setDomainToEdit(null);
       setError(null);
-      setSuccessMessage(`Domain "${domain.name}" appearance updated.`);
+      setSuccessMessage({ key: "updated", name: domain.name });
       setTimeout(() => setSuccessMessage(null), 5000);
     } catch (err: any) {
       console.error("Error updating domain appearance:", err);
-      const message =
-        err.response?.data?.message ||
-        "Failed to update the domain appearance. Please try again.";
-      setError(message);
-      throw new Error(message);
+      setError(requestErrorKey(err, "domainUpdateFailed"));
+      throw err;
     }
   };
 
@@ -100,23 +94,11 @@ const DomainsPage = () => {
       setDomains([...domains, response.data]);
       setIsCreateModalOpen(false);
       setError(null);
-      setSuccessMessage(`Domain "${domainData.name}" created successfully.`);
+      setSuccessMessage({ key: "created", name: domainData.name });
       setTimeout(() => setSuccessMessage(null), 5000);
     } catch (err: any) {
       console.error("Error creating domain:", err);
-      if (err.response?.status === 403) {
-        setError(
-          err.response?.data?.message ||
-            "Access denied. Only CURATOR or ADMIN users can create domains."
-        );
-      } else if (err.response?.status === 400) {
-        const errorMsg =
-          err.response?.data?.message ||
-          "Invalid data. Domain name might already be in use.";
-        setError(errorMsg);
-      } else {
-        setError("Failed to create domain. Please try again.");
-      }
+      setError(requestErrorKey(err, "domainCreateFailed"));
       throw err;
     }
   };
@@ -130,25 +112,11 @@ const DomainsPage = () => {
       setIsDeleteModalOpen(false);
       setDomainToDelete(null);
       setError(null);
-      setSuccessMessage(
-        `Domain "${domainToDelete.name}" deleted successfully.`
-      );
+      setSuccessMessage({ key: "deleted", name: domainToDelete.name });
       setTimeout(() => setSuccessMessage(null), 5000);
     } catch (err: any) {
       console.error("Error deleting domain:", err);
-      if (err.response?.status === 403) {
-        setError(
-          err.response?.data?.message ||
-            "Access denied. Only CURATOR or ADMIN users can delete domains."
-        );
-      } else if (err.response?.status === 400) {
-        const errorMsg =
-          err.response?.data?.message ||
-          "Cannot delete domain. It may have associated maturity models.";
-        setError(errorMsg);
-      } else {
-        setError("Failed to delete domain. Please try again.");
-      }
+      setError(requestErrorKey(err, "domainDeleteFailed"));
     }
   };
 
@@ -157,7 +125,7 @@ const DomainsPage = () => {
       <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
         <main className="min-w-0 flex-1">
-          <PageLoading message="Loading domains..." />
+          <PageLoading message={t("domains.loading")} />
         </main>
       </div>
     );
@@ -172,15 +140,15 @@ const DomainsPage = () => {
             <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
-                  Model library
+                  {t("navigation.modelLibrary")}
                 </p>
                 <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                  Domains
+                  {t("domains.title")}
                 </h1>
                 <p className="mt-2 text-sm text-slate-600 sm:text-base">
                   {canManage
-                    ? "Create and manage the domains used to organize maturity models."
-                    : "Explore the domains used to organize maturity models."}
+                    ? t("domains.manageDescription")
+                    : t("domains.exploreDescription")}
                 </p>
               </div>
               {canManage && (
@@ -190,7 +158,7 @@ const DomainsPage = () => {
                   className="inline-flex min-h-11 w-fit items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  Create domain
+                  {t("domains.create")}
                 </button>
               )}
             </header>
@@ -198,13 +166,13 @@ const DomainsPage = () => {
 
             {error && (
               <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-                {error}
+                {error && t(`errors.${error}`)}
               </div>
             )}
 
             {successMessage && (
               <div className="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-700">
-                {successMessage}
+                {successMessage && t(`domains.${successMessage.key}`, { name: successMessage.name })}
               </div>
             )}
 
@@ -256,6 +224,7 @@ const DomainsPage = () => {
             setError(null);
           }}
           onConfirm={handleDeleteDomain}
+          error={error}
         />
       )}
     </>
@@ -272,6 +241,7 @@ const CreateDomainModal = ({
   onSubmit: (data: CreateDomainRequest) => void;
   isOpen: boolean;
 }) => {
+  const t = useTranslations();
   const [formData, setFormData] = useState<CreateDomainRequest>({
     name: "",
     description: "",
@@ -280,7 +250,7 @@ const CreateDomainModal = ({
   });
   const iconManuallySelected = useRef(false);
   const colorManuallySelected = useRef(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RequestErrorKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
@@ -291,7 +261,7 @@ const CreateDomainModal = ({
     setSubmitting(true);
 
     if (!formData.name.trim()) {
-      setError("Domain name is required");
+      setError("domainNameRequired");
       setSubmitting(false);
       return;
     }
@@ -313,7 +283,8 @@ const CreateDomainModal = ({
       iconManuallySelected.current = false;
       colorManuallySelected.current = false;
     } catch (err) {
-      // Error is handled in parent
+      setError(requestErrorKey(err, "domainCreateFailed"));
+      // The parent also retains the request error
     } finally {
       setSubmitting(false);
     }
@@ -323,7 +294,7 @@ const CreateDomainModal = ({
     <Modal
       isOpen={true}
       onClose={onClose}
-      title="Create Domain"
+      title={t("domains.create")}
       maxWidth="md"
       footer={
         <div className="flex justify-end space-x-3">
@@ -332,7 +303,7 @@ const CreateDomainModal = ({
             onClick={onClose}
             className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
           >
-            Cancel
+            {t("common.actions.cancel")}
           </button>
           <button
             type="submit"
@@ -340,15 +311,15 @@ const CreateDomainModal = ({
             disabled={submitting}
             className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {submitting ? "Creating..." : "Create Domain"}
+            {submitting ? t("domains.creating") : t("domains.create")}
           </button>
         </div>
       }
     >
-      <form id="create-domain-form" onSubmit={handleSubmit}>
+      <form id="create-domain-form" noValidate onSubmit={handleSubmit}>
         {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-            {error}
+          <div role="alert" className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+            {error && t(`errors.${error}`)}
           </div>
         )}
         <div className="mb-4">
@@ -356,7 +327,7 @@ const CreateDomainModal = ({
             htmlFor="domain-name"
             className="block text-sm font-medium text-gray-700 mb-1"
           >
-            Name <span className="text-red-500">*</span>
+            {t("domains.name")} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -377,7 +348,7 @@ const CreateDomainModal = ({
               });
             }}
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            placeholder="e.g., Cybersecurity"
+            placeholder={t("domains.namePlaceholder")}
           />
         </div>
         <DomainAppearancePicker
@@ -399,7 +370,7 @@ const CreateDomainModal = ({
             htmlFor="domain-description"
             className="block text-sm font-medium text-gray-700 mb-1"
           >
-            Description
+            {t("domains.description")}
           </label>
           <textarea
             id="domain-description"
@@ -409,7 +380,7 @@ const CreateDomainModal = ({
             }
             rows={3}
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            placeholder="Optional description for this domain"
+            placeholder={t("domains.descriptionPlaceholder")}
           />
         </div>
       </form>
@@ -428,11 +399,12 @@ const EditDomainAppearanceModal = ({
   onSubmit: (data: UpdateDomainAppearanceRequest) => Promise<void>;
   isOpen: boolean;
 }) => {
+  const t = useTranslations();
   const [appearance, setAppearance] = useState<UpdateDomainAppearanceRequest>({
     iconKey: domain.iconKey ?? suggestDomainIcon(domain.name),
     colorKey: domain.colorKey ?? deterministicDomainColor(domain.name),
   });
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RequestErrorKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
@@ -444,11 +416,7 @@ const EditDomainAppearanceModal = ({
     try {
       await onSubmit(appearance);
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Could not update the domain appearance."
-      );
+      setError(requestErrorKey(submitError, "domainUpdateFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -458,7 +426,7 @@ const EditDomainAppearanceModal = ({
     <Modal
       isOpen
       onClose={onClose}
-      title={`Edit ${domain.name} appearance`}
+      title={t("domains.editLabel", { name: domain.name })}
       maxWidth="md"
       footer={
         <div className="flex justify-end space-x-3">
@@ -468,7 +436,7 @@ const EditDomainAppearanceModal = ({
             disabled={submitting}
             className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
           >
-            Cancel
+            {t("common.actions.cancel")}
           </button>
           <button
             type="submit"
@@ -476,15 +444,15 @@ const EditDomainAppearanceModal = ({
             disabled={submitting}
             className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {submitting ? "Saving..." : "Save appearance"}
+            {submitting ? t("common.actions.saving") : t("domains.saveAppearance")}
           </button>
         </div>
       }
     >
       <form id="edit-domain-appearance-form" onSubmit={handleSubmit}>
         {error && (
-          <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-            {error}
+          <div role="alert" className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-red-700">
+            {error && t(`errors.${error}`)}
           </div>
         )}
         <DomainAppearancePicker
@@ -512,16 +480,18 @@ const DomainAppearancePicker = ({
   colorKey: string;
   onIconChange: (iconKey: string) => void;
   onColorChange: (colorKey: string) => void;
-}) => (
+}) =>  {
+  const t = useTranslations();
+  return (
   <>
     <div className="mb-4">
-      <p className="mb-2 block text-sm font-medium text-gray-700">Icon</p>
+      <p className="mb-2 block text-sm font-medium text-gray-700">{t("domains.icon")}</p>
       <div className="grid grid-cols-5 gap-2">
         {DOMAIN_ICON_KEYS.map((candidateIconKey) => (
           <button
             key={candidateIconKey}
             type="button"
-            aria-label={`Use ${candidateIconKey} icon`}
+            aria-label={t("domains.useIcon", { name: t(`domains.icons.${candidateIconKey}`) })}
             aria-pressed={iconKey === candidateIconKey}
             onClick={() => onIconChange(candidateIconKey)}
             className={`flex h-11 items-center justify-center rounded-md border transition ${
@@ -541,13 +511,13 @@ const DomainAppearancePicker = ({
       </div>
     </div>
     <div className="mb-6">
-      <p className="mb-2 block text-sm font-medium text-gray-700">Color</p>
+      <p className="mb-2 block text-sm font-medium text-gray-700">{t("domains.color")}</p>
       <div className="flex flex-wrap gap-2">
         {DOMAIN_COLOR_KEYS.map((candidateColorKey) => (
           <button
             key={candidateColorKey}
             type="button"
-            aria-label={`Use ${candidateColorKey} color`}
+            aria-label={t("domains.useColor", { name: t(`domains.colors.${candidateColorKey}`) })}
             aria-pressed={colorKey === candidateColorKey}
             onClick={() => onColorChange(candidateColorKey)}
             className={`rounded-md p-1 transition ${
@@ -568,26 +538,30 @@ const DomainAppearancePicker = ({
     </div>
   </>
 );
+};
 
 // Delete Confirmation Modal Component
 const DeleteConfirmModal = ({
   domain,
   onClose,
   onConfirm,
+  error,
   isOpen,
 }: {
   domain: Domain;
   onClose: () => void;
   onConfirm: () => void;
+  error: RequestErrorKey | null;
   isOpen: boolean;
 }) => {
+  const t = useTranslations();
   if (!isOpen) return null;
 
   return (
     <Modal
       isOpen={true}
       onClose={onClose}
-      title="Confirm Delete Domain"
+      title={t("domains.deleteTitle")}
       maxWidth="md"
       footer={
         <div className="flex justify-end space-x-3">
@@ -596,25 +570,24 @@ const DeleteConfirmModal = ({
             onClick={onClose}
             className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
           >
-            Cancel
+            {t("common.actions.cancel")}
           </button>
           <button
             type="button"
             onClick={onConfirm}
             className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
           >
-            Delete
+            {t("common.actions.delete")}
           </button>
         </div>
       }
     >
+      {error && <p role="alert" className="mb-3 text-sm text-red-700">{t(`errors.${error}`)}</p>}
       <p className="text-gray-700">
-        Are you sure you want to delete the domain{" "}
-        <span className="font-semibold">{domain.name}</span>? This action cannot
-        be undone.
+        {t.rich("domains.deleteDescription", { name: domain.name, domain: chunks => <span className="font-semibold">{chunks}</span> })}
       </p>
       <p className="text-sm text-gray-500 mt-2">
-        Note: Domains with associated maturity models cannot be deleted.
+        {t("domains.deleteNote")}
       </p>
     </Modal>
   );

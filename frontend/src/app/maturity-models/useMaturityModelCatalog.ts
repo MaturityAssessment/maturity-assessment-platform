@@ -1,13 +1,15 @@
 "use client";
 
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import apiClient from "@/api/axios";
 import { Domain, MaturityModelSummary } from "@/api/types";
-import { AlertNotificationPayload } from "@/components";
 import { useAuth } from "@/context";
 import { groupMaturityModels } from "./catalog";
 
 export default function useMaturityModelCatalog() {
+  const t = useTranslations();
   const { user } = useAuth();
   const [maturityModels, setMaturityModels] = useState<MaturityModelSummary[]>(
     []
@@ -17,7 +19,7 @@ export default function useMaturityModelCatalog() {
   const [listLoadFailed, setListLoadFailed] = useState(false);
   const [domainsLoadFailed, setDomainsLoadFailed] = useState(false);
   const [notification, setNotification] =
-    useState<AlertNotificationPayload | null>(null);
+    useState<{ scope: "models" | "domains"; issue: RequestErrorKey } | null>(null);
 
   const dismissNotification = useCallback(() => setNotification(null), []);
 
@@ -36,12 +38,7 @@ export default function useMaturityModelCatalog() {
       console.error("Error fetching maturity models:", modelsResult.reason);
       setMaturityModels([]);
       setListLoadFailed(true);
-      setNotification({
-        variant: "error",
-        title: "Could not load models",
-        message:
-          "Failed to load maturity models. Please try again in a moment.",
-      });
+      setNotification({ scope: "models", issue: requestErrorKey(modelsResult.reason, "modelsLoadFailed") });
     }
 
     if (domainsResult.status === "fulfilled") {
@@ -51,14 +48,7 @@ export default function useMaturityModelCatalog() {
       console.error("Error fetching domains:", domainsResult.reason);
       setDomains([]);
       setDomainsLoadFailed(true);
-      setNotification((current) =>
-        current ?? {
-          variant: "error",
-          title: "Could not load domains",
-          message:
-            "Models are available, but domain filtering and model creation may be unavailable.",
-        }
-      );
+      setNotification((current) => current ?? { scope: "domains", issue: requestErrorKey(domainsResult.reason, "domainsLoadFailed") });
     }
 
     setLoading(false);
@@ -78,12 +68,20 @@ export default function useMaturityModelCatalog() {
 
   const canCreate = canManage && !domainsLoadFailed && domains.length > 0;
 
+  const notificationPayload = useMemo(() => notification ? {
+      variant: "error" as const,
+      title: t(notification.scope === "models" ? "models.loadFailedTitle" : "models.domainsFailedTitle"),
+      message: notification.scope === "domains" && notification.issue === "domainsLoadFailed"
+        ? t("models.domainsFailedDescription")
+        : t(`errors.${notification.issue}`),
+    } : null, [notification, t]);
+
   return {
     domains,
     loading,
     listLoadFailed,
     domainsLoadFailed,
-    notification,
+    notification: notificationPayload,
     dismissNotification,
     fetchCatalog,
     modelGroups,

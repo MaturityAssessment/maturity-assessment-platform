@@ -1,4 +1,10 @@
 import test from "node:test";
+import { createTranslator, createFormatter } from "next-intl";
+import { readFileSync } from "node:fs";
+import type { Messages } from "next-intl";
+const catalogs = Object.fromEntries(["en", "pt-PT"].map(locale => [locale, JSON.parse(readFileSync(new URL(`../../../../messages/${locale}.json`, import.meta.url), "utf8"))]));
+const t = createTranslator<Messages>({ locale: "en", messages: catalogs.en });
+const format = createFormatter({ locale: "en", timeZone: "UTC" });
 import assert from "node:assert/strict";
 import type { AssessmentResponse, MaturityModelSummary } from "../../../../src/api/types.ts";
 import {
@@ -58,13 +64,13 @@ test("sorts assessments by their latest saved time", () => {
 
 test("resolves model metadata and assessment fallbacks", () => {
   const current = assessment();
-  assert.equal(getAssessmentName(current, models), "Security maturity");
-  assert.equal(getAssessmentDomain(current, models), "Cybersecurity");
+  assert.equal(getAssessmentName(current, models, t), "Security maturity");
+  assert.equal(getAssessmentDomain(current, models, t), "Cybersecurity");
   assert.equal(getAssessmentVersion(current, models), 3);
 
   const unknown = assessment({ maturityModelId: 99, domainName: "Data" });
-  assert.equal(getAssessmentName(unknown, {}), "Data assessment");
-  assert.equal(getAssessmentDomain(unknown, {}), "Data");
+  assert.equal(getAssessmentName(unknown, {}, t), "Data assessment");
+  assert.equal(getAssessmentDomain(unknown, {}, t), "Data");
   assert.equal(getAssessmentVersion(unknown, {}), undefined);
 });
 
@@ -127,11 +133,11 @@ test("derives status and openability consistently", () => {
 
 test("formats relative dates against an injected clock", () => {
   const now = new Date("2026-07-11T12:00:00Z").getTime();
-  assert.equal(formatRelativeDate("2026-07-11T11:59:30Z", now), "Just now");
-  assert.equal(formatRelativeDate("2026-07-11T11:45:00Z", now), "15 mins ago");
-  assert.equal(formatRelativeDate("2026-07-11T10:00:00Z", now), "2 hours ago");
-  assert.equal(formatRelativeDate("2026-07-09T12:00:00Z", now), "2 days ago");
-  assert.equal(formatRelativeDate("not-a-date", now), "Recently");
+  assert.equal(formatRelativeDate("2026-07-11T11:59:30Z", t, format, now), "Just now");
+  assert.equal(formatRelativeDate("2026-07-11T11:45:00Z", t, format, now), "15 mins ago");
+  assert.equal(formatRelativeDate("2026-07-11T10:00:00Z", t, format, now), "2 hours ago");
+  assert.equal(formatRelativeDate("2026-07-09T12:00:00Z", t, format, now), "2 days ago");
+  assert.equal(formatRelativeDate("not-a-date", t, format, now), "Recently");
 });
 
 test("builds the presentation view without changing the source assessment", () => {
@@ -146,7 +152,7 @@ test("builds the presentation view without changing the source assessment", () =
   });
   const view = buildAssessmentView(
     source,
-    models,
+    models, t, format,
     new Date("2026-07-01T10:00:00Z").getTime()
   );
 
@@ -157,4 +163,23 @@ test("builds the presentation view without changing the source assessment", () =
   assert.equal(view.domainIconKey, "shield");
   assert.equal(view.domainColorKey, "blue");
   assert.equal(view.updatedLabel, "1 hour ago");
+});
+
+
+test("Portuguese fallbacks, plural dates and withheld labels preserve authored assessment data", () => {
+  const t = createTranslator<Messages>({ locale: "pt-PT", messages: catalogs["pt-PT"] });
+  const format = createFormatter({ locale: "pt-PT", timeZone: "UTC" });
+  const now = new Date("2026-07-11T12:00:00Z").getTime();
+  assert.equal(formatRelativeDate("2026-07-11T11:00:00Z", t, format, now), "há 1 hora");
+  assert.equal(formatRelativeDate("2026-07-09T12:00:00Z", t, format, now), "há 2 dias");
+  assert.equal(formatRelativeDate("2025-07-01T12:00:00", t, format, now), format.dateTime(new Date("2025-07-01T12:00:00"), { month: "short", day: "numeric", year: "numeric" }));
+  assert.equal(formatRelativeDate("invalid", t, format, now), "Recentemente");
+  assert.equal(getAssessmentName(assessment({ maturityModelId: undefined, domainName: "Authored domain" }), {}, t), "Avaliação de Authored domain");
+  assert.equal(getAssessmentName(assessment({ name: "Authored assessment" }), models, t), "Authored assessment");
+  const source = assessment({ scoreState: "withheld", overallMaturityLevel: "Authored level" });
+  const view = buildAssessmentView(source, models, t, format, now);
+  assert.equal(view.maturityLevel, "Não divulgado");
+  assert.equal(source.overallMaturityLevel, "Authored level");
+  assert.equal(view.assessment, source);
+  assert.equal(format.number(35 / 100, { style: "percent" }), new Intl.NumberFormat("pt-PT", { style: "percent" }).format(0.35));
 });

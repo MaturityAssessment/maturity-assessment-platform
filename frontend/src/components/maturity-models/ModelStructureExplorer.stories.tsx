@@ -68,3 +68,4 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const Portuguese: Story = { globals: { locale: "pt-PT" } };

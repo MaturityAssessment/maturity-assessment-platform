@@ -1,9 +1,14 @@
 import test from "node:test";
+import { createTranslator } from "next-intl";
+import type { Messages } from "next-intl";
+import { readFileSync } from "node:fs";
+const catalogs = Object.fromEntries(["en", "pt-PT"].map(locale => [locale, JSON.parse(readFileSync(new URL(`../../../../messages/${locale}.json`, import.meta.url), "utf8"))]));
+const DASHBOARD_TOUR_STEPS = dashboardTourSteps(createTranslator<Messages>({ locale: "en", messages: catalogs.en }));
 import assert from "node:assert/strict";
 import {
   DASHBOARD_TOUR_KEY,
   DASHBOARD_TOUR_STEP_COUNT,
-  DASHBOARD_TOUR_STEPS,
+  dashboardTourSteps,
   DASHBOARD_TOUR_VERSION,
   getDashboardTourProgress,
   shouldOfferDashboardTour,
@@ -141,4 +146,14 @@ test("clamps cross-axis coordinates inside the viewport padding", () => {
     { top: 384, left: 132, placement: "right" }
   );
   assert.equal(TOUR_VIEWPORT_PADDING, 16);
+});
+
+
+test("tour translation changes copy without changing targets, version or progress identity", () => {
+  const portuguese = dashboardTourSteps(createTranslator<Messages>({ locale: "pt-PT", messages: catalogs["pt-PT"] }));
+  assert.deepEqual(portuguese.map(({ title, description, ...identity }) => identity), DASHBOARD_TOUR_STEPS.map(({ title, description, ...identity }) => identity));
+  portuguese.forEach((step, index) => {
+    assert.notEqual(step.title, DASHBOARD_TOUR_STEPS[index].title);
+    assert.notEqual(step.description, DASHBOARD_TOUR_STEPS[index].description);
+  });
 });

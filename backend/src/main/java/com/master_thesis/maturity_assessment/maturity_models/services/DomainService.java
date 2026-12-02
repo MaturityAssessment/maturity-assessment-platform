@@ -1,6 +1,7 @@
 package com.master_thesis.maturity_assessment.maturity_models.services;
 
 import com.master_thesis.maturity_assessment.config.IllegalOperationException;
+import com.master_thesis.maturity_assessment.config.ResourceNotFoundException;
 import com.master_thesis.maturity_assessment.maturity_models.dto.CreateDomainRequest;
 import com.master_thesis.maturity_assessment.maturity_models.dto.DomainDTO;
 import com.master_thesis.maturity_assessment.maturity_models.dto.UpdateDomainAppearanceRequest;
@@ -50,7 +51,7 @@ public class DomainService {
 
     public DomainDTO getDomainById(Long id) {
         Domain domain = domainRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Domain not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("DOMAIN_NOT_FOUND", "Domain not found with id: " + id));
         DomainDTO dto = toDtoWithoutStats(domain);
         dto.setMaturityModelCount(
                 maturityModelRepository.countModelLineagesByDomainId(id));
@@ -84,7 +85,7 @@ public class DomainService {
     public DomainDTO updateDomainAppearance(
             Long id, UpdateDomainAppearanceRequest request) {
         Domain domain = domainRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Domain not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("DOMAIN_NOT_FOUND", "Domain not found with id: " + id));
         validateAppearance(request.getIconKey(), request.getColorKey());
         domain.setIconKey(request.getIconKey());
         domain.setColorKey(request.getColorKey());
@@ -97,7 +98,7 @@ public class DomainService {
     public void deleteDomain(Long id) {
         // Check if domain exists
         Domain domain = domainRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Domain not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("DOMAIN_NOT_FOUND", "Domain not found with id: " + id));
 
         // Check if domain has associated maturity models
         List<com.master_thesis.maturity_assessment.maturity_models.models.MaturityModel> associatedModels = 

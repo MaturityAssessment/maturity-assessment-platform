@@ -23,6 +23,7 @@ const assessment = (status: DashboardAssessmentView["status"]): DashboardAssessm
   scorePercentage: 64,
   maturityLevel: "Defined",
   updatedAtTime: Date.now(),
+  domainKey: "domain:Cybersecurity",
   updatedLabel: "Today",
   status,
   isDraft: status === "draft",

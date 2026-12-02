@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDownTrayIcon,
@@ -16,6 +18,7 @@ export default function ModelCatalogActions({
   canCreate,
   onCreate,
 }: ModelCatalogActionsProps) {
+  const t = useTranslations();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -62,20 +65,20 @@ export default function ModelCatalogActions({
         disabled={!canCreate}
         title={
           canCreate
-            ? "Create a maturity model"
-            : "Create a domain before creating a maturity model"
+            ? t("models.createTitle")
+            : t("models.createDomainFirst")
         }
         className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600"
       >
         <PlusIcon className="h-5 w-5" aria-hidden="true" />
-        Create model
+        {t("models.create")}
       </button>
 
       <div className="relative" ref={menuRef}>
         <button
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
-          aria-label="More model actions"
+          aria-label={t("models.moreActions")}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 shadow-sm transition hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
@@ -100,10 +103,10 @@ export default function ModelCatalogActions({
               />
               <span>
                 <span className="block text-sm font-medium text-gray-900">
-                  Download Excel template
+                  {t("models.downloadTemplate")}
                 </span>
                 <span className="mt-0.5 block text-xs leading-4 text-gray-500">
-                  Start from the supported model import structure.
+                  {t("models.templateDescription")}
                 </span>
               </span>
             </button>

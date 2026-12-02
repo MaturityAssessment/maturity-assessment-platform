@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations, useFormatter } from "next-intl";
+
 import { AssessmentResponse } from "@/api/types";
 import { Button, Modal } from "@/components";
 
@@ -31,6 +33,7 @@ export default function DraftSelectionModal({
   onContinueDraft,
   onStartNew,
 }: DraftSelectionModalProps) {
+  const t = useTranslations();
   const currentDraft = selection?.currentDraft ?? null;
   const legacyDrafts = selection?.legacyDrafts ?? [];
 
@@ -38,7 +41,7 @@ export default function DraftSelectionModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Saved assessment drafts found"
+      title={t("models.draftsTitle")}
       maxWidth="lg"
       closeButtonDisabled={actionInProgress !== null}
       footer={
@@ -49,7 +52,7 @@ export default function DraftSelectionModal({
             onClick={onClose}
             disabled={actionInProgress !== null}
           >
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             type="button"
@@ -59,11 +62,11 @@ export default function DraftSelectionModal({
           >
             {actionInProgress === "start-fresh"
               ? currentDraft
-                ? "Clearing saved progress..."
-                : "Starting assessment..."
+                ? t("models.clearingDraft")
+                : t("models.startingAssessment")
               : currentDraft
-                ? "Clear progress and start over"
-                : `Start new${activeVersion ? ` v${activeVersion}` : ""} assessment`}
+                ? t("models.clearDraft")
+                : activeVersion ? t("models.startNewVersion", { version: activeVersion }) : t("models.startNew")}
           </Button>
         </div>
       }
@@ -72,16 +75,10 @@ export default function DraftSelectionModal({
         {currentDraft && (
           <section>
             <h3 className="font-semibold text-gray-900">
-              Current model version
+              {t("models.currentModelVersion")}
             </h3>
             <p className="mt-1">
-              A draft already exists for{" "}
-              {activeVersion
-                ? `version ${activeVersion}`
-                : "the active version"}
-              . Starting over will permanently clear its saved answers and
-              evidence while keeping the draft available. Drafts from other
-              versions will remain unchanged.
+              {t("models.currentDraftDescription", { version: activeVersion ? t("models.version", { version: activeVersion }) : t("models.activeVersion") })}
             </p>
             <DraftOption
               draft={currentDraft}
@@ -90,7 +87,7 @@ export default function DraftSelectionModal({
                   ? ` (v${currentDraft.maturityModelVersion})`
                   : ""
               }`}
-              buttonLabel="Continue current draft"
+              buttonLabel={t("models.continueCurrent")}
               actionInProgress={actionInProgress}
               current
               onContinue={onContinueDraft}
@@ -101,24 +98,18 @@ export default function DraftSelectionModal({
         {legacyDrafts.length > 0 && (
           <section>
             <h3 className="font-semibold text-gray-900">
-              Earlier model versions
+              {t("models.earlierVersions")}
             </h3>
             <p className="mt-1">
-              These drafts use inactive versions of the maturity model. You can
-              continue one with its original questions, or start a new assessment
-              with the active version. Starting new preserves every legacy draft.
+              {t("models.legacyDraftsDescription")}
             </p>
             <div className="mt-3 space-y-2">
               {legacyDrafts.map((draft) => (
                 <DraftOption
                   key={draft.id}
                   draft={draft}
-                  title={`Legacy version${
-                    draft.maturityModelVersion != null
-                      ? ` v${draft.maturityModelVersion}`
-                      : ""
-                  }`}
-                  buttonLabel="Continue legacy draft"
+                  title={draft.maturityModelVersion != null ? t("models.legacyVersionNumber", { version: draft.maturityModelVersion }) : t("models.legacyVersion")}
+                  buttonLabel={t("models.continueLegacy")}
                   actionInProgress={actionInProgress}
                   onContinue={onContinueDraft}
                 />
@@ -152,6 +143,8 @@ function DraftOption({
   current?: boolean;
   onContinue: (draft: AssessmentResponse) => void;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
   return (
     <div
       className={
@@ -175,8 +168,7 @@ function DraftOption({
               : "mt-1 text-xs text-gray-600"
           }
         >
-          Last saved{" "}
-          {new Date(draft.updatedAt || draft.createdAt).toLocaleString()}
+          {t("models.lastSaved", { date: format.dateTime(new Date(draft.updatedAt || draft.createdAt), { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, dateStyle: "short", timeStyle: "medium" }) })}
         </p>
       </div>
       <Button
@@ -185,7 +177,7 @@ function DraftOption({
         onClick={() => onContinue(draft)}
         disabled={actionInProgress !== null}
       >
-        {actionInProgress === draft.id ? "Loading..." : buttonLabel}
+        {actionInProgress === draft.id ? t("common.loading") : buttonLabel}
       </Button>
     </div>
   );

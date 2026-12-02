@@ -1,6 +1,8 @@
 package com.master_thesis.maturity_assessment.maturity_models.services;
 
 import com.master_thesis.maturity_assessment.config.IllegalOperationException;
+import com.master_thesis.maturity_assessment.config.GlobalExceptionHandler;
+import com.master_thesis.maturity_assessment.config.ResourceNotFoundException;
 import com.master_thesis.maturity_assessment.maturity_models.dto.CreateDomainRequest;
 import com.master_thesis.maturity_assessment.maturity_models.dto.DomainDTO;
 import com.master_thesis.maturity_assessment.maturity_models.dto.UpdateDomainAppearanceRequest;
@@ -11,12 +13,14 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.http.HttpStatus;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class DomainServiceTest {
     private DomainService service;
@@ -118,6 +122,22 @@ class DomainServiceTest {
         assertEquals(1, domains.size());
         assertEquals(2, domains.get(0).getMaturityModelCount());
         assertEquals(true, domains.get(0).isHasActiveMaturityModel());
+    }
+
+    @Test
+    void missingDomainReadsAndMutationsKeepTheRefreshRemedy() {
+        List<Runnable> operations = List.of(
+                () -> service.getDomainById(99L),
+                () -> service.updateDomainAppearance(99L, new UpdateDomainAppearanceRequest()),
+                () -> service.deleteDomain(99L));
+        for (Runnable operation : operations) {
+            var failure = assertThrows(ResourceNotFoundException.class, operation::run);
+            var response = new GlobalExceptionHandler().handleResourceNotFoundException(failure);
+            assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+            assertEquals("DOMAIN_NOT_FOUND", response.getBody().getErrorCode());
+            assertEquals("Domain not found with id: 99", response.getBody().getMessage());
+        }
+        verifyNoInteractions(maturityModelRepository);
     }
 
     private static CreateDomainRequest request(

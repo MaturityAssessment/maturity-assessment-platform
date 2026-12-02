@@ -1,5 +1,8 @@
 "use client";
 
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
+import { useTranslations, useFormatter } from "next-intl";
+
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import {
   Download,
@@ -19,11 +22,8 @@ import {
   Modal,
   PageLoading,
   SideNavbar,
-  type AlertNotificationPayload,
 } from "@/components";
-import ModelPageState, {
-  getModelErrorMessage,
-} from "../../ModelPageState";
+import ModelPageState from "../../ModelPageState";
 import ModelStructureExplorer from "@/components/maturity-models/ModelStructureExplorer";
 import ModelVersionHeader from "../../ModelVersionHeader";
 import ModelVersionOverview from "../../ModelVersionOverview";
@@ -32,18 +32,13 @@ import { selectModelIdentity } from "../../modelRepository";
 type VersionTab = "overview" | "structure";
 type ConfirmationAction = "deactivate" | "delete" | null;
 
-function formatCreatedAt(value?: string) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(date);
-}
-
 export default function MaturityModelVersionPage() {
+  const t = useTranslations();
+  const format = useFormatter();
+  const formatCreatedAt = (value?: string) => {
+    const date = value ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? format.dateTime(date, { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, day: "numeric", month: "short", year: "numeric" }) : t("models.unavailable");
+  };
   const params = useParams<{ id: string; versionId: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -55,9 +50,9 @@ export default function MaturityModelVersionPage() {
   const [model, setModel] = useState<MaturityModel | null>(null);
   const [versions, setVersions] = useState<MaturityModelSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<RequestErrorKey | null>(null);
   const [notification, setNotification] =
-    useState<AlertNotificationPayload | null>(null);
+    useState<{ variant: "error" | "success"; title: "activatedTitle" | "activationFailedTitle" | "deactivatedTitle" | "deactivationFailedTitle" | "deleteFailedTitle" | "downloadFailedTitle"; messageKey?: "activatedDescription" | "deactivatedDescription"; errorKey?: RequestErrorKey } | null>(null);
   const [confirmationAction, setConfirmationAction] =
     useState<ConfirmationAction>(null);
   const [isLifecycleUpdating, setIsLifecycleUpdating] = useState(false);
@@ -83,10 +78,7 @@ export default function MaturityModelVersionPage() {
       } catch (error) {
         console.error("Error fetching maturity model version:", error);
         setLoadError(
-          getModelErrorMessage(
-            error,
-            "Failed to load this model version. Please try again later."
-          )
+          requestErrorKey(error, "versionLoadFailed")
         );
       } finally {
         if (showLoading) setLoading(false);
@@ -122,17 +114,14 @@ export default function MaturityModelVersionPage() {
       await fetchVersion(false);
       setNotification({
         variant: "success",
-        title: "Version activated",
-        message: "This version is now available for new assessments.",
+        title: "activatedTitle",
+        messageKey: "activatedDescription",
       });
     } catch (error) {
       setNotification({
         variant: "error",
-        title: "Activation failed",
-        message: getModelErrorMessage(
-          error,
-          "This version could not be activated. Please try again."
-        ),
+        title: "activationFailedTitle",
+        errorKey: requestErrorKey(error, "modelActivationFailed"),
       });
     } finally {
       setIsLifecycleUpdating(false);
@@ -147,18 +136,15 @@ export default function MaturityModelVersionPage() {
       await fetchVersion(false);
       setNotification({
         variant: "success",
-        title: "Version deactivated",
-        message: "This model lineage currently has no active version.",
+        title: "deactivatedTitle",
+        messageKey: "deactivatedDescription",
       });
     } catch (error) {
       setConfirmationAction(null);
       setNotification({
         variant: "error",
-        title: "Deactivation failed",
-        message: getModelErrorMessage(
-          error,
-          "This version could not be deactivated. Please try again."
-        ),
+        title: "deactivationFailedTitle",
+        errorKey: requestErrorKey(error, "modelDeactivationFailed"),
       });
     } finally {
       setIsLifecycleUpdating(false);
@@ -180,11 +166,8 @@ export default function MaturityModelVersionPage() {
       setConfirmationAction(null);
       setNotification({
         variant: "error",
-        title: "Delete failed",
-        message: getModelErrorMessage(
-          error,
-          "This version could not be deleted. It may already be used by an assessment."
-        ),
+        title: "deleteFailedTitle",
+        errorKey: requestErrorKey(error, "modelDeleteFailed"),
       });
     } finally {
       setIsDeleting(false);
@@ -224,34 +207,30 @@ export default function MaturityModelVersionPage() {
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      let message = getModelErrorMessage(
-        error,
-        "The Excel file could not be downloaded. Please try again."
-      );
-      const responseData = (error as { response?: { data?: unknown } })
-        ?.response?.data;
+      let errorKey = requestErrorKey(error, "modelDownloadFailed");
+      const responseData = (error as { response?: { data?: unknown } })?.response?.data;
       if (responseData instanceof Blob) {
         try {
-          const parsed = JSON.parse(await responseData.text()) as {
-            message?: string;
-            errorDetails?: string;
-            error?: string;
-          };
-          message =
-            parsed.message ?? parsed.errorDetails ?? parsed.error ?? message;
-        } catch {
-          // Keep the fallback message when the response is not JSON.
-        }
+          // Blob requests may still return the stable JSON error contract.
+          const parsed = JSON.parse(await responseData.text());
+          errorKey = requestErrorKey({ response: { data: parsed } }, "modelDownloadFailed");
+        } catch { /* Keep the operation fallback for non-JSON responses. */ }
       }
       setNotification({
         variant: "error",
-        title: "Download failed",
-        message,
+        title: "downloadFailedTitle",
+        errorKey,
       });
     } finally {
       setIsDownloading(false);
     }
   };
+
+  const notificationPayload = useMemo(() => notification ? {
+          variant: notification.variant,
+          title: t(`models.${notification.title}`),
+          message: notification.errorKey ? t(`errors.${notification.errorKey}`) : t(`models.${notification.messageKey!}`),
+        } : null, [notification, t]);
 
   const confirmationIsDelete = confirmationAction === "delete";
   const createdAt = formatCreatedAt(currentSummary?.createdAt);
@@ -259,24 +238,24 @@ export default function MaturityModelVersionPage() {
   return (
     <>
       <AlertNotification
-        payload={notification}
+        payload={notificationPayload}
         onDismiss={dismissNotification}
       />
       <div className="relative isolate flex min-h-screen flex-col bg-slate-50 lg:flex-row before:pointer-events-none before:fixed before:inset-0 before:-z-10 before:bg-slate-50 before:content-[''] [&>aside]:fixed [&>aside]:inset-y-0 [&>aside]:left-0 [&>aside]:z-20">
         <SideNavbar />
         <main className="min-w-0 flex-1 lg:ml-64">
           {loading ? (
-            <PageLoading message="Loading model version..." />
+            <PageLoading message={t("models.loadingVersion")} />
           ) : loadError ? (
             <ModelPageState
-              title="We could not load this version"
-              message={loadError}
+              title={t("models.versionLoadTitle")}
+              message={t(`errors.${loadError}`)}
               onRetry={() => void fetchVersion()}
             />
           ) : !model || !identity || modelRootId == null ? (
             <ModelPageState
-              title="Model version not found"
-              message="The requested version could not be found or is no longer available."
+              title={t("models.versionNotFound")}
+              message={t("models.versionNotFoundDescription")}
             />
           ) : (
             <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
@@ -306,7 +285,7 @@ export default function MaturityModelVersionPage() {
                       className="bg-indigo-600 text-white hover:bg-indigo-700"
                     >
                       <Pencil aria-hidden="true" />
-                      Edit version
+                      {t("models.editVersion")}
                     </Button>
                     {model.isActive ? (
                       <Button
@@ -318,7 +297,7 @@ export default function MaturityModelVersionPage() {
                         className="border-amber-200 text-amber-800 hover:bg-amber-50 hover:text-amber-900"
                       >
                         <PowerOff aria-hidden="true" />
-                        Deactivate
+                        {t("models.deactivate")}
                       </Button>
                     ) : (
                       <Button
@@ -330,16 +309,16 @@ export default function MaturityModelVersionPage() {
                         className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
                       >
                         <Power aria-hidden="true" />
-                        {isLifecycleUpdating ? "Activating..." : "Activate"}
+                        {isLifecycleUpdating ? t("models.activating") : t("models.activate")}
                       </Button>
                     )}
                     <Menu as="div" className="relative">
                       <MenuButton
                         className="inline-flex h-8 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                        aria-label="More version actions"
+                        aria-label={t("models.moreVersionActions")}
                       >
                         <Ellipsis className="h-4 w-4" aria-hidden="true" />
-                        <span className="hidden sm:inline">More</span>
+                        <span className="hidden sm:inline">{t("models.more")}</span>
                       </MenuButton>
                       <MenuItems
                         anchor="bottom end"
@@ -358,8 +337,8 @@ export default function MaturityModelVersionPage() {
                               aria-hidden="true"
                             />
                             {isDownloading
-                              ? "Exporting Excel..."
-                              : "Export as Excel"}
+                              ? t("models.exporting")
+                              : t("models.exportExcel")}
                           </button>
                         </MenuItem>
                         <div className="my-1 border-t border-slate-100" />
@@ -373,7 +352,7 @@ export default function MaturityModelVersionPage() {
                               className="h-4 w-4 text-rose-500"
                               aria-hidden="true"
                             />
-                            Delete this version
+                            {t("models.deleteThisVersion")}
                           </button>
                         </MenuItem>
                       </MenuItems>
@@ -401,8 +380,8 @@ export default function MaturityModelVersionPage() {
         onClose={() => setConfirmationAction(null)}
         title={
           confirmationIsDelete
-            ? "Delete this model version?"
-            : "Deactivate this model version?"
+            ? t("models.deleteVersionTitle")
+            : t("models.deactivateVersionTitle")
         }
         maxWidth="md"
         closeButtonDisabled={isDeleting || isLifecycleUpdating}
@@ -414,7 +393,7 @@ export default function MaturityModelVersionPage() {
               onClick={() => setConfirmationAction(null)}
               disabled={isDeleting || isLifecycleUpdating}
             >
-              Cancel
+              {t("common.actions.cancel")}
             </Button>
             <Button
               type="button"
@@ -438,19 +417,19 @@ export default function MaturityModelVersionPage() {
               )}
               {confirmationIsDelete
                 ? isDeleting
-                  ? "Deleting..."
-                  : "Delete version"
+                  ? t("common.actions.deleting")
+                  : t("models.deleteVersion")
                 : isLifecycleUpdating
-                  ? "Deactivating..."
-                  : "Deactivate version"}
+                  ? t("models.deactivating")
+                  : t("models.deactivateVersion")}
             </Button>
           </div>
         }
       >
         <p className="text-sm leading-6 text-slate-700">
           {confirmationIsDelete
-            ? "This permanently removes only the selected version. This action cannot be undone."
-            : "New assessments will not be able to use this model until another version is activated."}
+            ? t("models.deleteVersionDescription")
+            : t("models.deactivateDescription")}
         </p>
       </Modal>
     </>

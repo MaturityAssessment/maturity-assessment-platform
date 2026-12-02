@@ -1,3 +1,5 @@
+import type { useTranslations } from "next-intl";
+
 import type { TourPlacement } from "@/components/guided-tour/guidedTourGeometry";
 
 export const DASHBOARD_TOUR_KEY = "dashboard";
@@ -11,42 +13,44 @@ export interface DashboardTourStep {
   placement: TourPlacement;
 }
 
-export const DASHBOARD_TOUR_STEPS = [
+export function dashboardTourSteps(t: ReturnType<typeof useTranslations<never>>) {
+return [
   {
     id: "side-navigation",
     target: "dashboard-side-nav",
-    title: "Find your way around",
+    title: t("tours.dashboardNavigationTitle"),
     description:
-      "Use the side navigation to move between the areas available to your account.",
+      t("tours.dashboardNavigationDescription"),
     placement: "right",
   },
   {
     id: "start-assessment",
     target: "dashboard-start-assessment",
-    title: "Start a new assessment",
+    title: t("tours.dashboardStartTitle"),
     description:
-      "Start here to choose a maturity model and create an assessment you can work through.",
+      t("tours.dashboardStartDescription"),
     placement: "bottom",
   },
   {
     id: "all-assessments",
     target: "dashboard-all-assessments",
-    title: "Keep track of your assessments",
+    title: t("tours.dashboardAssessmentsTitle"),
     description:
-      "This area brings ongoing assessments and completed results together. Once you have assessments, use search and filters to find an item.",
+      t("tours.dashboardAssessmentsDescription"),
     placement: "top",
   },
   {
     id: "assistant",
     target: "dashboard-assistant",
-    title: "Ask the assessment assistant",
+    title: t("tours.dashboardAssistantTitle"),
     description:
-      "Chat with the assistant about the platform or your assessment work. It can answer questions, but it cannot change or submit an assessment for you.",
+      t("tours.dashboardAssistantDescription"),
     placement: "left",
   },
 ] as const satisfies readonly DashboardTourStep[];
+}
 
-export const DASHBOARD_TOUR_STEP_COUNT = DASHBOARD_TOUR_STEPS.length;
+export const DASHBOARD_TOUR_STEP_COUNT = 4;
 
 export interface DashboardTourInvitationInput {
   enabled: boolean;

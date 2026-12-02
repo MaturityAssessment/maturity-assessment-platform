@@ -1,5 +1,7 @@
 "use client";
-import { freshnessWarning } from "@/app/assessment/evidenceLifecycle";
+
+import { useTranslations, useFormatter, useLocale } from "next-intl";
+
 
 import { useMemo, useState } from "react";
 import {
@@ -28,12 +30,6 @@ type StatusFilter = "all" | DashboardAssessmentStatus;
 type SortKey = "name" | "domain" | "status" | "outcome" | "updated";
 type SortDirection = "asc" | "desc";
 
-const STATUS_LABELS: Record<DashboardAssessmentStatus, string> = {
-  draft: "In progress",
-  "changes-requested": "Changes requested",
-  "pending-review": "Pending review",
-  completed: "Completed",
-};
 
 const STATUS_SORT_ORDER: Record<DashboardAssessmentStatus, number> = {
   draft: 0,
@@ -112,6 +108,21 @@ export default function AllAssessmentsPanel({
   onDeleteDraft?: (assessment: AssessmentResponse) => void;
   scope?: "workspace" | "organization";
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
+  const locale = useLocale();
+  const evidenceWarning = (summary?: AssessmentResponse["currentEvidenceFreshness"]) => {
+    if (summary?.outdatedIndicatorCount) return t("dashboard.outdatedEvidence", { count: summary.outdatedIndicatorCount });
+    if (summary?.unknownDateIndicatorCount) return t("dashboard.unknownEvidenceDate", { count: summary.unknownDateIndicatorCount });
+    return null;
+  };
+  const checkedDate = (value?: string) => {
+    if (!value) return t("models.unavailable");
+    const [year, month, day] = value.split("-").map(Number);
+    // Calendar dates retain their day in the browser's timezone.
+    const date = new Date(year, month - 1, day);
+    return Number.isNaN(date.getTime()) ? t("models.unavailable") : format.dateTime(date, { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, dateStyle: "medium" });
+  };
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [domainFilter, setDomainFilter] = useState("all");
@@ -120,30 +131,29 @@ export default function AllAssessmentsPanel({
 
   const domains = useMemo(
     () =>
-      Array.from(new Set(assessments.map((assessment) => assessment.domain)))
-        .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b)),
-    [assessments]
+      Array.from(new Map(assessments.map((assessment) => [assessment.domainKey, assessment.domain])).entries())
+        .sort((a, b) => a[1].localeCompare(b[1], locale)),
+    [assessments, locale]
   );
 
   const visibleAssessments = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
+    const normalizedQuery = searchQuery.trim().toLocaleLowerCase(locale);
     const filtered = assessments.filter((assessment) => {
       const matchesSearch =
         normalizedQuery.length === 0 ||
         [
           assessment.name,
           assessment.domain,
-          STATUS_LABELS[assessment.status],
+          t(assessment.status === "draft" ? "common.status.inProgress" : assessment.status === "changes-requested" ? "common.status.changesRequested" : assessment.status === "completed" ? "common.status.completed" : "common.status.pendingReview"),
           assessment.status === "completed" ? assessment.maturityLevel : "",
-          assessment.version == null ? "" : `version ${assessment.version}`,
+          assessment.version == null ? "" : t("models.version", { version: assessment.version }),
         ].some((value) =>
-          value.toLocaleLowerCase().includes(normalizedQuery)
+          value.toLocaleLowerCase(locale).includes(normalizedQuery)
         );
       const matchesStatus =
         statusFilter === "all" || assessment.status === statusFilter;
       const matchesDomain =
-        domainFilter === "all" || assessment.domain === domainFilter;
+        domainFilter === "all" || assessment.domainKey === domainFilter;
 
       return matchesSearch && matchesStatus && matchesDomain;
     });
@@ -152,10 +162,10 @@ export default function AllAssessmentsPanel({
       let comparison = 0;
       switch (sortKey) {
         case "name":
-          comparison = a.name.localeCompare(b.name);
+          comparison = a.name.localeCompare(b.name, locale);
           break;
         case "domain":
-          comparison = a.domain.localeCompare(b.domain);
+          comparison = a.domain.localeCompare(b.domain, locale);
           break;
         case "status":
           comparison =
@@ -169,7 +179,7 @@ export default function AllAssessmentsPanel({
           break;
       }
 
-      if (comparison === 0) comparison = a.name.localeCompare(b.name);
+      if (comparison === 0) comparison = a.name.localeCompare(b.name, locale);
       return sortDirection === "asc" ? comparison : -comparison;
     });
   }, [
@@ -179,6 +189,7 @@ export default function AllAssessmentsPanel({
     sortDirection,
     sortKey,
     statusFilter,
+    locale, t,
   ]);
 
   const hasActiveFilters =
@@ -204,24 +215,22 @@ export default function AllAssessmentsPanel({
   return (
     <DashboardPanel
       id="all-assessments"
-      title={scope === "organization" ? "Assessment history" : "All assessments"}
-      description={`${assessments.length} assessment${
-        assessments.length === 1 ? "" : "s"
-      } in your ${scope}`}
+      title={scope === "organization" ? t("dashboard.history") : t("dashboard.all")}
+      description={t(scope === "organization" ? "dashboard.organizationCount" : "dashboard.workspaceCount", { count: assessments.length })}
       helpTourTarget={scope === "workspace" ? "dashboard-all-assessments" : undefined}
     >
       {assessments.length === 0 ? (
         <EmptyState
-          title={scope === "organization" ? "No assessments yet" : "Your assessment workspace is empty"}
-          description={scope === "organization" ? "Assessments for your organization will appear here, including previous results and work in progress." : "Create an assessment to begin tracking your maturity journey."}
+          title={scope === "organization" ? t("dashboard.noAssessments") : t("dashboard.empty")}
+          description={scope === "organization" ? t("dashboard.organizationEmpty") : t("dashboard.emptyDescription")}
           href={scope === "workspace" ? "/assessment/setup" : undefined}
-          action={scope === "workspace" ? "Start assessment" : undefined}
+          action={scope === "workspace" ? t("dashboard.startAssessment") : undefined}
         />
       ) : (
         <>
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
             <label className="relative min-w-0 flex-1">
-              <span className="sr-only">Search assessments</span>
+              <span className="sr-only">{t("dashboard.search")}</span>
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                 aria-hidden="true"
@@ -230,7 +239,7 @@ export default function AllAssessmentsPanel({
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search assessments"
+                placeholder={t("dashboard.search")}
                 className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               />
               {searchQuery && (
@@ -238,7 +247,7 @@ export default function AllAssessmentsPanel({
                   type="button"
                   onClick={() => setSearchQuery("")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                  aria-label="Clear search"
+                  aria-label={t("common.actions.clearSearch")}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -247,7 +256,7 @@ export default function AllAssessmentsPanel({
 
             <div className="flex flex-col gap-3 sm:flex-row">
               <label className="relative">
-                <span className="sr-only">Filter by status</span>
+                <span className="sr-only">{t("dashboard.filterStatus")}</span>
                 <SlidersHorizontal
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                   aria-hidden="true"
@@ -259,26 +268,26 @@ export default function AllAssessmentsPanel({
                   }
                   className="h-10 w-full min-w-40 rounded-lg border border-slate-200 bg-white pl-9 pr-8 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-auto"
                 >
-                  <option value="all">Any status</option>
-                  <option value="draft">In progress</option>
+                  <option value="all">{t("common.anyStatus")}</option>
+                  <option value="draft">{t("common.status.inProgress")}</option>
                   <option value="changes-requested">
-                    Changes requested
+                    {t("common.status.changesRequested")}
                   </option>
-                  <option value="pending-review">Pending review</option>
-                  <option value="completed">Completed</option>
+                  <option value="pending-review">{t("common.status.pendingReview")}</option>
+                  <option value="completed">{t("common.status.completed")}</option>
                 </select>
               </label>
 
               <label>
-                <span className="sr-only">Filter by domain</span>
+                <span className="sr-only">{t("common.filterDomain")}</span>
                 <select
                   value={domainFilter}
                   onChange={(event) => setDomainFilter(event.target.value)}
                   className="h-10 w-full min-w-40 rounded-lg border border-slate-200 bg-white px-3 pr-8 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-auto"
                 >
-                  <option value="all">Any domain</option>
-                  {domains.map((domain) => (
-                    <option key={domain} value={domain}>
+                  <option value="all">{t("common.anyDomain")}</option>
+                  {domains.map(([value, domain]) => (
+                    <option key={value} value={value}>
                       {domain}
                     </option>
                   ))}
@@ -289,8 +298,7 @@ export default function AllAssessmentsPanel({
 
           <div className="mb-2 flex min-h-6 items-center justify-between gap-4 text-xs text-slate-500">
             <span aria-live="polite">
-              Showing {visibleAssessments.length} of {assessments.length}{" "}
-              assessment{assessments.length === 1 ? "" : "s"}
+              {t("dashboard.showing", { visible: visibleAssessments.length, total: assessments.length })}
             </span>
             {hasActiveFilters && (
               <button
@@ -298,7 +306,7 @@ export default function AllAssessmentsPanel({
                 onClick={clearFilters}
                 className="font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               >
-                Clear filters
+                {t("common.actions.clearFilters")}
               </button>
             )}
           </div>
@@ -306,17 +314,17 @@ export default function AllAssessmentsPanel({
           {visibleAssessments.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center">
               <h3 className="font-semibold text-slate-900">
-                No assessments found
+                {t("dashboard.noMatches")}
               </h3>
               <p className="mt-1 text-sm text-slate-500">
-                Try adjusting your search or filters.
+                {t("common.adjustFilters")}
               </p>
               <button
                 type="button"
                 onClick={clearFilters}
                 className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               >
-                Clear filters
+                {t("common.actions.clearFilters")}
               </button>
             </div>
           ) : (
@@ -325,7 +333,7 @@ export default function AllAssessmentsPanel({
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                     <SortableHeader
-                      label="Assessment"
+                      label={t("dashboard.assessment")}
                       sortKey="name"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -333,7 +341,7 @@ export default function AllAssessmentsPanel({
                       className="pb-2 pr-5"
                     />
                     <SortableHeader
-                      label="Domain"
+                      label={t("models.domain")}
                       sortKey="domain"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -341,7 +349,7 @@ export default function AllAssessmentsPanel({
                       className="px-5 pb-2"
                     />
                     <SortableHeader
-                      label="Status"
+                      label={t("common.statusLabel")}
                       sortKey="status"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -349,7 +357,7 @@ export default function AllAssessmentsPanel({
                       className="px-5 pb-2"
                     />
                     <SortableHeader
-                      label="Progress / result"
+                      label={t("dashboard.outcome")}
                       sortKey="outcome"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -357,14 +365,14 @@ export default function AllAssessmentsPanel({
                       className="px-5 pb-2"
                     />
                     <SortableHeader
-                      label="Last updated"
+                      label={t("dashboard.updated")}
                       sortKey="updated"
                       activeSortKey={sortKey}
                       direction={sortDirection}
                       onSort={handleSort}
                       className="px-5 pb-2"
                     />
-                    <th className="pb-3 pl-5 text-right">Actions</th>
+                    <th className="pb-3 pl-5 text-right">{t("common.actionsLabel")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -386,11 +394,11 @@ export default function AllAssessmentsPanel({
                             <span className="block truncate text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
                               {assessment.name}
                             </span>
-                            <span className="mt-1 block text-xs text-slate-500">{assessment.assessment.assessedOrganizationName}{assessment.assessment.campaignName ? ` · ${assessment.assessment.campaignName}` : ""} · {assessment.assessment.shared ? "Shared" : "Individual"} · {assessment.assessment.permissions?.canManage ? "Manage and submit" : assessment.assessment.permissions?.canEditResponses ? "Edit" : "Read"}</span>
-                            {assessment.assessment.profiling && <span className="mt-1 block text-xs text-indigo-700">{assessment.assessment.profiling.complete ? "Profile: " + (assessment.assessment.profiling.profileName || "None applies") : "Profiling incomplete"}</span>}
+                            <span className="mt-1 block text-xs text-slate-500">{assessment.assessment.assessedOrganizationName}{assessment.assessment.campaignName ? ` · ${assessment.assessment.campaignName}` : ""} · {assessment.assessment.shared ? t("dashboard.shared") : t("dashboard.individual")} · {assessment.assessment.permissions?.canManage ? t("dashboard.manageSubmit") : assessment.assessment.permissions?.canEditResponses ? t("common.actions.edit") : t("dashboard.read")}</span>
+                            {assessment.assessment.profiling && <span className="mt-1 block text-xs text-indigo-700">{assessment.assessment.profiling.complete ? t("dashboard.profile", { name: assessment.assessment.profiling.profileName || t("dashboard.noProfile") }) : t("dashboard.profilingIncomplete")}</span>}
                             {assessment.version != null && (
                               <span className="mt-0.5 block text-xs text-slate-500">
-                                Version {assessment.version}
+                                {t("models.version", { version: assessment.version })}
                               </span>
                             )}
                           </span>
@@ -401,10 +409,10 @@ export default function AllAssessmentsPanel({
                       </td>
                       <td className="px-5 py-4">
                         <StatusBadge status={assessment.status} />
-                        {freshnessWarning(assessment.assessment.currentEvidenceFreshness) && <button type="button"
+                        {evidenceWarning(assessment.assessment.currentEvidenceFreshness) && <button type="button"
                           className="mt-2 block max-w-56 text-left text-xs font-medium text-amber-800 underline"
-                          onClick={() => onOpen(assessment.assessment)} title={`Checked ${assessment.assessment.currentEvidenceFreshness?.evaluatedOn}`}>
-                          {freshnessWarning(assessment.assessment.currentEvidenceFreshness)}
+                          onClick={() => onOpen(assessment.assessment)} title={t("dashboard.checked", { date: checkedDate(assessment.assessment.currentEvidenceFreshness?.evaluatedOn) })}>
+                          {evidenceWarning(assessment.assessment.currentEvidenceFreshness)}
                         </button>}
                       </td>
                       <td className="px-5 py-4">
@@ -422,10 +430,10 @@ export default function AllAssessmentsPanel({
                               className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-300"
                             >
                               {assessment.isDraft
-                                ? "Continue"
+                                ? t("common.actions.continue")
                                 : assessment.hasChangesRequested
-                                  ? "Review changes"
-                                : assessment.isCompleted ? "View results" : "Read assessment"}
+                                  ? t("dashboard.reviewChanges")
+                                : assessment.isCompleted ? t("dashboard.viewResults") : t("dashboard.readAssessment")}
                             </button>
                           )}
                           {onDeleteDraft && assessment.isDraft && !assessment.assessment.shared && assessment.assessment.permissions?.canDelete !== false && (
@@ -435,7 +443,7 @@ export default function AllAssessmentsPanel({
                                 onDeleteDraft(assessment.assessment)
                               }
                               className="rounded-md p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
-                              aria-label={`Delete draft for ${assessment.name}`}
+                              aria-label={t("dashboard.deleteDraftLabel", { name: assessment.name })}
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>

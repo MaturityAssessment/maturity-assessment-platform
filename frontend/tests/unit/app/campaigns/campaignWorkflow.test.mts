@@ -1,4 +1,7 @@
 import test from "node:test";
+import { createTranslator, createFormatter } from "next-intl";
+import { requestErrorKey } from "../../../../src/i18n/requestError.ts";
+import { invitationStatusLabel } from "../../../../src/app/dashboard/dashboardAssessments.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -22,7 +25,7 @@ function harness(file: string, props: any, responses: { get?: Function; post?: F
     post: async (url: string, data: any) => { requests.push({method:"POST",url,data}); return {data:await responses.post?.(url,data)}; } };
   const exports: any={};
   const output=ts.transpileModule(readFileSync(new URL(`../../../../src/${file}`,import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
-  const customRequire=(id: string): any => id === "react" ? react : id === "next/navigation" ? {useRouter:()=>({push:(url:string)=>routes.push(url)})} : id === "@/api/axios" ? api : id === "@/api/organizations" ? {organizationError:(e:any)=>e.message} : id === "./CampaignProfileEditor" ? {__esModule:true,default:()=>null} : id === "@/components" ? {Modal:()=>null} : (id === "./campaignForm" || id === "../campaignForm") ? { isCampaignExpired:(end:string)=>new Date(end).getTime()<=Date.now(), parseParticipantEmails:(input:string)=>({emails:input.split("\n").filter(Boolean),invalidEmails:[],duplicateEmails:[]}),toCampaignEndIso:(input:string)=>new Date(input).toISOString(),toLocalDateTimeInput:(date:Date)=>date.toISOString().slice(0,16) } : require(id);
+  const customRequire=(id: string): any => id === "react" ? react : id === "next-intl" ? { useTranslations: () => createTranslator({ locale: "en", messages: JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8")) }), useFormatter: () => createFormatter({ locale: "en", timeZone: "UTC" }) } : id === "@/i18n/requestError" ? { requestErrorKey } : id === "../dashboardAssessments" ? { invitationStatusLabel } : id === "next/navigation" ? {useRouter:()=>({push:(url:string)=>routes.push(url)})} : id === "@/api/axios" ? api : id === "@/api/organizations" ? {organizationError:(e:any)=>e.message} : id === "./CampaignProfileEditor" ? {__esModule:true,default:()=>null} : id === "@/components" ? {Modal:()=>null} : (id === "./campaignForm" || id === "../campaignForm") ? { isCampaignExpired:(end:string)=>new Date(end).getTime()<=Date.now(), parseParticipantEmails:(input:string)=>({emails:input.split("\n").filter(Boolean),invalidEmails:[],duplicateEmails:[]}),toCampaignEndIso:(input:string)=>new Date(input).toISOString(),toLocalDateTimeInput:(date:Date)=>date.toISOString().slice(0,16) } : require(id);
   new Function("require","exports","window",output)(customRequire,exports,{location:{search:""},addEventListener(){},removeEventListener(){}});
   let tree:any;
   const render=()=> { index=0; tree=exports.default(props); const pending=effects.splice(0); pending.forEach(fn=>fn()); return tree; };
@@ -40,7 +43,7 @@ test("campaign organization acceptance opens the exact assignment through standa
 });
 test("declined and expired campaign requests expose no acceptance action",async()=>{
   const h=harness("app/dashboard/components/CampaignAssignments.tsx",{onChanged(){}},{get:()=>[{id:12,campaignName:"Closed",invitationStatus:"EXPIRED"},{id:13,campaignName:"Declined",invitationStatus:"DECLINED"}]});
-  h.render();await settle();h.render();assert.equal(h.all().filter(e=>e.type==="button").length,0);assert.match(text(h.render()),/EXPIRED/);
+  h.render();await settle();h.render();assert.equal(h.all().filter(e=>e.type==="button").length,0);assert.match(text(h.render()),/Expired/);
 });
 test("assignment and campaign identity survive auth and practice navigation",()=>{
   const href="/assessment?draftId=41&campaignId=7&assignmentId=12";

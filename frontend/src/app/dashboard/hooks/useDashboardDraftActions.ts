@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import apiClient from "@/api/axios";
@@ -23,15 +25,16 @@ export default function useDashboardDraftActions({
   removeAssessment,
 }: UseDashboardDraftActionsOptions) {
   const router = useRouter();
+  const t = useTranslations("errors");
   const [draftToDelete, setDraftToDelete] =
     useState<AssessmentResponse | null>(null);
   const [deletingDraftId, setDeletingDraftId] = useState<number | null>(null);
-  const [draftDeleteError, setDraftDeleteError] = useState<string | null>(null);
+  const [draftDeleteError, setDraftDeleteError] = useState<RequestErrorKey | null>(null);
   const [draftSelection, setDraftSelection] =
     useState<DraftSelection | null>(null);
   const [draftSelectionModel, setDraftSelectionModel] =
     useState<MaturityModelSummary | null>(null);
-  const [draftSelectionError, setDraftSelectionError] = useState<string | null>(
+  const [draftSelectionError, setDraftSelectionError] = useState<RequestErrorKey | null>(
     null
   );
   const [draftSelectionAction, setDraftSelectionAction] = useState<
@@ -119,7 +122,7 @@ export default function useDashboardDraftActions({
     try {
       if (!activeModelId) {
         setDraftSelectionError(
-          "A new assessment cannot be started because this model has no active version."
+          "noActiveModel"
         );
         setDraftSelectionAction(null);
         return;
@@ -135,11 +138,7 @@ export default function useDashboardDraftActions({
       router.push(`/assessment?draftId=${response.data.id}&profiling=setup`);
     } catch (actionError) {
       console.error("Error preparing a new assessment:", actionError);
-      setDraftSelectionError(
-        currentDraft
-          ? "Could not clear the current draft. Its saved progress was kept unchanged."
-          : "Could not start the new assessment. Please try again."
-      );
+      setDraftSelectionError(requestErrorKey(actionError, currentDraft ? "draftResetFailed" : "assessmentStartFailed"));
       setDraftSelectionAction(null);
     }
   }, [
@@ -178,7 +177,7 @@ export default function useDashboardDraftActions({
       setDraftToDelete(null);
     } catch (deleteError) {
       console.error("Error deleting assessment draft:", deleteError);
-      setDraftDeleteError("Could not delete this draft. Please try again.");
+      setDraftDeleteError(requestErrorKey(deleteError, "draftDeleteFailed"));
     } finally {
       setDeletingDraftId(null);
     }
@@ -189,13 +188,13 @@ export default function useDashboardDraftActions({
     openAssessment,
     draftToDelete,
     deletingDraftId,
-    draftDeleteError,
+    draftDeleteError: draftDeleteError ? t(draftDeleteError) : null,
     requestDraftDeletion,
     closeDraftDeletion,
     deleteDraft,
     draftSelection,
     draftSelectionModel,
-    draftSelectionError,
+    draftSelectionError: draftSelectionError ? t(draftSelectionError) : null,
     draftSelectionAction,
     continueSelectedDraft,
     startNewFromSelection,

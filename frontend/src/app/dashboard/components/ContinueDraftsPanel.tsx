@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslations, useFormatter } from "next-intl";
 import { ArrowRight } from "lucide-react";
 import type { AssessmentResponse } from "@/api/types";
 import type { DashboardAssessmentView } from "../types";
@@ -17,27 +20,29 @@ export default function ContinueDraftsPanel({
   drafts: DashboardAssessmentView[];
   onContinue: (assessment: AssessmentResponse) => void;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
   return (
     <DashboardPanel
-      title="Continue where you left off"
-      description="Your most recently updated drafts"
+      title={t("dashboard.continueTitle")}
+      description={t("dashboard.recentDrafts")}
       action={
         drafts.length > QUICK_ACCESS_LIMIT ? (
           <a
             href="#all-assessments"
             className="text-sm font-semibold text-indigo-600 hover:text-indigo-800"
           >
-            View all drafts
+            {t("dashboard.viewDrafts")}
           </a>
         ) : undefined
       }
     >
       {drafts.length === 0 ? (
         <EmptyState
-          title="No drafts in progress"
-          description="Start an assessment and save it to pick up from here later."
+          title={t("dashboard.noDrafts")}
+          description={t("dashboard.noDraftsDescription")}
           href="/assessment/setup"
-          action="Start your first assessment"
+          action={t("dashboard.startFirst")}
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -54,7 +59,7 @@ export default function ContinueDraftsPanel({
                   colorKey={assessment.domainColorKey}
                   domainName={assessment.domain}
                 />
-                <Badge color="blue" className="px-2.5 py-1 text-[11px]">In progress</Badge>
+                <Badge color="blue" className="px-2.5 py-1 text-[11px]">{t("common.status.inProgress")}</Badge>
               </div>
               <div className="mt-5 min-w-0 flex-1">
                 <h3 className="line-clamp-2 font-semibold leading-5 text-slate-900">
@@ -67,7 +72,7 @@ export default function ContinueDraftsPanel({
                     : ""}
                 </p>
               </div>
-              {assessment.assessment.profiling && <p className="mt-2 text-xs text-indigo-700">{assessment.assessment.profiling.complete ? "Profile: " + (assessment.assessment.profiling.profileName || "None applies") : "Profiling incomplete"}</p>}
+              {assessment.assessment.profiling && <p className="mt-2 text-xs text-indigo-700">{assessment.assessment.profiling.complete ? t("dashboard.profile", { name: assessment.assessment.profiling.profileName || t("dashboard.noProfile") }) : t("dashboard.profilingIncomplete")}</p>}
               <div className="mt-4 w-full">
                 <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
                   <div
@@ -76,9 +81,9 @@ export default function ContinueDraftsPanel({
                   />
                 </div>
                 <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                  <span>{assessment.progress}% saved</span>
+                  <span>{t("dashboard.saved", { progress: format.number(assessment.progress / 100, { style: "percent" }) })}</span>
                   <span className="inline-flex items-center gap-1 font-medium text-indigo-600">
-                    Continue
+                    {t("common.actions.continue")}
                     <ArrowRight
                       className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                       aria-hidden="true"

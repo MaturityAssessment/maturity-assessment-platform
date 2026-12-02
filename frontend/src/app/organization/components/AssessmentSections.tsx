@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations, useFormatter } from "next-intl";
 import Link from "next/link";
 import type { AssessmentResponse, MaturityModelSummary } from "@/api/types";
 import { assessmentHref, type CollaborationPerson } from "@/app/assessment/sharedAssessments";
@@ -8,11 +9,6 @@ import { initials } from "../organizationView";
 
 type Models = Record<number, MaturityModelSummary>;
 
-/** "updated 5 days ago" or "updated on Oct 5": relative phrases read lower-case, dates keep their capitals. */
-function when(value: string) {
-  const label = formatRelativeDate(value);
-  return /ago$|^just now$|^recently$/i.test(label) ? label.toLowerCase() : `on ${label}`;
-}
 const link = "inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50";
 
 function modelLabel(assessment: AssessmentResponse, models: Models) {
@@ -47,6 +43,8 @@ function People({ people }: { people: CollaborationPerson[] }) {
 export function TeamAssessments({ assessments, models, teams, administrator, onStart }: {
   assessments: AssessmentResponse[]; models: Models; teams: Record<number, CollaborationPerson[]>; administrator: boolean; onStart?: () => void;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
   return (
     <SectionCard id="team-assessments" title="Team assessments in progress" aside={<Link href="/organization/history" className="text-sm font-semibold text-indigo-700 hover:underline">All assessments</Link>}>
       {assessments.length === 0 && (
@@ -64,8 +62,8 @@ export function TeamAssessments({ assessments, models, teams, administrator, onS
           return (
             <li key={assessment.id} className="flex flex-wrap items-center gap-4 border-t border-slate-100 px-5 py-4">
               <div className="min-w-0 flex-[1_1_220px]">
-                <p className="font-semibold text-slate-900">{getAssessmentName(assessment, models)}</p>
-                <p className="text-sm text-slate-600">{modelLabel(assessment, models)} · Updated {when(assessment.updatedAt || assessment.createdAt)}</p>
+                <p className="font-semibold text-slate-900">{getAssessmentName(assessment, models, t)}</p>
+                <p className="text-sm text-slate-600">{modelLabel(assessment, models)} · {t("dashboard.updatedAt", { date: formatRelativeDate(assessment.updatedAt || assessment.createdAt, t, format) })}</p>
                 {!waiting && !changes && <div className="mt-2"><People people={teams[assessment.id] ?? []} /></div>}
                 {!administrator && !waiting && (assigned > 0 || (teams[assessment.id]?.length ?? 0) > 0) && (
                   <p className={`mt-0.5 text-sm ${assigned > 0 ? "font-semibold text-indigo-700" : "text-slate-500"}`}>
@@ -95,6 +93,8 @@ export function TeamAssessments({ assessments, models, teams, administrator, onS
 }
 
 export function LatestResults({ assessments, models }: { assessments: AssessmentResponse[]; models: Models }) {
+  const t = useTranslations();
+  const format = useFormatter();
   return (
     <SectionCard id="latest-results" title="Latest results" aside={<span className="text-sm text-slate-600">Most recent completed assessment per model</span>}>
       {assessments.length === 0 && <p className="border-t border-slate-100 px-5 py-5 text-sm text-slate-600">No completed assessments yet. Results appear here once an expert has reviewed a submission.</p>}
@@ -105,8 +105,8 @@ export function LatestResults({ assessments, models }: { assessments: Assessment
           return (
             <li key={assessment.id} className="flex flex-wrap items-center gap-4 border-t border-slate-100 px-5 py-4">
               <div className="min-w-0 flex-[1_1_200px]">
-                <p className="font-semibold text-slate-900">{getAssessmentName(assessment, models)}</p>
-                <p className="text-sm text-slate-600">{modelLabel(assessment, models)} · Completed {when(assessment.updatedAt || assessment.createdAt)}</p>
+                <p className="font-semibold text-slate-900">{getAssessmentName(assessment, models, t)}</p>
+                <p className="text-sm text-slate-600">{modelLabel(assessment, models)} · {t("dashboard.completedAt", { date: formatRelativeDate(assessment.updatedAt || assessment.createdAt, t, format) })}</p>
               </div>
               <div className="flex w-full items-center gap-3 sm:w-52">
                 {withheld ? <span className="text-sm text-slate-600">Score withheld</span> : <>

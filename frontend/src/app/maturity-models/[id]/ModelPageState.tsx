@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslations } from "next-intl";
 import { Layers3 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components";
@@ -11,6 +14,7 @@ export default function ModelPageState({
   message: string;
   onRetry?: () => void;
 }) {
+  const t = useTranslations();
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-xl items-center px-6 py-12">
       <section className="w-full rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center shadow-sm">
@@ -24,11 +28,11 @@ export default function ModelPageState({
               onClick={onRetry}
               className="bg-indigo-600 text-white hover:bg-indigo-700"
             >
-              Try again
+              {t("common.actions.retry")}
             </Button>
           )}
           <Button variant="outline" asChild>
-            <Link href="/maturity-models">Back to models</Link>
+            <Link href="/maturity-models">{t("models.back")}</Link>
           </Button>
         </div>
       </section>

@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslations, useFormatter } from "next-intl";
 import {
   CalendarDays,
   CircleDot,
@@ -45,6 +48,8 @@ export default function ModelVersionOverview({
   creatorName?: string | null;
   createdAt?: string | null;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
   const counts = countModelStructure(model);
   const changelog = model.changelogMarkdown?.trim() ?? "";
 
@@ -63,10 +68,10 @@ export default function ModelVersionOverview({
               id="version-changelog-heading"
               className="text-base font-bold text-slate-950"
             >
-              Changelog
+              {t("models.changelog")}
             </h2>
             <p className="mt-0.5 font-mono text-xs text-slate-400">
-              CHANGELOG.md · Version {model.version ?? "?"}
+              {t("models.changelogVersion", { version: model.version ?? "?" })}
             </p>
           </div>
         </header>
@@ -84,11 +89,10 @@ export default function ModelVersionOverview({
                 <ScrollText className="h-5 w-5" aria-hidden="true" />
               </span>
               <h3 className="mt-4 text-sm font-semibold text-slate-800">
-                No changelog for this version
+                {t("models.noChangelog")}
               </h3>
               <p className="mt-1.5 text-sm leading-6 text-slate-500">
-                Release notes can be added in Markdown when the next model
-                version is created.
+                {t("models.changelogHelp")}
               </p>
             </div>
           </div>
@@ -105,38 +109,38 @@ export default function ModelVersionOverview({
               id="version-stats-heading"
               className="text-sm font-bold text-slate-950"
             >
-              Overview
+              {t("models.overview")}
             </h2>
           </header>
           <div className="divide-y divide-slate-100">
             <OverviewStat
-              value={creatorName?.trim() || "Unavailable"}
-              label="Creator name"
+              value={creatorName?.trim() || t("models.unavailable")}
+              label={t("models.creator")}
               icon={UserRound}
             />
             <OverviewStat
-              value={createdAt || "Unavailable"}
-              label="Creation date"
+              value={createdAt || t("models.unavailable")}
+              label={t("models.creationDate")}
               icon={CalendarDays}
             />
             <OverviewStat
-              value={counts.dimensions}
-              label="Dimensions"
+              value={format.number(counts.dimensions)}
+              label={t("models.dimensions")}
               icon={Layers3}
             />
             <OverviewStat
-              value={counts.modules}
-              label="Modules"
+              value={format.number(counts.modules)}
+              label={t("models.modules")}
               icon={Layers3}
             />
             <OverviewStat
-              value={counts.practices}
-              label="Practices"
+              value={format.number(counts.practices)}
+              label={t("models.practices")}
               icon={CircleDot}
             />
             <OverviewStat
-              value={counts.questions}
-              label="Questions"
+              value={format.number(counts.questions)}
+              label={t("models.questions")}
               icon={FileQuestion}
             />
           </div>
@@ -153,7 +157,7 @@ export default function ModelVersionOverview({
                 id="maturity-scale-heading"
                 className="text-sm font-bold text-slate-950"
               >
-                Maturity scale
+                {t("models.scale")}
               </h2>
             </div>
           </header>
@@ -162,7 +166,7 @@ export default function ModelVersionOverview({
               {model.levels.map((level) => (
                 <li key={level.number} className="flex gap-3 py-3.5">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">
-                    {level.number}
+                    {format.number(level.number)}
                   </span>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-800">
@@ -179,7 +183,7 @@ export default function ModelVersionOverview({
             </ol>
           ) : (
             <p className="px-5 py-6 text-sm text-slate-500">
-              No maturity scale is defined for this version.
+              {t("models.noScale")}
             </p>
           )}
         </section>

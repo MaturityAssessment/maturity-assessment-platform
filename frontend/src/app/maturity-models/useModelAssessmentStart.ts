@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import apiClient from "@/api/axios";
@@ -11,6 +13,7 @@ import {
 
 export default function useModelAssessmentStart() {
   const router = useRouter();
+  const t = useTranslations("errors");
   const [selectedModel, setSelectedModel] =
     useState<MaturityModelSummary | null>(null);
   const [selection, setSelection] = useState<DraftSelection | null>(null);
@@ -18,7 +21,7 @@ export default function useModelAssessmentStart() {
   const [actionInProgress, setActionInProgress] = useState<
     number | "start-fresh" | null
   >(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RequestErrorKey | null>(null);
 
   const ensureAndOpenDraft = useCallback(
     async (modelId: number) => {
@@ -51,9 +54,7 @@ export default function useModelAssessmentStart() {
         setSelection(nextSelection);
       } catch (startError) {
         console.error("Error checking assessment drafts:", startError);
-        setError(
-          "Could not check for saved drafts. Please try starting the assessment again."
-        );
+        setError(requestErrorKey(startError, "draftCheckFailed"));
       } finally {
         setCheckingModelId(null);
       }
@@ -86,11 +87,7 @@ export default function useModelAssessmentStart() {
       router.push(`/assessment?draftId=${response.data.id}&profiling=setup`);
     } catch (startError) {
       console.error("Error preparing a new assessment:", startError);
-      setError(
-        currentDraft
-          ? "Could not clear the current draft. Its saved progress was kept unchanged."
-          : "Could not start the new assessment. Please try again."
-      );
+      setError(requestErrorKey(startError, currentDraft ? "draftResetFailed" : "assessmentStartFailed"));
       setActionInProgress(null);
     }
   }, [actionInProgress, router, selectedModel, selection]);
@@ -107,7 +104,7 @@ export default function useModelAssessmentStart() {
     selection,
     checkingModelId,
     actionInProgress,
-    error,
+    error: error ? t(error) : null,
     startAssessment,
     continueDraft,
     startNew,

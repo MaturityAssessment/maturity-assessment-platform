@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslations } from "next-intl";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -17,17 +20,18 @@ export default function ModelRepositoryHeader({
   actions?: ReactNode;
   footer?: ReactNode;
 }) {
+  const t = useTranslations();
   return (
     <header className="mb-8">
       <nav
-        aria-label="Breadcrumb"
+        aria-label={t("common.breadcrumb")}
         className="mb-6 flex min-w-0 items-center gap-2 text-xs font-medium text-slate-500"
       >
         <Link
           href="/maturity-models"
           className="rounded px-1 py-0.5 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
         >
-          Maturity models
+          {t("models.title")}
         </Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {version != null ? (
@@ -68,13 +72,13 @@ export default function ModelRepositoryHeader({
           />
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-              {model.domainName ?? "Maturity model"}
+              {model.domainName ?? t("models.model")}
             </p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">
               {model.name}
             </h1>
             <p className="mt-2.5 max-w-3xl text-sm leading-6 text-slate-600">
-              {model.description?.trim() || "No model description provided."}
+              {model.description?.trim() || t("models.noModelDescription")}
             </p>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createTranslator, createFormatter } from "next-intl";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -21,6 +22,8 @@ function harness(role = "CURATOR") {
     return [state[index], (value: any) => { state[index] = value; }];
   };
   const mocks: Record<string, any> = {
+    "next-intl": { useTranslations: () => createTranslator({ locale: "en", messages: JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8")) }), useFormatter: () => createFormatter({ locale: "en" }) },
+    "@/i18n/requestError": { requestErrorKey: (_error: unknown, fallback: string) => fallback },
     react: { useState, useRef: (initial: any) => useState({ current: initial })[0] },
     "@headlessui/react": { Dialog: "dialog", DialogBackdrop: "backdrop", DialogPanel: "panel", DialogTitle: "h2", Description: "p" },
     "@/context": { useAuth: () => ({ user: { role } }) },
@@ -35,7 +38,6 @@ function harness(role = "CURATOR") {
     } },
     "@/components/ui/button": { Button: "button" },
     "@/config/textLimits": { TEXT_LIMITS: { name: 150, description: 2000, changelog: 50000 } },
-    "./ModelPageState": { getModelErrorMessage: (_error: unknown, fallback: string) => fallback },
     "../components/FormFields": { inputClass: "input", labelClass: "label", Panel: "section" },
   };
   function load(relative: string) {

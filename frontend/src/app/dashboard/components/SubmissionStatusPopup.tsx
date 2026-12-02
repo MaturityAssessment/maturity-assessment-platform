@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useEffect } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CheckCircle2, Clock3, X } from "lucide-react";
@@ -20,6 +22,7 @@ export default function SubmissionStatusPopup({
   onDismiss,
   onViewResults,
 }: SubmissionStatusPopupProps) {
+  const t = useTranslations();
   const reduceMotion = useReducedMotion();
   const completed = status === "completed";
 
@@ -62,7 +65,7 @@ export default function SubmissionStatusPopup({
             type="button"
             onClick={onDismiss}
             className="absolute right-4 top-4 rounded-full p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            aria-label="Dismiss submission status"
+            aria-label={t("dashboard.dismissSubmission")}
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -83,38 +86,38 @@ export default function SubmissionStatusPopup({
             </div>
 
             <p className="mt-5 text-sm font-semibold uppercase tracking-wide text-gray-500">
-              Assessment submitted
+              {t("dashboard.submitted")}
             </p>
             <h2
               id="submission-status-title"
               className="mt-2 text-2xl font-bold text-gray-950"
             >
               {completed
-                ? "Your results are ready"
-                : "Your results are pending evaluation"}
+                ? t("dashboard.resultsReady")
+                : t("dashboard.resultsPending")}
             </h2>
             <p
               id="submission-status-description"
               className="mx-auto mt-3 max-w-md text-sm leading-6 text-gray-600"
             >
               {completed
-                ? "The assessment was evaluated automatically. You can open the results now or find them later in All assessments."
-                : "An evaluator will review your answers and submitted evidence. Once complete, the results will appear on this dashboard."}
+                ? t("dashboard.resultsReadyDescription")
+                : t("dashboard.resultsPendingDescription")}
             </p>
 
             <div className="mt-7 flex flex-col-reverse justify-center gap-3 sm:flex-row">
               <Button variant="outline" onClick={onDismiss}>
-                Stay on this page
+                {t("dashboard.stay")}
               </Button>
               {completed && onViewResults && (
-                <Button onClick={onViewResults}>View results</Button>
+                <Button onClick={onViewResults}>{t("dashboard.viewResults")}</Button>
               )}
             </div>
           </div>
 
           <div
             className="h-1 bg-gray-100"
-            aria-label="This message will close automatically"
+            aria-label={t("dashboard.autoClose")}
           >
             <motion.div
               className={

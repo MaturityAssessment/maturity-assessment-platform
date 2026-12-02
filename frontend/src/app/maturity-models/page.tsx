@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import Link from "next/link";
 import ModelLibraryTabs from "@/components/navigation/ModelLibraryTabs";
 import { useRouter } from "next/navigation";
@@ -12,6 +14,7 @@ import useMaturityModelCatalog from "./useMaturityModelCatalog";
 import { AlertNotification, PageLoading, SideNavbar } from "@/components";
 
 export default function MaturityModelsPage() {
+  const t = useTranslations();
   const router = useRouter();
   const catalog = useMaturityModelCatalog();
   const assessmentStart = useModelAssessmentStart();
@@ -25,7 +28,7 @@ export default function MaturityModelsPage() {
       <div className="flex min-h-screen flex-col bg-gray-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
         <main className="min-w-0 flex-1">
-          <PageLoading message="Loading maturity models..." />
+          <PageLoading message={t("models.loading")} />
         </main>
       </div>
     );
@@ -39,7 +42,7 @@ export default function MaturityModelsPage() {
           (assessmentStart.error && assessmentStart.selection === null
             ? {
                 variant: "error",
-                title: "Could not start assessment",
+                title: t("models.startFailedTitle"),
                 message: assessmentStart.error,
               }
             : null)
@@ -57,14 +60,13 @@ export default function MaturityModelsPage() {
             <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
-                  Model library
+                  {t("navigation.modelLibrary")}
                 </p>
                 <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                  Maturity models
+                  {t("models.title")}
                 </h1>
                 <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                  Choose a model to start an assessment or explore its
-                  structure.
+                  {t("models.catalogDescription")}
                 </p>
               </div>
               {catalog.canManage && (
@@ -80,14 +82,14 @@ export default function MaturityModelsPage() {
               !catalog.domainsLoadFailed &&
               catalog.domains.length === 0 && (
                 <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
-                  <p className="font-medium">Create a domain to add models</p>
+                  <p className="font-medium">{t("models.createDomainTitle")}</p>
                   <p className="mt-1 text-sm text-amber-800">
-                    Every maturity model must belong to a domain.{" "}
+                    {t("models.domainRequiredDescription")}{" "}
                     <Link
                       href="/domains"
                       className="font-medium underline underline-offset-2 hover:text-amber-950"
                     >
-                      Go to Domain Management
+                      {t("models.domainManagement")}
                     </Link>
                   </p>
                 </div>
@@ -111,7 +113,7 @@ export default function MaturityModelsPage() {
 
       <DraftSelectionModal
         isOpen={assessmentStart.selection !== null}
-        modelName={assessmentStart.selectedModel?.name ?? "Maturity model"}
+        modelName={assessmentStart.selectedModel?.name ?? t("models.model")}
         activeVersion={assessmentStart.selectedModel?.version}
         selection={assessmentStart.selection}
         actionInProgress={assessmentStart.actionInProgress}

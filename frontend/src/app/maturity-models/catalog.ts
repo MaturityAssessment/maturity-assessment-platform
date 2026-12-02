@@ -1,4 +1,6 @@
-import { MaturityModelSummary } from "@/api/types";
+import type { useTranslations } from "next-intl";
+
+import type { MaturityModelSummary } from "@/api/types";
 
 export const VIEW_STORAGE_KEY = "maturity-models-catalog-view";
 
@@ -25,14 +27,6 @@ export type MaturityModelGroup = {
 
 export function isCatalogView(value: string | null): value is CatalogView {
   return value === "cards" || value === "rows";
-}
-
-export function pluralLabel(
-  count: number,
-  singular: string,
-  pluralWord: string
-) {
-  return count === 1 ? singular : pluralWord;
 }
 
 export function groupMaturityModels(
@@ -65,8 +59,8 @@ export function groupMaturityModels(
   });
 }
 
-function compareText(a: string | undefined, b: string | undefined) {
-  return (a ?? "").localeCompare(b ?? "", undefined, {
+function compareText(a: string | undefined, b: string | undefined, locale: string) {
+  return (a ?? "").localeCompare(b ?? "", locale, {
     sensitivity: "base",
     numeric: true,
   });
@@ -77,9 +71,10 @@ export function filterAndSortGroups(
   searchQuery: string,
   selectedDomainId: number | null,
   statusFilter: StatusFilter,
-  sortOrder: SortOrder
+  sortOrder: SortOrder,
+  locale: string
 ) {
-  const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase(locale);
 
   return groups
     .filter((group) => {
@@ -87,7 +82,7 @@ export function filterAndSortGroups(
       const matchesSearch =
         !normalizedQuery ||
         [model.name, model.description, model.domainName].some((value) =>
-          value?.toLocaleLowerCase().includes(normalizedQuery)
+          value?.toLocaleLowerCase(locale).includes(normalizedQuery)
         );
       const matchesDomain =
         selectedDomainId == null || model.domainId === selectedDomainId;
@@ -102,14 +97,14 @@ export function filterAndSortGroups(
     .sort((a, b) => {
       const aModel = a.representative;
       const bModel = b.representative;
-      const nameTieBreaker = compareText(aModel.name, bModel.name);
+      const nameTieBreaker = compareText(aModel.name, bModel.name, locale);
 
       switch (sortOrder) {
         case "name-desc":
-          return compareText(bModel.name, aModel.name);
+          return compareText(bModel.name, aModel.name, locale);
         case "domain":
           return (
-            compareText(aModel.domainName, bModel.domainName) || nameTieBreaker
+            compareText(aModel.domainName, bModel.domainName, locale) || nameTieBreaker
           );
         case "questions-desc":
           return bModel.totalQuestions - aModel.totalQuestions || nameTieBreaker;
@@ -136,22 +131,22 @@ function compareCreatedAt(a: string, b: string) {
   return a.localeCompare(b);
 }
 
-export function getVersionSummary(group: MaturityModelGroup) {
+export function getVersionSummary(group: MaturityModelGroup, t: ReturnType<typeof useTranslations<never>>) {
   const activeVersion = group.activeVersion?.version;
   const latestVersion = group.latestVersion.version;
 
   if (!group.activeVersion) {
     return latestVersion != null
-      ? `Latest v${latestVersion}`
-      : "No active version";
+      ? t("models.versionLatest", { version: latestVersion })
+      : t("models.noActiveVersion");
   }
 
   if (
     group.latestVersion.id !== group.activeVersion.id &&
     latestVersion != null
   ) {
-    return `Active v${activeVersion ?? "?"} · Latest v${latestVersion}`;
+    return t("models.versionActiveLatest", { active: activeVersion ?? "?", latest: latestVersion });
   }
 
-  return activeVersion != null ? `Active v${activeVersion}` : "Active";
+  return activeVersion != null ? t("models.versionActive", { version: activeVersion }) : t("models.active");
 }

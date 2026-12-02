@@ -1,5 +1,8 @@
 "use client";
 
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
+import { useTranslations, useFormatter } from "next-intl";
+
 import {
   Check,
   ChevronRight,
@@ -11,30 +14,24 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import apiClient from "@/api/axios";
 import type { MaturityModelSummary } from "@/api/types";
 import { PageLoading, SideNavbar } from "@/components";
-import ModelPageState, {
-  getModelErrorMessage,
-} from "./ModelPageState";
+import ModelPageState from "./ModelPageState";
 import ModelRepositoryHeader from "./ModelRepositoryHeader";
 import ModelSettingsAction from "./ModelSettingsAction";
 import { selectModelIdentity } from "./modelRepository";
 
-function formatCreatedAt(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unavailable";
-  return new Intl.DateTimeFormat(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(date);
-}
-
 export default function MaturityModelPage() {
+  const t = useTranslations();
+  const format = useFormatter();
+  const formatCreatedAt = (value?: string) => {
+    const date = value ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? format.dateTime(date, { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, day: "numeric", month: "short", year: "numeric" }) : t("models.unavailable");
+  };
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const requestedId = params.id;
   const [versions, setVersions] = useState<MaturityModelSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<RequestErrorKey | null>(null);
 
   const fetchVersions = useCallback(async () => {
     if (!requestedId) return;
@@ -60,10 +57,7 @@ export default function MaturityModelPage() {
     } catch (error) {
       console.error("Error fetching maturity model versions:", error);
       setLoadError(
-        getModelErrorMessage(
-          error,
-          "Failed to load this maturity model. Please try again later."
-        )
+        requestErrorKey(error, "modelLoadFailed")
       );
     } finally {
       setLoading(false);
@@ -98,17 +92,17 @@ export default function MaturityModelPage() {
       <SideNavbar />
       <main className="min-w-0 flex-1">
         {loading ? (
-          <PageLoading message="Loading maturity model..." />
+          <PageLoading message={t("models.loadingModel")} />
         ) : loadError ? (
           <ModelPageState
-            title="We could not load this model"
-            message={loadError}
+            title={t("models.modelLoadTitle")}
+            message={t(`errors.${loadError}`)}
             onRetry={() => void fetchVersions()}
           />
         ) : !identity || modelRootId == null ? (
           <ModelPageState
-            title="Maturity model not found"
-            message="The requested maturity model could not be found or is no longer available."
+            title={t("models.modelNotFound")}
+            message={t("models.modelNotFoundDescription")}
           />
         ) : (
           <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
@@ -133,16 +127,15 @@ export default function MaturityModelPage() {
                       id="model-versions-heading"
                       className="text-base font-bold text-slate-950"
                     >
-                      Versions
+                      {t("models.versions")}
                     </h2>
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
-                    Browse the version history and open a revision to inspect it.
+                    {t("models.historyDescription")}
                   </p>
                 </div>
                 <span className="inline-flex w-fit items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600">
-                  {orderedVersions.length}{" "}
-                  {orderedVersions.length === 1 ? "version" : "versions"}
+                  {t("models.versionCount", { count: orderedVersions.length })}
                 </span>
               </header>
 
@@ -151,28 +144,28 @@ export default function MaturityModelPage() {
                   <thead className="bg-slate-50/80">
                     <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                       <th scope="col" className="w-72 px-4 py-2.5 sm:px-5">
-                        Version
+                        {t("models.versionLabel")}
                       </th>
                       <th scope="col" className="w-36 px-3 py-2.5">
-                        Status
+                        {t("common.statusLabel")}
                       </th>
                       <th scope="col" className="w-20 px-3 py-2.5 text-right">
-                        Levels
+                        {t("models.levels")}
                       </th>
                       <th scope="col" className="w-24 px-3 py-2.5 text-right">
-                        Dimensions
+                        {t("models.dimensions")}
                       </th>
                       <th scope="col" className="w-20 px-3 py-2.5 text-right">
-                        Modules
+                        {t("models.modules")}
                       </th>
                       <th scope="col" className="w-24 px-3 py-2.5 text-right">
-                        Questions
+                        {t("models.questions")}
                       </th>
                       <th scope="col" className="w-36 px-3 py-2.5">
-                        Created
+                        {t("models.created")}
                       </th>
                       <th scope="col" className="w-12 px-4 py-2.5">
-                        <span className="sr-only">Open version</span>
+                        <span className="sr-only">{t("models.openVersion")}</span>
                       </th>
                     </tr>
                   </thead>
@@ -189,21 +182,21 @@ export default function MaturityModelPage() {
                             <Link
                               href={href}
                               className="flex min-w-0 items-center gap-2.5 rounded-sm outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-indigo-400"
-                              aria-label={`Open version ${version.version ?? "unknown"}`}
+                              aria-label={t("models.openVersionLabel", { version: version.version ?? "?" })}
                             >
                               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-[11px] font-bold tabular-nums text-slate-600 shadow-sm group-hover:border-indigo-200 group-hover:text-indigo-700">
                                 v{version.version ?? "?"}
                               </span>
                               <span className="min-w-0">
                                 <span className="block text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
-                                  Version {version.version ?? "?"}
+                                  {t("models.version", { version: version.version ?? "?" })}
                                 </span>
                                 <span
                                   className="block truncate text-xs text-slate-500"
                                   title={version.description?.trim() || undefined}
                                 >
                                   {version.description?.trim() ||
-                                    "No description provided"}
+                                    t("models.noDescription")}
                                 </span>
                               </span>
                             </Link>
@@ -213,32 +206,32 @@ export default function MaturityModelPage() {
                               {version.isActive ? (
                                 <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/10">
                                   <Check className="h-3 w-3" aria-hidden="true" />
-                                  Active
+                                  {t("models.active")}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
                                   <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
-                                  Inactive
+                                  {t("models.inactive")}
                                 </span>
                               )}
                               {isLatest && (
                                 <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/10">
-                                  Latest
+                                  {t("models.latest")}
                                 </span>
                               )}
                             </div>
                           </td>
                           <td className="px-3 py-2.5 text-right text-xs font-medium tabular-nums text-slate-600">
-                            {version.levelCount}
+                            {format.number(version.levelCount)}
                           </td>
                           <td className="px-3 py-2.5 text-right text-xs font-medium tabular-nums text-slate-600">
-                            {version.dimensionCount}
+                            {format.number(version.dimensionCount)}
                           </td>
                           <td className="px-3 py-2.5 text-right text-xs font-medium tabular-nums text-slate-600">
-                            {version.moduleCount}
+                            {format.number(version.moduleCount)}
                           </td>
                           <td className="px-3 py-2.5 text-right text-xs font-medium tabular-nums text-slate-600">
-                            {version.totalQuestions}
+                            {format.number(version.totalQuestions)}
                           </td>
                           <td className="px-3 py-2.5 text-xs text-slate-500">
                             {formatCreatedAt(version.createdAt)}

@@ -3,6 +3,19 @@ import type { Messages } from "next-intl";
 export type RequestErrorKey = keyof Messages["errors"];
 
 const codeMessages: Record<string, RequestErrorKey> = {
+  DOMAIN_NAME_EXISTS: "domainNameExists",
+  DOMAIN_HAS_ASSOCIATED_MODELS: "domainHasModels",
+  INVALID_ICON_KEY: "invalidDomainIcon",
+  INVALID_COLOR_KEY: "invalidDomainColor",
+  DOMAIN_NOT_FOUND: "domainNotFound",
+  DOMAIN_REQUIRED: "domainRequired",
+  MATURITY_MODEL_IN_USE: "modelInUse",
+  MODEL_NAME_REQUIRED: "modelNameRequired",
+  MODEL_DESCRIPTION_REQUIRED: "modelDescriptionRequired",
+  TEXT_TOO_LONG: "textTooLong",
+  CAMPAIGN_ENDED: "campaignEnded",
+  CAMPAIGN_REQUEST_CLOSED: "campaignRequestClosed",
+
   UNAUTHORIZED: "unauthorized",
   INVALID_CREDENTIALS: "invalidCredentials",
   INSUFFICIENT_PERMISSIONS: "insufficientPermissions",

@@ -43,3 +43,4 @@ export const InactiveStatus: Story = {
   args: { model },
   render: () => <ModelStatus group={{ ...group, activeVersion: undefined }} />,
 };
+export const PortugueseMetrics: Story = { args: { model }, globals: { locale: "pt-PT" } };

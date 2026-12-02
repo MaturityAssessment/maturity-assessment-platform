@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations, useFormatter, useLocale } from "next-intl";
+
 import { useMemo, useState } from "react";
 import {
   ArrowDown,
@@ -87,6 +89,9 @@ export default function MaturityModelsPanel({
   onOpen: (modelId: number) => void;
   onStart: (model: MaturityModelSummary) => void;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
+  const locale = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
   const [domainFilter, setDomainFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -94,13 +99,13 @@ export default function MaturityModelsPanel({
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
 
   const visibleGroups = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
+    const normalizedQuery = searchQuery.trim().toLocaleLowerCase(locale);
     const filtered = groups.filter((group) => {
       const model = group.representative;
       const matchesSearch =
         normalizedQuery.length === 0 ||
         [model.name, model.description, model.domainName].some((value) =>
-          value?.toLocaleLowerCase().includes(normalizedQuery)
+          value?.toLocaleLowerCase(locale).includes(normalizedQuery)
         );
       const matchesDomain =
         domainFilter === "all" || String(model.domainId) === domainFilter;
@@ -121,7 +126,7 @@ export default function MaturityModelsPanel({
       switch (sortKey) {
         case "domain":
           comparison = (aModel.domainName ?? "").localeCompare(
-            bModel.domainName ?? ""
+            bModel.domainName ?? "", locale
           );
           break;
         case "questions":
@@ -136,12 +141,12 @@ export default function MaturityModelsPanel({
             Number(Boolean(b.activeVersion));
           break;
         case "name":
-          comparison = aModel.name.localeCompare(bModel.name);
+          comparison = aModel.name.localeCompare(bModel.name, locale);
           break;
       }
 
       if (comparison === 0) {
-        comparison = aModel.name.localeCompare(bModel.name);
+        comparison = aModel.name.localeCompare(bModel.name, locale);
       }
       return sortDirection === "asc" ? comparison : -comparison;
     });
@@ -153,6 +158,7 @@ export default function MaturityModelsPanel({
     sortDirection,
     sortKey,
     statusFilter,
+    locale,
   ]);
 
   const hasActiveFilters =
@@ -178,25 +184,25 @@ export default function MaturityModelsPanel({
   return (
     <DashboardPanel
       id="all-maturity-models"
-      title="All maturity models"
-      description={`${groups.length} model${groups.length === 1 ? "" : "s"} available`}
+      title={t("models.all")}
+      description={t("models.availableCount", { count: groups.length })}
     >
       {groups.length === 0 ? (
         <EmptyState
-          title={canManage ? "No maturity models yet" : "No active models available"}
+          title={canManage ? t("models.empty") : t("models.noActiveModels")}
           description={
             canManage
-              ? "Create a model to begin building an assessment structure."
-              : "There are currently no maturity models available for assessment."
+              ? t("models.createStructure")
+              : t("models.noModelsForAssessment")
           }
           href={canManage ? "/maturity-models/new" : undefined}
-          action={canManage ? "Create model" : undefined}
+          action={canManage ? t("models.create") : undefined}
         />
       ) : (
         <>
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
             <label className="relative min-w-0 flex-1">
-              <span className="sr-only">Search maturity models</span>
+              <span className="sr-only">{t("models.search")}</span>
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                 aria-hidden="true"
@@ -205,7 +211,7 @@ export default function MaturityModelsPanel({
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search maturity models"
+                placeholder={t("models.search")}
                 className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               />
               {searchQuery && (
@@ -213,7 +219,7 @@ export default function MaturityModelsPanel({
                   type="button"
                   onClick={() => setSearchQuery("")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                  aria-label="Clear search"
+                  aria-label={t("common.actions.clearSearch")}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -223,7 +229,7 @@ export default function MaturityModelsPanel({
             <div className="flex flex-col gap-3 sm:flex-row">
               {canManage && (
                 <label className="relative">
-                  <span className="sr-only">Filter by model status</span>
+                  <span className="sr-only">{t("models.filterStatus")}</span>
                   <SlidersHorizontal
                     className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                     aria-hidden="true"
@@ -235,21 +241,21 @@ export default function MaturityModelsPanel({
                     }
                     className="h-10 w-full min-w-40 rounded-lg border border-slate-200 bg-white pl-9 pr-8 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-auto"
                   >
-                    <option value="all">Any status</option>
-                    <option value="active">Active</option>
-                    <option value="inactive">Without active version</option>
+                    <option value="all">{t("common.anyStatus")}</option>
+                    <option value="active">{t("models.active")}</option>
+                    <option value="inactive">{t("models.withoutActiveVersion")}</option>
                   </select>
                 </label>
               )}
 
               <label>
-                <span className="sr-only">Filter by domain</span>
+                <span className="sr-only">{t("common.filterDomain")}</span>
                 <select
                   value={domainFilter}
                   onChange={(event) => setDomainFilter(event.target.value)}
                   className="h-10 w-full min-w-40 rounded-lg border border-slate-200 bg-white px-3 pr-8 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-auto"
                 >
-                  <option value="all">Any domain</option>
+                  <option value="all">{t("common.anyDomain")}</option>
                   {domains.map((domain) => (
                     <option key={domain.id} value={domain.id}>
                       {domain.name}
@@ -262,8 +268,7 @@ export default function MaturityModelsPanel({
 
           <div className="mb-2 flex min-h-6 items-center justify-between gap-4 text-xs text-slate-500">
             <span aria-live="polite">
-              Showing {visibleGroups.length} of {groups.length} model
-              {groups.length === 1 ? "" : "s"}
+              {t("models.showing", { visible: visibleGroups.length, total: groups.length })}
             </span>
             {hasActiveFilters && (
               <button
@@ -271,23 +276,23 @@ export default function MaturityModelsPanel({
                 onClick={clearFilters}
                 className="font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               >
-                Clear filters
+                {t("common.actions.clearFilters")}
               </button>
             )}
           </div>
 
           {visibleGroups.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center">
-              <h3 className="font-semibold text-slate-900">No models found</h3>
+              <h3 className="font-semibold text-slate-900">{t("models.noResults")}</h3>
               <p className="mt-1 text-sm text-slate-500">
-                Try adjusting your search or filters.
+                {t("common.adjustFilters")}
               </p>
               <button
                 type="button"
                 onClick={clearFilters}
                 className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               >
-                Clear filters
+                {t("common.actions.clearFilters")}
               </button>
             </div>
           ) : (
@@ -296,7 +301,7 @@ export default function MaturityModelsPanel({
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                     <SortableHeader
-                      label="Maturity model"
+                      label={t("models.model")}
                       sortKey="name"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -304,7 +309,7 @@ export default function MaturityModelsPanel({
                       className="pb-2 pr-5"
                     />
                     <SortableHeader
-                      label="Domain"
+                      label={t("models.domain")}
                       sortKey="domain"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -312,7 +317,7 @@ export default function MaturityModelsPanel({
                       className="px-5 pb-2"
                     />
                     <SortableHeader
-                      label="Questions"
+                      label={t("models.questions")}
                       sortKey="questions"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -320,7 +325,7 @@ export default function MaturityModelsPanel({
                       className="px-5 pb-2"
                     />
                     <SortableHeader
-                      label="Versions"
+                      label={t("models.versions")}
                       sortKey="versions"
                       activeSortKey={sortKey}
                       direction={sortDirection}
@@ -329,7 +334,7 @@ export default function MaturityModelsPanel({
                     />
                     {canManage && (
                       <SortableHeader
-                        label="Status"
+                        label={t("common.statusLabel")}
                         sortKey="status"
                         activeSortKey={sortKey}
                         direction={sortDirection}
@@ -337,7 +342,7 @@ export default function MaturityModelsPanel({
                         className="px-5 pb-2"
                       />
                     )}
-                    <th className="pb-3 pl-5 text-right">Actions</th>
+                    <th className="pb-3 pl-5 text-right">{t("common.actionsLabel")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -364,22 +369,22 @@ export default function MaturityModelsPanel({
                               </span>
                               <span className="mt-0.5 block truncate text-xs text-slate-500">
                                 {canManage
-                                  ? getVersionSummary(group)
+                                  ? getVersionSummary(group, t)
                                   : model.version != null
-                                    ? `Version ${model.version}`
-                                    : "Current version"}
+                                    ? t("models.version", { version: model.version })
+                                    : t("models.currentVersion")}
                               </span>
                             </span>
                           </button>
                         </td>
                         <td className="px-5 py-4 text-sm text-slate-600">
-                          {model.domainName || "Unassigned"}
+                          {model.domainName || t("models.unassigned")}
                         </td>
                         <td className="px-5 py-4 text-sm font-medium tabular-nums text-slate-700">
-                          {model.totalQuestions}
+                          {format.number(model.totalQuestions)}
                         </td>
                         <td className="px-5 py-4 text-sm text-slate-600">
-                          {group.versions.length}
+                          {format.number(group.versions.length)}
                         </td>
                         {canManage && (
                           <td className="px-5 py-4">
@@ -393,7 +398,7 @@ export default function MaturityModelsPanel({
                               onClick={() => onOpen(group.baseModelId)}
                               className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
                             >
-                              View details
+                              {t("models.details")}
                             </button>
                             {startModel && (
                               <button
@@ -404,8 +409,8 @@ export default function MaturityModelsPanel({
                               >
                                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
                                 {checkingModelId === startModel.id
-                                  ? "Checking drafts..."
-                                  : "Start assessment"}
+                                  ? t("models.checkingDrafts")
+                                  : t("dashboard.startAssessment")}
                               </button>
                             )}
                           </div>

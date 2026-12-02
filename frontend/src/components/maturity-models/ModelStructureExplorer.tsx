@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations, useFormatter } from "next-intl";
+
 import { useMemo, useState, type ReactNode } from "react";
 import {
   ChevronDown,
@@ -53,15 +55,15 @@ export function countModelStructure(
   );
 }
 
-export function formatQuestionType(type: Question["type"]): string {
+export function formatQuestionType(type: Question["type"], t: ReturnType<typeof useTranslations<never>>): string {
   const labels: Record<Question["type"], string> = {
-    boolean: "Yes / No",
-    likert: "Scale",
-    multiple_choice: "Multiple choice",
-    multiple_selection: "Multiple Selection",
-    numeric: "Number",
-    percentage: "Percentage",
-    open_answer: "Open answer",
+    boolean: t("models.boolean"),
+    likert: t("models.likert"),
+    multiple_choice: t("models.multipleChoice"),
+    multiple_selection: t("models.multipleSelection"),
+    numeric: t("models.numeric"),
+    percentage: t("models.percentage"),
+    open_answer: t("models.openAnswer"),
   };
   return labels[type];
 }
@@ -186,16 +188,17 @@ function QuestionRow({
   practice: Practice;
   levelCount: number;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
   const isDependent =
     question.dependsOnQuestionId != null ||
     Boolean(question.dependsOnQuestionCode);
   const parentText = parentQuestionText(practice, question);
-  const typeLabel =
-    question.type === "likert"
-      ? `Scale · ${question.scalePointCount ?? 5} points · maximum at ${question.scaleHighPointIsMaximum ?? true ? question.scalePointCount ?? 5 : 1}`
-      : question.type === "numeric" || question.type === "percentage"
-        ? `${formatQuestionType(question.type)} · ${question.rangeMin ?? 0}–${question.rangeMax ?? 100} · maximum at ${question.rangeHighValueIsMaximum ?? true ? question.rangeMax ?? 100 : question.rangeMin ?? 0}`
-      : formatQuestionType(question.type);
+  const typeLabel = question.type === "likert"
+    ? t("models.scaleSummary", { count: question.scalePointCount ?? 5, maximum: (question.scaleHighPointIsMaximum ?? true) ? question.scalePointCount ?? 5 : 1 })
+    : question.type === "numeric" || question.type === "percentage"
+      ? t("models.rangeSummary", { type: formatQuestionType(question.type, t), min: format.number(question.rangeMin ?? 0, { maximumFractionDigits: 20 }), max: format.number(question.rangeMax ?? 100, { maximumFractionDigits: 20 }), maximum: format.number((question.rangeHighValueIsMaximum ?? true) ? question.rangeMax ?? 100 : question.rangeMin ?? 0, { maximumFractionDigits: 20 }) })
+      : formatQuestionType(question.type, t);
 
   return (
     <li
@@ -212,10 +215,7 @@ function QuestionRow({
           <p className="mb-1.5 flex items-start gap-1.5 text-xs font-medium leading-5 text-indigo-700">
             <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
-              Follows:{" "}
-              {parentText ??
-                question.dependsOnQuestionCode ??
-                "linked question"}
+              {t("models.follows", { question: parentText ?? question.dependsOnQuestionCode ?? t("models.linkedQuestion") })}
             </span>
           </p>
         )}
@@ -226,12 +226,12 @@ function QuestionRow({
           <div className="flex shrink-0 flex-wrap items-center gap-1.5">
             {question.required && (
               <Badge color="rose" className="gap-1 px-2 py-0.5 text-[11px]">
-                Required
+                {t("models.required")}
               </Badge>
             )}
             {hasCustomWeight(question.weight) && (
               <Badge color="slate" className="gap-1 px-2 py-0.5 text-[11px] font-medium">
-                Weight {question.weight}
+                {t("models.weight", { weight: format.number(question.weight!, { maximumFractionDigits: 20 }) })}
               </Badge>
             )}
             <Badge color="blue" className="gap-1 px-2 py-0.5 text-[11px]">
@@ -247,8 +247,7 @@ function QuestionRow({
         {question.type === "likert" &&
           (question.scaleMinLabel?.trim() || question.scaleMaxLabel?.trim()) && (
             <p className="mt-2 text-xs leading-5 text-slate-500">
-              1: {question.scaleMinLabel?.trim() || "Minimum"} ·{" "}
-              {question.scalePointCount ?? 5}: {question.scaleMaxLabel?.trim() || "Maximum"}
+              {t("models.scaleEndpoints", { minLabel: question.scaleMinLabel?.trim() || t("models.minimum"), maxLabel: question.scaleMaxLabel?.trim() || t("models.maximum"), count: question.scalePointCount ?? 5 })}
             </p>
           )}
       </div>
@@ -269,6 +268,8 @@ function PracticeDisclosure({
   levelCount: number;
   onToggle: (key: string) => void;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
   const contentId = `practice-content-${disclosureKey}`;
   const headingId = `practice-heading-${disclosureKey}`;
 
@@ -294,13 +295,13 @@ function PracticeDisclosure({
               {practice.name}
             </span>
             <span className="flex shrink-0 items-center gap-2 text-xs text-slate-400">
-              {practice.requiresEvidence && <span>Practice evidence required</span>}
+              {practice.requiresEvidence && <span>{t("models.practiceEvidence")}</span>}
               {hasCustomWeight(practice.weight) && (
-                <span>Weight {practice.weight}</span>
+                <span>{t("models.weight", { weight: format.number(practice.weight!, { maximumFractionDigits: 20 }) })}</span>
               )}
               <span className="inline-flex items-center gap-1">
                 <FileQuestion className="h-3.5 w-3.5" aria-hidden="true" />
-                {practice.questions.length}
+                {format.number(practice.questions.length)}
               </span>
             </span>
           </span>
@@ -324,7 +325,7 @@ function PracticeDisclosure({
           <div className="ml-7 border-l-2 border-amber-200 bg-white sm:ml-9">
             {practice.questions.length === 0 ? (
               <p className="px-4 py-4 text-sm text-slate-500">
-                No questions in this practice.
+                {t("models.noQuestions")}
               </p>
             ) : (
               <ol className="divide-y divide-slate-100">
@@ -365,6 +366,8 @@ function ModuleDisclosure({
   onToggle: (key: string) => void;
   onTogglePractice: (key: string) => void;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
   const disclosureKey = moduleKey(dimensionIndex, moduleIndex);
   const contentId = `module-content-${disclosureKey}`;
   const headingId = `module-heading-${disclosureKey}`;
@@ -395,7 +398,7 @@ function ModuleDisclosure({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-violet-600">
-              Module {dimensionIndex + 1}.{moduleIndex + 1}
+              {t("models.moduleNumber", { number: `${dimensionIndex + 1}.${moduleIndex + 1}` })}
             </span>
             <span className="mt-0.5 block text-base font-bold text-slate-900 group-hover:text-violet-950">
               {module.name}
@@ -410,14 +413,14 @@ function ModuleDisclosure({
             <span className="hidden flex-wrap items-center gap-1.5 sm:flex">
               {hasCustomWeight(module.weight) && (
                 <Badge color="slate" className="px-2.5 py-1 text-[11px] font-medium">
-                  Weight {module.weight}
+                  {t("models.weight", { weight: format.number(module.weight!, { maximumFractionDigits: 20 }) })}
                 </Badge>
               )}
               <Badge color="violet" className="px-2.5 py-1 text-[11px]">
-                {module.practices.length} practices
+                {t("models.practiceCount", { count: module.practices.length })}
               </Badge>
               <Badge color="blue" className="px-2.5 py-1 text-[11px]">
-                {questionCount} questions
+                {t("models.questionCount", { count: questionCount })}
               </Badge>
             </span>
             <ChevronDown
@@ -435,7 +438,7 @@ function ModuleDisclosure({
         <div className="border-t border-slate-100">
           {module.practices.length === 0 ? (
             <p className="px-5 py-5 text-sm text-slate-500">
-              No practices in this module.
+              {t("models.noPractices")}
             </p>
           ) : (
             <div className="divide-y divide-slate-100">
@@ -485,6 +488,7 @@ function DimensionDisclosure({
   onToggleModule: (key: string) => void;
   onTogglePractice: (key: string) => void;
 }) {
+  const t = useTranslations();
   const disclosureKey = dimensionKey(dimensionIndex);
   const contentId = `dimension-content-${disclosureKey}`;
   const headingId = `dimension-heading-${disclosureKey}`;
@@ -510,7 +514,7 @@ function DimensionDisclosure({
         >
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-indigo-600">
-              Dimension {String(dimensionIndex + 1).padStart(2, "0")}
+              {t("models.dimensionNumber", { number: String(dimensionIndex + 1).padStart(2, "0") })}
             </span>
             <span className="mt-1 block text-xl font-bold tracking-tight text-slate-950 group-hover:text-indigo-950">
               {dimension.name}
@@ -523,7 +527,7 @@ function DimensionDisclosure({
           </span>
           <span className="flex shrink-0 items-center gap-3">
             <Badge color="slate" className="hidden border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500 sm:inline-flex">
-              {dimension.modules.length} modules · {questionCount} questions
+              {t("models.dimensionCounts", { modules: t("models.moduleCount", { count: dimension.modules.length }), questions: t("models.questionCount", { count: questionCount }) })}
             </Badge>
             <ChevronDown
               className={cn(
@@ -540,7 +544,7 @@ function DimensionDisclosure({
         <div className="space-y-5 border-t border-slate-100 p-4 sm:p-6">
           {dimension.modules.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
-              No modules in this dimension.
+              {t("models.noModules")}
             </p>
           ) : (
             dimension.modules.map((module, moduleIndex) => {
@@ -567,6 +571,7 @@ function DimensionDisclosure({
 }
 
 export default function ModelStructureExplorer({ model }: { model: MaturityModel }) {
+  const t = useTranslations();
   const allDimensionKeys = useMemo(
     () =>
       model.dimensions.map((_, dimensionIndex) =>
@@ -639,22 +644,22 @@ export default function ModelStructureExplorer({ model }: { model: MaturityModel
   return (
     <section aria-labelledby="model-structure-heading" className="min-w-0">
       <h2 id="model-structure-heading" className="sr-only">
-        Model structure
+        {t("models.structureTitle")}
       </h2>
 
       <div className="mb-4">
         <div className="overflow-x-auto py-2">
           <ol
-            aria-label="Model hierarchy: dimensions contain modules, modules contain practices, and practices contain questions"
+            aria-label={t("models.hierarchy")}
             className="mx-auto flex w-max min-w-max items-center px-2"
           >
-            <HierarchyStep index={1} label="Dimensions" />
+            <HierarchyStep index={1} label={t("models.dimensions")} />
             <HierarchyConnector />
-            <HierarchyStep index={2} label="Modules" />
+            <HierarchyStep index={2} label={t("models.modules")} />
             <HierarchyConnector />
-            <HierarchyStep index={3} label="Practices" />
+            <HierarchyStep index={3} label={t("models.practices")} />
             <HierarchyConnector />
-            <HierarchyStep index={4} label="Questions" />
+            <HierarchyStep index={4} label={t("models.questions")} />
           </ol>
         </div>
 
@@ -675,7 +680,7 @@ export default function ModelStructureExplorer({ model }: { model: MaturityModel
               }}
               className="rounded-md px-2 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
             >
-              {allExpanded ? "Collapse all" : "Expand all"}
+              {allExpanded ? t("models.collapseAll") : t("models.expandAll")}
             </button>
           </div>
         )}
@@ -685,10 +690,10 @@ export default function ModelStructureExplorer({ model }: { model: MaturityModel
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
           <Layers3 className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
           <h3 className="mt-3 text-sm font-semibold text-slate-800">
-            No model structure available
+            {t("models.noStructure")}
           </h3>
           <p className="mt-1 text-sm text-slate-500">
-            Edit the model to add its first dimension.
+            {t("models.addDimension")}
           </p>
         </div>
       ) : (

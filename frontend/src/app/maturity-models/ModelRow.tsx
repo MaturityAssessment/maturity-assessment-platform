@@ -1,10 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import {
   getVersionSummary,
   MaturityModelGroup,
-  pluralLabel,
 } from "./catalog";
 import { ModelMetrics, ModelStatus } from "@/components/maturity-models/ModelCatalogMetadata";
 import { DomainIcon } from "@/components/visualization/DomainIcon";
@@ -15,13 +16,14 @@ type ModelRowProps = {
 };
 
 export default function ModelRow({ group, onOpen }: ModelRowProps) {
+  const t = useTranslations();
   const model = group.representative;
 
   return (
     <article
       role="link"
       tabIndex={0}
-      aria-label={`View details for ${model.name}`}
+      aria-label={t("models.detailsLabel", { name: model.name })}
       onClick={() => onOpen(group.baseModelId)}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
@@ -47,14 +49,13 @@ export default function ModelRow({ group, onOpen }: ModelRowProps) {
             <ModelStatus group={group} />
           </div>
           <p className="mt-1 text-xs font-medium uppercase tracking-wide text-gray-500">
-            {model.domainName || "Unassigned domain"}
+            {model.domainName || t("models.unassignedDomain")}
           </p>
           <p className="mt-2 line-clamp-2 text-sm leading-5 text-gray-600">
-            {model.description || "No description provided."}
+            {model.description || t("models.noDescription")}
           </p>
           <p className="mt-2 text-xs text-gray-500">
-            {getVersionSummary(group)} · {group.versions.length}{" "}
-            {pluralLabel(group.versions.length, "version", "versions")}
+            {getVersionSummary(group, t)} · {t("models.versionCount", { count: group.versions.length })}
           </p>
           </div>
         </div>
@@ -62,7 +63,7 @@ export default function ModelRow({ group, onOpen }: ModelRowProps) {
         <ModelMetrics model={model} />
 
         <span className="inline-flex items-center justify-self-start text-sm font-medium text-blue-600 lg:justify-self-end">
-          View details
+          {t("models.details")}
           <ChevronRightIcon
             className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-0.5"
             aria-hidden="true"

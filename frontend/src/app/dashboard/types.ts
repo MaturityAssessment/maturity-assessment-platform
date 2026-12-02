@@ -11,6 +11,7 @@ export type DashboardAssessmentView = {
   id: number;
   name: string;
   domain: string;
+  domainKey: string;
   domainIconKey?: string;
   domainColorKey?: string;
   version?: number;

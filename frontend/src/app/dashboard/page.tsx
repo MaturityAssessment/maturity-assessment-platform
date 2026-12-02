@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SideNavbar } from "@/components";
@@ -25,7 +27,7 @@ import SharedAssessmentActions from "./components/SharedAssessmentActions";
 import useDashboardDraftActions from "./hooks/useDashboardDraftActions";
 import {
   DASHBOARD_TOUR_KEY,
-  DASHBOARD_TOUR_STEPS,
+  dashboardTourSteps,
   DASHBOARD_TOUR_VERSION,
   shouldOfferDashboardTour,
 } from "./dashboardTour";
@@ -36,6 +38,7 @@ type SubmissionNotice = {
 };
 
 export default function Dashboard() {
+  const t = useTranslations();
   const router = useRouter();
   const { user, completeHelpTour, dismissHelpTourPrompt } = useAuth();
   const [submissionNotice, setSubmissionNotice] =
@@ -69,10 +72,13 @@ export default function Dashboard() {
         status: submitted,
         assessmentId: params.get("assessmentId"),
       });
-      window.history.replaceState(null, "", "/dashboard");
+      const url = new URL(window.location.href);
+      url.searchParams.delete("submitted");
+      url.searchParams.delete("assessmentId");
+      router.replace(`/dashboard${url.search}${url.hash}`, { scroll: false });
     }
     setSubmissionStatusChecked(true);
-  }, []);
+  }, [router]);
 
   const dashboardTourCompleted =
     (user?.completedHelpTours?.[DASHBOARD_TOUR_KEY] ?? 0) >=
@@ -171,10 +177,10 @@ export default function Dashboard() {
 
           {tourInvitationOpen && (
             <TourInvitation
-              title="Welcome—let’s get you oriented"
-              description="Would you like a quick tour of where your assessments appear, how to start one, and where to find help?"
-              acceptLabel="Take the quick tour"
-              dismissLabel="Explore on my own"
+              title={t("tours.dashboardInvitationTitle")}
+              description={t("tours.dashboardInvitationDescription")}
+              acceptLabel={t("tours.dashboardAccept")}
+              dismissLabel={t("tours.dismiss")}
               onAccept={startDashboardTour}
               onDismiss={dismissDashboardTourInvitation}
               className="mb-6"
@@ -217,7 +223,7 @@ export default function Dashboard() {
 
       <DraftSelectionModal
         isOpen={draftActions.draftSelection !== null}
-        modelName={draftActions.draftSelectionModel?.name || "Maturity model"}
+        modelName={draftActions.draftSelectionModel?.name || t("models.model")}
         activeVersion={
           draftActions.draftSelectionModel?.isActive
             ? draftActions.draftSelectionModel.version
@@ -233,9 +239,9 @@ export default function Dashboard() {
 
       <GuidedTour
         open={tourOpen}
-        steps={DASHBOARD_TOUR_STEPS}
+        steps={dashboardTourSteps(t)}
         onExit={exitDashboardTour}
-        label="Dashboard tour"
+        label={t("tours.dashboardLabel")}
       />
     </div>
   );
