@@ -49,18 +49,18 @@ export default function OrganizationOverviewPage() {
   };
   const decideAccess = (member: OrganizationMember, grant: boolean) => run(
     () => apiClient.patch(`/api/v1/organizations/me/members/${member.id}`, { access: grant ? "ACTIVE" : "DENIED" }),
-    { key: grant ? "accessGranted" : "accessDeclined", values: { name: member.name || member.email } });
+    { key: grant ? "accessGranted" : "accessDeclined", values: { name: member.name || member.email } }, "organizationMemberSave");
   const decideCollaboration = (invitation: CollaborationInvitation, accept: boolean) => run(async () => {
     await apiClient.post(`/api/v1/assessments/collaboration-invitations/${invitation.id}/${accept ? "accept" : "decline"}`);
     setCollaborations(current => current.filter(item => item.id !== invitation.id));
     if (accept) await work.reload();
-  }, { key: accept ? "collaborationAccepted" : "collaborationDeclined" });
+  }, { key: accept ? "collaborationAccepted" : "collaborationDeclined" }, "organizationCollaborationDecision");
   const resend = (invitation: OrganizationInvitation) => run(async () => {
     const response = await apiClient.post<OrganizationInvitation>("/api/v1/organizations/me/invitations", { email: invitation.email });
     setNewLink(response.data.registrationUrl || "");
-  }, { key: "invitationResent", values: { email: invitation.email } });
+  }, { key: "invitationResent", values: { email: invitation.email } }, "organizationInviteFailed");
   const revoke = (invitation: OrganizationInvitation) => run(
-    () => apiClient.post(`/api/v1/organizations/me/invitations/${invitation.id}/revoke`), { key: "invitationRevoked" });
+    () => apiClient.post(`/api/v1/organizations/me/invitations/${invitation.id}/revoke`), { key: "invitationRevoked" }, "organizationInvitationRevoke");
   const saveRole = (role: string) => run(async () => {
     await apiClient.put("/api/v1/organizations/me/role", { informativeRole: role });
     await refreshUserData();

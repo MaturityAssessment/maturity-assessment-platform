@@ -165,11 +165,11 @@ public class OrganizationService {
     @Transactional
     public Member reconcileAdministrator(Long orgId, Long memberId) {
         lock(orgId);
-        if (activeAdministratorCount(orgId) != 0) throw conflict("This organization already has an active administrator.");
+        if (activeAdministratorCount(orgId) != 0) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "ORGANIZATION_ADMINISTRATOR_EXISTS", "This organization already has an active administrator.");
         User member = users.findByIdForUpdate(memberId).orElseThrow(() -> new ResourceNotFoundException("Member not found"));
         entities.refresh(member);
         if (!member.getOrganization().getId().equals(orgId) || !member.isEnabled())
-            throw badRequest("Select an approved member of this organization.");
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ORGANIZATION_ADMINISTRATOR_INVALID", "Select an approved member of this organization.");
         member.setOrganizationAccess(OrganizationAccess.ACTIVE); member.setOrganizationAdministrator(true);
         return Member.of(users.saveAndFlush(member));
     }
@@ -181,9 +181,9 @@ public class OrganizationService {
         String email = normalizeEmail(address);
         users.findByEmailIgnoreCase(email).ifPresent(existing -> {
             if (existing.getApprovalStatus() == UserApprovalStatus.REJECTED)
-                throw conflict("This account registration was rejected; its email remains reserved.");
+                throw new CodedResponseStatusException(HttpStatus.CONFLICT, "INVITEE_EMAIL_RESERVED", "This account registration was rejected; its email remains reserved.");
             if (!existing.getOrganization().getId().equals(org.getId()))
-                throw conflict("This account belongs to another organization and cannot be reassigned.");
+                throw new CodedResponseStatusException(HttpStatus.CONFLICT, "INVITEE_AFFILIATION_FIXED", "This account belongs to another organization and cannot be reassigned.");
         });
         // Reissuing explicitly revokes every previous pending grant, including expired ones.
         for (OrganizationInvitation old : invitations.findByOrganizationIdAndEmailAndStatus(org.getId(), email, OrganizationInvitation.Status.PENDING))
@@ -275,7 +275,7 @@ public class OrganizationService {
         return user;
     }
     private void protectLastAdministrator(Long id) {
-        if (activeAdministratorCount(id) <= 1) throw conflict("At least one active organization administrator must remain.");
+        if (activeAdministratorCount(id) <= 1) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "ORGANIZATION_LAST_ADMINISTRATOR", "At least one active organization administrator must remain.");
     }
     private long activeAdministratorCount(Long id) {
         return users.countByOrganizationIdAndOrganizationAdministratorTrueAndOrganizationAccessAndApprovalStatus(id, OrganizationAccess.ACTIVE, UserApprovalStatus.APPROVED);

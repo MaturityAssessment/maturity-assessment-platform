@@ -19,3 +19,19 @@ test("missing, unknown and malformed bodies use an operation-specific fallback",
   assert.equal(requestErrorKey({ errorCode: "REQUEST_REJECTED" }, "assistantUnavailable"), "assistantUnavailable");
   assert.equal(requestErrorKey({ errorCode: "BAD_REQUEST" }, "assistantUnavailable"), "assistantUnavailable");
 });
+
+
+test("organization management conflicts preserve distinct remedies without exposing diagnostics", () => {
+  for (const [code, key] of Object.entries({
+    ORGANIZATION_LAST_ADMINISTRATOR: "organizationLastAdministrator",
+    ORGANIZATION_ADMINISTRATOR_EXISTS: "organizationAdministratorExists",
+    ORGANIZATION_ADMINISTRATOR_INVALID: "organizationAdministratorInvalid",
+    INVITEE_EMAIL_RESERVED: "inviteeEmailReserved",
+    INVITEE_AFFILIATION_FIXED: "inviteeAffiliationFixed",
+  })) {
+    assert.equal(requestErrorKey({ response: { status: 409, data: { errorCode: code, message: "Private diagnostic" } } }, "organizationInviteFailed"), key);
+  }
+  assert.equal(requestErrorKey({ errorCode: "REQUEST_REJECTED" }, "organizationInviteFailed"), "organizationInviteFailed");
+  assert.equal(requestErrorKey({ errorCode: "BAD_REQUEST" }, "organizationMemberSave"), "organizationMemberSave");
+  assert.equal(requestErrorKey({ response: { data: "Bad gateway" } }, "organizationStartFailed"), "organizationStartFailed");
+});

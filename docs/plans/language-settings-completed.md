@@ -146,3 +146,11 @@ L07 can now translate the evaluation queue and `app/assessment/evaluation/` cont
 - Passed `check:messages`, `typecheck`, `yarn test` (68 files), changed-runtime lint and `git diff --check`. Added a date-boundary test for offset-bearing/offset-free timestamps and explicit browser-local formatting.
 - Dev checkpoint `LANGUAGE_CHECK_SLICE=L08A node scripts/check-language-discovery.cjs` passed: EN/PT administrator/member views, recoverable errors, notices, canonical saves, local expiry dates, history scope and 360px layouts. Fixed hidden table-header overflow within this slice. APIs are fixtures.
 - Next: L08B; production build at L08 completion. Known L12A lint blocker unchanged; Portuguese remains development-only until L12B.
+
+## L08B completion evidence and L09A handoff
+
+- **Complete — 2 December 2026.** Localized member/access actions, invitations, decision rows and shared-start dialogs, including validation, accessible controls and both catalogs. L08 is complete.
+- Added five stable management conflict codes with unchanged HTTP statuses and business rules; localized operation-specific fallbacks and recoverable clipboard failure. Campaign callers retain `organizationError` for L09.
+- Passed `check:messages`, `typecheck`, `yarn test` (68 files), changed-runtime lint, 17 focused backend contracts and `git diff --check`.
+- Extended the discovery checkpoint with `LANGUAGE_CHECK_SLICE=L08B`: EN/PT drafts, confirmations, pending invitation, errors, reissue/revoke/copy, decisions, payloads, route and 360px layouts passed against the current diagnostic production build. APIs are fixtures; nested dialog switches isolate state, with normal controls checked separately.
+- Standard build remains blocked by eight known L12A lint violations; diagnostic `--no-lint` build passed. Next: **L09A**. Portuguese remains development-only until L12B.

@@ -1,4 +1,4 @@
-// L05/L08A checkpoints (LANGUAGE_CHECK_SLICE=L08A selects the organization flow): intercepted API fixtures with the real locale Server Action.
+// L05/L08 checkpoints (LANGUAGE_CHECK_SLICE=L08A or L08B selects an organization flow): intercepted API fixtures with the real locale Server Action.
 // Does not create accounts or change backend data. See docs/plans/language-settings.md.
 const assert = require('node:assert/strict');
 const playwrightModule = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -80,6 +80,207 @@ const failure = code => ({ status: 400, json: { errorCode: code, message: 'Priva
   }
   async function goto(page, path) { await page.goto(base + path, { waitUntil: 'domcontentloaded' }); }
   try {
+    if (process.env.LANGUAGE_CHECK_SLICE === 'L08B') {
+      const members = [
+        { ...user, platformApproval: 'APPROVED', administrator: true, access: 'ACTIVE', informativeRole: 'Authored role' },
+        { id: 2, name: 'Authored colleague', email: 'colleague@example.test', informativeRole: null, platformApproval: 'APPROVED', administrator: false, access: 'ACTIVE' },
+        { id: 3, name: 'Authored removed member', email: 'removed@example.test', informativeRole: null, platformApproval: 'APPROVED', administrator: false, access: 'REVOKED' },
+        ...[4, 5].map(id => ({ id, name: `Authored applicant ${id}`, email: `applicant${id}@example.test`, informativeRole: null, platformApproval: 'APPROVED', administrator: false, access: 'REQUESTED' })),
+      ];
+      const pendingInvite = { id: 21, organization: { id: 1, name: user.organizationName }, email: 'invited@example.test', status: 'PENDING', expiresAt: new Date(Date.now() + 24 * 3600000).toISOString(), registrationUrl: null };
+      const collaboration = { id: 15, assessmentId: 99, organizationId: 1, status: 'PENDING', expiresAt: pendingInvite.expiresAt };
+      const { ctx, page, state } = await fixture('en', { members, organizationInvitations: [pendingInvite], assessments: [], campaigns: [], invitations: [collaboration, { ...collaboration, id: 16, assessmentId: 100, assessmentName: 'Authored partner assessment' }] });
+      const ok = json => ({ status: 200, json });
+      const settle = async () => { await expect(page.locator('main button[disabled]').filter({ hasText: /Save changes|Guardar alterações/ })).toHaveCount(0); };
+      state.handlers['PATCH /api/v1/organizations/me/members/1'] = () => ({ status: 409, json: { errorCode: 'ORGANIZATION_LAST_ADMINISTRATOR', message: 'Private diagnostic' } });
+      for (const id of [2, 3, 4, 5]) state.handlers[`PATCH /api/v1/organizations/me/members/${id}`] = call => {
+        state.members = state.members.map(member => member.id === id ? { ...member, ...call.body } : member);
+        return ok(state.members.find(member => member.id === id));
+      };
+      let inviteCode = 'INVITEE_EMAIL_RESERVED';
+      let releaseInvite;
+      const invitePending = new Promise(resolve => { releaseInvite = resolve; });
+      let holdInvite = true;
+      const registrationUrl = `${base}/register?invitation=${'retained-token'.repeat(8)}`;
+      state.handlers['POST /api/v1/organizations/me/invitations'] = async call => {
+        if (holdInvite) await invitePending;
+        return inviteCode ? { status: 409, json: { errorCode: inviteCode, message: 'Private diagnostic' } }
+          : ok({ ...pendingInvite, email: call.body.email, registrationUrl });
+      };
+      state.handlers['POST /api/v1/organizations/me/invitations/21/revoke'] = () => ok({ ...pendingInvite, status: 'REVOKED' });
+      await goto(page, '/organization/people');
+      await page.getByRole('button', { name: `Edit ${user.name}`, exact: true }).click();
+      let panel = page.getByRole('complementary', { name: `${user.name}${en.organization.youSuffix}`, exact: true });
+      await panel.getByLabel(en.organization.jobTitle, { exact: true }).fill('  Unsaved authored title  ');
+      await panel.getByRole('switch', { name: en.organization.administrator, exact: true }).click();
+      await panel.getByRole('button', { name: en.organization.removeAccess, exact: true }).click();
+      await switchTo(page, state, 'pt-PT');
+      panel = page.getByRole('complementary', { name: `${user.name}${pt.organization.youSuffix}`, exact: true });
+      await expect(panel.getByLabel(pt.organization.jobTitle, { exact: true })).toHaveValue('  Unsaved authored title  ');
+      await expect(panel.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+      await expect(panel.getByRole('button', { name: pt.organization.confirmRemoveAccess, exact: true })).toBeVisible();
+      await panel.getByRole('button', { name: pt.organization.confirmRemoveAccess, exact: true }).click();
+      await expect(page.locator('main').getByRole('alert')).toHaveText(pt.errors.organizationLastAdministrator);
+      await settle();
+      await switchTo(page, state, 'en');
+      await expect(page.locator('main').getByRole('alert')).toHaveText(en.errors.organizationLastAdministrator);
+      panel = page.getByRole('complementary', { name: `${user.name}${en.organization.youSuffix}`, exact: true });
+      await expect(panel.getByLabel(en.organization.jobTitle, { exact: true })).toHaveValue('  Unsaved authored title  ');
+      await panel.getByRole('button', { name: en.organization.keepAccess, exact: true }).click();
+      await panel.getByRole('button', { name: en.organization.saveMember, exact: true }).click();
+      await expect(page.locator('main').getByRole('alert')).toHaveText(en.errors.organizationLastAdministrator);
+      await settle();
+      assert.deepEqual(state.calls.filter(c => c.method === 'PATCH' && c.path.endsWith('/members/1')).map(c => c.body), [{ access: 'REVOKED' }, { informativeRole: 'Unsaved authored title', administrator: false }]);
+      await panel.getByRole('button', { name: en.common.actions.cancel, exact: true }).click();
+      await page.getByRole('button', { name: 'Edit Authored colleague', exact: true }).click();
+      panel = page.getByRole('complementary', { name: 'Authored colleague', exact: true });
+      await panel.getByLabel(en.organization.jobTitle, { exact: true }).fill(' Authored changed title ');
+      await panel.getByRole('switch').click();
+      await panel.getByRole('button', { name: en.organization.saveMember, exact: true }).click();
+      await expect(panel.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+      await expect(panel.getByLabel(en.organization.jobTitle, { exact: true })).toHaveValue('Authored changed title');
+      assert.deepEqual(state.calls.filter(c => c.method === 'PATCH' && c.path.endsWith('/members/2')).map(c => c.body), [{ informativeRole: 'Authored changed title', administrator: true }]);
+      await panel.getByRole('button', { name: en.organization.closeMember, exact: true }).click();
+      await page.getByRole('button', { name: 'Edit Authored removed member', exact: true }).click();
+      panel = page.getByRole('complementary', { name: 'Authored removed member', exact: true });
+      await expect(panel.getByText(en.organization.restoreAccessHelp, { exact: true })).toBeVisible();
+      await panel.getByRole('button', { name: en.organization.restoreAccess, exact: true }).click();
+      await expect(panel.getByRole('button', { name: en.organization.removeAccess, exact: true })).toBeVisible();
+      assert.deepEqual(state.calls.find(c => c.method === 'PATCH' && c.path.endsWith('/members/3')).body, { access: 'ACTIVE' });
+      await switchTo(page, state, 'pt-PT');
+      await panel.getByRole('button', { name: pt.organization.removeAccess, exact: true }).click();
+      await page.setViewportSize({ width: 360, height: 800 });
+      await panel.scrollIntoViewIfNeeded();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Portuguese member panel fits narrow layout');
+      await page.screenshot({ path: '/tmp/l08b-member-pt-mobile.png', fullPage: true });
+      await panel.getByRole('button', { name: pt.organization.confirmRemoveAccess, exact: true }).click();
+      await expect(panel.getByRole('button', { name: pt.organization.restoreAccess, exact: true })).toBeVisible();
+      await panel.getByRole('button', { name: pt.organization.closeMember, exact: true }).click();
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.getByRole('button', { name: pt.organization.invitePeople, exact: true }).click();
+      let dialog = page.getByRole('dialog', { name: pt.organization.invitePeople, exact: true });
+      await dialog.getByLabel(pt.organization.emailAddress, { exact: true }).fill('invitee@example.test');
+      await dialog.getByRole('button', { name: pt.organization.sendInvitation, exact: true }).click();
+      await expect(dialog.getByRole('button', { name: pt.organization.inviting, exact: true })).toBeDisabled();
+      await expect.poll(() => state.calls.filter(c => c.method === 'POST' && c.path.endsWith('/me/invitations')).length).toBe(1);
+      // Nested locale changes isolate state retention through the real action; the
+      // modal makes Settings inert. Reachable controls are exercised separately.
+      await switchTo(page, state, 'en', true);
+      dialog = page.getByRole('dialog', { name: en.organization.invitePeople, exact: true });
+      await expect(dialog.getByRole('button', { name: en.organization.inviting, exact: true })).toBeDisabled();
+      await expect(dialog.getByRole('button', { name: en.common.actions.cancel, exact: true })).toBeDisabled();
+      holdInvite = false; releaseInvite();
+      dialog = page.getByRole('dialog', { name: en.organization.invitePeople, exact: true });
+      await expect(dialog.getByLabel(en.organization.emailAddress, { exact: true })).toHaveValue('invitee@example.test');
+      await expect(dialog.getByRole('alert')).toHaveText(en.errors.inviteeEmailReserved);
+      inviteCode = 'INVITEE_AFFILIATION_FIXED';
+      await dialog.getByRole('button', { name: en.organization.sendInvitation, exact: true }).click();
+      await expect(dialog.getByRole('alert')).toHaveText(en.errors.inviteeAffiliationFixed);
+      await switchTo(page, state, 'pt-PT', true);
+      dialog = page.getByRole('dialog', { name: pt.organization.invitePeople, exact: true });
+      await expect(dialog.getByRole('alert')).toHaveText(pt.errors.inviteeAffiliationFixed);
+      inviteCode = null;
+      await dialog.getByRole('button', { name: pt.organization.sendInvitation, exact: true }).click();
+      await expect(dialog.getByRole('textbox', { name: pt.organization.invitationLink, exact: true })).toHaveValue(registrationUrl);
+      await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('fixture clipboard failure'); } } }); });
+      await dialog.getByRole('button', { name: pt.organization.copyLink, exact: true }).click();
+      await expect(dialog.getByRole('alert')).toHaveText(pt.errors.organizationInvitationCopy);
+      await page.setViewportSize({ width: 360, height: 800 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Portuguese invitation result fits narrow layout');
+      await page.screenshot({ path: '/tmp/l08b-invite-pt-mobile.png', fullPage: true });
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await switchTo(page, state, 'en', true);
+      dialog = page.getByRole('dialog', { name: en.organization.invitePeople, exact: true });
+      await expect(dialog.getByRole('textbox', { name: en.organization.invitationLink, exact: true })).toHaveValue(registrationUrl);
+      await expect(dialog.getByRole('alert')).toHaveText(en.errors.organizationInvitationCopy);
+      await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.copiedInvitation = text; } } }); });
+      await dialog.getByRole('button', { name: en.organization.copyLink, exact: true }).click();
+      await expect(dialog.getByRole('button', { name: en.organization.linkCopied, exact: true })).toBeVisible();
+      assert.equal(await page.evaluate(() => window.copiedInvitation), registrationUrl);
+      await page.setViewportSize({ width: 360, height: 800 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Invitation result fits narrow layout');
+      await page.screenshot({ path: '/tmp/l08b-invite-en-mobile.png', fullPage: true });
+      await dialog.getByRole('button', { name: en.organization.inviteSomeoneElse, exact: true }).click();
+      await expect(dialog.getByLabel(en.organization.emailAddress, { exact: true })).toHaveValue('');
+      await dialog.getByRole('button', { name: en.common.actions.cancel, exact: true }).click();
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      assert.deepEqual(state.calls.filter(c => c.method === 'POST' && c.path.endsWith('/me/invitations')).map(c => c.body), Array(3).fill({ email: 'invitee@example.test' }));
+      const inviteRow = page.getByRole('row').filter({ hasText: pendingInvite.email });
+      await inviteRow.getByRole('button', { name: en.organization.sendAgain, exact: true }).click();
+      await expect(page.getByRole('textbox', { name: en.organization.newInvitationLink, exact: true })).toHaveValue(registrationUrl);
+      await expect(inviteRow.getByRole('button', { name: en.organization.revoke, exact: true })).toBeEnabled();
+      await inviteRow.getByRole('button', { name: en.organization.revoke, exact: true }).click();
+      await expect(page.getByRole('status')).toHaveText(en.organization.invitationRevoked);
+      await expect(inviteRow.getByRole('button', { name: en.organization.revoke, exact: true })).toBeEnabled();
+      await goto(page, '/organization');
+      await expect(page.getByRole('heading', { name: en.organization.needsDecision })).toBeVisible();
+      await expect(page.getByText('Your organization is invited to help with “Assessment #99”', { exact: true })).toBeVisible();
+      const expectedDate = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short', timeZone: 'America/New_York' }).format(new Date(pendingInvite.expiresAt));
+      await switchTo(page, state, 'pt-PT');
+      await expect(page.getByText('A sua organização foi convidada a colaborar em «Avaliação n.º 99»', { exact: true })).toBeVisible();
+      await expect(page.getByText(`O convite para ${pendingInvite.email} expira em ${expectedDate}`, { exact: true })).toBeVisible();
+      await page.setViewportSize({ width: 360, height: 800 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Portuguese decisions fit narrow layout');
+      await page.screenshot({ path: '/tmp/l08b-decisions-pt-mobile.png', fullPage: true });
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      for (const [id, grant] of [[4, true], [5, false]]) {
+        const row = page.getByRole('listitem').filter({ hasText: `Authored applicant ${id}` });
+        await row.getByRole('button', { name: grant ? pt.organization.giveAccess : pt.common.actions.decline, exact: true }).click();
+        await expect(row).toHaveCount(0);
+        assert.deepEqual(state.calls.find(c => c.method === 'PATCH' && c.path.endsWith(`/members/${id}`)).body, { access: grant ? 'ACTIVE' : 'DENIED' });
+      }
+      let rejectCollaboration = true;
+      state.handlers['POST /api/v1/assessments/collaboration-invitations/15/accept'] = () => rejectCollaboration ? failure('REQUEST_REJECTED') : ok({});
+      state.handlers['POST /api/v1/assessments/collaboration-invitations/16/decline'] = () => ok({});
+      let row = page.getByRole('listitem').filter({ hasText: 'Avaliação n.º 99' });
+      await row.getByRole('button', { name: pt.common.actions.accept, exact: true }).click();
+      await expect(page.locator('main').getByRole('alert')).toHaveText(pt.errors.organizationCollaborationDecision);
+      await expect(row.getByRole('button', { name: pt.common.actions.accept, exact: true })).toBeEnabled();
+      await switchTo(page, state, 'en');
+      await expect(page.locator('main').getByRole('alert')).toHaveText(en.errors.organizationCollaborationDecision);
+      rejectCollaboration = false;
+      row = page.getByRole('listitem').filter({ hasText: 'Assessment #99' });
+      await row.getByRole('button', { name: en.common.actions.accept, exact: true }).click();
+      await expect(row).toHaveCount(0);
+      row = page.getByRole('listitem').filter({ hasText: 'Authored partner assessment' });
+      await expect(row.getByRole('button', { name: en.common.actions.decline, exact: true })).toBeEnabled();
+      await row.getByRole('button', { name: en.common.actions.decline, exact: true }).click();
+      await expect(row).toHaveCount(0);
+      await expect(page.locator('header').getByRole('button', { name: en.organization.startTeam, exact: true })).toBeEnabled();
+      await page.locator('header').getByRole('button', { name: en.organization.startTeam, exact: true }).click();
+      dialog = page.getByRole('dialog', { name: en.organization.startTeamTitle, exact: true });
+      await expect(dialog.getByRole('option', { name: 'Authored model · v1', exact: true })).toHaveCount(0);
+      await dialog.getByRole('combobox').selectOption('8');
+      await dialog.getByRole('textbox').fill('  Unsaved authored team assessment  ');
+      state.handlers['POST /api/v1/assessments/shared'] = () => ({ status: 409, json: { errorCode: 'SHARED_MODEL_INACTIVE', message: 'Private diagnostic' } });
+      await dialog.getByRole('button', { name: en.organization.startAssessment, exact: true }).click();
+      await expect(dialog.getByRole('alert')).toHaveText(en.errors.sharedModelInactive);
+      await switchTo(page, state, 'pt-PT', true);
+      dialog = page.getByRole('dialog', { name: pt.organization.startTeamTitle, exact: true });
+      await expect(dialog.getByRole('combobox')).toHaveValue('8');
+      await expect(dialog.getByRole('textbox')).toHaveValue('  Unsaved authored team assessment  ');
+      await expect(dialog.getByRole('alert')).toHaveText(pt.errors.sharedModelInactive);
+      await page.setViewportSize({ width: 360, height: 800 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Portuguese shared-start dialog fits narrow layout');
+      await page.screenshot({ path: '/tmp/l08b-start-pt-mobile.png', fullPage: true });
+      await dialog.getByRole('button', { name: pt.common.actions.cancel, exact: true }).click();
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.locator('header').getByRole('button', { name: pt.organization.startTeam, exact: true }).click();
+      dialog = page.getByRole('dialog', { name: pt.organization.startTeamTitle, exact: true });
+      await expect(dialog.getByRole('combobox')).toHaveValue('8');
+      await expect(dialog.getByRole('textbox')).toHaveValue('  Unsaved authored team assessment  ');
+      await expect(dialog.getByRole('alert')).toHaveCount(0);
+      // Verify the exact successful request and route; the assessment workspace is L06.
+      state.handlers['POST /api/v1/assessments/shared'] = () => ok({ id: 43 });
+      await page.route('**/filipevm/assessment?draftId=43*', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<html lang="pt-PT"><body>Created assessment destination</body></html>' }));
+      await dialog.getByRole('button', { name: pt.organization.startAssessment, exact: true }).click();
+      await expect(page).toHaveURL(base + '/assessment?draftId=43');
+      assert.deepEqual(state.calls.filter(c => c.method === 'POST' && c.path.endsWith('/assessments/shared')).map(c => c.body), Array(2).fill({ maturityModelId: 8, name: 'Unsaved authored team assessment' }));
+      assert.deepEqual(errors, []);
+      await ctx.close();
+      console.log('PASS L08B member drafts/confirmation, last-admin and invite remedies, reissue/revoke/copy, decisions, shared-start fields/payload/route, EN/PT state retention without API repeats and 360px layouts. Nested dialog switches isolate state; normal reachable controls checked separately.');
+      return;
+    }
     if (process.env.LANGUAGE_CHECK_SLICE === 'L08A') {
       const shared = { ...assessment, shared: true, assessedOrganizationId: 1, permissions: { canEditResponses: true, assignedModuleIds: [11] } };
       const result = { ...completed, name: 'Authored latest result', shared: false, assessedOrganizationId: 1 };

@@ -41,10 +41,10 @@ function PeopleContent() {
   const selected = people.members.find(member => member.id === selectedId) ?? null;
 
   const setFilter = (next: PeopleFilter) => router.replace(next === "all" ? pathname : `${pathname}?filter=${next}`, { scroll: false });
-  const run = async (action: () => Promise<unknown>, success: OrganizationMessage) => {
+  const run = async (action: () => Promise<unknown>, success: OrganizationMessage, fallback: RequestErrorKey = "organizationMemberSave") => {
     setBusy(true); setError(null); setMessage(null); setNewLink("");
     try { await action(); setMessage(success); await people.reload(); }
-    catch (actionError) { setError(requestErrorKey(actionError, "organizationActionFailed")); }
+    catch (actionError) { setError(requestErrorKey(actionError, fallback)); }
     finally { setBusy(false); }
   };
   const change = (member: OrganizationMember, update: MemberChange, success: OrganizationMessage) => run(async () => {
@@ -60,8 +60,8 @@ function PeopleContent() {
   const resend = (invitation: OrganizationInvitation) => run(async () => {
     const response = await apiClient.post<OrganizationInvitation>("/api/v1/organizations/me/invitations", { email: invitation.email });
     setNewLink(response.data.registrationUrl || "");
-  }, { key: "invitationResent", values: { email: invitation.email } });
-  const revoke = (invitation: OrganizationInvitation) => run(() => apiClient.post(`/api/v1/organizations/me/invitations/${invitation.id}/revoke`), { key: "invitationRevoked" });
+  }, { key: "invitationResent", values: { email: invitation.email } }, "organizationInviteFailed");
+  const revoke = (invitation: OrganizationInvitation) => run(() => apiClient.post(`/api/v1/organizations/me/invitations/${invitation.id}/revoke`), { key: "invitationRevoked" }, "organizationInvitationRevoke");
 
   return (
     <OrganizationShell tab="people" subtitle={t("peopleSubtitle")} waitingCount={counts.waiting}

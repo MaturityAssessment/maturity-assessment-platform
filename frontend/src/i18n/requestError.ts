@@ -92,6 +92,11 @@ const codeMessages: Record<string, RequestErrorKey> = {
   INVALID_INVITATION: "invitationInvalid",
   INVITATION_NOT_FOUND: "invitationNotFound",
   ACCOUNT_REJECTED: "accountRejected",
+  ORGANIZATION_LAST_ADMINISTRATOR: "organizationLastAdministrator",
+  ORGANIZATION_ADMINISTRATOR_EXISTS: "organizationAdministratorExists",
+  ORGANIZATION_ADMINISTRATOR_INVALID: "organizationAdministratorInvalid",
+  INVITEE_EMAIL_RESERVED: "inviteeEmailReserved",
+  INVITEE_AFFILIATION_FIXED: "inviteeAffiliationFixed",
 };
 
 /** Return a display key; never interpret or expose diagnostic server wording. */

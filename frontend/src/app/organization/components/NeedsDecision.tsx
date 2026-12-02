@@ -1,5 +1,5 @@
 "use client";
-import { useFormatter } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import type { OrganizationInvitation, OrganizationMember } from "@/api/organizations";
 import type { CollaborationInvitation } from "@/app/assessment/sharedAssessments";
@@ -18,55 +18,57 @@ export default function NeedsDecision({ requests, collaborations, expiring, busy
   onResend: (invitation: OrganizationInvitation) => void;
   onRevoke: (invitation: OrganizationInvitation) => void;
 }) {
+  const t = useTranslations("organization");
+  const common = useTranslations("common");
   const format = useFormatter();
   const total = requests.length + collaborations.length + expiring.length;
   return (
     <section aria-labelledby="needs-decision" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex items-center justify-between gap-4 px-5 py-4">
         <h2 id="needs-decision" className="text-[17px] font-bold text-slate-900">
-          Needs your decision
-          {total > 0 && <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800">{total}</span>}
+          {t("needsDecision")}
+          {total > 0 && <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800">{format.number(total)}</span>}
         </h2>
-        {requests.length > 0 && <Link href="/organization/people?filter=waiting" className="text-sm font-semibold text-indigo-700 hover:underline">Open in People</Link>}
+        {requests.length > 0 && <Link href="/organization/people?filter=waiting" className="text-sm font-semibold text-indigo-700 hover:underline">{t("openPeople")}</Link>}
       </div>
-      {total === 0 && <p className="border-t border-slate-100 px-5 py-4 text-sm text-slate-600">Nothing is waiting for you. Requests to join and invitations from other organizations will appear here.</p>}
+      {total === 0 && <p className="border-t border-slate-100 px-5 py-4 text-sm text-slate-600">{t("decisionsEmpty")}</p>}
       <ul>
         {requests.map(member => (
           <li key={`r-${member.id}`} className="flex flex-wrap items-center gap-4 border-t border-slate-100 px-5 py-4">
             <Avatar text={initials(member)} tone="amber" />
-            <div className="min-w-0 flex-[1_1_280px]">
-              <p className="font-semibold text-slate-900">{displayName(member)} asked to join</p>
+            <div className="min-w-0 flex-[1_1_240px] break-words">
+              <p className="font-semibold text-slate-900">{t("memberAskedToJoin", { name: displayName(member) })}</p>
               <p className="text-sm text-slate-600">{member.email}{member.informativeRole ? ` · ${member.informativeRole}` : ""}</p>
             </div>
             <div className="flex gap-2">
-              <button type="button" className={quiet} disabled={busy} onClick={() => onAccess(member, false)}>Decline</button>
-              <button type="button" className={primary} disabled={busy} onClick={() => onAccess(member, true)}>Give access</button>
+              <button type="button" className={quiet} disabled={busy} onClick={() => onAccess(member, false)}>{common("actions.decline")}</button>
+              <button type="button" className={primary} disabled={busy} onClick={() => onAccess(member, true)}>{t("giveAccess")}</button>
             </div>
           </li>
         ))}
         {collaborations.map(invitation => (
           <li key={`c-${invitation.id}`} className="flex flex-wrap items-center gap-4 border-t border-slate-100 px-5 py-4">
             <Avatar text="AS" tone="cyan" />
-            <div className="min-w-0 flex-[1_1_280px]">
-              <p className="font-semibold text-slate-900">Your organization is invited to help with “{invitation.assessmentName || `Assessment #${invitation.assessmentId}`}”</p>
-              <p className="text-sm text-slate-600">Everyone with access here will be able to read that assessment. Its own administrators choose who answers.</p>
+            <div className="min-w-0 flex-[1_1_240px] break-words">
+              <p className="font-semibold text-slate-900">{t("collaborationInvitation", { name: invitation.assessmentName || t("assessmentFallback", { id: String(invitation.assessmentId) }) })}</p>
+              <p className="text-sm text-slate-600">{t("collaborationInvitationHelp")}</p>
             </div>
             <div className="flex gap-2">
-              <button type="button" className={quiet} disabled={busy} onClick={() => onCollaboration(invitation, false)}>Decline</button>
-              <button type="button" className={secondary} disabled={busy} onClick={() => onCollaboration(invitation, true)}>Accept</button>
+              <button type="button" className={quiet} disabled={busy} onClick={() => onCollaboration(invitation, false)}>{common("actions.decline")}</button>
+              <button type="button" className={secondary} disabled={busy} onClick={() => onCollaboration(invitation, true)}>{common("actions.accept")}</button>
             </div>
           </li>
         ))}
         {expiring.map(invitation => (
           <li key={`e-${invitation.id}`} className="flex flex-wrap items-center gap-4 border-t border-slate-100 px-5 py-4">
             <Avatar text={initials(invitation)} tone="slate" />
-            <div className="min-w-0 flex-[1_1_280px]">
-              <p className="font-semibold text-slate-900">Invitation to {invitation.email} expires {formatShortDate(invitation.expiresAt, format)}</p>
-              <p className="text-sm text-slate-600">Not accepted yet. Sending it again creates a new link.</p>
+            <div className="min-w-0 flex-[1_1_240px] break-words">
+              <p className="font-semibold text-slate-900">{t("invitationExpires", { email: invitation.email, date: formatShortDate(invitation.expiresAt, format) })}</p>
+              <p className="text-sm text-slate-600">{t("invitationPendingHelp")}</p>
             </div>
             <div className="flex gap-2">
-              <button type="button" className={quiet} disabled={busy} onClick={() => onRevoke(invitation)}>Revoke</button>
-              <button type="button" className={secondary} disabled={busy} onClick={() => onResend(invitation)}>Send again</button>
+              <button type="button" className={quiet} disabled={busy} onClick={() => onRevoke(invitation)}>{t("revoke")}</button>
+              <button type="button" className={secondary} disabled={busy} onClick={() => onResend(invitation)}>{t("sendAgain")}</button>
             </div>
           </li>
         ))}

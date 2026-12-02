@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
@@ -130,6 +131,86 @@ class OrganizationEntryErrorContractTest {
         var provisioning = new AccountProvisioningService(users, mock(PasswordService.class), mock(PasswordEmailService.class), entities);
         rejected(() -> provisioning.completeProfile(1L, "Authored name", "Another organization"), HttpStatus.CONFLICT, "ACCOUNT_AFFILIATION_FIXED");
         verify(users, never()).save(any());
+    }
+    User administrator() {
+        User actor = new User(); actor.setId(1L); actor.setOrganization(org);
+        actor.setOrganizationAccess(OrganizationAccess.ACTIVE); actor.setOrganizationAdministrator(true);
+        when(organizations.lock(1L)).thenReturn(Optional.of(org));
+        when(users.findById(1L)).thenReturn(Optional.of(actor));
+        return actor;
+    }
+    @Test void lastAdministratorCannotBeDemotedOrLoseAccess() {
+        User actor = administrator();
+        when(users.findByIdForUpdate(1L)).thenReturn(Optional.of(actor));
+        when(users.countByOrganizationIdAndOrganizationAdministratorTrueAndOrganizationAccessAndApprovalStatus(
+                1L, OrganizationAccess.ACTIVE, UserApprovalStatus.APPROVED)).thenReturn(1L);
+        for (var change : java.util.List.of(
+                new OrganizationContracts.MemberChange(null, false, "Unsaved role"),
+                new OrganizationContracts.MemberChange(OrganizationAccess.REVOKED, null, null),
+                new OrganizationContracts.MemberChange(OrganizationAccess.DENIED, null, null))) {
+            rejected(() -> service.changeMember(actor, 1L, change), HttpStatus.CONFLICT, "ORGANIZATION_LAST_ADMINISTRATOR");
+        }
+        assertTrue(actor.isOrganizationAdministrator());
+        assertEquals(OrganizationAccess.ACTIVE, actor.getOrganizationAccess());
+        assertNull(actor.getInformativeRole());
+        verify(users, never()).saveAndFlush(any()); verifyNoInteractions(practiceSessions);
+    }
+    @Test void accountRemovalUsesTheSameLastAdministratorContract() {
+        User actor = new User(); actor.setId(1L); actor.setOrganization(org);
+        actor.setOrganizationAccess(OrganizationAccess.ACTIVE); actor.setOrganizationAdministrator(true);
+        when(users.findById(1L)).thenReturn(Optional.of(actor));
+        when(organizations.lock(1L)).thenReturn(Optional.of(org));
+        when(users.countByOrganizationIdAndOrganizationAdministratorTrueAndOrganizationAccessAndApprovalStatus(
+                1L, OrganizationAccess.ACTIVE, UserApprovalStatus.APPROVED)).thenReturn(1L);
+        rejected(() -> service.guardAccountRemoval(1L), HttpStatus.CONFLICT, "ORGANIZATION_LAST_ADMINISTRATOR");
+    }
+    @Test void accessRemovalWithAnotherAdministratorStillInvalidatesSessionsAndPendingGrants() {
+        User actor = administrator();
+        when(users.findByIdForUpdate(1L)).thenReturn(Optional.of(actor));
+        when(users.countByOrganizationIdAndOrganizationAdministratorTrueAndOrganizationAccessAndApprovalStatus(
+                1L, OrganizationAccess.ACTIVE, UserApprovalStatus.APPROVED)).thenReturn(2L);
+        actor.setEmail(invite.getEmail());
+        when(invitations.findByOrganizationIdAndEmailAndStatus(1L, invite.getEmail(), OrganizationInvitation.Status.PENDING))
+                .thenReturn(java.util.List.of(invite));
+        when(users.saveAndFlush(actor)).thenReturn(actor);
+        var result = service.changeMember(actor, 1L, new OrganizationContracts.MemberChange(OrganizationAccess.REVOKED, null, " Authored role "));
+        assertEquals(OrganizationAccess.REVOKED, result.access()); assertEquals("Authored role", result.informativeRole());
+        assertEquals(OrganizationInvitation.Status.REVOKED, invite.getStatus());
+        verify(practiceSessions).invalidateUser(1L);
+    }
+    @Test void reservedEmailAndOtherAffiliationHaveDifferentInvitationRemediesWithoutWrites() {
+        User actor = administrator();
+        User existing = new User(); existing.setApprovalStatus(UserApprovalStatus.REJECTED);
+        when(users.findByEmailIgnoreCase(invite.getEmail())).thenReturn(Optional.of(existing));
+        rejected(() -> service.invite(actor, " INVITED@example.test "), HttpStatus.CONFLICT, "INVITEE_EMAIL_RESERVED");
+        existing.setApprovalStatus(UserApprovalStatus.APPROVED);
+        Organization other = new Organization(); other.setId(2L); existing.setOrganization(other);
+        rejected(() -> service.invite(actor, invite.getEmail()), HttpStatus.CONFLICT, "INVITEE_AFFILIATION_FIXED");
+        verify(invitations, never()).saveAndFlush(any()); verifyNoInteractions(events);
+    }
+    @Test void reissueStillRevokesThePreviousLinkAndKeepsTheRecipient() {
+        User actor = administrator();
+        User existing = new User(); existing.setId(2L); existing.setOrganization(org);
+        when(users.findByEmailIgnoreCase(invite.getEmail())).thenReturn(Optional.of(existing));
+        when(invitations.findByOrganizationIdAndEmailAndStatus(1L, invite.getEmail(), OrganizationInvitation.Status.PENDING))
+                .thenReturn(java.util.List.of(invite));
+        var result = service.invite(actor, " INVITED@example.test ");
+        assertEquals(invite.getEmail(), result.email()); assertEquals(org.getId(), result.organization().id());
+        assertEquals(OrganizationInvitation.Status.PENDING, result.status()); assertNotNull(result.registrationUrl());
+        assertEquals(OrganizationInvitation.Status.REVOKED, invite.getStatus());
+        var saved = ArgumentCaptor.forClass(OrganizationInvitation.class);
+        verify(invitations).saveAndFlush(saved.capture()); assertEquals(2L, saved.getValue().getRecipientUserId());
+        verify(events).publishEvent(any(OrganizationInvitationMail.class));
+    }
+    @Test void administratorReconciliationKeepsDistinctRecoveryCodes() {
+        when(organizations.lock(1L)).thenReturn(Optional.of(org));
+        when(users.countByOrganizationIdAndOrganizationAdministratorTrueAndOrganizationAccessAndApprovalStatus(
+                1L, OrganizationAccess.ACTIVE, UserApprovalStatus.APPROVED)).thenReturn(1L, 0L);
+        rejected(() -> service.reconcileAdministrator(1L, 2L), HttpStatus.CONFLICT, "ORGANIZATION_ADMINISTRATOR_EXISTS");
+        User pending = new User(); pending.setOrganization(org); pending.setApprovalStatus(UserApprovalStatus.PENDING);
+        when(users.findByIdForUpdate(2L)).thenReturn(Optional.of(pending));
+        rejected(() -> service.reconcileAdministrator(1L, 2L), HttpStatus.BAD_REQUEST, "ORGANIZATION_ADMINISTRATOR_INVALID");
+        verify(users, never()).saveAndFlush(any());
     }
     @Test void publicEndpointSerializesTheStableCodeAndOriginalStatus() throws Exception {
         var http = MockMvcBuilders.standaloneSetup(new OrganizationPublicController(service))
