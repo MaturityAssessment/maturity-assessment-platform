@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { MODULE_PREREQUISITE_ORDER_MESSAGE } from "../model/modulePrerequisites";
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -75,6 +77,10 @@ export function useMaturityModelEditor(
   sourceModelId?: string,
   returnHref?: string
 ) {
+  const t = useTranslations("editor");
+  // Initialization prompts use the latest locale without reloading the document.
+  const prompt = useRef(t);
+  useEffect(() => { prompt.current = t; }, [t]);
   const router = useRouter();
   const { user } = useAuth();
   const editing = Boolean(sourceModelId);
@@ -103,7 +109,7 @@ export function useMaturityModelEditor(
     initialized: state.initialized,
     dirty: state.dirty,
   });
-  useUnsavedNavigationGuard(state.dirty);
+  useUnsavedNavigationGuard(state.dirty, t("leaveConfirm"));
 
   const initialize = useCallback(
     (
@@ -131,7 +137,7 @@ export function useMaturityModelEditor(
       .catch(() =>
         dispatch({
           type: "notice",
-          notice: { type: "error", message: "Could not load domains." },
+          notice: { type: "error", message: "Could not load domains.", messageKey: "domainsFailed" },
         })
       );
   }, []);
@@ -148,7 +154,7 @@ export function useMaturityModelEditor(
         const saved = readDraft();
         if (saved) {
           const resume = window.confirm(
-            "A browser draft exists for this model. Select OK to resume it, or Cancel to discard it and load the saved model."
+            prompt.current("resumeVersionDraft")
           );
           if (resume) {
             const restoredBaseline = saved.version === 2 ? saved.baseline : baseline;
@@ -162,7 +168,7 @@ export function useMaturityModelEditor(
             initialize(restored, true, true, restoredBaseline, saved.version === 2 ? saved.provenance : "legacy");
             dispatch({
               type: "notice",
-              notice: { type: "success", message: "Browser draft restored." },
+              notice: { type: "success", message: "Browser draft restored.", messageKey: "draftRestored" },
             });
             return;
           }
@@ -170,10 +176,10 @@ export function useMaturityModelEditor(
         }
         initialize(structuredClone(baseline), true, false, baseline);
       })
-      .catch((error) =>
+      .catch(() =>
         dispatch({
           type: "loadError",
-          message: errorMessage(error, "Could not load this model."),
+          message: "loadFailed",
         })
       )
       .finally(() => dispatch({ type: "loading", loading: false }));
@@ -191,13 +197,13 @@ export function useMaturityModelEditor(
       const saved = readDraft();
       if (saved) {
         const resume = window.confirm(
-          "A browser draft exists. Select OK to resume it, or Cancel to start again."
+          prompt.current("resumeDraft")
         );
         if (resume) {
           initialize(saved.document, false, true, null, saved.version === 2 ? saved.provenance : "source");
           dispatch({
             type: "notice",
-            notice: { type: "success", message: "Browser draft restored." },
+            notice: { type: "success", message: "Browser draft restored.", messageKey: "draftRestored" },
           });
           return;
         }
@@ -215,8 +221,8 @@ export function useMaturityModelEditor(
   ]);
 
   const issues = useMemo(
-    () => (state.document ? validateDocument(state.document) : []),
-    [state.document]
+    () => (state.document ? validateDocument(state.document, t) : []),
+    [state.document, t]
   );
   const errors = useMemo(
     () => issues.filter((issue) => issue.severity === "error"),
@@ -589,7 +595,7 @@ export function useMaturityModelEditor(
   ]);
 
   const cancel = useCallback(() => {
-    if (state.dirty && !confirmLeaveEditor()) return;
+    if (state.dirty && !confirmLeaveEditor(t("leaveConfirm"))) return;
     router.push(
       editing && returnHref
         ? returnHref
@@ -597,7 +603,7 @@ export function useMaturityModelEditor(
         ? `/maturity-models/${sourceModelId}`
         : "/maturity-models"
     );
-  }, [editing, returnHref, router, sourceModelId, state.dirty]);
+  }, [editing, returnHref, router, sourceModelId, state.dirty, t]);
 
   const setStep = useCallback((step: EditorStep) => {
     dispatch({ type: "step", step });

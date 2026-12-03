@@ -1,9 +1,9 @@
+import { useTranslations } from "next-intl";
 import { useRef, type ChangeEvent, type ReactNode } from "react";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { TopNavbarWithTabs, UserMenu } from "@/components";
 import { confirmLeaveEditor } from "../hooks/useUnsavedNavigationGuard";
 import EditorNoticeView from "./EditorNoticeView";
-import { EDIT_VERSION_IMPORT_WARNING } from "../model/editorImport";
 import {
   EDITOR_STEPS,
   type EditorNotice,
@@ -44,6 +44,7 @@ export default function EditorChrome({
   onCancel,
   onSave,
 }: EditorChromeProps) {
+  const t = useTranslations("editor");
   const importInput = useRef<HTMLInputElement>(null);
 
   const handleImportChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -55,13 +56,13 @@ export default function EditorChrome({
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
       <TopNavbarWithTabs
-        title={editing ? "Create new model version" : "Create maturity model"}
+        title={editing ? t("versionTitle") : t("createTitle")}
         subtitle={
           editing
-            ? "The saved result will be a new inactive version."
-            : "The saved model will remain inactive until you publish it."
+            ? t("versionSubtitle")
+            : t("modelSubtitle")
         }
-        tabsLabel="Model editor steps"
+        tabsLabel={t("stepsLabel")}
         tabs={EDITOR_STEPS.map((item, index) => {
           const active = step === item.id;
           const count = issueCountByStep[item.id];
@@ -76,7 +77,7 @@ export default function EditorChrome({
               id={`model-editor-tab-${item.id}`}
               aria-controls={`model-editor-panel-${item.id}`}
               aria-selected={active}
-              title={item.description}
+              title={t(`${item.id}StepDescription`)}
               onClick={() => onStepChange(item.id)}
               className={`relative shrink-0 rounded-t-md px-1.5 pb-3 pt-1 text-sm font-semibold transition focus:outline-none focus-visible:bg-indigo-50 focus-visible:text-indigo-700 ${
                 active
@@ -85,10 +86,10 @@ export default function EditorChrome({
               }`}
             >
               <span className="inline-flex items-center gap-2">
-                <span>{index + 1} {item.label}</span>
+                <span>{index + 1} {t(`${item.id}Step`)}</span>
                 {count > 0 && (
                   <span
-                    aria-label={`${count} issue${count === 1 ? "" : "s"}`}
+                    aria-label={t("issueCount", { count })}
                     className={`rounded-full px-2 py-0.5 text-xs ${hasErrors ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}
                   >
                     {count}
@@ -113,9 +114,9 @@ export default function EditorChrome({
               disabled={importing || saving}
               className="hidden rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60 sm:inline-flex"
             >
-              {importing ? "Importing..." : "Import Excel"}
+              {importing ? t("importing") : t("importExcel")}
             </button>
-            <UserMenu beforeLogout={() => !dirty || confirmLeaveEditor()} />
+            <UserMenu beforeLogout={() => !dirty || confirmLeaveEditor(t("leaveConfirm"))} />
           </div>
         }
       />
@@ -124,7 +125,7 @@ export default function EditorChrome({
         {notice && (
           <EditorNoticeView notice={notice} onDismiss={onDismissNotice} />
         )}
-        {editing && <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{EDIT_VERSION_IMPORT_WARNING}</p>}
+        {editing && <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("versionImportWarning")}</p>}
 
         <div
           role="tabpanel"
@@ -142,11 +143,11 @@ export default function EditorChrome({
             onClick={onCancel}
             className="rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-950"
           >
-            Exit
+            {t("exit")}
           </button>
           <div className="flex items-center gap-3">
             <span className="hidden text-sm text-gray-500 sm:block">
-              {dirty ? "Draft saved in this browser" : "No unsaved changes"}
+              {dirty ? t("draftSaved") : t("noChanges")}
             </span>
             {step !== "review" ? (
               <button
@@ -163,7 +164,7 @@ export default function EditorChrome({
                 }}
                 className="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
               >
-                Continue
+                {t("continue")}
                 <ChevronRightIcon className="ml-1 h-4 w-4" />
               </button>
             ) : (
@@ -174,10 +175,10 @@ export default function EditorChrome({
                 className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {saving
-                  ? "Saving..."
+                  ? t("saving")
                   : editing
-                    ? "Create inactive version"
-                    : "Create inactive model"}
+                    ? t("createVersion")
+                    : t("createModel")}
               </button>
             )}
           </div>

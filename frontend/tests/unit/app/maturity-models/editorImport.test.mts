@@ -1,3 +1,4 @@
+import { createTranslator } from "next-intl";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,6 +19,8 @@ import { EDITOR_STEPS } from "../../../../src/app/maturity-models/editor/model/e
 import type { MaturityModelEditorImportResponse } from "../../../../src/api/types.ts";
 
 const require = createRequire(import.meta.url);
+const editorTranslator = createTranslator({ locale: "en", messages: JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8")), namespace: "editor" });
+
 function completeDocument() {
   const document = createEmptyDocument();
   document.name = "Existing model"; document.description = "Keep identity"; document.domainId = 5;
@@ -172,6 +175,7 @@ function hookHarness(editing: boolean, dirty: boolean, confirm = true) {
   const requests: any[] = [], confirmations: string[] = []; const refs: any[] = []; let refCursor = 0;
   let payload = response(); let failure: any; let pending: Promise<void> | undefined; let release: (() => void) | undefined;
   const mocks: Record<string, any> = {
+    "next-intl": { useTranslations: () => editorTranslator },
     react: { useCallback: (fn: any) => fn, useEffect: () => {}, useMemo: (fn: any) => fn(), useState: () => [[], () => {}],
       useRef: (initial: any) => refs[refCursor++] ?? (refs[refCursor - 1] = { current: initial }),
       useReducer: () => [state, (action: any) => { state = editorReducer(state, action) as typeof state; }] },
@@ -253,6 +257,7 @@ function component(relative: string, exportName = "default") {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;
   const mocks: Record<string, any> = {
+    "next-intl": { useTranslations: () => editorTranslator },
     react: { ...React, useRef: (current: unknown) => ({ current }) },
     "@/components": { TopNavbar: "navbar", TopNavbarWithTabs: "navbar", UserMenu: "user-menu", Notice: "notice" },
     "./EditorNoticeView": { __esModule: true, default: "notice-view" },

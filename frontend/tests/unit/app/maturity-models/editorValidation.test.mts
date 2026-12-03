@@ -165,3 +165,28 @@ test("N/A requires a finite normalized score only when enabled and survives edit
   assert.equal(issues().length, 0);
   assert.equal(serializeDocument(document).dimensions[0].modules[0].practices[0].questions[0].notApplicableScore, null);
 });
+
+test("basic validation changes display language without changing issue targets or authored model data", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { createTranslator } = await import("next-intl");
+  const { serializeDocument } = await import("../../../../src/app/maturity-models/editor/model/editorDocument.ts");
+  const document = createEmptyDocument();
+  const practice = document.dimensions[0].modules[0].practices[0];
+  const question = practice.questions[0];
+  question.code = "invalid code";
+  question.type = "numeric"; question.rangeMin = 9; question.rangeMax = 2;
+  document.levels[0].name = "";
+  document.changelogMarkdown = "## Authored release notes";
+  const before = structuredClone(document), payload = serializeDocument(document);
+  const localized = (["en", "pt-PT"] as const).map(locale => {
+    const messages = JSON.parse(readFileSync(new URL(`../../../../messages/${locale}.json`, import.meta.url), "utf8"));
+    const t = createTranslator({ locale, messages, namespace: "editor" });
+    return validateDocument(document, t);
+  });
+  const targets = (issues: ReturnType<typeof validateDocument>) => issues.map(({ message: _message, ...target }) => target);
+  assert.deepEqual(targets(localized[0]), targets(localized[1]));
+  assert.ok(localized[1].some(issue => issue.field === "model-name" && issue.message === "O nome do modelo é obrigatório."));
+  assert.ok(localized[1].some(issue => issue.field === `question-${question.clientKey}-range-min` && /mínimo inferior ao máximo/.test(issue.message)));
+  assert.deepEqual(document, before);
+  assert.deepEqual(serializeDocument(document), payload);
+});

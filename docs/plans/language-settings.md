@@ -1,6 +1,6 @@
 # Language settings execution plan
 
-Updated 3 December 2026. **L01–L09 are complete. Next: L10A.** Continue on `feat/language-settings` in `/home/renato-desktop/maturity-assessment-platform`. No additional worktree or task branches are needed. Portuguese remains development-only until L12B.
+Updated 3 December 2026. **L01–L09 and L10A are complete. Next: L10B.** Continue on `feat/language-settings` in `/home/renato-desktop/maturity-assessment-platform`. No additional worktree or task branches are needed. Portuguese remains development-only until L12B.
 
 ## Instructions for each run
 
@@ -31,7 +31,7 @@ See the [conventions](./language-settings-reference.md#implementation-convention
 | L05 | Complete; user validated — 2 Dec 2026 | Dashboard, domains, model catalog, model/version details and draft selection | [L05 evidence](./language-settings-completed.md#l05-completion-evidence-and-l06-handoff) |
 | L06 | Complete; user validated — 2 Dec 2026 | Assessment setup, respondent/shared work, evidence, profiling/team controls, review/results, logs and tours | [L06 evidence](./language-settings-completed.md#l06-completion-evidence-and-l07-handoff) |
 
-The user confirmed validation of the listed L05/L06 pages on 2 December 2026. Implementation, automated verification and user page review are complete for these milestones. This confirmation does not replace the integrated release verification in L12B. L07A and L07B are verified; L07 is complete. L08A and L08B are verified; L08 is complete. L09A and L09B are verified; L09 is complete. L10A is the next implementation slice.
+The user confirmed validation of the listed L05/L06 pages on 2 December 2026. Implementation, automated verification and user page review are complete for these milestones. This confirmation does not replace the integrated release verification in L12B. L07A and L07B are verified; L07 is complete. L08A and L08B are verified; L08 is complete. L09A and L09B are verified; L09 is complete. L10A is verified; L10B is the next implementation slice.
 
 ## Remaining slices
 
@@ -45,7 +45,7 @@ Status starts as **not started** for every row. Update a row when its slice is v
 | [L08B](./language-settings-reference.md#l08b-organization-access-and-invitations) | Invitations, member/access actions and shared-start dialogs | L08A | [Complete — 2 Dec 2026](./language-settings-completed.md#l08b-completion-evidence-and-l09a-handoff) |
 | [L09A](./language-settings-reference.md#l09a-campaign-creation-and-management) | Campaign list, creation, settings, invitations and participants | L06 complete, L08B | [Complete — 3 Dec 2026](./language-settings-completed.md#l09a-completion-evidence-and-l09b-handoff) |
 | [L09B](./language-settings-reference.md#l09b-campaign-results-and-charts) | Progress/results, chart labels and summaries | L09A | [Complete — 3 Dec 2026](./language-settings-completed.md#l09b-completion-evidence-and-l10a-handoff) |
-| [L10A](./language-settings-reference.md#l10a-editor-shell-and-basic-fields) | Editor shell, basic metadata, scale and structure fields | L05 complete | Not started |
+| [L10A](./language-settings-reference.md#l10a-editor-shell-and-basic-fields) | Editor shell, basic metadata, scale and structure fields | L05 complete | [Complete — 3 Dec 2026](./language-settings-completed.md#l10a-completion-evidence-and-l10b-handoff) |
 | [L10B](./language-settings-reference.md#l10b-editor-rules-and-dependencies) | Rule/dependency/weight/badge controls and presentation | L10A | Not started |
 | [L10C](./language-settings-reference.md#l10c-editor-validation-import-and-review) | Validation, import notices, change review and target profiles | L10B | Not started |
 | [L11](./language-settings-reference.md#l11-administration) | User/assessment administration and action feedback | L04 complete | Not started |
@@ -87,19 +87,19 @@ Next: one slice ID and any necessary context
 **Current handoff:**
 
 ```text
-Slice/status: L09B complete; L09 complete.
-Changed: Campaign overview/results, stage/pace charts and display helpers in EN/PT; removed temporary English UI defaults and fixed narrow-table accessibility-text overflow. Profile controls retain canonical values; workbook code is unchanged.
-Verified: check:messages, typecheck, yarn test (69 files), changed-runtime lint, git diff --check; focused L09B and L09A regression browser checks passed on diagnostic production builds, including 360px layouts, state, errors and identical EN/PT workbook sheets.
-Open: Standard build is blocked by the known eight L12A lint violations; current --no-lint production build passed. APIs are fixtures. Portuguese remains development-only until L12B.
-Next: L10A editor shell and basic fields.
+Slice/status: L10A complete; L10B/L10C remain.
+Changed: Editor shell, overview, basic scale/structure/question/evidence fields, basic validation, draft/navigation messages and accessible reordering in EN/PT. Authored defaults and model data stay unchanged.
+Verified: check:messages, typecheck, yarn test (69 files), changed-runtime lint, Storybook build, script syntax and git diff --check; focused L10A and existing Settings browser checkpoints passed on the current dev server, including retained drafts/baselines, errors, reordering and 360px layouts.
+Open: APIs are fixtures; Portuguese remains development-only. Production build is due at L10C; the known L12A lint blocker is unchanged.
+Next: L10B rule/dependency/weight/badge controls and summaries. Basic validation accepts a narrow UI translator; finish remaining rule callers in L10B and central validation/import/review in L10C.
 ```
 
 Suggested next-run request:
 
 ```text
-Implement L10A using docs/plans/language-settings.md and its L10A slice card.
+Implement L10B using docs/plans/language-settings.md and its L10B slice card.
 Follow the reading and verification rules. Complete only this slice, then provide
-the short handoff. Preserve completed L01–L09 work.
+the short handoff. Preserve completed L01–L09 and L10A work.
 ```
 
 The original 10–18 working days was a human development estimate, not an AI run-time or credit budget. Compare future runs by slice scope and verification, not by equal task numbers. This plan cannot infer credits from commit timestamps.

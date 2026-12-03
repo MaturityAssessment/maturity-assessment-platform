@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { MaturityModelEditorDocument } from "@/api/types";
 import type {
   EditorIssue,
@@ -20,6 +21,7 @@ export default function StructureStep({
   onSelect: (selection: Selection) => void;
   commands: StructureEditorCommands;
 }) {
+  const t = useTranslations("editor");
   const selected =
     selection ??
     (document.dimensions[0]
@@ -39,7 +41,7 @@ export default function StructureStep({
       <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
         {!selected ? (
           <div className="py-20 text-center text-gray-500">
-            Add a dimension to begin.
+            {t("addDimensionHelp")}
           </div>
         ) : (
           <SelectedItemEditor

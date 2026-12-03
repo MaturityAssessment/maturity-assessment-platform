@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { TEXT_LIMITS } from "@/config/textLimits";
 import { codeWithPrefix } from "../model/editorCodes";
@@ -43,9 +44,10 @@ export function CodeField({
   onChange: (value: string) => void;
 }) {
   const usesPositionPrefix = value.startsWith(prefix);
+  const t = useTranslations("editor");
   return (
     <label className={labelClass} htmlFor={id}>
-      Public code *
+      {t("publicCode")}
       <div className="mt-1 flex overflow-hidden rounded-md border border-gray-300 bg-white font-mono shadow-sm transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
         {usesPositionPrefix && <span
           className="shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500"
@@ -68,9 +70,9 @@ export function CodeField({
         className="mt-1 block text-xs font-normal text-gray-500"
       >
         {locked
-          ? "This code cannot be changed."
-          : usesPositionPrefix ? "The prefix follows this element’s position. Only the suffix is editable."
-          : "Edit the full public code. Existing references follow changes."}
+          ? t("codeLocked")
+          : usesPositionPrefix ? t("codePrefixHelp")
+          : t("codeFullHelp")}
       </span>
     </label>
   );

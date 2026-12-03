@@ -1,3 +1,4 @@
+import { useTranslations, useFormatter } from "next-intl";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import type {
   ModelEditorQuestion,
@@ -16,17 +17,20 @@ export function ScaleConfigurationFields({
   question,
   onChange,
 }: QuestionTypeFieldProps) {
+  const t = useTranslations("editor");
+  const format = useFormatter();
   if (question.type !== "likert") return null;
 
   return (
     <div className="grid gap-3 md:col-span-2 md:grid-cols-2">
       <label className={labelClass}>
-        Number of points
+        {t("pointCount")}
         <input
           type="number"
           min={2}
           max={10}
           className={inputClass}
+          id={`question-${question.clientKey}-scale-point-count`}
           value={Number.isFinite(question.scalePointCount) ? question.scalePointCount : ""}
           onChange={(event) =>
             onChange({
@@ -37,7 +41,7 @@ export function ScaleConfigurationFields({
         />
       </label>
       <label className={labelClass}>
-        Endpoint representing the maximum
+        {t("scaleMaximum")}
         <select
           className={inputClass}
           value={question.scaleHighPointIsMaximum ? "high" : "low"}
@@ -49,38 +53,39 @@ export function ScaleConfigurationFields({
           }
         >
           <option value="high">
-            Highest point ({question.scalePointCount || "N"})
+            {t("highestPoint", { number: question.scalePointCount ? format.number(question.scalePointCount) : "N" })}
           </option>
-          <option value="low">Lowest point (1)</option>
+          <option value="low">{t("lowestPoint")}</option>
         </select>
       </label>
       <label className={labelClass}>
-        Minimum endpoint tag
+        {t("minimumTag")}
         <input
           className={inputClass}
+          id={`question-${question.clientKey}-scale-min-label`}
           value={question.scaleMinLabel}
           maxLength={TEXT_LIMITS.scaleLabel}
-          placeholder="Optional, e.g. Never"
+          placeholder={t("minimumTagPlaceholder")}
           onChange={(event) =>
             onChange({ ...question, scaleMinLabel: event.target.value })
           }
         />
       </label>
       <label className={labelClass}>
-        Maximum endpoint tag
+        {t("maximumTag")}
         <input
           className={inputClass}
+          id={`question-${question.clientKey}-scale-max-label`}
           value={question.scaleMaxLabel}
           maxLength={TEXT_LIMITS.scaleLabel}
-          placeholder="Optional, e.g. Always"
+          placeholder={t("maximumTagPlaceholder")}
           onChange={(event) =>
             onChange({ ...question, scaleMaxLabel: event.target.value })
           }
         />
       </label>
       <p className="text-xs text-gray-500 md:col-span-2">
-        The selected endpoint represents the strongest result. Respondents see
-        the point numbers and optional endpoint tags.
+        {t("scaleEndpointHelp")}
       </p>
     </div>
   );
@@ -90,6 +95,8 @@ export default function QuestionTypeFields({
   question,
   onChange,
 }: QuestionTypeFieldProps) {
+  const t = useTranslations("editor");
+  const format = useFormatter();
   const setChoices = (choices: QuestionChoice[]) =>
     onChange({ ...question, choices });
 
@@ -97,7 +104,7 @@ export default function QuestionTypeFields({
     return (
       <div className="md:col-span-2">
         <label className={labelClass}>
-          Answer scored as correct
+          {t("correctAnswer")}
           <select
             className={inputClass}
             value={question.booleanCorrectAnswer ? "true" : "false"}
@@ -108,13 +115,12 @@ export default function QuestionTypeFields({
               })
             }
           >
-            <option value="true">Yes</option>
-            <option value="false">No</option>
+            <option value="true">{t("yes")}</option>
+            <option value="false">{t("no")}</option>
           </select>
         </label>
         <p className="mt-1 text-xs text-gray-500">
-          The selected answer is treated as correct when results are
-          calculated. Respondents only see Yes/No.
+          {t("correctAnswerHelp")}
         </p>
       </div>
     );
@@ -125,7 +131,7 @@ export default function QuestionTypeFields({
     return (
       <div className="md:col-span-2">
         <div className="mb-2 flex items-center justify-between">
-          <p className={labelClass}>Answer options</p>
+          <p className={labelClass}>{t("answerOptions")}</p>
           <button
             type="button"
             disabled={(question.choices?.length ?? 0) >= 100}
@@ -142,13 +148,13 @@ export default function QuestionTypeFields({
             }
             className="text-sm font-medium text-blue-600 disabled:opacity-40"
           >
-            Add option
+            {t("addOption")}
           </button>
         </div>
-        <div className="space-y-2">
+        <div id={`question-${question.clientKey}-choices`} tabIndex={-1} className="space-y-2">
           <div className="grid grid-cols-[1fr_7rem_auto] gap-2 px-1 text-xs font-medium text-gray-500">
-            <span>Option label</span>
-            <span>{multipleSelection ? "Raw value" : "Score (0–1)"}</span>
+            <span>{t("optionLabel")}</span>
+            <span>{multipleSelection ? t("rawValue") : t("optionScore")}</span>
             <span className="w-8" aria-hidden="true" />
           </div>
           {(question.choices ?? []).map((choice, choiceIndex) => (
@@ -157,11 +163,11 @@ export default function QuestionTypeFields({
               className="grid grid-cols-[1fr_7rem_auto] gap-2"
             >
               <input
-                aria-label={`Option ${choiceIndex + 1}`}
+                aria-label={t("optionNumber", { number: choiceIndex + 1 })}
                 className={inputClass.replace("mt-1 ", "")}
                 value={choice.label}
                 maxLength={TEXT_LIMITS.name}
-                placeholder="Option label"
+                placeholder={t("optionLabel")}
                 onChange={(event) =>
                   setChoices(
                     (question.choices ?? []).map((item, index) =>
@@ -177,7 +183,7 @@ export default function QuestionTypeFields({
                 min={0}
                 max={multipleSelection ? undefined : 1}
                 step={multipleSelection ? "any" : "0.01"}
-                aria-label={`Option ${choiceIndex + 1} ${multipleSelection ? "raw value" : "normalized score"}`}
+                aria-label={t(multipleSelection ? "optionRawValue" : "optionNormalizedScore", { number: choiceIndex + 1 })}
                 className={inputClass.replace("mt-1 ", "")}
                 value={multipleSelection ? (Number.isFinite(choice.rawValue) ? choice.rawValue : "") : (Number.isFinite(choice.score) ? choice.score : "")}
                 onChange={(event) =>
@@ -192,6 +198,7 @@ export default function QuestionTypeFields({
               />
               <button
                 type="button"
+                aria-label={t("removeOption", { number: choiceIndex + 1 })}
                 disabled={(question.choices?.length ?? 0) <= 1}
                 onClick={() =>
                   setChoices(
@@ -209,8 +216,8 @@ export default function QuestionTypeFields({
         </div>
         <p className="mt-2 text-xs text-gray-500">
           {multipleSelection
-            ? "Selected raw values are added and divided by the total of all option values. Use non-negative values with at least one positive value. Respondents only see option labels."
-            : "Scores are internal values from 0 to 1. Respondents only see the option labels."}
+            ? t("multipleSelectionHelp")
+            : t("optionScoreHelp")}
         </p>
       </div>
     );
@@ -223,11 +230,12 @@ export default function QuestionTypeFields({
   return (
     <div className="grid gap-3 md:col-span-2 md:grid-cols-3">
       <label className={labelClass}>
-        Minimum allowed value
+        {t("minimumValue")}
         <input
           type="number"
           step={1}
           className={inputClass}
+          id={`question-${question.clientKey}-range-min`}
           value={Number.isFinite(question.rangeMin) ? question.rangeMin : ""}
           onChange={(event) =>
             onChange({ ...question, rangeMin: event.target.value === "" ? NaN : Number(event.target.value) })
@@ -235,11 +243,12 @@ export default function QuestionTypeFields({
         />
       </label>
       <label className={labelClass}>
-        Maximum allowed value
+        {t("maximumValue")}
         <input
           type="number"
           step={1}
           className={inputClass}
+          id={`question-${question.clientKey}-range-max`}
           value={Number.isFinite(question.rangeMax) ? question.rangeMax : ""}
           onChange={(event) =>
             onChange({ ...question, rangeMax: event.target.value === "" ? NaN : Number(event.target.value) })
@@ -247,7 +256,7 @@ export default function QuestionTypeFields({
         />
       </label>
       <label className={labelClass}>
-        Endpoint representing the maximum score
+        {t("rangeMaximum")}
         <select
           className={inputClass}
           value={question.rangeHighValueIsMaximum ? "high" : "low"}
@@ -258,13 +267,12 @@ export default function QuestionTypeFields({
             })
           }
         >
-          <option value="high">Maximum value ({Number.isFinite(question.rangeMax) ? question.rangeMax : "…"})</option>
-          <option value="low">Minimum value ({Number.isFinite(question.rangeMin) ? question.rangeMin : "…"})</option>
+          <option value="high">{t("rangeHigh", { value: Number.isFinite(question.rangeMax) ? format.number(question.rangeMax) : "…" })}</option>
+          <option value="low">{t("rangeLow", { value: Number.isFinite(question.rangeMin) ? format.number(question.rangeMin) : "…" })}</option>
         </select>
       </label>
       <p className="text-xs text-gray-500 md:col-span-3">
-        Respondents enter whole numbers from {Number.isFinite(question.rangeMin) ? question.rangeMin : "…"} to {Number.isFinite(question.rangeMax) ? question.rangeMax : "…"}.
-        Values are normalized linearly to an internal score from 0 to 1.
+        {t("rangeHelp", { minimum: Number.isFinite(question.rangeMin) ? format.number(question.rangeMin) : "…", maximum: Number.isFinite(question.rangeMax) ? format.number(question.rangeMax) : "…" })}
       </p>
     </div>
   );

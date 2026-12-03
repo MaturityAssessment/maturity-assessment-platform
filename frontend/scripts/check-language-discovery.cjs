@@ -1,4 +1,4 @@
-// L05/L08/L09 checkpoints (LANGUAGE_CHECK_SLICE selects a focused flow): intercepted API fixtures with the real locale Server Action.
+// L05/L08/L09/L10A checkpoints (LANGUAGE_CHECK_SLICE selects a focused flow): intercepted API fixtures with the real locale Server Action.
 // Does not create accounts or change backend data. See docs/plans/language-settings.md.
 const assert = require('node:assert/strict');
 const playwrightModule = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -61,7 +61,8 @@ const failure = code => ({ status: 400, json: { errorCode: code, message: 'Priva
     const before = old === 'en' ? en : pt, after = locale === 'en' ? en : pt;
     const count = state.calls.length, url = page.url();
     await page.evaluate(() => { window.discoveryMarker = 'retained'; });
-    const menu = page.getByRole('button', { name: /João Authored/, includeHidden: nested }).first();
+    const headerMenu = page.getByRole('button', { name: before.navigation.openUserMenu, exact: true, includeHidden: nested });
+    const menu = await headerMenu.count() ? headerMenu.first() : page.getByRole('button', { name: /João Authored/, includeHidden: nested }).first();
     // Programmatic trigger also exercises retained modal state while a feature dialog
     // makes the background inert. Ordinary navigation uses the visible trigger.
     if (nested) await menu.evaluate(el => el.click()); else await menu.click();
@@ -80,6 +81,11 @@ const failure = code => ({ status: 400, json: { errorCode: code, message: 'Priva
   }
   async function goto(page, path) { await page.goto(base + path, { waitUntil: 'domcontentloaded' }); }
   try {
+    if (process.env.LANGUAGE_CHECK_SLICE === 'L10A') {
+      await require('./lib/check-language-editor-basic.cjs')({ fixture, switchTo, goto, en, pt, expect, assert });
+      assert.deepEqual(errors, [], 'Browser runtime, hydration and translation errors');
+      return;
+    }
     if (process.env.LANGUAGE_CHECK_SLICE === 'L09B') {
       await require('./lib/check-language-campaign-results.cjs')({ fixture, switchTo, goto, en, pt, expect, assert, model });
       assert.deepEqual(errors, [], 'Browser runtime, hydration and translation errors');

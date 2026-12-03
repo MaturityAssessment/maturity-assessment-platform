@@ -172,3 +172,12 @@ L07 can now translate the evaluation queue and `app/assessment/evaluation/` cont
 - Passed `check:messages`, `typecheck`, `yarn test` (69 files), changed-runtime lint, browser-script syntax checks and `git diff --check`.
 - Focused L09B and L09A regression checkpoints passed on diagnostic production builds: retained tabs/filters/profile drafts, stable chart geometry/order, local timestamp meaning, canonical fractions, representative errors and 360px layouts. Downloaded EN/PT workbook sheets and schemas matched exactly.
 - Standard build compiled, then hit the known eight L12A lint violations; current `--no-lint` production build passed. APIs remain fixtures; Portuguese stays development-only. Next: **L10A**.
+
+
+## L10A completion evidence and L10B handoff
+
+- **Complete — 3 December 2026:** EN/PT shell, overview, basic scale/structure/question/evidence controls, basic field validation, draft errors and navigation confirmations. Necessary callers stay together; rule subcontrols remain L10B.
+- Locale changes preserve authored defaults, client keys, codes, numeric parsing, serialized documents and version baselines. Markdown/storage errors and drag announcements retain stable identities; persistence returns a code rather than English text.
+- Passed catalogs, typecheck, 69 test files, changed-runtime lint, Storybook build, browser-script syntax and diff checks.
+- Focused L10A and existing Settings checkpoints passed on dev: drafts/baselines, errors, reordering, open questions, fractional scores, evidence settings, exit/sign-out guards and 360px layouts. No locale-triggered API calls; nested switches isolate state, with normal interaction checked separately.
+- APIs are fixtures; Portuguese remains development-only. Production build is due at L10C; known L12A lint violations remain. Next: **L10B**; extend the narrow validation translator through rule callers, leaving central/import/review/profile work for L10C.

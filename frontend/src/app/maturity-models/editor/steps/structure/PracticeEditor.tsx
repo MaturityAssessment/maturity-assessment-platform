@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { gatingChildren } from "../../model/conditionalGating";
 import PracticeEvidenceEditor from "./PracticeEvidenceEditor";
 import { useMemo, useState } from "react";
@@ -44,6 +45,7 @@ export default function PracticeEditor({
   onSelect: (selection: Selection) => void;
   commands: StructureEditorCommands;
 }) {
+  const t = useTranslations("editor");
   const [selectedQuestionKey, setSelectedQuestionKey] = useState<string | null>(null);
   const [questionEditorSection, setQuestionEditorSection] = useState<"details" | "dependencies">("details");
   const [questionCount, setQuestionCount] = useState(practice.questions.length);
@@ -53,9 +55,9 @@ export default function PracticeEditor({
       setSelectedQuestionKey(practice.questions.at(-1)?.clientKey ?? null);
     }
   }
-  const questionIssues = useMemo(() => validateDocument(document).filter(
+  const questionIssues = useMemo(() => validateDocument(document, t).filter(
     (issue) => issue.selection?.key === practice.clientKey && issue.questionKey
-  ), [document, practice.clientKey]);
+  ), [document, practice.clientKey, t]);
   const selectedQuestion = practice.questions.find((question) => question.clientKey === selectedQuestionKey);
   const practiceIndex = module.practices.findIndex(
     (candidate) => candidate.clientKey === practice.clientKey
@@ -84,13 +86,13 @@ export default function PracticeEditor({
         className="mb-5 inline-flex max-w-full items-center gap-2 rounded text-sm font-medium text-gray-500 outline-none hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500"
       >
         <ArrowLeftIcon className="h-4 w-4 shrink-0" />
-        <span className="truncate">Back to {module.name || "Untitled module"}</span>
+        <span className="truncate">{t("backTo", { name: module.name || t("moduleUntitled") })}</span>
       </button>
       <ItemHeader
-        kind="Practice"
+        kind="practice"
         code={practice.code}
         name={practice.name}
-        context={`${practice.questions.length} question${practice.questions.length === 1 ? "" : "s"} in this practice`}
+        context={t("practiceContext", { count: practice.questions.length })}
         canMoveUp={practiceIndex > 0}
         canMoveDown={practiceIndex < module.practices.length - 1}
         canDelete={module.practices.length > 1}
@@ -101,32 +103,33 @@ export default function PracticeEditor({
           commands.movePractice(module.clientKey, practice.clientKey, 1)
         }
         onDelete={() => {
-          const message = "Delete this practice and all of its questions?";
+          const message = t("practiceDeleteConfirm");
           if (!window.confirm(message))
             return;
           commands.deletePractice(module.clientKey, practice.clientKey);
         }}
       />
       <ElementEditorTabs
-        kind="Practice"
+        kind="practice"
         tabs={[
           {
             id: "details",
-            label: "Details",
+            label: t("detailsTab"),
             content: (
               <>
                 <EditorSectionHeading
-                  title="Practice details"
-                  description="Give this practice a clear name and describe what it covers."
+                  title={t("practiceDetails")}
+                  description={t("practiceDetailsHelp")}
                 />
                 <div className="grid gap-6 rounded-xl border border-gray-200 bg-white p-4 @lg:p-5 @2xl:grid-cols-2">
                   <label className={labelClass}>
-                    Name <span className="text-blue-600" aria-hidden="true">*</span>
+                    {t("name")} <span className="text-blue-600" aria-hidden="true">*</span>
                     <input
                       className={inputClass}
+                      id={`practice-${practice.clientKey}-name`}
                       value={practice.name}
                       aria-required="true"
-                      placeholder="e.g. Regular governance reviews"
+                      placeholder={t("practiceNamePlaceholder")}
                       maxLength={TEXT_LIMITS.name}
                       onChange={(event) =>
                         update({
@@ -154,14 +157,15 @@ export default function PracticeEditor({
                   />
                   <label className={`${labelClass} @2xl:col-span-2`}>
                     <span className="flex items-center justify-between gap-3">
-                      Description <span className="text-xs font-normal text-gray-400">Optional</span>
+                      {t("description")} <span className="text-xs font-normal text-gray-400">{t("optional")}</span>
                     </span>
                     <textarea
                       rows={5}
                       className={`${inputClass} resize-y leading-6`}
+                      id={`practice-${practice.clientKey}-description`}
                       value={practice.description}
                       maxLength={TEXT_LIMITS.description}
-                      placeholder="Describe the purpose and scope of this practice."
+                      placeholder={t("practiceDescriptionPlaceholder")}
                       onChange={(event) =>
                         update({ ...practice, description: event.target.value })
                       }
@@ -174,14 +178,14 @@ export default function PracticeEditor({
           },
           {
             id: "evidence",
-            label: "Evidence",
+            label: t("evidenceTab"),
             count: practice.evidenceRequirements?.length ?? 0,
             content: <PracticeEvidenceEditor requirements={practice.evidenceRequirements ?? []} questions={practice.questions}
               onChange={evidenceRequirements => update({ ...practice, evidenceRequirements, requiresEvidence: evidenceRequirements.some(item => item.required) })} />,
           },
           {
             id: "scoring",
-            label: "Scoring",
+            label: t("scoringTab"),
             content: (
               <>
                 <EditorSectionHeading
@@ -206,7 +210,7 @@ export default function PracticeEditor({
           },
           {
             id: "gating",
-            label: "Gating rules",
+            label: t("gatingTab"),
             count: (practice.conditionalGatingRules?.length ?? 0) + (practice.childStateGatingRules?.length ?? 0),
             content: (
               <GatingRuleField
@@ -225,27 +229,27 @@ export default function PracticeEditor({
           },
           {
             id: "dependencies",
-            label: "Dependencies",
+            label: t("dependenciesTab"),
             count: practice.questions.filter(question => editableBranching(question, practice.questions)).length,
             content: <QuestionDependenciesPreview practice={practice} onSelect={key => { setQuestionEditorSection("dependencies"); setSelectedQuestionKey(key); }} />,
           },
           {
             id: "questions",
-            label: "Questions",
+            label: t("questionsTab"),
             issueCount: questionIssues.length,
             count: practice.questions.length,
             content: (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <EditorSectionHeading title="Questions" description={practice.aggregationRule === "WEIGHTED_AVERAGE"
-                    ? "Drag a question number or use its arrows to reorder. Set relative weights on the right."
-                    : "Open a question to edit it. Drag its number or use the arrows to reorder."} />
+                  <EditorSectionHeading title={t("questionsTab")} description={practice.aggregationRule === "WEIGHTED_AVERAGE"
+                    ? t("questionsWeightedHelp")
+                    : t("questionsHelp")} />
                   <button type="button" onClick={() => {
                     setQuestionEditorSection("details");
                     setSelectedQuestionKey("__new__");
                     commands.addQuestion(practice.clientKey);
                   }} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500">
-                    <PlusIcon className="h-4 w-4" /> Add question
+                    <PlusIcon className="h-4 w-4" /> {t("addQuestion")}
                   </button>
                 </div>
                 <QuestionReorderList questions={practice.questions} issues={questionIssues}

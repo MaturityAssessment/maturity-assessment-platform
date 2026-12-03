@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { getModuleBadges } from "../../model/moduleBadges";
 import ModuleRelationshipsField from "./ModuleRelationshipsField";
@@ -36,6 +37,7 @@ export default function ModuleEditor({
   onSelect: (selection: Selection) => void;
   commands: StructureEditorCommands;
 }) {
+  const t = useTranslations("editor");
   const moduleIndex = dimension.modules.findIndex(
     (candidate) => candidate.clientKey === module.clientKey
   );
@@ -52,19 +54,19 @@ export default function ModuleEditor({
         className="mb-5 inline-flex max-w-full items-center gap-2 rounded text-sm font-medium text-gray-500 outline-none hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500"
       >
         <ArrowLeftIcon className="h-4 w-4 shrink-0" />
-        <span className="truncate">Back to {dimension.name || "Untitled dimension"}</span>
+        <span className="truncate">{t("backTo", { name: dimension.name || t("dimensionUntitled") })}</span>
       </button>
       <ItemHeader
-        kind="Module"
+        kind="module"
         code={module.code}
         name={module.name}
         status={module.visible === false ? (
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
             <EyeSlashIcon aria-hidden="true" className="h-3.5 w-3.5" />
-            Hidden from assessments
+            {t("hidden")}
           </span>
         ) : undefined}
-        context={`${module.practices.length} practice${module.practices.length === 1 ? "" : "s"} in this module`}
+        context={t("moduleContext", { count: module.practices.length })}
         canMoveUp={moduleIndex > 0}
         canMoveDown={moduleIndex < dimension.modules.length - 1}
         canDelete={dimension.modules.length > 1}
@@ -75,7 +77,7 @@ export default function ModuleEditor({
           commands.moveModule(dimension.clientKey, module.clientKey, 1)
         }
         onDelete={() => {
-          const message = "Delete this module and all of its practices?";
+          const message = t("moduleDeleteConfirm");
           if (!window.confirm(message))
             return;
           commands.deleteModule(dimension.clientKey, module.clientKey);
@@ -89,25 +91,26 @@ export default function ModuleEditor({
       </section>}
 
       <ElementEditorTabs
-        kind="Module"
+        kind="module"
         tabs={[
           {
             id: "details",
-            label: "Details",
+            label: t("detailsTab"),
             content: (
               <>
                 <EditorSectionHeading
-                  title="Module details"
-                  description="Give this module a clear name and describe what it covers."
+                  title={t("moduleDetails")}
+                  description={t("moduleDetailsHelp")}
                 />
                 <div className="grid gap-6 rounded-xl border border-gray-200 bg-white p-4 @lg:p-5 @2xl:grid-cols-2">
                   <label className={labelClass}>
-                    Name <span className="text-blue-600" aria-hidden="true">*</span>
+                    {t("name")} <span className="text-blue-600" aria-hidden="true">*</span>
                     <input
                       className={inputClass}
+                      id={`module-${module.clientKey}-name`}
                       value={module.name}
                       aria-required="true"
-                      placeholder="e.g. Leadership and accountability"
+                      placeholder={t("moduleNamePlaceholder")}
                       maxLength={TEXT_LIMITS.name}
                       onChange={(event) =>
                         update({
@@ -135,14 +138,15 @@ export default function ModuleEditor({
                   />
                   <label className={`${labelClass} @2xl:col-span-2`}>
                     <span className="flex items-center justify-between gap-3">
-                      Description <span className="text-xs font-normal text-gray-400">Optional</span>
+                      {t("description")} <span className="text-xs font-normal text-gray-400">{t("optional")}</span>
                     </span>
                     <textarea
                       rows={5}
                       className={`${inputClass} resize-y leading-6`}
+                      id={`module-${module.clientKey}-description`}
                       value={module.description}
                       maxLength={TEXT_LIMITS.description}
-                      placeholder="Describe the purpose and scope of this module."
+                      placeholder={t("moduleDescriptionPlaceholder")}
                       onChange={(event) =>
                         update({ ...module, description: event.target.value })
                       }
@@ -150,18 +154,17 @@ export default function ModuleEditor({
                   </label>
                   <div className="flex items-start justify-between gap-6 border-t border-gray-100 pt-5 @2xl:col-span-2">
                     <div>
-                      <h4 className="text-sm font-semibold text-gray-900">Assessment availability</h4>
+                      <h4 className="text-sm font-semibold text-gray-900">{t("availability")}</h4>
                       <p id={`module-${module.clientKey}-visibility-description`} className="mt-1 max-w-lg text-sm leading-6 text-gray-500">
-                        Include this module, its practices and questions in assessments and scoring.
-                        Hidden content stays editable here.
+                        {t("availabilityHelp")}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-3 pt-0.5">
-                      <span aria-hidden="true" className="hidden text-sm text-gray-500 @lg:block">{module.visible !== false ? "Included" : "Hidden"}</span>
+                      <span aria-hidden="true" className="hidden text-sm text-gray-500 @lg:block">{module.visible !== false ? t("included") : t("hiddenStatus")}</span>
                       <button
                         type="button"
                         role="switch"
-                        aria-label="Include module in assessments"
+                        aria-label={t("includeModule")}
                         aria-checked={module.visible !== false}
                         aria-describedby={`module-${module.clientKey}-visibility-description`}
                         onClick={() => commands.toggleModuleVisibility(dimension.clientKey, module.clientKey)}
@@ -178,13 +181,13 @@ export default function ModuleEditor({
           },
           {
             id: "relationships",
-            label: "Relationships",
+            label: t("relationshipsTab"),
             count: (module.prerequisiteModuleCodes?.length ?? 0) + (module.coRequisiteModuleCodes?.length ?? 0) + (module.mutexModuleCodes?.length ?? 0),
             content: <ModuleRelationshipsField dimension={dimension} module={module} onChange={update} />,
           },
           {
             id: "scoring",
-            label: "Scoring",
+            label: t("scoringTab"),
             content: (
               <>
                 <EditorSectionHeading
@@ -209,7 +212,7 @@ export default function ModuleEditor({
           },
           {
             id: "gating",
-            label: "Gating rules",
+            label: t("gatingTab"),
             count: (module.conditionalGatingRules?.length ?? 0) + (module.childStateGatingRules?.length ?? 0),
             content: (
               <GatingRuleField
@@ -228,11 +231,11 @@ export default function ModuleEditor({
           },
           {
             id: "practices",
-            label: "Practices",
+            label: t("practicesTab"),
             count: module.practices.length,
             content: (
               <ChildItemList
-                title="Practices"
+                title={t("practicesTab")}
                 parentCode={module.code}
                 itemType="practice"
                 items={module.practices}
@@ -244,7 +247,7 @@ export default function ModuleEditor({
                 onDelete={(practiceKey) => {
                   const selectedPractice = module.practices.find((item) => item.clientKey === practiceKey);
                   if (!selectedPractice) return;
-                  const message = "Delete this practice and all of its questions?";
+                  const message = t("practiceDeleteConfirm");
                   if (window.confirm(message)) commands.deletePractice(module.clientKey, practiceKey);
                 }}
                 onSelect={onSelect}

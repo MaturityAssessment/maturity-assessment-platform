@@ -14,20 +14,20 @@ type UseEditorDraftOptions = {
 };
 
 export function useEditorDraft({ draftKey, sourceModelId, document, baseline, provenance, initialized, dirty }: UseEditorDraftOptions) {
-  const [draftError, setDraftError] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState<"draftClearFailed" | "draftRestoreFailed" | "draftReadFailed" | "draftWriteFailed" | null>(null);
   const clearDraft = useCallback(() => {
     try { window.localStorage.removeItem(draftKey); setDraftError(null); }
-    catch { setDraftError("Could not clear the browser draft. Your saved model is unaffected."); }
+    catch { setDraftError("draftClearFailed"); }
   }, [draftKey]);
   const readDraft = useCallback(() => {
     try {
       const saved = window.localStorage.getItem(draftKey);
       if (!saved) return null;
       const draft = parseEditorDraft(saved, sourceModelId ?? null);
-      if (!draft) setDraftError("The browser draft could not be restored. The saved model has been loaded.");
+      if (!draft) setDraftError("draftRestoreFailed");
       return draft;
     } catch {
-      setDraftError("Could not read the browser draft. Keep this page open until you save your changes.");
+      setDraftError("draftReadFailed");
       return null;
     }
   }, [draftKey, sourceModelId]);
@@ -37,7 +37,7 @@ export function useEditorDraft({ draftKey, sourceModelId, document, baseline, pr
       try {
         const draft: EditorDraft = { version: 2, sourceModelId: sourceModelId ?? null, document, baseline, provenance };
         setDraftError(persistEditorDraft(window.localStorage, draftKey, draft));
-      } catch { setDraftError("Changes could not be saved in this browser. Keep this page open until you save your model."); }
+      } catch { setDraftError("draftWriteFailed"); }
     }, 500);
     return () => window.clearTimeout(timer);
   }, [dirty, document, baseline, provenance, draftKey, initialized, sourceModelId]);

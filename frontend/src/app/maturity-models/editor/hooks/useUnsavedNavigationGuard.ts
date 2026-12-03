@@ -1,9 +1,6 @@
 import { useEffect } from "react";
 
-const LEAVE_MESSAGE =
-  "Leave the editor? Your browser draft will remain available when you return.";
-
-export function useUnsavedNavigationGuard(dirty: boolean) {
+export function useUnsavedNavigationGuard(dirty: boolean, leaveMessage: string) {
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
       if (!dirty) return;
@@ -22,16 +19,16 @@ export function useUnsavedNavigationGuard(dirty: boolean) {
       if (!link || link.hasAttribute("download") || link.target === "_blank") {
         return;
       }
-      if (!window.confirm(LEAVE_MESSAGE)) {
+      if (!window.confirm(leaveMessage)) {
         event.preventDefault();
         event.stopPropagation();
       }
     };
     document.addEventListener("click", guardLinks, true);
     return () => document.removeEventListener("click", guardLinks, true);
-  }, [dirty]);
+  }, [dirty, leaveMessage]);
 }
 
-export function confirmLeaveEditor() {
-  return window.confirm(LEAVE_MESSAGE);
+export function confirmLeaveEditor(leaveMessage: string) {
+  return window.confirm(leaveMessage);
 }

@@ -136,7 +136,7 @@ const assessment = {
                 data = { answer: 'Generated reply remains unchanged.' };
             await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
         });
-        await page.goto(base + '/login?keep=1', { waitUntil: "domcontentloaded" });
+        await page.goto(base + '/login?keep=1', { waitUntil: "networkidle" });
         await page.locator('input[type=email]').fill('pending@example.test');
         await page.getByRole('button', { name: 'Settings', exact: true }).click();
         const dlg = page.getByRole('dialog');
@@ -250,6 +250,7 @@ const assessment = {
         await page.keyboard.press('Escape');
         console.log('PASS assistant welcome translates; messages, draft, thread identity survive Settings; no extra initialization');
         await page.goto(base + '/maturity-models/new?keep=1', { waitUntil: "domcontentloaded" });
+        await expect(page.getByRole('button', { name: 'Open user menu', exact: true })).toContainText('A');
         await page.getByRole('button', { name: 'Build manually', exact: false }).click();
         await page.locator('#model-name').fill('Unsaved authored model');
         await page.locator('#model-description').fill('Unsaved original description');
@@ -271,7 +272,7 @@ const assessment = {
         const leaveConfirmation = page.waitForEvent('dialog');
         const signOutClick = page.getByRole('button', { name: 'Terminar sessão', exact: true }).click();
         const confirmation = await leaveConfirmation;
-        assert.match(confirmation.message(), /Leave the editor/);
+        assert.equal(confirmation.message(), require('../messages/pt-PT.json').editor.leaveConfirm);
         await confirmation.dismiss();
         await signOutClick;
         await expect(page.locator('#model-name')).toHaveValue('Unsaved authored model');
@@ -369,7 +370,7 @@ const assessment = {
         assert.equal((await ctx.cookies()).find(c => c.name === 'maturity_locale').value, 'pt-PT');
         console.log('PASS shared assessment sign-out waits for pending save and lease release; language cookie survives logout');
 
-        await page.goto(base + '/dashboard', { waitUntil: "domcontentloaded" });
+        await page.goto(base + '/dashboard', { waitUntil: "networkidle" });
         await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
         const drawer = page.getByRole('dialog', { name: 'Navegação principal', exact: true });
         await drawer.getByRole('button', { name: 'Alex Morgan', exact: false }).click();

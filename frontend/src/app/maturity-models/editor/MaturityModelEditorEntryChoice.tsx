@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useRef, type ChangeEvent } from "react";
 import { TopNavbar } from "@/components";
 import type { EditorNotice } from "./model/editorTypes";
@@ -26,6 +28,7 @@ export default function MaturityModelEditorEntryChoice({
   onImportFile,
   onDismissNotice,
 }: MaturityModelEditorEntryChoiceProps) {
+  const t = useTranslations("editor");
   const importInput = useRef<HTMLInputElement>(null);
 
   const handleImportChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -37,8 +40,8 @@ export default function MaturityModelEditorEntryChoice({
   return (
     <div className="min-h-screen bg-gray-50">
       <TopNavbar
-        title="Create maturity model"
-        subtitle="Choose how you want to start"
+        title={t("createTitle")}
+        subtitle={t("startSubtitle")}
       />
       <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
         <div className="grid gap-6 md:grid-cols-2">
@@ -50,10 +53,10 @@ export default function MaturityModelEditorEntryChoice({
           >
             <PlusIcon className="h-9 w-9 text-blue-600" />
             <h2 className="mt-5 text-xl font-semibold text-gray-950">
-              Build manually
+              {t("manual")}
             </h2>
             <p className="mt-2 text-sm leading-6 text-gray-600">
-              Work through overview, maturity scale, structure, and review.
+              {t("manualHelp")}
             </p>
           </button>
           <button
@@ -64,14 +67,13 @@ export default function MaturityModelEditorEntryChoice({
           >
             <DocumentArrowUpIcon className="h-9 w-9 text-indigo-600" />
             <h2 className="mt-5 text-xl font-semibold text-gray-950">
-              Start from Excel
+              {t("excelStart")}
             </h2>
             <p className="mt-2 text-sm leading-6 text-gray-600">
-              Use the platform template or an exported workbook. Review and
-              correct the imported content in the editor before saving.
+              {t("excelHelp")}
             </p>
             <span className="mt-4 block text-sm font-medium text-blue-600">
-              {importing ? "Loading workbook..." : "Choose workbook"}
+              {importing ? t("loadingWorkbook") : t("chooseWorkbook")}
             </span>
           </button>
         </div>
@@ -83,14 +85,14 @@ export default function MaturityModelEditorEntryChoice({
           download
           className="mt-8 inline-flex text-sm font-medium text-blue-600 hover:text-blue-800"
         >
-          Download the Excel template
+          {t("downloadTemplate")}
         </a>
         <button
           type="button"
           onClick={onCancel}
           className="ml-6 mt-8 text-sm font-medium text-gray-600 hover:text-gray-950"
         >
-          Cancel
+          {t("cancel")}
         </button>
         <input
           ref={importInput}

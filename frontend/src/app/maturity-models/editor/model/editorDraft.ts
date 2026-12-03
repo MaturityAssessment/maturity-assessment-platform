@@ -22,11 +22,11 @@ export function parseEditorDraft(saved: string, sourceModelId: string | null): R
   return { version: 1, document: value.document };
 }
 
-export function persistEditorDraft(storage: Pick<Storage, "setItem">, key: string, draft: EditorDraft): string | null {
+export function persistEditorDraft(storage: Pick<Storage, "setItem">, key: string, draft: EditorDraft): "draftWriteFailed" | null {
   try {
     storage.setItem(key, JSON.stringify(draft));
     return null;
   } catch {
-    return "Changes could not be saved in this browser. Keep this page open until you save your model.";
+    return "draftWriteFailed";
   }
 }

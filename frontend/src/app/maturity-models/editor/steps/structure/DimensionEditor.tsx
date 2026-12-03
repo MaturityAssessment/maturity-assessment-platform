@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type {
   MaturityModelEditorDocument,
   ModelEditorDimension,
@@ -33,6 +34,7 @@ export default function DimensionEditor({
   onSelect: (selection: Selection) => void;
   commands: StructureEditorCommands;
 }) {
+  const t = useTranslations("editor");
   const dimensionIndex = document.dimensions.findIndex(
     (candidate) => candidate.clientKey === dimension.clientKey
   );
@@ -42,41 +44,42 @@ export default function DimensionEditor({
   return (
     <>
       <ItemHeader
-        kind="Dimension"
+        kind="dimension"
         code={dimension.code}
         name={dimension.name}
-        context={`${dimension.modules.length} module${dimension.modules.length === 1 ? "" : "s"} in this dimension`}
+        context={t("dimensionContext", { count: dimension.modules.length })}
         canMoveUp={dimensionIndex > 0}
         canMoveDown={dimensionIndex < document.dimensions.length - 1}
         canDelete={document.dimensions.length > 1}
         onMoveUp={() => commands.moveDimension(dimension.clientKey, -1)}
         onMoveDown={() => commands.moveDimension(dimension.clientKey, 1)}
         onDelete={() => {
-          if (!window.confirm("Delete this dimension and all of its content?"))
+          if (!window.confirm(t("dimensionDeleteConfirm")))
             return;
           commands.deleteDimension(dimension.clientKey);
         }}
       />
       <ElementEditorTabs
-        kind="Dimension"
+        kind="dimension"
         tabs={[
           {
             id: "details",
-            label: "Details",
+            label: t("detailsTab"),
             content: (
               <>
                 <EditorSectionHeading
-                  title="Dimension details"
-                  description="Give this dimension a clear name and describe what it covers."
+                  title={t("dimensionDetails")}
+                  description={t("dimensionDetailsHelp")}
                 />
                 <div className="grid gap-6 rounded-xl border border-gray-200 bg-white p-4 @lg:p-5 @2xl:grid-cols-2">
                   <label className={labelClass}>
-                    Name <span className="text-blue-600" aria-hidden="true">*</span>
+                    {t("name")} <span className="text-blue-600" aria-hidden="true">*</span>
                     <input
                       className={inputClass}
+                      id={`dimension-${dimension.clientKey}-name`}
                       value={dimension.name}
                       aria-required="true"
-                      placeholder="e.g. Governance and strategy"
+                      placeholder={t("dimensionNamePlaceholder")}
                       maxLength={TEXT_LIMITS.name}
                       onChange={(event) =>
                         update({
@@ -104,14 +107,15 @@ export default function DimensionEditor({
                   />
                   <label className={`${labelClass} @2xl:col-span-2`}>
                     <span className="flex items-center justify-between gap-3">
-                      Description <span className="text-xs font-normal text-gray-400">Optional</span>
+                      {t("description")} <span className="text-xs font-normal text-gray-400">{t("optional")}</span>
                     </span>
                     <textarea
                       rows={5}
                       className={`${inputClass} resize-y leading-6`}
+                      id={`dimension-${dimension.clientKey}-description`}
                       value={dimension.description}
                       maxLength={TEXT_LIMITS.description}
-                      placeholder="Describe the purpose and scope of this dimension."
+                      placeholder={t("dimensionDescriptionPlaceholder")}
                       onChange={(event) =>
                         update({ ...dimension, description: event.target.value })
                       }
@@ -123,7 +127,7 @@ export default function DimensionEditor({
           },
           {
             id: "scoring",
-            label: "Scoring",
+            label: t("scoringTab"),
             content: (
               <>
                 <EditorSectionHeading
@@ -156,7 +160,7 @@ export default function DimensionEditor({
           },
           {
             id: "gating",
-            label: "Gating rules",
+            label: t("gatingTab"),
             count: (dimension.conditionalGatingRules?.length ?? 0) + (dimension.childStateGatingRules?.length ?? 0),
             content: (
               <GatingRuleField
@@ -175,11 +179,11 @@ export default function DimensionEditor({
           },
           {
             id: "modules",
-            label: "Modules",
+            label: t("modulesTab"),
             count: dimension.modules.length,
             content: (
               <ChildItemList
-                title="Modules"
+                title={t("modulesTab")}
                 parentCode={dimension.code}
                 itemType="module"
                 items={dimension.modules}
@@ -191,7 +195,7 @@ export default function DimensionEditor({
                 onDelete={(moduleKey) => {
                   const selectedModule = dimension.modules.find((item) => item.clientKey === moduleKey);
                   if (!selectedModule) return;
-                  const message = "Delete this module and all of its practices?";
+                  const message = t("moduleDeleteConfirm");
                   if (window.confirm(message)) commands.deleteModule(dimension.clientKey, moduleKey);
                 }}
                 onSelect={onSelect}

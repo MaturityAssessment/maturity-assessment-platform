@@ -102,7 +102,7 @@ test("storage failures return a persistence notice without changing the in-memor
   const baseline = createEmptyDocument(); const document = structuredClone(baseline); question(document).text = "Changed";
   const draft = { version: 2 as const, sourceModelId: "42", baseline, document, provenance: "source" as const };
   const error = persistEditorDraft({ setItem() { throw new Error("Quota exceeded"); } }, "draft", draft);
-  assert.match(error!, /could not be saved/);
+  assert.equal(error, "draftWriteFailed");
   assert.equal(compareDocuments(baseline, document).counts.updated, 1);
   let saved = "";
   assert.equal(persistEditorDraft({ setItem(_key, value) { saved = value; } }, "draft", draft), null);

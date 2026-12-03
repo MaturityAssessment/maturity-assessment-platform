@@ -1,3 +1,4 @@
+import { useTranslations, useFormatter } from "next-intl";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import type { MaturityModelEditorDocument } from "@/api/types";
 import { inputClass, Panel } from "../components/FormFields";
@@ -14,6 +15,8 @@ export default function ScaleStep({
   document: MaturityModelEditorDocument;
   onChange: (document: MaturityModelEditorDocument) => void;
 }) {
+  const t = useTranslations("editor");
+  const format = useFormatter();
   const updateLevel = (
     index: number,
     field: "name" | "description",
@@ -75,8 +78,8 @@ export default function ScaleStep({
   return (
     <div className="space-y-5">
       <Panel
-        title="Maturity scale"
-        description="Define the ordered outcomes used by scoring questions."
+        title={t("scaleTitle")}
+        description={t("scaleHelp")}
       >
         <div className="space-y-3">
           {document.levels.map((level, index) => (
@@ -85,32 +88,33 @@ export default function ScaleStep({
               className="grid gap-3 rounded-lg border border-gray-200 p-4 md:grid-cols-[4rem_1fr_1.5fr_auto]"
             >
               <div className="flex h-10 items-center justify-center rounded-md bg-blue-50 text-sm font-semibold text-blue-700">
-                {index + 1}
+                {format.number(index + 1)}
               </div>
               <input
                 id={`level-${index}-name`}
-                aria-label={`Level ${index + 1} name`}
+                aria-label={t("levelName", { number: index + 1 })}
                 className={inputClass.replace("mt-1 ", "")}
                 value={level.name}
                 maxLength={TEXT_LIMITS.name}
-                placeholder="Level name"
+                placeholder={t("levelNamePlaceholder")}
                 onChange={(event) =>
                   updateLevel(index, "name", event.target.value)
                 }
               />
               <input
-                aria-label={`Level ${index + 1} description`}
+                id={`level-${index}-description`}
+                aria-label={t("levelDescription", { number: index + 1 })}
                 className={inputClass.replace("mt-1 ", "")}
                 value={level.description ?? ""}
                 maxLength={TEXT_LIMITS.description}
-                placeholder="Optional description"
+                placeholder={t("optionalDescription")}
                 onChange={(event) =>
                   updateLevel(index, "description", event.target.value)
                 }
               />
               <button
                 type="button"
-                aria-label={`Remove level ${index + 1}`}
+                aria-label={t("removeLevel", { number: index + 1 })}
                 disabled={document.levels.length <= 2}
                 onClick={() => removeLevel(index)}
                 className="rounded-md p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
@@ -127,7 +131,7 @@ export default function ScaleStep({
           className="mt-4 inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
         >
           <PlusIcon className="mr-1.5 h-4 w-4" />
-          Add level
+          {t("addLevel")}
         </button>
       </Panel>
       <Panel

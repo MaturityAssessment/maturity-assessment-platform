@@ -16,6 +16,56 @@ import { moduleRelationshipIssues } from "./moduleRelationships.ts";
 import { hasGatingThresholdIssues } from "./gatingRules.ts";
 import { locateWorkbookIssues } from "./editorImport.ts";
 
+// Temporary English defaults support the remaining L10C validation callers.
+export type BasicEditorTranslator = (
+  key:
+    "modelNameRequired"
+    | "modelDescriptionRequired"
+    | "domainRequired"
+    | "levelCountInvalid"
+    | "dimensionRequired"
+    | "answerTypeRequired"
+    | "naScoreInvalid"
+    | "choiceIdsUnique"
+    | "evidenceInvalid"
+    | "autoEvaluationInvalid"
+    | "modelNameTooLong"
+    | "modelDescriptionTooLong"
+    | "versionChangelogTooLong"
+    | "levelNameRequired"
+    | "levelNameTooLong"
+    | "levelDescriptionTooLong"
+    | "invalidPublicCode"
+    | "duplicatePublicCode"
+    | "questionTextRequired"
+    | "answerOptionsInvalid"
+    | "scalePointsInvalid"
+    | "rangeInvalid"
+    | "textTooLong"
+    | "currentPractice"
+    | "questionNumberLabel"
+    | "dimensionNameRequired"
+    | "dimensionChildRequired"
+    | "dimensionNumberLabel"
+    | "moduleNameRequired"
+    | "moduleChildRequired"
+    | "moduleNumberLabel"
+    | "practiceNameRequired"
+    | "practiceChildRequired"
+    | "practiceNumberLabel"
+    | "dimensionNameField"
+    | "dimensionDescriptionField"
+    | "moduleNameField"
+    | "moduleDescriptionField"
+    | "practiceNameField"
+    | "practiceDescriptionField"
+    | "questionTextField"
+    | "questionGuidanceField"
+    | "scaleEndpointField"
+    | "optionLabelsTooLong",
+  values?: Record<string, string | number>
+) => string;
+
 function validCode(code: string) {
   return /^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(code.trim());
 }
@@ -48,7 +98,8 @@ export function dependencyWouldCycle(
 }
 
 export function validateDocument(
-  document: MaturityModelEditorDocument
+  document: MaturityModelEditorDocument,
+  translate?: BasicEditorTranslator
 ): EditorIssue[] {
   const issues: EditorIssue[] = [];
   const add = (issue: Omit<EditorIssue, "id">) =>
@@ -58,21 +109,21 @@ export function validateDocument(
     add({
       step: "overview",
       severity: "error",
-      message: "Model name is required.",
+      message: (translate?.("modelNameRequired") ?? "Model name is required."),
       field: "model-name",
     });
   }
   if (document.name.length > TEXT_LIMITS.name) {
-    add({ step: "overview", severity: "error", message: `Model name must be ${TEXT_LIMITS.name} characters or fewer.`, field: "model-name" });
+    add({ step: "overview", severity: "error", message: (translate?.("modelNameTooLong", { limit: TEXT_LIMITS.name }) ?? `Model name must be ${TEXT_LIMITS.name} characters or fewer.`), field: "model-name" });
   }
   if (document.description.length > TEXT_LIMITS.description) {
-    add({ step: "overview", severity: "error", message: `Model description must be ${TEXT_LIMITS.description} characters or fewer.`, field: "model-description" });
+    add({ step: "overview", severity: "error", message: (translate?.("modelDescriptionTooLong", { limit: TEXT_LIMITS.description }) ?? `Model description must be ${TEXT_LIMITS.description} characters or fewer.`), field: "model-description" });
   }
   if (!document.description.trim()) {
     add({
       step: "overview",
       severity: "error",
-      message: "Model description is required.",
+      message: (translate?.("modelDescriptionRequired") ?? "Model description is required."),
       field: "model-description",
     });
   }
@@ -80,7 +131,7 @@ export function validateDocument(
     add({
       step: "overview",
       severity: "error",
-      message: `Version changelog must be ${TEXT_LIMITS.changelog.toLocaleString()} characters or fewer.`,
+      message: (translate?.("versionChangelogTooLong", { limit: TEXT_LIMITS.changelog }) ?? `Version changelog must be ${TEXT_LIMITS.changelog.toLocaleString()} characters or fewer.`),
       field: "model-changelog",
     });
   }
@@ -88,7 +139,7 @@ export function validateDocument(
     add({
       step: "overview",
       severity: "error",
-      message: "Select a domain.",
+      message: (translate?.("domainRequired") ?? "Select a domain."),
       field: "model-domain",
     });
   }
@@ -96,7 +147,7 @@ export function validateDocument(
     add({
       step: "scale",
       severity: "error",
-      message: "Define between 2 and 12 maturity levels.",
+      message: (translate?.("levelCountInvalid") ?? "Define between 2 and 12 maturity levels."),
     });
   }
   document.levels.forEach((level, index) => {
@@ -104,19 +155,19 @@ export function validateDocument(
       add({
         step: "scale",
         severity: "error",
-        message: `Level ${index + 1} needs a name.`,
+        message: (translate?.("levelNameRequired", { number: index + 1 }) ?? `Level ${index + 1} needs a name.`),
         field: `level-${index}-name`,
       });
     }
-    if (level.name.length > TEXT_LIMITS.name) add({ step: "scale", severity: "error", message: `Level ${index + 1} name must be ${TEXT_LIMITS.name} characters or fewer.`, field: `level-${index}-name` });
-    if ((level.description?.length ?? 0) > TEXT_LIMITS.description) add({ step: "scale", severity: "error", message: `Level ${index + 1} description must be ${TEXT_LIMITS.description} characters or fewer.`, field: `level-${index}-description` });
+    if (level.name.length > TEXT_LIMITS.name) add({ step: "scale", severity: "error", message: (translate?.("levelNameTooLong", { number: index + 1, limit: TEXT_LIMITS.name }) ?? `Level ${index + 1} name must be ${TEXT_LIMITS.name} characters or fewer.`), field: `level-${index}-name` });
+    if ((level.description?.length ?? 0) > TEXT_LIMITS.description) add({ step: "scale", severity: "error", message: (translate?.("levelDescriptionTooLong", { number: index + 1, limit: TEXT_LIMITS.description }) ?? `Level ${index + 1} description must be ${TEXT_LIMITS.description} characters or fewer.`), field: `level-${index}-description` });
   });
 
   if (!document.dimensions.length) {
     add({
       step: "structure",
       severity: "error",
-      message: "Add at least one dimension.",
+      message: (translate?.("dimensionRequired") ?? "Add at least one dimension."),
     });
   }
 
@@ -133,7 +184,7 @@ export function validateDocument(
       add({
         step: "structure",
         severity: "error",
-        message: `${label} has an invalid public code.`,
+        message: (translate?.("invalidPublicCode", { name: label }) ?? `${label} has an invalid public code.`),
         selection,
         field,
       });
@@ -144,7 +195,7 @@ export function validateDocument(
       add({
         step: "structure",
         severity: "error",
-        message: `Public code ${code} is used more than once in the same ${scope}.`,
+        message: (translate?.("duplicatePublicCode", { code, scope: scope === "maturity model" ? "model" : scope }) ?? `Public code ${code} is used more than once in the same ${scope}.`),
         selection,
         field,
       });
@@ -161,7 +212,7 @@ export function validateDocument(
     checkCode(
       dimensionCodes,
       dimension.code,
-      `Dimension ${dimensionIndex + 1}`,
+      (translate?.("dimensionNumberLabel", { number: dimensionIndex + 1 }) ?? `Dimension ${dimensionIndex + 1}`),
       "maturity model",
       dimensionSelection,
       `dimension-${dimension.clientKey}-code`
@@ -173,7 +224,7 @@ export function validateDocument(
       add({
         step: "structure",
         severity: "error",
-        message: `Dimension ${dimensionIndex + 1} needs a name.`,
+        message: (translate?.("dimensionNameRequired", { number: dimensionIndex + 1 }) ?? `Dimension ${dimensionIndex + 1} needs a name.`),
         selection: dimensionSelection,
         field: `dimension-${dimension.clientKey}-name`,
       });
@@ -216,7 +267,7 @@ export function validateDocument(
       add({
         step: "structure",
         severity: "error",
-        message: `${dimension.name || `Dimension ${dimensionIndex + 1}`} needs a module.`,
+        message: (translate?.("dimensionChildRequired", { name: dimension.name || (translate?.("dimensionNumberLabel", { number: dimensionIndex + 1 }) ?? `Dimension ${dimensionIndex + 1}`) }) ?? `${dimension.name || (translate?.("dimensionNumberLabel", { number: dimensionIndex + 1 }) ?? `Dimension ${dimensionIndex + 1}`)} needs a module.`),
         selection: dimensionSelection,
       });
     }
@@ -243,7 +294,7 @@ export function validateDocument(
       checkCode(
         moduleCodes,
         module.code,
-        `Module ${moduleIndex + 1}`,
+        (translate?.("moduleNumberLabel", { number: moduleIndex + 1 }) ?? `Module ${moduleIndex + 1}`),
         "dimension",
         moduleSelection,
         `module-${module.clientKey}-code`
@@ -255,7 +306,7 @@ export function validateDocument(
         add({
           step: "structure",
           severity: "error",
-          message: `Module ${moduleIndex + 1} needs a name.`,
+          message: (translate?.("moduleNameRequired", { number: moduleIndex + 1 }) ?? `Module ${moduleIndex + 1} needs a name.`),
           selection: moduleSelection,
           field: `module-${module.clientKey}-name`,
         });
@@ -264,7 +315,7 @@ export function validateDocument(
         add({
           step: "structure",
           severity: "error",
-          message: `${module.name || `Module ${moduleIndex + 1}`} needs a practice.`,
+          message: (translate?.("moduleChildRequired", { name: module.name || (translate?.("moduleNumberLabel", { number: moduleIndex + 1 }) ?? `Module ${moduleIndex + 1}`) }) ?? `${module.name || (translate?.("moduleNumberLabel", { number: moduleIndex + 1 }) ?? `Module ${moduleIndex + 1}`)} needs a practice.`),
           selection: moduleSelection,
         });
       }
@@ -303,7 +354,7 @@ export function validateDocument(
         checkCode(
           practiceCodes,
           practice.code,
-          `Practice ${practiceIndex + 1}`,
+          (translate?.("practiceNumberLabel", { number: practiceIndex + 1 }) ?? `Practice ${practiceIndex + 1}`),
           "module",
           practiceSelection,
           `practice-${practice.clientKey}-code`
@@ -315,7 +366,7 @@ export function validateDocument(
           add({
             step: "structure",
             severity: "error",
-            message: `Practice ${practiceIndex + 1} needs a name.`,
+            message: (translate?.("practiceNameRequired", { number: practiceIndex + 1 }) ?? `Practice ${practiceIndex + 1} needs a name.`),
             selection: practiceSelection,
             field: `practice-${practice.clientKey}-name`,
           });
@@ -324,7 +375,7 @@ export function validateDocument(
           add({
             step: "structure",
             severity: "error",
-            message: `${practice.name || `Practice ${practiceIndex + 1}`} needs a question.`,
+            message: (translate?.("practiceChildRequired", { name: practice.name || (translate?.("practiceNumberLabel", { number: practiceIndex + 1 }) ?? `Practice ${practiceIndex + 1}`) }) ?? `${practice.name || (translate?.("practiceNumberLabel", { number: practiceIndex + 1 }) ?? `Practice ${practiceIndex + 1}`)} needs a question.`),
             selection: practiceSelection,
           });
         }
@@ -340,7 +391,7 @@ export function validateDocument(
             || (item.maxAgeDays != null && (!Number.isInteger(item.maxAgeDays) || item.maxAgeDays < 0 || item.maxAgeDays > 2147483647))
             || typeof item.required !== "boolean" || !["FILE", "URL", "FILE_OR_URL", "ANY"].includes(item.format))
             || new Set(requirements.map(item => item.code.toLowerCase())).size !== requirements.length) {
-          add({ step: "structure", severity: "error", message: "Define up to 50 evidence requirements with unique codes, names, valid formats and instructions of at most 500 characters.", selection: practiceSelection });
+          add({ step: "structure", severity: "error", message: (translate?.("evidenceInvalid") ?? "Define up to 50 evidence requirements with unique codes, names, valid formats and instructions of at most 500 characters."), selection: practiceSelection });
         }
         const localCodes = new Set(
           practice.questions.map((question) => question.code.toLowerCase())
@@ -354,7 +405,7 @@ export function validateDocument(
           checkCode(
             questionCodes,
             question.code,
-            `Question ${questionIndex + 1}`,
+            (translate?.("questionNumberLabel", { number: questionIndex + 1 }) ?? `Question ${questionIndex + 1}`),
             "practice",
             practiceSelection,
             `question-${question.clientKey}-code`
@@ -363,21 +414,21 @@ export function validateDocument(
             add({
               step: "structure",
               severity: "error",
-              message: `Question ${questionIndex + 1} in ${practice.name || "this practice"} needs text.`,
+              message: (translate?.("questionTextRequired", { number: questionIndex + 1, practice: practice.name || (translate?.("currentPractice") ?? "this practice") }) ?? `Question ${questionIndex + 1} in ${practice.name || "this practice"} needs text.`),
               selection: practiceSelection,
               field: `question-${question.clientKey}-text`,
             });
           }
           if (!["boolean", "likert", "multiple_choice", "multiple_selection", "open_answer", "numeric", "percentage"].includes(question.type)) {
-            add({ step: "structure", severity: "error", message: "Select an answer type for this question.", selection: practiceSelection, field: `question-${question.clientKey}-type` });
+            add({ step: "structure", severity: "error", message: (translate?.("answerTypeRequired") ?? "Select an answer type for this question."), selection: practiceSelection, field: `question-${question.clientKey}-type` });
           }
           if (question.allowNotApplicable && (typeof question.notApplicableScore !== "number"
             || !Number.isFinite(question.notApplicableScore) || question.notApplicableScore < 0 || question.notApplicableScore > 1)) {
-            add({ step: "structure", severity: "error", message: "N/A requires a score between 0 and 1.", selection: practiceSelection, field: `question-${question.clientKey}-not-applicable-score` });
+            add({ step: "structure", severity: "error", message: (translate?.("naScoreInvalid") ?? "N/A requires a score between 0 and 1."), selection: practiceSelection, field: `question-${question.clientKey}-not-applicable-score` });
           }
           if (question.type === "multiple_choice" && question.choices) {
             const ids = question.choices.map((choice) => choice.id).filter(Boolean);
-            if (new Set(ids).size !== ids.length) add({ step: "structure", severity: "error", message: "Answer option identifiers must be unique.", selection: practiceSelection });
+            if (new Set(ids).size !== ids.length) add({ step: "structure", severity: "error", message: (translate?.("choiceIdsUnique") ?? "Answer option identifiers must be unique."), selection: practiceSelection });
           }
           if (
             (question.type === "multiple_choice" && choiceIssues(question.choices)) ||
@@ -391,7 +442,7 @@ export function validateDocument(
             add({
               step: "structure",
               severity: "error",
-              message: `${question.code || `Question ${questionIndex + 1}`} has invalid answer options.`,
+              message: (translate?.("answerOptionsInvalid", { name: question.code || (translate?.("questionNumberLabel", { number: questionIndex + 1 }) ?? `Question ${questionIndex + 1}`) }) ?? `${question.code || `Question ${questionIndex + 1}`} has invalid answer options.`),
               selection: practiceSelection,
               field: `question-${question.clientKey}-choices`,
             });
@@ -405,7 +456,7 @@ export function validateDocument(
             add({
               step: "structure",
               severity: "error",
-              message: `${question.code} must have between 2 and 100 scale points.`,
+              message: (translate?.("scalePointsInvalid", { code: question.code }) ?? `${question.code} must have between 2 and 100 scale points.`),
               selection: practiceSelection,
               field: `question-${question.clientKey}-scale-point-count`,
             });
@@ -418,7 +469,7 @@ export function validateDocument(
             add({
               step: "structure",
               severity: "error",
-              message: `${question.code} needs integer bounds with the minimum below the maximum.`,
+              message: (translate?.("rangeInvalid", { code: question.code }) ?? `${question.code} needs integer bounds with the minimum below the maximum.`),
               selection: practiceSelection,
               field: `question-${question.clientKey}-range-min`,
             });
@@ -490,7 +541,7 @@ export function validateDocument(
       step: "overview",
       severity: "error",
       message:
-        "Models with open-answer questions cannot use automatic evaluation.",
+        (translate?.("autoEvaluationInvalid") ?? "Models with open-answer questions cannot use automatic evaluation."),
       field: "model-auto-evaluated",
     });
   }
@@ -506,27 +557,27 @@ export function validateDocument(
   // Text fields normally enforce these limits while typing. Imported content and
   // restored drafts need the same checks without truncating the supplied text.
   const checkText = (value: string | undefined, maximum: number, label: string, field: string, selection: Selection, questionKey?: string) => {
-    if ((value?.length ?? 0) > maximum) add({ step: "structure", severity: "error", message: `${label} must be ${maximum} characters or fewer.`, field, selection, questionKey });
+    if ((value?.length ?? 0) > maximum) add({ step: "structure", severity: "error", message: (translate?.("textTooLong", { field: label, limit: maximum }) ?? `${label} must be ${maximum} characters or fewer.`), field, selection, questionKey });
   };
   for (const dimension of document.dimensions) {
     const selection: Selection = { type: "dimension", key: dimension.clientKey };
-    checkText(dimension.name, TEXT_LIMITS.name, "Dimension name", `dimension-${dimension.clientKey}-name`, selection);
-    checkText(dimension.description, TEXT_LIMITS.description, "Dimension description", `dimension-${dimension.clientKey}-description`, selection);
+    checkText(dimension.name, TEXT_LIMITS.name, (translate?.("dimensionNameField") ?? "Dimension name"), `dimension-${dimension.clientKey}-name`, selection);
+    checkText(dimension.description, TEXT_LIMITS.description, (translate?.("dimensionDescriptionField") ?? "Dimension description"), `dimension-${dimension.clientKey}-description`, selection);
     for (const modelModule of dimension.modules) {
       const moduleSelection: Selection = { type: "module", key: modelModule.clientKey };
-      checkText(modelModule.name, TEXT_LIMITS.name, "Module name", `module-${modelModule.clientKey}-name`, moduleSelection);
-      checkText(modelModule.description, TEXT_LIMITS.description, "Module description", `module-${modelModule.clientKey}-description`, moduleSelection);
+      checkText(modelModule.name, TEXT_LIMITS.name, (translate?.("moduleNameField") ?? "Module name"), `module-${modelModule.clientKey}-name`, moduleSelection);
+      checkText(modelModule.description, TEXT_LIMITS.description, (translate?.("moduleDescriptionField") ?? "Module description"), `module-${modelModule.clientKey}-description`, moduleSelection);
       for (const practice of modelModule.practices) {
         const practiceSelection: Selection = { type: "practice", key: practice.clientKey };
-        checkText(practice.name, TEXT_LIMITS.name, "Practice name", `practice-${practice.clientKey}-name`, practiceSelection);
-        checkText(practice.description, TEXT_LIMITS.description, "Practice description", `practice-${practice.clientKey}-description`, practiceSelection);
+        checkText(practice.name, TEXT_LIMITS.name, (translate?.("practiceNameField") ?? "Practice name"), `practice-${practice.clientKey}-name`, practiceSelection);
+        checkText(practice.description, TEXT_LIMITS.description, (translate?.("practiceDescriptionField") ?? "Practice description"), `practice-${practice.clientKey}-description`, practiceSelection);
         for (const question of practice.questions) {
-          checkText(question.text, TEXT_LIMITS.questionText, "Question text", `question-${question.clientKey}-text`, practiceSelection, question.clientKey);
-          checkText(question.help, TEXT_LIMITS.shortGuidance, "Question guidance", `question-${question.clientKey}-help`, practiceSelection, question.clientKey);
+          checkText(question.text, TEXT_LIMITS.questionText, (translate?.("questionTextField") ?? "Question text"), `question-${question.clientKey}-text`, practiceSelection, question.clientKey);
+          checkText(question.help, TEXT_LIMITS.shortGuidance, (translate?.("questionGuidanceField") ?? "Question guidance"), `question-${question.clientKey}-help`, practiceSelection, question.clientKey);
           if (question.type === "likert") for (const endpoint of ["scaleMinLabel", "scaleMaxLabel"] as const)
-            checkText(question[endpoint], TEXT_LIMITS.scaleLabel, "Scale endpoint label", `question-${question.clientKey}-${endpoint === "scaleMinLabel" ? "scale-min-label" : "scale-max-label"}`, practiceSelection, question.clientKey);
+            checkText(question[endpoint], TEXT_LIMITS.scaleLabel, (translate?.("scaleEndpointField") ?? "Scale endpoint label"), `question-${question.clientKey}-${endpoint === "scaleMinLabel" ? "scale-min-label" : "scale-max-label"}`, practiceSelection, question.clientKey);
           if (["multiple_choice", "multiple_selection"].includes(question.type) && question.choices?.some(choice => choice.label.length > TEXT_LIMITS.name))
-            add({ step: "structure", severity: "error", message: `Answer option labels must be ${TEXT_LIMITS.name} characters or fewer.`, field: `question-${question.clientKey}-choices`, selection: practiceSelection, questionKey: question.clientKey });
+            add({ step: "structure", severity: "error", message: (translate?.("optionLabelsTooLong", { limit: TEXT_LIMITS.name }) ?? `Answer option labels must be ${TEXT_LIMITS.name} characters or fewer.`), field: `question-${question.clientKey}-choices`, selection: practiceSelection, questionKey: question.clientKey });
         }
       }
     }

@@ -98,3 +98,15 @@ test("deleting the last child exposes an empty parent while keeping sibling bran
   assert.equal(outline[1].childLabel, "module");
   assert.equal(outline[0].children.length, 3);
 });
+
+test("localized empty-node labels preserve identities, sibling order and reorder targets", () => {
+  const document = fixture(), before = structuredClone(document);
+  const original = flattenOutline(buildOutlineTree(document));
+  const localized = flattenOutline(buildOutlineTree(document, kind => ({ dimension: "Dimensão sem nome", module: "Módulo sem nome", practice: "Prática sem nome" })[kind]));
+  const structure = (nodes: typeof original) => nodes.map(({ label: _label, children: _children, ...node }) => node);
+  assert.deepEqual(structure(localized), structure(original));
+  const [first, second] = localized.filter(node => node.parentKey === document.dimensions[0].clientKey);
+  assert.equal(outlineReorderTarget(localized, first.id, second.id, true)?.id, second.id);
+  assert.ok(localized.some(node => node.label === "Módulo sem nome"));
+  assert.deepEqual(document, before);
+});

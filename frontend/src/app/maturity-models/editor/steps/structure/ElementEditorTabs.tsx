@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import type { ReactNode } from "react";
 
@@ -13,13 +14,14 @@ export default function ElementEditorTabs({
   kind,
   tabs,
 }: {
-  kind: string;
+  kind: "dimension" | "module" | "practice";
   tabs: EditorTab[];
 }) {
+  const t = useTranslations("editor");
   return (
     <TabGroup className="@container">
       <TabList
-        aria-label={`${kind} settings`}
+        aria-label={t(`${kind}Settings`)}
         className="flex gap-5 overflow-x-auto border-b border-gray-200"
       >
         {tabs.map((tab) => (
@@ -30,7 +32,7 @@ export default function ElementEditorTabs({
           >
             {tab.label}
             {!!tab.issueCount && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900" aria-label={`${tab.issueCount} question issues`}>
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900" aria-label={t("questionIssueCount", { count: tab.issueCount })}>
                 ⚠ {tab.issueCount}
               </span>
             )}
@@ -63,6 +65,7 @@ export function EditorSectionHeading({
   title: string;
   description: string;
 }) {
+  const t = useTranslations("editor");
   return (
     <div>
       <h3 className="text-lg font-semibold tracking-tight text-gray-950">{title}</h3>

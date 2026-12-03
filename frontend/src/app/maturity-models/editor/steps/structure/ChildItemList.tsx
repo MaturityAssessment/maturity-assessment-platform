@@ -1,3 +1,5 @@
+import { editorSortAccessibility } from "../../components/editorSortAccessibility";
+import { useTranslations } from "next-intl";
 import ElementListFrame from "./ElementListFrame";
 import ChildListActions from "./ChildListActions";
 import {
@@ -48,6 +50,7 @@ export default function ChildItemList({
   onAdd?: () => void;
   onDelete: (itemKey: string) => void;
 }) {
+  const t = useTranslations("editor");
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
@@ -63,7 +66,7 @@ export default function ChildItemList({
         <div className="min-w-0 flex-1 basis-64">
           <h3 className="text-lg font-semibold tracking-tight text-gray-950">{title}</h3>
           <p className="mt-1 text-sm leading-6 text-gray-500">
-            {onWeightChange ? "Drag to reorder, or use the arrows. Set each item’s relative weight here." : "Open an item to edit it. Drag to reorder, or use the arrows."}
+            {onWeightChange ? t("weightedListHelp") : t("listHelp")}
           </p>
         </div>
         {onAdd && (
@@ -73,11 +76,15 @@ export default function ChildItemList({
             className="inline-flex shrink-0 items-center rounded-lg bg-blue-600 px-3 py-2.5 text-sm font-semibold text-white outline-none hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
           >
             <PlusIcon className="mr-1.5 h-4 w-4" />
-            Add {itemType}
+            {t(`${itemType}Add`)}
           </button>
         )}
       </div>
       <DndContext
+        accessibility={editorSortAccessibility(t, (id) => {
+          const item = items.find((candidate) => candidate.clientKey === id);
+          return item ? item.name || item.code : t("element");
+        })}
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragEnd={({ active, over }) => {
@@ -89,7 +96,7 @@ export default function ChildItemList({
           items={items.map((item) => item.clientKey)}
           strategy={verticalListSortingStrategy}
         >
-          <ElementListFrame label={itemType === "module" ? "Module" : "Practice"} weighted={!!onWeightChange}>
+          <ElementListFrame label={t(`${itemType}Kind`)} weighted={!!onWeightChange}>
             {items.map((item, index) => (
               <SortableChildItem
                 key={item.clientKey}
@@ -109,7 +116,7 @@ export default function ChildItemList({
       </DndContext>
       {!items.length && (
         <p className="rounded-lg border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">
-          No {title.toLowerCase()} yet. Add a {itemType} to get started.
+          {t(`${itemType}ListEmpty`)}
         </p>
       )}
     </div>
@@ -137,6 +144,7 @@ function SortableChildItem({
   onMove: (itemKey: string, direction: -1 | 1) => void;
   onDelete: () => void;
 }) {
+  const t = useTranslations("editor");
   const {
     attributes,
     listeners,
@@ -160,10 +168,11 @@ function SortableChildItem({
       <button
         ref={setActivatorNodeRef}
         type="button"
-        aria-label={`Drag ${item.name || item.code} to reorder`}
+        aria-label={t("dragNamed", { name: item.name || item.code })}
         className="col-start-1 row-start-1 flex cursor-grab touch-none flex-col items-center gap-1 self-start rounded-lg px-1 py-2 text-gray-400 outline-none hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 active:cursor-grabbing"
         {...attributes}
         {...listeners}
+        aria-roledescription={t("draggableElement")}
       >
         <span aria-hidden="true" className="text-sm font-semibold tabular-nums text-gray-500">{index + 1}</span>
         <Bars3Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -175,17 +184,17 @@ function SortableChildItem({
       >
         <span className="min-w-0 flex-1">
           <span className="block break-words text-sm font-semibold text-gray-900 group-hover:text-blue-700">
-            {item.name || `Untitled ${itemType}`}
+            {item.name || t(`${itemType}Untitled`)}
           </span>
           <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
             <span title={`${parentCode}.${item.code}`} className="font-mono text-[11px] [overflow-wrap:anywhere]">{item.code}</span>
-            {itemType === "module" && item.practices && <span>{item.practices.length} practice{item.practices.length === 1 ? "" : "s"}</span>}
-            {itemType === "practice" && item.questions && <span>{item.questions.length} question{item.questions.length === 1 ? "" : "s"}</span>}
-            {item.visible === false && <span className="text-amber-800">Hidden from assessments</span>}
+            {itemType === "module" && item.practices && <span>{t("practiceCount", { count: item.practices.length })}</span>}
+            {itemType === "practice" && item.questions && <span>{t("questionCount", { count: item.questions.length })}</span>}
+            {item.visible === false && <span className="text-amber-800">{t("hidden")}</span>}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-gray-400 group-hover:text-blue-600">
-          <span className="hidden @xl:inline">Open</span>
+          <span className="hidden @xl:inline">{t("open")}</span>
           <ChevronRightIcon className="h-4 w-4" />
         </span>
       </button>

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { MaturityModelEditorDocument } from "@/api/types";
 import { findSelectedItem } from "../../model/editorMutations";
 import type {
@@ -19,6 +20,7 @@ export default function SelectedItemEditor({
   onSelect: (selection: Selection) => void;
   commands: StructureEditorCommands;
 }) {
+  const t = useTranslations("editor");
   const selected = findSelectedItem(document, selection);
 
   if (selected?.type === "dimension") {
@@ -55,5 +57,5 @@ export default function SelectedItemEditor({
       />
     );
   }
-  return <p className="text-gray-500">Select an item from the outline.</p>;
+  return <p className="text-gray-500">{t("selectItem")}</p>;
 }

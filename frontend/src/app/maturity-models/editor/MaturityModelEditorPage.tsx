@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { TopNavbar, PageLoading } from "@/components";
 import EditorChrome from "./components/EditorChrome";
 import { useMaturityModelEditor } from "./hooks/useMaturityModelEditor";
@@ -19,6 +21,7 @@ export default function MaturityModelEditorPage({
   sourceModelId,
   returnHref,
 }: Props) {
+  const t = useTranslations("editor");
   const editor = useMaturityModelEditor(sourceModelId, returnHref);
   const {
     state,
@@ -30,19 +33,19 @@ export default function MaturityModelEditorPage({
   } = editor;
 
   if (state.loading) {
-    return <PageLoading message="Loading model editor..." />;
+    return <PageLoading message={t("loading")} />;
   }
   if (state.loadError) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <TopNavbar title="Model editor" />
+        <TopNavbar title={t("title")} />
         <div className="mx-auto max-w-3xl px-4 py-16 text-center">
           <h1 className="text-xl font-semibold text-gray-950">
-            Could not open the editor
+            {t("openFailed")}
           </h1>
-          <p className="mt-2 text-gray-600">{state.loadError}</p>
+          <p className="mt-2 text-gray-600">{t("loadFailed")}</p>
           <button className="mt-6 text-blue-600" onClick={editor.cancel}>
-            Return to maturity models
+            {t("returnModels")}
           </button>
         </div>
       </div>
@@ -63,7 +66,7 @@ export default function MaturityModelEditorPage({
   }
 
   if (!state.document) {
-    return <PageLoading message="Preparing editor..." />;
+    return <PageLoading message={t("preparing")} />;
   }
 
   return (
@@ -82,7 +85,7 @@ export default function MaturityModelEditorPage({
       onCancel={editor.cancel}
       onSave={editor.save}
     >
-      {editor.draftError && <p role="status" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{editor.draftError}</p>}
+      {editor.draftError && <p role="status" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t(editor.draftError)}</p>}
       {state.step === "overview" && (
         <OverviewStep
           document={state.document}

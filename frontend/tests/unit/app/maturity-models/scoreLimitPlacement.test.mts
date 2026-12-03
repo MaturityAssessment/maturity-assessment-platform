@@ -1,3 +1,4 @@
+import { createTranslator } from "next-intl";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,6 +14,8 @@ import * as questionBranchingEditor from "../../../../src/app/maturity-models/ed
 import { TEXT_LIMITS } from "../../../../src/config/textLimits.ts";
 
 const require = createRequire(import.meta.url);
+const editorTranslator = createTranslator({ locale: "en", messages: JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8")), namespace: "editor" });
+
 const nodes = (node: any): any[] => !node || typeof node !== "object" ? [] : Array.isArray(node) ? node.flatMap(nodes) : [node, ...nodes(node.props?.children)];
 
 for (const kind of ["Dimension", "Module", "Practice"]) {
@@ -22,6 +25,7 @@ for (const kind of ["Dimension", "Module", "Practice"]) {
       compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
     }).outputText;
     new Function("require", "exports", code)((name: string) => {
+      if (name === "next-intl") return { useTranslations: () => editorTranslator };
       if (name === "react") return { ...React, useState: (value: any) => [value, () => {}], useMemo: (fn: any) => fn() };
       if (name === "../../model/editorDocument") return editorDocument;
       if (name === "../../model/editorCodes") return editorCodes;

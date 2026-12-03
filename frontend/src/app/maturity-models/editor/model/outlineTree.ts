@@ -8,6 +8,7 @@ export type OutlineNode = {
   parentId: string | null;
   parentKey: string | null;
   label: string;
+  authoredLabel: string;
   code: string;
   childLabel: "module" | "practice" | "question";
   childCount: number;
@@ -21,20 +22,20 @@ export function outlineId(selection: Selection) {
   return `${selection.type}:${selection.key}`;
 }
 
-export function buildOutlineTree(document: MaturityModelEditorDocument): OutlineNode[] {
+export function buildOutlineTree(document: MaturityModelEditorDocument, untitled: (kind: Selection["type"]) => string = (kind) => `Untitled ${kind}`): OutlineNode[] {
   return document.dimensions.map((dimension) => {
     const selection: Selection = { type: "dimension", key: dimension.clientKey };
     const id = outlineId(selection);
     return {
       id, selection, parentId: null, parentKey: null,
-      label: dimension.name || "Untitled dimension",
+      authoredLabel: dimension.name, label: dimension.name || untitled("dimension"),
       code: dimension.code, childLabel: "module", childCount: dimension.modules.length,
       children: dimension.modules.map((module) => {
         const moduleSelection: Selection = { type: "module", key: module.clientKey };
         const moduleId = outlineId(moduleSelection);
         return {
           id: moduleId, selection: moduleSelection, parentId: id, parentKey: dimension.clientKey,
-          label: module.name || "Untitled module",
+          authoredLabel: module.name, label: module.name || untitled("module"),
           visible: module.visible !== false,
           coRequisites: [...moduleVisibilityClosure(dimension.modules, module.code, true).keys()]
             .filter((code) => code !== module.code.toLowerCase()).map((code) => dimension.modules.find((item) => item.code.toLowerCase() === code)?.name || code),
@@ -45,7 +46,7 @@ export function buildOutlineTree(document: MaturityModelEditorDocument): Outline
             return {
               id: outlineId(practiceSelection), selection: practiceSelection,
               parentId: moduleId, parentKey: module.clientKey,
-              label: practice.name || "Untitled practice", code: practice.code,
+              authoredLabel: practice.name, label: practice.name || untitled("practice"), code: practice.code,
               childLabel: "question", childCount: practice.questions.length, children: [],
             };
           }),

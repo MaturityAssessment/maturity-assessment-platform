@@ -27,6 +27,7 @@ export type EditorIssue = {
 };
 
 export type EditorNotice = {
+  messageKey?: "domainsFailed" | "draftRestored";
   type: NoticeType;
   message: string;
   details?: import("@/api/types").WorkbookImportIssue[];

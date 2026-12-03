@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations, useFormatter } from "next-intl";
+
 import { FileUp, ScrollText } from "lucide-react";
 import { useState } from "react";
 import type {
@@ -24,20 +26,22 @@ export default function OverviewStep({
   editing: boolean;
   onChange: (document: MaturityModelEditorDocument) => void;
 }) {
+  const t = useTranslations("editor");
+  const format = useFormatter();
   const [changelogImportError, setChangelogImportError] = useState<
-    string | null
+    "markdownRequired" | "changelogTooLong" | null
   >(null);
 
   const importChangelog = async (file?: File) => {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".md")) {
-      setChangelogImportError("Select a Markdown file ending in .md.");
+      setChangelogImportError("markdownRequired");
       return;
     }
     const markdown = await file.text();
     if (markdown.length > TEXT_LIMITS.changelog) {
       setChangelogImportError(
-        `The changelog must be ${TEXT_LIMITS.changelog.toLocaleString()} characters or fewer.`
+        "changelogTooLong"
       );
       return;
     }
@@ -47,14 +51,14 @@ export default function OverviewStep({
 
   return (
     <Panel
-      title="Model overview"
-      description={editing ? "Add release notes and configure evaluation for this version. Manage the model name, description, and domain in model settings." : "Set the context people need to recognize and use this model."}
+      title={t("overviewTitle")}
+      description={editing ? t("overviewEditHelp") : t("overviewNewHelp")}
     >
       <div className="grid gap-6 lg:grid-cols-2">
         {!editing && (
           <>
             <label className={labelClass}>
-              Model name *
+              {t("modelName")}
               <input
                 id="model-name"
                 className={inputClass}
@@ -66,7 +70,7 @@ export default function OverviewStep({
               />
             </label>
             <label className={labelClass}>
-              Domain *
+              {t("domain")}
               <select
                 id="model-domain"
                 className={inputClass}
@@ -80,7 +84,7 @@ export default function OverviewStep({
                   })
                 }
               >
-                <option value="">Select a domain</option>
+                <option value="">{t("selectDomain")}</option>
                 {domains.map((domain) => (
                   <option key={domain.id} value={domain.id}>
                     {domain.name}
@@ -89,7 +93,7 @@ export default function OverviewStep({
               </select>
             </label>
             <label className={`${labelClass} lg:col-span-2`}>
-              Description *
+              {t("descriptionRequired")}
               <textarea
                 id="model-description"
                 rows={5}
@@ -106,15 +110,14 @@ export default function OverviewStep({
         <div className="lg:col-span-2">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className={labelClass}>Version changelog</p>
+              <label htmlFor="model-changelog" className={labelClass}>{t("changelog")}</label>
               <p className="mt-1 text-sm font-normal text-gray-500">
-                Optional Markdown release notes shown on this version&apos;s
-                Overview tab.
+                {t("changelogHelp")}
               </p>
             </div>
             <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 self-start rounded-md border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 sm:self-auto">
               <FileUp className="h-4 w-4" aria-hidden="true" />
-              Import .md
+              {t("importMarkdown")}
               <input
                 type="file"
                 accept=".md,text/markdown,text/plain"
@@ -137,7 +140,7 @@ export default function OverviewStep({
               className={`${inputClass} resize-y pl-10 font-mono text-[13px] leading-6`}
               value={document.changelogMarkdown}
               maxLength={TEXT_LIMITS.changelog}
-              placeholder={"## What changed\n\n- Added ...\n- Improved ..."}
+              placeholder={t("changelogPlaceholder")}
               onChange={(event) => {
                 setChangelogImportError(null);
                 onChange({
@@ -153,17 +156,16 @@ export default function OverviewStep({
                 changelogImportError ? "text-red-600" : "text-gray-500"
               }
             >
-              {changelogImportError ??
-                "Headings, lists, links, tables, and code blocks are supported."}
+              {changelogImportError ? t(changelogImportError, { limit: TEXT_LIMITS.changelog }) : t("markdownHelp")}
             </p>
             <span className="shrink-0 tabular-nums text-gray-400">
-              {document.changelogMarkdown.length.toLocaleString()} /{" "}
-              {TEXT_LIMITS.changelog.toLocaleString()}
+              {format.number(document.changelogMarkdown.length)} /{" "}
+              {format.number(TEXT_LIMITS.changelog)}
             </span>
           </div>
         </div>
         <div className="lg:col-span-2">
-          <p className={labelClass}>Evaluation</p>
+          <p className={labelClass}>{t("evaluation")}</p>
           <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 p-4">
             <input
               id="model-auto-evaluated"
@@ -179,11 +181,10 @@ export default function OverviewStep({
             />
             <span>
               <span className="block text-sm font-medium text-gray-900">
-                Automatically evaluate scored answers
+                {t("autoEvaluate")}
               </span>
               <span className="mt-1 block text-sm text-gray-500">
-                Turn this off when expert review is required. Open-answer
-                questions require manual evaluation.
+                {t("autoEvaluateHelp")}
               </span>
             </span>
           </label>
