@@ -1,72 +1,46 @@
-import type { ChildStateGatingRule, GatingComparison, GatingField, GatingOperator } from "@/api/types";
+import type { ChildStateGatingRule, GatingComparison, GatingOperator, GatingChildCondition } from "@/api/types";
 import type { GatingChildOption } from "./conditionalGating";
+import type { EditorRuleTranslator, RuleChildType } from "./ruleMessages";
 
-export const fieldNames: Record<GatingField, string> = {
-  score: "Score", coverage: "Coverage", includedCount: "Included count",
-  state: "State", answer: "Answer", answered: "Answer status",
-};
+export const operatorNames = { "<": "below", "<=": "atMost", "==": "equal", "!=": "notEqual", ">=": "atLeast", ">": "above", is: "is", isNot: "isNot", contains: "contains", containsAny: "containsAny", containsAll: "containsAll" } as const satisfies Record<GatingOperator, string>;
+export const stateNames = ["computed", "withheld", "flagForReview", "unanswered", "unscored"] as const;
+export const quantifierNames = ["any", "every", "no"] as const;
 
-export const operatorNames: Record<GatingOperator, string> = {
-  "<": "Is below", "<=": "Is at most", "==": "Is equal to", "!=": "Is not equal to",
-  ">=": "Is at least", ">": "Is above", is: "Is", isNot: "Is not",
-  contains: "Contains", containsAny: "Contains any of", containsAll: "Contains all of",
-};
-
-export const stateNames: Record<string, string> = {
-  computed: "Score computed", withheld: "Withheld", flagForReview: "Flagged for review",
-  unanswered: "Unanswered", unscored: "Awaiting a score",
-};
-
-export const quantifierNames = { any: "At least one", every: "Every", no: "None" };
-
-export function quantifierDescription(quantifier: ChildStateGatingRule["quantifier"], childType: string) {
-  return {
-    any: `At least one ${childType} must match`,
-    every: `Every ${childType} must match`,
-    no: `None of the ${childType}s may match`,
-  }[quantifier];
+export function quantifierDescription(quantifier: ChildStateGatingRule["quantifier"], childType: RuleChildType, t: EditorRuleTranslator) {
+  return t("quantifierDescription", { quantifier, childType });
 }
-
-export function emptySelectionDescription(quantifier: ChildStateGatingRule["quantifier"], childType: string) {
-  return `If none of the selected ${childType}s are visible, this group ${quantifier === "any" ? "does not match" : "matches"}.`;
+export function emptySelectionDescription(quantifier: ChildStateGatingRule["quantifier"], childType: RuleChildType, t: EditorRuleTranslator) {
+  return t("emptySelection", { quantifier, childType });
 }
-
-export function gatingOutcome(effect: ChildStateGatingRule["effect"], owner: string) {
-  return effect === "withheld"
-    ? `Withhold this ${owner}’s result`
-    : `Flag this ${owner} for review`;
+export function gatingConsequence(effect: ChildStateGatingRule["effect"], t: EditorRuleTranslator) {
+  return t(effect === "withheld" ? "withheldConsequence" : "flagConsequence");
 }
-
-export function gatingConsequence(effect: ChildStateGatingRule["effect"]) {
-  return effect === "withheld"
-    ? "The result has no score or maturity level. Its score is excluded from parent aggregation and its contribution to parent completion is zero."
-    : "The score and maturity level are kept and contribute normally to parent aggregation. A review flag appears in results and exports.";
-}
-
-export function comparisonLabel(comparison: GatingComparison, options: GatingChildOption[]) {
+export function comparisonLabel(comparison: GatingComparison, options: GatingChildOption[], t: EditorRuleTranslator, number: (value: number) => string) {
   const { field, operator, right } = comparison;
   const literal = (value: unknown): string => {
     if (typeof value === "number") {
-      if (!Number.isFinite(value)) return "Enter a value";
-      if (field === "score") return `${Number((value * 100).toFixed(8))}%`;
-      return field === "coverage" || field === "includedCount" ? `${value}%` : String(value);
+      if (!Number.isFinite(value)) return t("enterValue");
+      if (field === "score") return t("rulePercent", { value: number(Number((value * 100).toFixed(8))) });
+      return field === "coverage" || field === "includedCount" ? t("rulePercent", { value: number(value) }) : number(value);
     }
-    if (typeof value === "boolean") return field === "answered" ? (value ? "Answered" : "Not answered") : (value ? "Yes" : "No");
-    if (Array.isArray(value)) return value.length ? value.map(literal).join(", ") : "Choose options";
-    if (typeof value === "object" && value && "notApplicable" in value) return "N/A";
-    if (typeof value === "string" && field === "state") return stateNames[value] ?? value;
+    if (typeof value === "boolean") return field === "answered" ? t(value ? "answerAnswered" : "answerUnanswered") : t(value ? "booleanYes" : "booleanNo");
+    if (Array.isArray(value)) return value.length ? value.map(literal).join(t("listSeparator")) : t("chooseOptions");
+    if (typeof value === "object" && value && "notApplicable" in value) return t("notApplicable");
+    if (typeof value === "string" && field === "state") { const state = stateNames.find(state => state === value); return state ? t(`gateState_${state}`) : value; }
     if (typeof value === "string" && field === "answer") {
       const choice = options.flatMap(option => option.question?.choices ?? []).find(candidate => candidate.id === value);
       return choice?.label ?? JSON.stringify(value);
     }
     return String(value);
   };
-  let target: string;
-  if (right.kind === "field") {
-    const name = options.find(option => option.code === right.code)?.name;
-    target = `${fieldNames[right.field].toLowerCase()} of ${name ? `${name} (${right.code})` : right.code}`;
-  } else {
-    target = literal(right.value);
-  }
-  return `${fieldNames[field]} ${operatorNames[operator].toLowerCase()} ${target}`;
+  const target = right.kind === "field" ? t("fieldReferenceSummary", { field: right.field, name: options.find(option => option.code === right.code)?.name || right.code, code: right.code }) : literal(right.value);
+  return t("comparisonSummary", { field, operator: operatorNames[operator], target });
+}
+
+export function selectionLabel(group: GatingChildCondition, options: GatingChildOption[], childType: RuleChildType, t: EditorRuleTranslator) {
+  if (!group.selection.codes) return t("allVisible", { childType });
+  return group.selection.codes.map(code => options.find(option => option.code === code)?.name || code).join(t("listSeparator")) || t("selectElements");
+}
+export function matchLabel(group: GatingChildCondition, childType: RuleChildType, t: EditorRuleTranslator) {
+  return t("matchChildren", { childType, quantifier: group.quantifier });
 }

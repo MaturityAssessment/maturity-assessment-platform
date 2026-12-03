@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { MappingRule, MaturityLevel } from "@/api/types";
 import { inputClass } from "./FormFields";
 
@@ -12,17 +13,18 @@ export default function MappingRuleField({
   value: MappingRule[];
   onChange: (rules: MappingRule[]) => void;
 }) {
+  const t = useTranslations("editor");
   return (
     <fieldset className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 md:col-span-2 @lg:p-5">
-      <legend className="sr-only">Maturity mapping</legend>
-      <h4 className="text-sm font-semibold text-gray-900">Maturity thresholds</h4>
+      <legend className="sr-only">{t("maturityMapping")}</legend>
+      <h4 className="text-sm font-semibold text-gray-900">{t("maturityThresholds")}</h4>
       <p className="mt-1 text-sm leading-6 text-gray-500">
-        Set the minimum score for each level. Start at 0% and increase with each level.
+        {t("mappingHelp")}
       </p>
       {(value.length !== levels.length || value.some((rule, i) => rule.levelNumber !== i + 1)) && (
         <button type="button" className="mt-3 text-sm font-medium text-blue-700 underline"
           onClick={() => onChange(levels.map((_, i) => ({ levelNumber: i + 1, minimumScore: value[i]?.minimumScore ?? (i === 0 ? 0 : i / levels.length) })))}>
-          Match thresholds to the maturity scale
+          {t("matchThresholds")}
         </button>
       )}
       <div className="mt-4 divide-y divide-gray-100">
@@ -32,13 +34,13 @@ export default function MappingRuleField({
             <label key={level.number} className="grid grid-cols-[1.75rem_minmax(0,1fr)_5.5rem] items-center gap-3 py-3 text-sm font-medium text-gray-700">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700">{index + 1}</span>
               <span className="min-w-0 break-words">
-                {level.name || "Unnamed level"}
-                <span className="mt-0.5 block text-xs font-normal text-gray-400">{index === 0 ? "Starting level · fixed at 0%" : `Level ${index + 1} minimum`}</span>
+                {level.name || t("unnamedLevel")}
+                <span className="mt-0.5 block text-xs font-normal text-gray-400">{index === 0 ? t("startingLevel") : t("levelMinimum", { number: index + 1 })}</span>
               </span>
               <div className="relative">
                 <input
                   id={`${idPrefix}-mapping-level-${level.number}`}
-                  aria-label={`Level ${index + 1} minimum normalized score`}
+                  aria-label={t("levelMinimumScore", { number: index + 1 })}
                   type="number"
                   min="0"
                   max="100"

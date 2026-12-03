@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 
-import { MODULE_PREREQUISITE_ORDER_MESSAGE } from "../model/modulePrerequisites";
+import { ModuleRelationshipError } from "../model/moduleRelationships";
+import type { EditorNotice } from "../model/editorTypes";
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -261,12 +262,12 @@ export function useMaturityModelEditor(
         ? [{ dimension, module, visible: module.visible !== false }] : [];
     }));
     if ((changes.length > 1 || (previewSingle && changes.length > 0)) && !window.confirm([
-      "Apply these visibility changes?",
-      ...changes.map(({ module, visible }) => `${visible ? "Show" : "Hide"}: ${module.name || module.code} (${module.code})`),
+      t("visibilityConfirm"),
+      ...changes.map(({ module, visible }) => t(visible ? "showModulePreview" : "hideModulePreview", { name: module.name || module.code, code: module.code })),
     ].join("\n\n"))) return;
     replaceDocument(next, selection);
     dispatch({ type: "notice", notice: null });
-  }, [replaceDocument, state.document]);
+  }, [replaceDocument, state.document, t]);
 
   const withDocument = useCallback(
     (
@@ -274,18 +275,18 @@ export function useMaturityModelEditor(
         document: MaturityModelEditorDocument
       ) => MaturityModelEditorDocument,
       selection?: Selection | null,
-      blockedMessage?: string
+      blockedMessage?: EditorNotice["messageKey"]
     ) => {
       if (!state.document) return;
       try {
         const next = mutation(state.document);
         if (next === state.document && blockedMessage) {
-          dispatch({ type: "notice", notice: { type: "error", message: blockedMessage } });
+          dispatch({ type: "notice", notice: { type: "error", message: "", messageKey: blockedMessage } });
           return;
         }
         commitStructureChange(next, selection, true);
       } catch (error) {
-        dispatch({ type: "notice", notice: { type: "error", message: error instanceof Error ? error.message : "Could not update module relationships." } });
+        dispatch({ type: "notice", notice: { type: "error", message: "", messageKey: error instanceof ModuleRelationshipError ? error.issue.messageKey : "relationshipsFailed", messageValues: error instanceof ModuleRelationshipError ? error.issue.values : undefined } });
       }
     },
     [commitStructureChange, state.document]
@@ -340,7 +341,7 @@ export function useMaturityModelEditor(
         try {
           commitStructureChange(updateModule(state.document, dimensionKey, moduleKey, { ...targetModule, visible: targetModule.visible === false }));
         } catch (error) {
-          dispatch({ type: "notice", notice: { type: "error", message: error instanceof Error ? error.message : "Could not change module visibility." } });
+          dispatch({ type: "notice", notice: { type: "error", message: "", messageKey: error instanceof ModuleRelationshipError ? error.issue.messageKey : "visibilityFailed", messageValues: error instanceof ModuleRelationshipError ? error.issue.values : undefined } });
         }
       },
       updateModule: (
@@ -358,7 +359,7 @@ export function useMaturityModelEditor(
       ) =>
         withDocument((document) =>
           moveModule(document, dimensionKey, moduleKey, direction),
-          undefined, MODULE_PREREQUISITE_ORDER_MESSAGE
+          undefined, "moduleOrderBlocked"
         ),
       reorderModule: (
         dimensionKey: string,
@@ -367,14 +368,14 @@ export function useMaturityModelEditor(
       ) =>
         withDocument((document) =>
           reorderModule(document, dimensionKey, activeKey, overKey),
-          undefined, MODULE_PREREQUISITE_ORDER_MESSAGE
+          undefined, "moduleOrderBlocked"
         ),
       deleteModule: (dimensionKey: string, moduleKey: string) => {
         if (!state.document) return;
         const dimension = findDimension(state.document, dimensionKey);
         const next = deleteModule(state.document, dimensionKey, moduleKey);
         if (next === state.document) {
-          dispatch({ type: "notice", notice: { type: "error", message: "Remove this module from dependent modules’ prerequisites before deleting it." } });
+          dispatch({ type: "notice", notice: { type: "error", message: "", messageKey: "moduleDeleteBlocked" } });
           return;
         }
         replaceDocument(

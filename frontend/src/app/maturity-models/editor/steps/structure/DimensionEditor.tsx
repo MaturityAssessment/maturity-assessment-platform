@@ -131,13 +131,13 @@ export default function DimensionEditor({
             content: (
               <>
                 <EditorSectionHeading
-                  title="Score calculation"
-                  description="Choose how module scores combine and map to a maturity level."
+                  title={t("scoreCalculation")}
+                  description={t("moduleScoringHelp")}
                 />
                 <AggregationRuleField
                   cards
                   id={`dimension-${dimension.clientKey}-aggregation-rule`}
-                  label="Module aggregation rule"
+                  label={t("moduleAggregation")}
                   value={dimension.aggregationRule}
                   onChange={(aggregationRule) =>
                     update({ ...dimension, aggregationRule })

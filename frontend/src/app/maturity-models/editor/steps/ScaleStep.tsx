@@ -135,13 +135,13 @@ export default function ScaleStep({
         </button>
       </Panel>
       <Panel
-        title="Overall aggregation"
-        description="Choose how dimension scores combine into the final model score. Each structure item defines its own child aggregation rule."
+        title={t("overallAggregation")}
+        description={t("overallAggregationHelp")}
       >
         <div className="max-w-md">
           <AggregationRuleField
             id="overall-aggregation-rule"
-            label="Dimensions into the overall result"
+            label={t("dimensionsAggregation")}
             value={document.aggregationRule}
             onChange={(aggregationRule) =>
               onChange({ ...document, aggregationRule })
@@ -150,12 +150,12 @@ export default function ScaleStep({
         </div>
         {document.aggregationRule === "WEIGHTED_AVERAGE" && (
           <div className="mt-6 space-y-3">
-            <h3 className="text-sm font-semibold text-gray-900">Dimension weights</h3>
-            <p className="text-sm text-gray-500">Set each dimension&apos;s relative importance in the overall result.</p>
+            <h3 className="text-sm font-semibold text-gray-900">{t("dimensionWeights")}</h3>
+            <p className="text-sm text-gray-500">{t("dimensionWeightsHelp")}</p>
             {document.dimensions.map((dimension) => (
               <div key={dimension.clientKey} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-200 p-4">
                 <div className="min-w-0 flex-1 basis-40">
-                  <p className="break-words text-sm font-semibold text-gray-900">{dimension.name || "Untitled dimension"}</p>
+                  <p className="break-words text-sm font-semibold text-gray-900">{dimension.name || t("dimensionUntitled")}</p>
                   <p className="mt-1 break-words font-mono text-xs text-gray-500">{dimension.code}</p>
                 </div>
                 <ChildWeightField

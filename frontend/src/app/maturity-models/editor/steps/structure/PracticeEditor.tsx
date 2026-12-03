@@ -72,7 +72,7 @@ export default function PracticeEditor({
     );
     const evidenceLinks = practice.evidenceRequirements?.filter(requirement => requirement.questionCodes?.some(code => code.toLowerCase() === question.code.toLowerCase())).length ?? 0;
     if ((dependents.length || evidenceLinks) && !window.confirm(
-      `This question is used by ${dependents.length} question dependency rule(s) and ${evidenceLinks} evidence group(s). Legacy links will be removed; branching rules and evidence groups will need updating before saving. Delete this question?`
+      t("deleteLinkedQuestionConfirm", { dependencies: dependents.length, evidence: evidenceLinks })
     )) return;
     commands.deleteQuestion(practice.clientKey, question.clientKey);
     setSelectedQuestionKey(null);
@@ -189,13 +189,13 @@ export default function PracticeEditor({
             content: (
               <>
                 <EditorSectionHeading
-                  title="Score calculation"
-                  description="Choose how question scores combine into the practice score."
+                  title={t("scoreCalculation")}
+                  description={t("questionScoringHelp")}
                 />
                 <AggregationRuleField
                   cards
                   id={`practice-${practice.clientKey}-aggregation-rule`}
-                  label="Question aggregation rule"
+                  label={t("questionAggregation")}
                   value={practice.aggregationRule}
                   onChange={(aggregationRule) =>
                     update({ ...practice, aggregationRule })

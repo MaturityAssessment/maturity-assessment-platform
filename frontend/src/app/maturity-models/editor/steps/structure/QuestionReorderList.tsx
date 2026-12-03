@@ -1,5 +1,5 @@
 import { editorSortAccessibility } from "../../components/editorSortAccessibility";
-import { useTranslations } from "next-intl";
+import { useTranslations, useFormatter } from "next-intl";
 import ElementListFrame from "./ElementListFrame";
 import { branchingSummary, editableBranching } from "../../model/questionBranchingEditor";
 import {
@@ -38,6 +38,7 @@ export default function QuestionReorderList({
   onWeightChange?: (questionKey: string, weight: number) => void;
 }) {
   const t = useTranslations("editor");
+  const format = useFormatter();
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
@@ -69,7 +70,7 @@ export default function QuestionReorderList({
             <SortableQuestionOrderItem
               key={question.clientKey}
               question={question}
-              dependencyText={branchingSummary(editableBranching(question, questions), questions)}
+              dependencyText={branchingSummary(editableBranching(question, questions), questions, t, value => format.number(value, { maximumFractionDigits: 8 }))}
               issues={issues.filter((issue) => issue.questionKey === question.clientKey)}
               questionIndex={questionIndex}
               questionCount={questions.length}

@@ -445,7 +445,7 @@ test("child-state gating controls use the direct child type and show flagged res
   const html = renderToStaticMarkup(createElement(Gating, { idPrefix: "module", aggregationRule: "AVERAGE", isPractice: false,
     childType: "practice", minimumCoverage: 0, minimumIncludedCount: 0,
     childStateGatingRules: [{ quantifier: "any", state: "withheld", effect: "flagForReview" }], onChange: noOp }));
-  assert.match(html, /Child-state rule 1/); assert.match(html, /any practice has state withheld/);
+  assert.match(html, /Child-state rule 1/); assert.match(html, /At least one practice must match: state is Withheld/);
   assert.match(html, /Flag for review/); assert.doesNotMatch(html, /<select/);
   const Completion = load(resolve(sourceRoot, "app/assessment/AssessmentCompletionResults.tsx")).default;
   const result = renderToStaticMarkup(createElement(Completion, { elements: [{ elementType: "module", name: "Module", state: "flagForReview", includedCount: 75, coverage: 75 }] }));
@@ -457,7 +457,7 @@ test("conditional creation controls expose full references and distinguish selec
   const html = renderToStaticMarkup(createElement(Conditional, { childType: "practice", childOptions: [{ code: "D1.M1.P1", name: "First" }, { code: "D1.M1.P2", name: "Second" }], value: [{ version: 1, effect: "flagForReview", when: { kind: "and", conditions: [{ kind: "children", quantifier: "any", selection: { codes: ["D1.M1.P1"] }, where: { kind: "and", conditions: [{ kind: "comparison", field: "score", operator: "==", right: { kind: "field", code: "D1.M1.P2", field: "score" } }] } }] } }], onChange: noOp }));
   assert.match(html, /D1\.M1\.P1/); assert.match(html, /D1\.M1\.P2/);
   assert.match(html, /Score is equal to/); assert.match(html, /Add condition lane/);
-  assert.match(html, /Edit condition 1 what must be true/);
+  assert.match(html, /Edit condition 1: What must be true/);
 });
 
 test("agent import rejects invalid reports with stable issues and preserves authored report data", () => {

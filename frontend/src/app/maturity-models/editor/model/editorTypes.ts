@@ -27,7 +27,8 @@ export type EditorIssue = {
 };
 
 export type EditorNotice = {
-  messageKey?: "domainsFailed" | "draftRestored";
+  messageKey?: "domainsFailed" | "draftRestored" | "moduleDeleteBlocked" | "moduleOrderBlocked" | "relationshipsFailed" | "visibilityFailed" | import("./moduleRelationships").RelationshipMessageKey;
+  messageValues?: Record<string, string | number>;
   type: NoticeType;
   message: string;
   details?: import("@/api/types").WorkbookImportIssue[];

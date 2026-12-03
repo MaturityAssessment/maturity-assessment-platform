@@ -1,3 +1,4 @@
+import type { EditorRuleTranslator } from "./ruleMessages";
 import { targetProfileIssues } from "../../../../lib/targetProfiles.ts";
 import { branchingIssues } from "../../../../lib/questionBranching.ts";
 import { branchingWouldCycle } from "./questionBranchingEditor.ts";
@@ -19,7 +20,8 @@ import { locateWorkbookIssues } from "./editorImport.ts";
 // Temporary English defaults support the remaining L10C validation callers.
 export type BasicEditorTranslator = (
   key:
-    "modelNameRequired"
+    Parameters<EditorRuleTranslator>[0]
+    | "modelNameRequired"
     | "modelDescriptionRequired"
     | "domainRequired"
     | "levelCountInvalid"
@@ -218,7 +220,7 @@ export function validateDocument(
       `dimension-${dimension.clientKey}-code`
     );
     if (document.aggregationRule === "WEIGHTED_AVERAGE" && (!Number.isFinite(dimension.weight) || dimension.weight <= 0)) {
-      add({ step: "scale", severity: "error", message: "Dimension weight is required and must be greater than zero.", field: `dimension-${dimension.clientKey}-weight` });
+      add({ step: "scale", severity: "error", message: (translate?.("dimensionWeightInvalid") ?? "Dimension weight is required and must be greater than zero."), field: `dimension-${dimension.clientKey}-weight` });
     }
     if (!dimension.name.trim()) {
       add({
@@ -245,12 +247,12 @@ export function validateDocument(
       add({
         step: "structure",
         severity: "error",
-        message: `Dimension ${dimensionIndex + 1} mapping thresholds must start at 0% and increase for every level.`,
+        message: (translate?.("mappingInvalid", { number: dimensionIndex + 1 }) ?? `Dimension ${dimensionIndex + 1} mapping thresholds must start at 0% and increase for every level.`),
         selection: dimensionSelection,
         field: `dimension-${dimension.clientKey}-mapping-rules`,
       });
     }
-    for (const message of [...conditionalGatingIssues(dimension.conditionalGatingRules, gatingChildren(document, dimension.clientKey)), ...scoreLimitIssues(dimension)]) {
+    for (const message of [...conditionalGatingIssues(dimension.conditionalGatingRules, gatingChildren(document, dimension.clientKey), translate), ...scoreLimitIssues(dimension, translate)]) {
       add({ step: "structure", severity: "error", message, selection: dimensionSelection });
     }
     if (
@@ -259,7 +261,7 @@ export function validateDocument(
       add({
         step: "structure",
         severity: "error",
-        message: `Dimension ${dimensionIndex + 1} has an invalid gating rule. Use percentages between 0 and 100.`,
+        message: (translate?.("dimensionGatingInvalid", { number: dimensionIndex + 1 }) ?? `Dimension ${dimensionIndex + 1} has an invalid gating rule. Use percentages between 0 and 100.`),
         selection: dimensionSelection,
       });
     }
@@ -271,7 +273,7 @@ export function validateDocument(
         selection: dimensionSelection,
       });
     }
-    for (const issue of moduleRelationshipIssues(dimension.modules)) {
+    for (const issue of moduleRelationshipIssues(dimension.modules, { translate })) {
       const affectedModule = dimension.modules.find((candidate) => candidate.code.toLowerCase() === issue.code.toLowerCase());
       add({ step: "structure", severity: "error", message: issue.message,
         selection: affectedModule ? { type: "module", key: affectedModule.clientKey } : dimensionSelection });
@@ -286,10 +288,10 @@ export function validateDocument(
       const prior = dimension.modules.slice(0, moduleIndex);
       if (new Set(prerequisites.map((code) => code.toLowerCase())).size !== prerequisites.length ||
           prerequisites.some((code) => !prior.some((candidate) => candidate.code.toLowerCase() === code.toLowerCase()))) {
-        add({ step: "structure", severity: "error", message: `${module.name || module.code}: prerequisites must be distinct earlier modules in this dimension.`, selection: moduleSelection });
+        add({ step: "structure", severity: "error", message: (translate?.("prerequisitesInvalid", { name: module.name || module.code }) ?? `${module.name || module.code}: prerequisites must be distinct earlier modules in this dimension.`), selection: moduleSelection });
       }
       if (module.visible !== false && prerequisites.some((code) => prior.some((candidate) => candidate.code.toLowerCase() === code.toLowerCase() && candidate.visible === false))) {
-        add({ step: "structure", severity: "error", message: `${module.name || module.code}: visible modules require visible prerequisites.`, selection: moduleSelection });
+        add({ step: "structure", severity: "error", message: (translate?.("prerequisitesHidden", { name: module.name || module.code }) ?? `${module.name || module.code}: visible modules require visible prerequisites.`), selection: moduleSelection });
       }
       checkCode(
         moduleCodes,
@@ -300,7 +302,7 @@ export function validateDocument(
         `module-${module.clientKey}-code`
       );
       if (dimension.aggregationRule === "WEIGHTED_AVERAGE" && (!Number.isFinite(module.weight) || module.weight <= 0)) {
-        add({ step: "structure", severity: "error", message: "Module weight is required and must be greater than zero.", selection: dimensionSelection, tab: "modules", field: `module-${module.clientKey}-weight` });
+        add({ step: "structure", severity: "error", message: (translate?.("moduleWeightInvalid") ?? "Module weight is required and must be greater than zero."), selection: dimensionSelection, tab: "modules", field: `module-${module.clientKey}-weight` });
       }
       if (!module.name.trim()) {
         add({
@@ -319,7 +321,7 @@ export function validateDocument(
           selection: moduleSelection,
         });
       }
-      for (const message of [...conditionalGatingIssues(module.conditionalGatingRules, gatingChildren(document, module.clientKey)), ...scoreLimitIssues(module)]) {
+      for (const message of [...conditionalGatingIssues(module.conditionalGatingRules, gatingChildren(document, module.clientKey), translate), ...scoreLimitIssues(module, translate)]) {
         add({ step: "structure", severity: "error", message, selection: moduleSelection });
       }
       if (
@@ -328,7 +330,7 @@ export function validateDocument(
         add({
           step: "structure",
           severity: "error",
-          message: `Module ${moduleIndex + 1} has an invalid gating rule. Use percentages between 0 and 100.`,
+          message: (translate?.("moduleGatingInvalid", { number: moduleIndex + 1 }) ?? `Module ${moduleIndex + 1} has an invalid gating rule. Use percentages between 0 and 100.`),
           selection: moduleSelection,
         });
       }
@@ -338,7 +340,7 @@ export function validateDocument(
           type: "practice",
           key: practice.clientKey,
         };
-        for (const message of [...conditionalGatingIssues(practice.conditionalGatingRules, gatingChildren(document, practice.clientKey)), ...scoreLimitIssues(practice)]) {
+        for (const message of [...conditionalGatingIssues(practice.conditionalGatingRules, gatingChildren(document, practice.clientKey), translate), ...scoreLimitIssues(practice, translate)]) {
           add({ step: "structure", severity: "error", message, selection: practiceSelection });
         }
         if (
@@ -347,7 +349,7 @@ export function validateDocument(
           add({
             step: "structure",
             severity: "error",
-            message: `Practice ${practiceIndex + 1} has an invalid gating rule. Use percentages between 0 and 100.`,
+            message: (translate?.("practiceGatingInvalid", { number: practiceIndex + 1 }) ?? `Practice ${practiceIndex + 1} has an invalid gating rule. Use percentages between 0 and 100.`),
             selection: practiceSelection,
           });
         }
@@ -360,7 +362,7 @@ export function validateDocument(
           `practice-${practice.clientKey}-code`
         );
         if (module.aggregationRule === "WEIGHTED_AVERAGE" && (!Number.isFinite(practice.weight) || practice.weight <= 0)) {
-          add({ step: "structure", severity: "error", message: "Practice weight is required and must be greater than zero.", selection: moduleSelection, tab: "practices", field: `practice-${practice.clientKey}-weight` });
+          add({ step: "structure", severity: "error", message: (translate?.("practiceWeightInvalid") ?? "Practice weight is required and must be greater than zero."), selection: moduleSelection, tab: "practices", field: `practice-${practice.clientKey}-weight` });
         }
         if (!practice.name.trim()) {
           add({
@@ -379,11 +381,10 @@ export function validateDocument(
             selection: practiceSelection,
           });
         }
-        for (const message of branchingIssues(practice.questions, practice.evidenceRequirements)) {
-          const question = practice.questions.find(candidate => message.startsWith(`${candidate.code}:`));
+        branchingIssues(practice.questions, practice.evidenceRequirements, translate, (message, question) => {
           add({ step: "structure", severity: "error", message, selection: practiceSelection,
             ...(question && { questionKey: question.clientKey, field: `question-${question.clientKey}-dependency` }) });
-        }
+        });
         const requirements = practice.evidenceRequirements ?? [];
         if (requirements.length > 50 || requirements.some(item => !validCode(item.code) || !item.name.trim()
             || item.name.length > TEXT_LIMITS.name || item.instructions.length > TEXT_LIMITS.evidenceDescription
@@ -400,7 +401,7 @@ export function validateDocument(
         practice.questions.forEach((question, questionIndex) => {
           const firstQuestionIssue = issues.length;
           if (practice.aggregationRule === "WEIGHTED_AVERAGE" && (!Number.isFinite(question.weight) || question.weight < 0 || (question.required && question.weight === 0))) {
-            add({ step: "structure", severity: "error", message: question.required ? "Required question weight must be greater than zero." : "Question weight is required and must be zero or greater.", selection: practiceSelection, tab: "questions", field: `question-${question.clientKey}-weight` });
+            add({ step: "structure", severity: "error", message: question.required ? (translate?.("requiredQuestionWeightInvalid") ?? "Required question weight must be greater than zero.") : (translate?.("questionWeightInvalid") ?? "Question weight is required and must be zero or greater."), selection: practiceSelection, tab: "questions", field: `question-${question.clientKey}-weight` });
           }
           checkCode(
             questionCodes,
@@ -475,7 +476,7 @@ export function validateDocument(
             });
           }
           if (!question.dependsOnQuestionCode && question.dependencyCondition) {
-            add({ step: "structure", severity: "error", message: "Select a parent question for these activation answers.", selection: practiceSelection, field: `question-${question.clientKey}-dependency` });
+            add({ step: "structure", severity: "error", message: translate?.("dependencyParentRequired") ?? "Select a parent question for these activation answers.", selection: practiceSelection, field: `question-${question.clientKey}-dependency` });
           }
           if (question.dependsOnQuestionCode) {
             const parent = practice.questions.find(
@@ -487,15 +488,15 @@ export function validateDocument(
               add({
                 step: "structure",
                 severity: "error",
-                message: `${question.code} has a broken dependency.`,
+                message: (translate?.("dependencyBroken", { code: question.code }) ?? `${question.code} has a broken dependency.`),
                 selection: practiceSelection,
                 field: `question-${question.clientKey}-dependency`,
               });
-            } else if (parent && dependencyConditionError(parent, question.dependencyCondition)) {
+            } else if (parent && dependencyConditionError(parent, question.dependencyCondition, translate)) {
               add({
                 step: "structure",
                 severity: "error",
-                message: `${question.code}: ${dependencyConditionError(parent, question.dependencyCondition)}`,
+                message: `${question.code}: ${dependencyConditionError(parent, question.dependencyCondition, translate)}`,
                 selection: practiceSelection,
                 field: `question-${question.clientKey}-dependency`,
               });
@@ -509,7 +510,7 @@ export function validateDocument(
               add({
                 step: "structure",
                 severity: "error",
-                message: `${question.code} creates a dependency cycle.`,
+                message: (translate?.("dependencyCycle", { code: question.code }) ?? `${question.code} creates a dependency cycle.`),
                 selection: practiceSelection,
                 field: `question-${question.clientKey}-dependency`,
               });

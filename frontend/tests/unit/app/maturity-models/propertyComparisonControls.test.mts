@@ -1,3 +1,7 @@
+import { createTranslator, createFormatter } from "next-intl";
+const messages = JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const t = createTranslator({ locale: "en", messages, namespace: "editor" });
+const format = createFormatter({ locale: "en" });
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,6 +18,7 @@ function harness() {
   const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
   let active: any;
   const localRequire = (name: string) => {
+    if (name === "next-intl") return { useTranslations: () => t, useFormatter: () => format };
     if (name === "react") return {
       useState: (initial: any) => [active ?? initial, (next: any) => { active = next; }],
       useRef: (initial: any) => ({ current: initial }), useEffect: () => {},

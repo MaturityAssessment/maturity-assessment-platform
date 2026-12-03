@@ -1,9 +1,10 @@
+import { createTranslator } from "next-intl";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createEmptyDocument, emptyModule, hydrateDocument, serializeDocument } from "../../../../src/app/maturity-models/editor/model/editorDocument.ts";
 import { updateModule, reorderModule, deleteModule } from "../../../../src/app/maturity-models/editor/model/editorMutations.ts";
-import { moduleRelationshipIssues, normalizeModuleRelationships, planModuleVisibility } from "../../../../src/app/maturity-models/editor/model/moduleRelationships.ts";
+import { ModuleRelationshipError, moduleRelationshipIssues, normalizeModuleRelationships, planModuleVisibility } from "../../../../src/app/maturity-models/editor/model/moduleRelationships.ts";
 import { compareDocuments } from "../../../../src/app/maturity-models/editor/model/editorChanges.ts";
 import { revertEditorChange } from "../../../../src/app/maturity-models/editor/model/editorRevert.ts";
 import type { ModelEditorModule } from "../../../../src/api/types.ts";
@@ -126,4 +127,28 @@ test("combined graph validation agrees with exhaustive visibility assignments", 
     }
     assert.equal(moduleRelationshipIssues(modules).some((issue) => issue.kind === "structure"), possible.size !== 4, `sample ${sample}`);
   }
+});
+
+
+test("relationship failures retain canonical parameters for display in either language", () => {
+  const { modules } = fixture();
+  modules[1].prerequisiteModuleCodes = [modules[0].code];
+  modules[0].visible = modules[1].visible = true;
+  const before = structuredClone(modules);
+  let failure: ModuleRelationshipError | undefined;
+  try { planModuleVisibility(modules, modules[0].code, false); } catch (error) {
+    assert.ok(error instanceof ModuleRelationshipError);
+    failure = error;
+  }
+  assert.ok(failure);
+  assert.equal(failure.issue.messageKey, "cannotHideRequired");
+  assert.deepEqual(failure.issue.values, { required: modules[0].code.toLowerCase(), name: modules[1].name, path: `${modules[1].code} → ${modules[0].code}` });
+  const texts = (["en", "pt-PT"] as const).map(locale => {
+    const messages = JSON.parse(readFileSync(new URL(`../../../../messages/${locale}.json`, import.meta.url), "utf8"));
+    const t = createTranslator({ locale, messages, namespace: "editor" });
+    return t(failure!.issue.messageKey, failure!.issue.values);
+  });
+  assert.match(texts[0], /Hide dependent modules first/);
+  assert.match(texts[1], /Oculte primeiro os módulos dependentes/);
+  assert.deepEqual(modules, before, "failed changes and their translations do not mutate the graph");
 });

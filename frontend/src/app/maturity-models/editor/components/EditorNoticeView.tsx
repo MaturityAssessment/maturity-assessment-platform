@@ -6,7 +6,7 @@ export default function EditorNoticeView({ notice, onDismiss }: { notice: Editor
   const t = useTranslations("editor");
   return (
     <div className="mb-5">
-      <Notice type={notice.type} message={notice.messageKey ? t(notice.messageKey) : notice.message} onDismiss={onDismiss} durationMs={notice.type === "error" ? null : undefined} />
+      <Notice type={notice.type} message={notice.messageKey ? t(notice.messageKey, notice.messageValues) : notice.message} onDismiss={onDismiss} durationMs={notice.type === "error" ? null : undefined} />
       {Boolean(notice.details?.length) && (
         <div role="alert" className="max-h-96 overflow-auto rounded-lg border border-red-200 bg-white">
           <table className="w-full text-left text-sm">

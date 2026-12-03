@@ -181,3 +181,12 @@ L07 can now translate the evaluation queue and `app/assessment/evaluation/` cont
 - Passed catalogs, typecheck, 69 test files, changed-runtime lint, Storybook build, browser-script syntax and diff checks.
 - Focused L10A and existing Settings checkpoints passed on dev: drafts/baselines, errors, reordering, open questions, fractional scores, evidence settings, exit/sign-out guards and 360px layouts. No locale-triggered API calls; nested switches isolate state, with normal interaction checked separately.
 - APIs are fixtures; Portuguese remains development-only. Production build is due at L10C; known L12A lint violations remain. Next: **L10B**; extend the narrow validation translator through rule callers, leaving central/import/review/profile work for L10C.
+
+
+## L10B completion evidence and L10C handoff
+
+- **Complete — 3 December 2026:** EN/PT aggregation, weights, mapping, completion/gating, score limits, nested dependencies, relationships/badges, summaries and accessibility. Canonical rules and authored defaults are preserved.
+- Relationship/prerequisite notices retain keys/parameters; branching issues supply question identity directly. Corrected six baseline lint violations in the edited relationship helper; two remain for L12A.
+- Passed catalogs, typecheck, 69 test files, changed-runtime lint, Storybook, script syntax and diff checks. Contract tests cover atomic keyed errors and localized dependency summaries.
+- L10B/L10A browser checkpoints passed on dev: nested drafts/free-entry input, bilingual invalid/stale rules, unchanged drafts/baselines, canonical fractions/outcomes, atomic notices, no locale refetch and 360px layouts. Nested switches isolate state; ordinary Settings interaction is also covered.
+- APIs are fixtures; Portuguese stays development-only. Broader assessment check stops at an unrelated transient submission-URL assertion recorded for L12A. Next: **L10C** central/import/review/profile callers, remaining English defaults and the L10 production build.

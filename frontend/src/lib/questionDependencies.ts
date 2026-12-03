@@ -1,5 +1,6 @@
-import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
 import type { DependencyCondition, Question } from "../api/types.ts";
+
+export type DependencyTranslator = (key: "dependencyParentRequired" | "dependencyTypeChanged" | "dependencyAnswerRequired" | "dependencyAnswersUnique" | "dependencyAnswerMissing") => string;
 
 type Parent = Pick<Question, "type" | "choices" | "scalePointCount">;
 
@@ -9,22 +10,22 @@ export function defaultDependencyCondition(type: Question["type"]): DependencyCo
   if (type === "likert") return { type, points: [] };
 }
 
-export function dependencyConditionError(parent: Parent | undefined, condition: DependencyCondition | null | undefined) {
-  if (!parent) return condition ? "Select a parent question for these activation answers." : undefined;
+export function dependencyConditionError(parent: Parent | undefined, condition: DependencyCondition | null | undefined, t?: DependencyTranslator) {
+  if (!parent) return condition ? (t?.("dependencyParentRequired") ?? "Select a parent question for these activation answers.") : undefined;
   condition ??= parent.type === "boolean" ? { type: "boolean", answers: [true] } : undefined;
-  if (!condition || condition.type !== parent.type) return "Select activation answers for the parent question's current type.";
+  if (!condition || condition.type !== parent.type) return (t?.("dependencyTypeChanged") ?? "Select activation answers for the parent question's current type.");
   let values: unknown[];
   if (condition.type === "boolean") values = condition.answers;
   else if (condition.type === "multiple_choice") values = condition.optionIds;
   else values = condition.points;
-  if (!Array.isArray(values) || !values.length) return "Select at least one answer that activates this question.";
-  if (new Set(values).size !== values.length) return "Activation answers must be unique.";
+  if (!Array.isArray(values) || !values.length) return (t?.("dependencyAnswerRequired") ?? "Select at least one answer that activates this question.");
+  if (new Set(values).size !== values.length) return (t?.("dependencyAnswersUnique") ?? "Activation answers must be unique.");
   const valid = condition.type === "boolean"
     ? values.every((value) => typeof value === "boolean")
     : condition.type === "multiple_choice"
       ? values.every((value) => typeof value === "string" && parent.choices?.some((choice) => choice.id === value))
       : values.every((value) => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= (parent.scalePointCount ?? 5));
-  return valid ? undefined : "An activation answer is no longer available. Update the dependency.";
+  return valid ? undefined : (t?.("dependencyAnswerMissing") ?? "An activation answer is no longer available. Update the dependency.");
 }
 
 export function dependencyMatches(parent: Parent, condition: DependencyCondition | null | undefined, value: unknown) {
@@ -53,14 +54,14 @@ export function dependencyMatches(parent: Parent, condition: DependencyCondition
   return Boolean(option?.id && condition.optionIds.includes(option.id));
 }
 
-export function dependencySummary(parent: (Parent & { code?: string }) | undefined, condition: DependencyCondition | null | undefined, ta?: AssessmentTranslator) {
-  if (!parent) return ta ? ta("dependencyAttention") : "Dependency needs attention";
-  if (dependencyConditionError(parent, condition)) return ta ? ta("dependencyUpdate", { parent: parent.code || ta("relatedQuestion") }) : `Update activation answers for ${parent.code || "the related question"}`;
+export function dependencySummary(parent: (Parent & { code?: string }) | undefined, condition: DependencyCondition | null | undefined, ta: (key: "dependencyAttention" | "dependencyUpdate" | "relatedQuestion" | "booleanYes" | "booleanNo" | "untitledOption" | "dependencyActive" | "orSeparator", values?: Record<string, string | number>) => string) {
+  if (!parent) return ta("dependencyAttention");
+  if (dependencyConditionError(parent, condition)) return ta("dependencyUpdate", { parent: parent.code || ta("relatedQuestion") });
   condition ??= { type: "boolean", answers: [true] };
-  const labels = condition.type === "boolean" ? condition.answers.map((answer) => answer ? (ta ? ta("booleanYes") : "Yes") : (ta ? ta("booleanNo") : "No"))
+  const labels = condition.type === "boolean" ? condition.answers.map(answer => ta(answer ? "booleanYes" : "booleanNo"))
     : condition.type === "likert" ? condition.points.map(String)
-      : condition.optionIds.map((id) => parent.choices?.find((choice) => choice.id === id)?.label || (ta ? ta("untitledOption") : "Untitled option"));
-  return ta ? ta("dependencyActive", { parent: parent.code || ta("relatedQuestion"), answers: labels.join(ta("orSeparator")) }) : `Active when ${parent.code || "the related question"} is answered ${labels.join(" or ")}`;
+      : condition.optionIds.map(id => parent.choices?.find(choice => choice.id === id)?.label || ta("untitledOption"));
+  return ta("dependencyActive", { parent: parent.code || ta("relatedQuestion"), answers: labels.join(ta("orSeparator")) });
 }
 
 export function isDependencyParent(parent: Pick<Question, "id" | "code">, child: Pick<Question, "dependsOnQuestionId" | "dependsOnQuestionCode">) {

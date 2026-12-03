@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { useState } from "react";
 import { inputClass } from "./FormFields";
 
@@ -10,6 +12,7 @@ export default function WeightInput({ id, value, onChange, className = "", allow
   className?: string;
   allowZero?: boolean;
 }) {
+  const t = useTranslations("editor");
   const [focused, setFocused] = useState(false);
   const invalid = !Number.isFinite(value) || (allowZero ? value < 0 : value <= 0);
   const showError = invalid && !focused;
@@ -32,7 +35,7 @@ export default function WeightInput({ id, value, onChange, className = "", allow
       />
       {showError && (
         <span id={`${id}-error`} role="alert" className="mt-1 block text-xs font-normal text-red-600">
-          {allowZero ? "Weight is required and must be zero or greater." : "Weight is required and must be greater than zero."}
+          {allowZero ? t("weightNonnegative") : t("weightPositive")}
         </span>
       )}
     </span>

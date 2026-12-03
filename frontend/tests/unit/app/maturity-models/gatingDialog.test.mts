@@ -1,3 +1,7 @@
+import { createTranslator, createFormatter } from "next-intl";
+const messages = JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const t = createTranslator({ locale: "en", messages, namespace: "editor" });
+const format = createFormatter({ locale: "en" });
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,6 +18,7 @@ function harness(initial: any = {}) {
   const exports: any = {};
   const code = ts.transpileModule(readFileSync(new URL("../../../../src/app/maturity-models/editor/components/GatingRuleField.tsx", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   const localRequire = (name: string) => {
+    if (name === "next-intl") return { useTranslations: () => t, useFormatter: () => format };
     if (name === "react") return { ...React, useState: (initial: any) => {
       const index = cursor++;
       if (!(index in cells)) cells[index] = initial;

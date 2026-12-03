@@ -41,7 +41,7 @@ export default function ModuleEditor({
   const moduleIndex = dimension.modules.findIndex(
     (candidate) => candidate.clientKey === module.clientKey
   );
-  const badges = getModuleBadges(dimension, module);
+  const badges = getModuleBadges(dimension, module, t);
 
   const update = (next: ModelEditorModule) =>
     commands.updateModule(dimension.clientKey, module.clientKey, next);
@@ -83,8 +83,8 @@ export default function ModuleEditor({
           commands.deleteModule(dimension.clientKey, module.clientKey);
         }}
       />
-      {badges.length > 0 && <section aria-label="Informational module badges" className="mb-5">
-        <p className="mb-2 text-xs font-medium text-gray-500">Editor notes</p>
+      {badges.length > 0 && <section aria-label={t("moduleBadges")} className="mb-5">
+        <p className="mb-2 text-xs font-medium text-gray-500">{t("editorNotes")}</p>
         <div className="flex flex-wrap gap-2">
           {badges.map((badge, index) => <Badge key={`${badge.key}:${index}`} color={badge.color} title={badge.title} className="max-w-full whitespace-normal break-words">{badge.label}</Badge>)}
         </div>
@@ -191,13 +191,13 @@ export default function ModuleEditor({
             content: (
               <>
                 <EditorSectionHeading
-                  title="Score calculation"
-                  description="Choose how practice scores combine into the module score."
+                  title={t("scoreCalculation")}
+                  description={t("practiceScoringHelp")}
                 />
                 <AggregationRuleField
                   cards
                   id={`module-${module.clientKey}-aggregation-rule`}
-                  label="Practice aggregation rule"
+                  label={t("practiceAggregation")}
                   value={module.aggregationRule}
                   onChange={(aggregationRule) =>
                     update({ ...module, aggregationRule })

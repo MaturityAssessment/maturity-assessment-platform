@@ -1,3 +1,4 @@
+import { createTranslator, createFormatter } from "next-intl";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -6,11 +7,13 @@ import ts from "typescript";
 import * as limits from "../../../../src/app/maturity-models/editor/model/scoreLimits.ts";
 
 const require = createRequire(import.meta.url);
+const t = createTranslator({ locale: "en", messages: JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8")), namespace: "editor" });
+const format = createFormatter({ locale: "en" });
 const exports: any = {};
 const code = ts.transpileModule(readFileSync(new URL("../../../../src/app/maturity-models/editor/components/ScoreLimitFields.tsx", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-new Function("require", "exports", code)((name: string) => name === "../model/scoreLimits.ts" ? limits : name === "./FormFields" ? { inputClass: "" } : require(name), exports);
+new Function("require", "exports", code)((name: string) => name === "next-intl" ? { useTranslations: () => t, useFormatter: () => format } : name === "../model/scoreLimits.ts" ? limits : name === "./FormFields" ? { inputClass: "" } : require(name), exports);
 const text = (node: any): string => node == null || typeof node === "boolean" ? "" : typeof node !== "object" ? String(node) : Array.isArray(node) ? node.map(text).join("") : text(node.props?.children);
 const nodes = (node: any): any[] => !node || typeof node !== "object" ? [] : Array.isArray(node) ? node.flatMap(nodes) : [node, ...nodes(node.props?.children)];
 const flag = { name: "Check", quantifier: "any", state: "computed", effect: "flagForReview" };

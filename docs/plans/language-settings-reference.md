@@ -135,7 +135,9 @@ Use live backend integration where available; fixture-only results cannot establ
 
 ## Known baseline and browser tools
 
-Recorded baseline: eight `@next/next/no-assign-module-variable` violations at `app/assessment/assessmentModulePrerequisites.ts:22`, `app/maturity-models/editor/model/modulePrerequisites.ts:8`, and `app/maturity-models/editor/model/moduleRelationships.ts:44,61,74,89,114,120`. Line numbers may move. Do not rerun known failures repeatedly, weaken lint rules or count a diagnostic `--no-lint` build as a clean standard build. If the baseline changes, update this one note. L12A owns correction unless an earlier slice edits those lines.
+Recorded baseline: two remaining `@next/next/no-assign-module-variable` violations at `app/assessment/assessmentModulePrerequisites.ts:22` and `app/maturity-models/editor/model/modulePrerequisites.ts:8`. L10B corrected the six violations in `app/maturity-models/editor/model/moduleRelationships.ts` while editing that helper. Line numbers may move. Do not rerun known failures repeatedly, weaken lint rules or count a diagnostic `--no-lint` build as a clean standard build. If the baseline changes, update this one note. L12A owns correction unless an earlier slice edits those lines.
+
+L12A checkpoint finding from L10B: the broader assessment browser check passes its language/state sections, then `check-language-assessment.cjs` expects `/dashboard?submitted=completed&assessmentId=42` after shared submission. `app/dashboard/page.tsx` intentionally consumes and removes those query parameters. Check a stable submission result instead of that transient URL before L12B; no assessment behavior was changed in L10B.
 
 Existing checkpoints: `frontend/scripts/check-language-{settings,auth,discovery,assessment}.cjs`. They use an existing Playwright installation, a real locale Server Action and isolated mocked API responses. No backend data is created. Example, from `frontend`, against the chosen current server:
 

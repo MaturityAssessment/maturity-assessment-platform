@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { createTranslator } from "next-intl";
+const messages = JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const t = createTranslator({ locale: "en", messages, namespace: "editor" });
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createEmptyDocument, emptyModule, hydrateDocument, serializeDocument } from "../../../../src/app/maturity-models/editor/model/editorDocument.ts";
@@ -53,7 +57,7 @@ test("renaming and reordering targets preserve note identity without false revie
   modules[0].substitutesModuleCodes = [modules[2].code];
   const renamed = updateModule(document, dimension.clientKey, modules[1].clientKey, { ...modules[1], code: "M02_RENAMED", name: "Renamed target" });
   assert.deepEqual(renamed.dimensions[0].modules[0].reinforcesModuleCodes, ["M02_RENAMED"]);
-  assert.equal(getModuleBadges(renamed.dimensions[0], renamed.dimensions[0].modules[0])[0].label, "Reinforces Renamed target");
+  assert.equal(getModuleBadges(renamed.dimensions[0], renamed.dimensions[0].modules[0], t)[0].label, "Reinforces Renamed target");
   const reordered = reorderModule(renamed, dimension.clientKey, modules[2].clientKey, modules[0].clientKey);
   const [gamma, alpha, beta] = reordered.dimensions[0].modules;
   assert.deepEqual(alpha.reinforcesModuleCodes, [beta.code]);
@@ -88,6 +92,6 @@ test("display labels resolve targets but informational badges never enter the si
   modules[0].mandatoryBadge = true;
   modules[0].reinforcesModuleCodes = [modules[1].code];
   modules[0].substitutesModuleCodes = [modules[2].code];
-  assert.deepEqual(getModuleBadges(dimension, modules[0]).map((badge) => badge.label), ["Mandatory", "Reinforces BETA", "Substitutes GAMMA"]);
+  assert.deepEqual(getModuleBadges(dimension, modules[0], t).map((badge) => badge.label), ["Mandatory", "Reinforces BETA", "Substitutes GAMMA"]);
   assert.doesNotMatch(JSON.stringify(buildOutlineTree(document)), /mandatoryBadge|reinforcesModuleCodes|substitutesModuleCodes|Mandatory|Reinforces|Substitutes/);
 });
