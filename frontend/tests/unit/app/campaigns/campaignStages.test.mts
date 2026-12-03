@@ -1,4 +1,6 @@
 import test from "node:test";
+import { createTranslator } from "next-intl";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   answeredPercent,
@@ -9,6 +11,8 @@ import {
   sortByStage,
   stageLabel,
 } from "../../../../src/app/campaigns/campaignStages.ts";
+
+const t = createTranslator({ locale: "en", messages: JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8")), namespace: "campaigns" });
 
 const NOW = Date.parse("2026-12-01T12:00:00Z");
 const daysAgo = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
@@ -35,9 +39,9 @@ test("counts every stage, including empty ones", () => {
 });
 
 test("labels change with mode and deadline", () => {
-  assert.equal(stageLabel("waiting", "SHARED_ORGANIZATION", false), "Not accepted yet");
-  assert.equal(stageLabel("waiting", "INDIVIDUAL", true), "Never started");
-  assert.equal(stageLabel("answering", "INDIVIDUAL", true), "Not submitted, now read-only");
+  assert.equal(stageLabel("waiting", "SHARED_ORGANIZATION", false, t), "Not accepted yet");
+  assert.equal(stageLabel("waiting", "INDIVIDUAL", true, t), "Never started");
+  assert.equal(stageLabel("answering", "INDIVIDUAL", true, t), "Not submitted, now read-only");
 });
 
 test("flags slow acceptance and returned work before the deadline", () => {

@@ -163,3 +163,12 @@ L07 can now translate the evaluation queue and `app/assessment/evaluation/` cont
 - Fixed mobile profile overflow, stable heading IDs, asynchronous clipboard fallback language and rejected-target concealment; CSS percentages stay canonical.
 - Passed catalogs, typecheck, 69 unit-test files, changed-runtime lint, four backend service/advice contracts and diff checks. `LANGUAGE_CHECK_SLICE=L09A` in `check-language-discovery.cjs` passed against the current dev server: EN/PT drafts, errors, exact payloads, filters, previews, pending actions and 360px layouts.
 - APIs are fixtures; nested dialog switches isolate state, with normal controls checked separately. Production build is due at **L09B**; the known L12A lint blocker remains. L09B owns overview/results/charts and remaining English helper callers. Portuguese stays development-only until L12B.
+
+
+## L09B completion evidence and L10A handoff
+
+- **Complete — 3 December 2026.** Campaign overview/progress/results, stage and pace charts now display EN/PT summaries, axes, legends, tooltips, accessibility text and locale-aware scores/dates. Authored content, canonical ordering, aggregation and profile values are preserved.
+- Removed temporary English UI defaults from campaign helpers. Fixed hidden accessibility text escaping the results table’s scroll container at narrow widths; workbook implementation stays unchanged.
+- Passed `check:messages`, `typecheck`, `yarn test` (69 files), changed-runtime lint, browser-script syntax checks and `git diff --check`.
+- Focused L09B and L09A regression checkpoints passed on diagnostic production builds: retained tabs/filters/profile drafts, stable chart geometry/order, local timestamp meaning, canonical fractions, representative errors and 360px layouts. Downloaded EN/PT workbook sheets and schemas matched exactly.
+- Standard build compiled, then hit the known eight L12A lint violations; current `--no-lint` production build passed. APIs remain fixtures; Portuguese stays development-only. Next: **L10A**.

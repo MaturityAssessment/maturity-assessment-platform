@@ -104,7 +104,7 @@ test("rejected account requests conceal identity and disable acceptance and reis
   dashboard.render();await settle();dashboard.render();assert.equal(dashboard.all().filter(e=>e.type==="button").length,0);
   assert.match(text(dashboard.render()),/Rejected account/);assert.match(text(dashboard.render()),/invitation cannot be accepted/);
   const { canCopyInvitation, targetName } = await import("../../../../src/app/campaigns/campaignStages.ts");
-  assert.equal(canCopyInvitation(assignment as any,false),false);assert.equal(targetName({...assignment,email:"hidden@example.test"} as any),"Rejected account");
+  assert.equal(canCopyInvitation(assignment as any,false),false);assert.equal(targetName({...assignment,email:"hidden@example.test"} as any, createTranslator({ locale: "en", messages: l06Messages, namespace: "campaigns" })),"Rejected account");
 });
 test("requested-assignment export keeps rejected targets anonymous with their historical IDs",()=>{
   const sheets:any[]=[];const xlsx={utils:{book_new:()=>({}),aoa_to_sheet:(rows:any)=>({rows}),json_to_sheet:(rows:any)=>({rows}),book_append_sheet:(_book:any,sheet:any,name:string)=>sheets.push({name,...sheet})},writeFile(){}};

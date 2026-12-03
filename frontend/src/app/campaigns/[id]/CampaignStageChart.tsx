@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import type { CampaignMode, CampaignParticipant } from "@/api/types";
 import { cn } from "@/lib/utils";
 import {
@@ -33,6 +34,8 @@ const MAX_BLOCK_WIDTH = 120;
 export default function CampaignStageChart({ participants, mode, ended, onSelect }: {
   participants: CampaignParticipant[]; mode: CampaignMode; ended: boolean; onSelect: (stage: CampaignStage) => void;
 }) {
+  const t = useTranslations("campaigns");
+  const format = useFormatter();
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {
@@ -53,13 +56,13 @@ export default function CampaignStageChart({ participants, mode, ended, onSelect
     <div className="space-y-3">
       <div ref={containerRef}>
         {individual ? (
-          <div role="group" aria-label="Requested assessments, one block each" className="grid h-14" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`, gap: BLOCK_GAP, maxWidth: total * MAX_BLOCK_WIDTH + (total - 1) * BLOCK_GAP }}>
+          <div role="group" aria-label={t("stageIndividualSummary")} className="grid h-14" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`, gap: BLOCK_GAP, maxWidth: total * MAX_BLOCK_WIDTH + (total - 1) * BLOCK_GAP }}>
             {sortByStage(participants).map(participant => {
               const stage = participantStage(participant);
-              const name = targetName(participant);
+              const name = targetName(participant, t);
               return (
-                <button key={participant.id} type="button" title={`${name}: ${stageLabel(stage, mode, ended)}`}
-                  aria-label={`${name}, ${stageLabel(stage, mode, ended)}`} onClick={() => onSelect(stage)}
+                <button key={participant.id} type="button" title={t("stageParticipant", { name, stage: stageLabel(stage, mode, ended, t) })}
+                  aria-label={t("stageParticipant", { name, stage: stageLabel(stage, mode, ended, t) })} onClick={() => onSelect(stage)}
                   className={cn("flex items-center justify-center rounded-lg text-[13px] font-bold transition hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2", STAGE_STYLES[stage])}>
                   {initials(name)}
                 </button>
@@ -67,14 +70,14 @@ export default function CampaignStageChart({ participants, mode, ended, onSelect
             })}
           </div>
         ) : (
-          <div role="group" aria-label="Requested assessments by stage" className="flex h-14" style={{ gap: 4 }}>
+          <div role="group" aria-label={t("stageGroupedSummary")} className="flex h-14" style={{ gap: 4 }}>
             {stages.map(stage => (
               <button key={stage} type="button" onClick={() => onSelect(stage)} style={{ flexGrow: counts[stage], flexBasis: 0 }}
-                title={`${stageLabel(stage, mode, ended)}: ${counts[stage]}`}
-                aria-label={`${stageLabel(stage, mode, ended)}, ${counts[stage]} of ${total}, ${percent(counts[stage])} percent`}
-                className={cn("flex min-w-8 flex-col items-start justify-center overflow-hidden whitespace-nowrap rounded-lg px-3 text-left text-[15px] font-bold transition hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2", STAGE_STYLES[stage])}>
-                {counts[stage]}
-                <span className="text-xs font-semibold opacity-90">{percent(counts[stage])}%</span>
+                title={t("stageCount", { stage: stageLabel(stage, mode, ended, t), count: counts[stage] })}
+                aria-label={t("stageShare", { stage: stageLabel(stage, mode, ended, t), count: counts[stage], total, percent: format.number(percent(counts[stage]) / 100, { style: "percent", maximumFractionDigits: 0 }) })}
+                className={cn("flex min-w-8 flex-col items-start justify-center overflow-hidden whitespace-nowrap rounded-lg px-1 text-left sm:px-3 text-[15px] font-bold transition hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2", STAGE_STYLES[stage])}>
+                {format.number(counts[stage])}
+                <span className="text-xs font-semibold opacity-90">{format.number(percent(counts[stage]) / 100, { style: "percent", maximumFractionDigits: 0 })}</span>
               </button>
             ))}
           </div>
@@ -84,7 +87,7 @@ export default function CampaignStageChart({ participants, mode, ended, onSelect
         {stages.map(stage => (
           <button key={stage} type="button" onClick={() => onSelect(stage)}
             className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
-            <StageSwatch stage={stage} className="h-3.5 w-3.5" />{stageLabel(stage, mode, ended)} <strong className="text-slate-900">{counts[stage]}</strong>
+            <StageSwatch stage={stage} className="h-3.5 w-3.5" />{stageLabel(stage, mode, ended, t)} <strong className="text-slate-900">{format.number(counts[stage])}</strong>
           </button>
         ))}
       </div>

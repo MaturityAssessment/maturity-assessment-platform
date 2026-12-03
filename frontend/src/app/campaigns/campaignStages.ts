@@ -25,26 +25,15 @@ export function participantStage(participant: CampaignParticipant): CampaignStag
   return participant.assessmentId ? "answering" : "waiting";
 }
 
-export function stageLabel(stage: CampaignStage, mode: CampaignMode, ended: boolean, t?: CampaignTranslator): string {
+export function stageLabel(stage: CampaignStage, mode: CampaignMode, ended: boolean, t: CampaignTranslator): string {
   const shared = mode === "SHARED_ORGANIZATION";
-  if (t) {
-    switch (stage) {
-      case "completed": return t("stageCompleted");
-      case "review": return t("stageReview");
-      case "returned": return t("stageReturned");
-      case "answering": return t(ended ? "stageFrozen" : "stageAnswering");
-      case "waiting": return t(shared ? (ended ? "stageNeverAccepted" : "stageWaitingShared") : (ended ? "stageNeverStarted" : "stageWaitingIndividual"));
-      case "closed": return t(shared ? "stageClosedShared" : "stageClosedIndividual");
-    }
-  }
-  // Remaining overview/chart callers migrate in L09B.
   switch (stage) {
-    case "completed": return "Completed";
-    case "review": return "Waiting for expert review";
-    case "returned": return "Returned for changes";
-    case "answering": return ended ? "Not submitted, now read-only" : "Being answered";
-    case "waiting": return shared ? (ended ? "Never accepted" : "Not accepted yet") : (ended ? "Never started" : "Not started yet");
-    case "closed": return shared ? "Declined" : "Declined or closed";
+    case "completed": return t("stageCompleted");
+    case "review": return t("stageReview");
+    case "returned": return t("stageReturned");
+    case "answering": return t(ended ? "stageFrozen" : "stageAnswering");
+    case "waiting": return t(shared ? (ended ? "stageNeverAccepted" : "stageWaitingShared") : (ended ? "stageNeverStarted" : "stageWaitingIndividual"));
+    case "closed": return t(shared ? "stageClosedShared" : "stageClosedIndividual");
   }
 }
 
@@ -56,14 +45,17 @@ export function countStages(participants: CampaignParticipant[]): Record<Campaig
 
 /** Participants sorted by stage, then by name, so equal stages sit together in charts and lists. */
 export function sortByStage(participants: CampaignParticipant[]): CampaignParticipant[] {
+  // Keep the original sort keys independent of display language, including missing/rejected identities.
+  const sortName = (participant: CampaignParticipant) => participant.recipientRejected ? "Rejected account"
+    : participant.displayName || participant.organizationName || participant.email || "Unnamed target";
   return [...participants].sort((left, right) =>
     CAMPAIGN_STAGES.indexOf(participantStage(left)) - CAMPAIGN_STAGES.indexOf(participantStage(right))
-    || targetName(left).localeCompare(targetName(right)));
+    || sortName(left).localeCompare(sortName(right)));
 }
 
-export function targetName(participant: CampaignParticipant, t?: CampaignTranslator): string {
-  if (participant.recipientRejected) return t ? t("rejectedAccount") : "Rejected account";
-  return participant.displayName || participant.organizationName || participant.email || (t ? t("unnamedTarget") : "Unnamed target");
+export function targetName(participant: CampaignParticipant, t: CampaignTranslator): string {
+  if (participant.recipientRejected) return t("rejectedAccount");
+  return participant.displayName || participant.organizationName || participant.email || t("unnamedTarget");
 }
 
 export function initials(name: string): string {

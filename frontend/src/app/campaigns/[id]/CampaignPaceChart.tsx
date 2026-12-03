@@ -1,4 +1,5 @@
 "use client";
+import { useLocale, useTranslations } from "next-intl";
 import type { CampaignDetail } from "@/api/types";
 import { formatDay } from "./campaignFormat";
 
@@ -17,6 +18,8 @@ export function paceProjection(submissions: number[], start: number, end: number
 }
 
 export default function CampaignPaceChart({ campaign, now = Date.now() }: { campaign: CampaignDetail; now?: number }) {
+  const t = useTranslations("campaigns");
+  const locale = useLocale();
   const total = campaign.participants.length;
   const start = Date.parse(campaign.createdAt);
   const end = Date.parse(campaign.endsAt);
@@ -38,21 +41,21 @@ export default function CampaignPaceChart({ campaign, now = Date.now() }: { camp
   return (
     <figure className="m-0">
       <figcaption className="text-sm text-slate-600">
-        {submitted} of {total} submitted so far.
-        {projected != null && <> At the current pace, about <strong className="text-slate-900">{projected}</strong> will be submitted by the deadline.</>}
+        {t("paceSubmitted", { submitted, total })}
+        {projected != null && <> {t.rich("paceProjection", { projected, strong: chunks => <strong className="text-slate-900">{chunks}</strong> })}</>}
       </figcaption>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="mt-3 block h-auto w-full" role="img"
-        aria-label={`${submitted} of ${total} submitted${projected != null ? `; about ${projected} expected by the deadline at the current pace` : ""}.`}>
+        aria-label={t("paceSummary", { submitted, total, projection: projected == null ? "none" : "available", projected: projected ?? 0 })}>
         <line x1={LEFT} x2={RIGHT} y1={BOTTOM} y2={BOTTOM} stroke="#e2e8f0" />
         <line x1={LEFT} x2={RIGHT} y1={TOP} y2={TOP} stroke="#cbd5e1" strokeDasharray="4 4" />
-        <text x={LEFT} y={TOP - 8} fontSize="12" fill="#64748b">All {total}</text>
+        <text x={LEFT} y={TOP - 8} fontSize="12" fill="#64748b">{t("paceAll", { total })}</text>
         <line x1={RIGHT} x2={RIGHT} y1={TOP} y2={BOTTOM} stroke="#0f172a" strokeWidth="1.5" />
-        <text x={RIGHT} y={BOTTOM + 22} fontSize="12" fill="#334155" textAnchor="end">Deadline, {formatDay(campaign.endsAt)}</text>
-        <text x={LEFT} y={BOTTOM + 22} fontSize="12" fill="#64748b">{formatDay(campaign.createdAt)}</text>
+        <text x={RIGHT} y={BOTTOM + 22} fontSize="12" fill="#334155" textAnchor="end">{t("paceDeadline", { date: formatDay(campaign.endsAt, locale) })}</text>
+        <text x={LEFT} y={BOTTOM + 22} fontSize="12" fill="#64748b">{formatDay(campaign.createdAt, locale)}</text>
         {now < end && (
           <>
             <line x1={x(now)} x2={x(now)} y1={TOP} y2={BOTTOM} stroke="#cbd5e1" />
-            {x(now) > LEFT + 90 && x(now) < RIGHT - 130 && <text x={x(now)} y={BOTTOM + 22} fontSize="12" fill="#64748b" textAnchor="middle">Today</text>}
+            {x(now) > LEFT + 90 && x(now) < RIGHT - 130 && <text x={x(now)} y={BOTTOM + 22} fontSize="12" fill="#64748b" textAnchor="middle">{t("paceToday")}</text>}
           </>
         )}
         <path d={steps.join(" ")} fill="none" stroke="#4f46e5" strokeWidth="2" strokeLinejoin="round" />
@@ -60,13 +63,13 @@ export default function CampaignPaceChart({ campaign, now = Date.now() }: { camp
           <>
             <line x1={x(now)} y1={y(submitted)} x2={RIGHT} y2={y(projected)} stroke="#4f46e5" strokeWidth="2" strokeDasharray="6 5" />
             <circle cx={RIGHT} cy={y(projected)} r="4" fill="#fff" stroke="#4f46e5" strokeWidth="2" />
-            <text x={RIGHT - 10} y={y(projected) - 10} fontSize="12" fontWeight="700" fill="#0f172a" textAnchor="end">about {projected}</text>
+            <text x={RIGHT - 10} y={y(projected) - 10} fontSize="12" fontWeight="700" fill="#0f172a" textAnchor="end">{t("paceAbout", { projected })}</text>
           </>
         )}
         <circle cx={x(last)} cy={y(submitted)} r="4" fill="#4f46e5" />
         {submissions.map((time, index) => (
           <circle key={`${time}-${index}`} cx={x(time)} cy={y(index + 1)} r="10" fill="transparent">
-            <title>{`${formatDay(new Date(time).toISOString())}: ${index + 1} submitted`}</title>
+            <title>{t("pacePoint", { date: formatDay(new Date(time).toISOString(), locale), submitted: index + 1 })}</title>
           </circle>
         ))}
       </svg>
