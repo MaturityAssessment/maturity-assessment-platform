@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -15,18 +17,21 @@ import { DashboardError } from "@/components/dashboard/DashboardStates";
 import CampaignsPanel from "./CampaignsPanel";
 
 export default function CampaignsPage() {
+  const t = useTranslations("campaigns");
+  const common = useTranslations("common");
+  const errorText = useTranslations("errors");
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
   const [campaigns, setCampaigns] = useState<CampaignSummary[]>([]);
   const [models, setModels] = useState<MaturityModelSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RequestErrorKey | null>(null);
   const [campaignToDelete, setCampaignToDelete] =
     useState<CampaignSummary | null>(null);
   const [deletingCampaignId, setDeletingCampaignId] = useState<number | null>(
     null
   );
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<RequestErrorKey | null>(null);
 
   const canManage = Boolean(user);
 
@@ -47,8 +52,7 @@ export default function CampaignsPage() {
     } catch (loadError: any) {
       console.error("Failed to load campaigns:", loadError);
       setError(
-        loadError.response?.data?.message ??
-          "Could not load campaigns. Please try again."
+        requestErrorKey(loadError, "campaignLoadList")
       );
     } finally {
       setLoading(false);
@@ -78,8 +82,7 @@ export default function CampaignsPage() {
     } catch (deletionError: any) {
       console.error("Failed to delete campaign:", deletionError);
       setDeleteError(
-        deletionError.response?.data?.message ??
-          "Could not delete the campaign. Please try again."
+        requestErrorKey(deletionError, "campaignDelete")
       );
     } finally {
       setDeletingCampaignId(null);
@@ -97,7 +100,7 @@ export default function CampaignsPage() {
       <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
         <main className="min-w-0 flex-1">
-          <PageLoading message="Loading campaigns..." />
+          <PageLoading message={t("loadingList")} />
         </main>
       </div>
     );
@@ -112,13 +115,13 @@ export default function CampaignsPage() {
             <header className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
-                  Assessment outreach
+                  {t("outreach")}
                 </p>
                 <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                  Campaigns
+                  {t("title")}
                 </h1>
                 <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                  Ask several organizations or people to assess themselves with the same model and deadline.
+                  {t("description")}
                 </p>
               </div>
               <Link
@@ -127,18 +130,18 @@ export default function CampaignsPage() {
                 className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
               >
                 <Plus className="h-4 w-4" />
-                New campaign
+                {t("new")}
               </Link>
             </header>
 
             {models.length === 0 && (
               <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                Activate a maturity model before creating a campaign.
+                {t("activateModel")}
               </div>
             )}
 
             {error ? (
-              <DashboardError message={error} onRetry={loadPage} />
+              <DashboardError message={errorText(error)} onRetry={loadPage} />
             ) : (
               <CampaignsPanel
                 campaigns={campaigns}
@@ -156,7 +159,7 @@ export default function CampaignsPage() {
       <Modal
         isOpen={campaignToDelete !== null}
         onClose={closeDeleteModal}
-        title="Delete campaign"
+        title={t("delete")}
         maxWidth="md"
         closeButtonDisabled={deletingCampaignId !== null}
         footer={
@@ -167,7 +170,7 @@ export default function CampaignsPage() {
               disabled={deletingCampaignId !== null}
               className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 disabled:opacity-50"
             >
-              Cancel
+              {common("actions.cancel")}
             </button>
             <button
               type="button"
@@ -175,25 +178,20 @@ export default function CampaignsPage() {
               disabled={deletingCampaignId !== null}
               className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:opacity-50"
             >
-              {deletingCampaignId !== null ? "Deleting..." : "Delete campaign"}
+              {deletingCampaignId !== null ? common("actions.deleting") : t("delete")}
             </button>
           </div>
         }
       >
         <p className="text-slate-700">
-          Are you sure you want to delete{" "}
-          <span className="font-semibold text-slate-900">
-            {campaignToDelete?.name}
-          </span>
-          ? This removes the campaign and its invitations and cannot be undone.
+          {t.rich("deleteConfirm", { name: chunks => <span className="font-semibold text-slate-900">{chunks}</span>, campaignName: campaignToDelete?.name ?? "" })}
         </p>
         <p className="mt-3 text-sm text-slate-500">
-          Campaigns with participant assessment activity cannot be deleted, so
-          their assessment history remains protected.
+          {t("deleteHistory")}
         </p>
         {deleteError && (
           <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
-            {deleteError}
+            {errorText(deleteError)}
           </p>
         )}
       </Modal>

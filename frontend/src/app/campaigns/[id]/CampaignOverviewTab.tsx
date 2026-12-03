@@ -161,7 +161,7 @@ function reasonText(reason: AttentionReason, shared: boolean, count: number) {
 function GroupRow({ group, shared, onShow }: { group: AttentionGroup; shared: boolean; onShow: () => void }) {
   const count = group.participants.length;
   const text = reasonText(group.reason, shared, count);
-  const names = group.participants.slice(0, 3).map(targetName).join(", ");
+  const names = group.participants.slice(0, 3).map(participant => targetName(participant)).join(", ");
   return (
     <li className="flex flex-wrap items-center gap-4 px-5 py-4">
       <span aria-hidden="true" className={cn("inline-flex h-10 min-w-12 shrink-0 items-center justify-center rounded-lg px-2 text-base font-bold", STAGE_STYLES[REASON_STAGE[group.reason]])}>{count}</span>

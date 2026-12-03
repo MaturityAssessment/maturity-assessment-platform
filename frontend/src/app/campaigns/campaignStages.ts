@@ -1,4 +1,7 @@
 import type { CampaignMode, CampaignParticipant } from "@/api/types";
+import type { useTranslations } from "next-intl";
+
+export type CampaignTranslator = ReturnType<typeof useTranslations<"campaigns">>;
 
 /** Where one requested assessment is, in the order a campaign creator reads them. */
 export type CampaignStage = "completed" | "review" | "returned" | "answering" | "waiting" | "closed";
@@ -22,8 +25,19 @@ export function participantStage(participant: CampaignParticipant): CampaignStag
   return participant.assessmentId ? "answering" : "waiting";
 }
 
-export function stageLabel(stage: CampaignStage, mode: CampaignMode, ended: boolean): string {
+export function stageLabel(stage: CampaignStage, mode: CampaignMode, ended: boolean, t?: CampaignTranslator): string {
   const shared = mode === "SHARED_ORGANIZATION";
+  if (t) {
+    switch (stage) {
+      case "completed": return t("stageCompleted");
+      case "review": return t("stageReview");
+      case "returned": return t("stageReturned");
+      case "answering": return t(ended ? "stageFrozen" : "stageAnswering");
+      case "waiting": return t(shared ? (ended ? "stageNeverAccepted" : "stageWaitingShared") : (ended ? "stageNeverStarted" : "stageWaitingIndividual"));
+      case "closed": return t(shared ? "stageClosedShared" : "stageClosedIndividual");
+    }
+  }
+  // Remaining overview/chart callers migrate in L09B.
   switch (stage) {
     case "completed": return "Completed";
     case "review": return "Waiting for expert review";
@@ -47,9 +61,9 @@ export function sortByStage(participants: CampaignParticipant[]): CampaignPartic
     || targetName(left).localeCompare(targetName(right)));
 }
 
-export function targetName(participant: CampaignParticipant): string {
-  if (participant.recipientRejected) return "Rejected account";
-  return participant.displayName || participant.organizationName || participant.email || "Unnamed target";
+export function targetName(participant: CampaignParticipant, t?: CampaignTranslator): string {
+  if (participant.recipientRejected) return t ? t("rejectedAccount") : "Rejected account";
+  return participant.displayName || participant.organizationName || participant.email || (t ? t("unnamedTarget") : "Unnamed target");
 }
 
 export function initials(name: string): string {

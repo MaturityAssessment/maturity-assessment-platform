@@ -66,7 +66,7 @@ test("campaign XLSX exports consume summary values and retain unavailable states
 
 test("campaign profile editor supports existing and custom profiles with normalized target scores",()=>{
   const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/campaigns/CampaignProfileEditor.tsx",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  new Function("require","exports",output)(require,exports);
+  new Function("require","exports",output)((id: string) => id === "next-intl" ? { useTranslations: () => createTranslator({ locale: "en", messages: l06Messages, namespace: "campaigns" }) } : require(id),exports);
   const model={targetProfiles:{profiles:[{id:"existing",name:"Existing target"}]},levels:[{number:1,name:"Initial"}],dimensions:[{id:"D",name:"Dimension",modules:[]}]};let selected:any;
   let tree=exports.default({model,value:null,onChange:(v:any)=>{selected=v;}});
   elements(tree).find(e=>e.type==="select").props.onChange({target:{value:"existing"}});assert.equal(selected.existingProfileId,"existing");

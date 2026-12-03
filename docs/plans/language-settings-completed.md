@@ -154,3 +154,12 @@ L07 can now translate the evaluation queue and `app/assessment/evaluation/` cont
 - Passed `check:messages`, `typecheck`, `yarn test` (68 files), changed-runtime lint, 17 focused backend contracts and `git diff --check`.
 - Extended the discovery checkpoint with `LANGUAGE_CHECK_SLICE=L08B`: EN/PT drafts, confirmations, pending invitation, errors, reissue/revoke/copy, decisions, payloads, route and 360px layouts passed against the current diagnostic production build. APIs are fixtures; nested dialog switches isolate state, with normal controls checked separately.
 - Standard build remains blocked by eight known L12A lint violations; diagnostic `--no-lint` build passed. Next: **L09A**. Portuguese remains development-only until L12B.
+
+
+## L09A completion evidence and L09B handoff
+
+- **Complete — 3 December 2026:** campaign list/creation, navigation, settings, invitations and participants display EN/PT text, validation, notices, accessibility and local dates. Authored content, identities, model versions and payloads stay canonical.
+- Durable validation retains email/limit parameters. Additive `CAMPAIGN_PROFILE_STALE`/`CAMPAIGN_PROFILE_LOCKED` codes preserve status and business rules. Removed the final `organizationError` consumers/helper.
+- Fixed mobile profile overflow, stable heading IDs, asynchronous clipboard fallback language and rejected-target concealment; CSS percentages stay canonical.
+- Passed catalogs, typecheck, 69 unit-test files, changed-runtime lint, four backend service/advice contracts and diff checks. `LANGUAGE_CHECK_SLICE=L09A` in `check-language-discovery.cjs` passed against the current dev server: EN/PT drafts, errors, exact payloads, filters, previews, pending actions and 360px layouts.
+- APIs are fixtures; nested dialog switches isolate state, with normal controls checked separately. Production build is due at **L09B**; the known L12A lint blocker remains. L09B owns overview/results/charts and remaining English helper callers. Portuguese stays development-only until L12B.

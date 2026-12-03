@@ -51,11 +51,11 @@ public class CampaignProfileService {
     public void update(Long campaignId, User actor, Update request) {
         var campaign = campaigns.lockById(campaignId).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
         if (!campaign.getCreatedBy().getId().equals(actor.getId())) throw new ResourceNotFoundException("Campaign not found");
-        if (request == null || request.revision() != campaign.getProfileRevision()) throw invalid("Campaign profile changed. Refresh before saving.");
+        if (request == null || request.revision() != campaign.getProfileRevision()) throw new IllegalOperationException("CAMPAIGN_PROFILE_STALE", "Campaign profile changed. Refresh before saving.");
         List<Assessment> drafts = new ArrayList<>();
         for (Assessment a : assessments.findByCampaignIdOrderByCreatedAtDescIdDesc(campaignId)) {
             assessments.lockIdentity(a.getId()); entities.refresh(a);
-            if (a.getStatus() != AssessmentStatus.DRAFT) throw invalid("Campaign profile is locked after the first assessment submission.");
+            if (a.getStatus() != AssessmentStatus.DRAFT) throw new IllegalOperationException("CAMPAIGN_PROFILE_LOCKED", "Campaign profile is locked after the first assessment submission.");
             drafts.add(a);
         }
         access.lockActor(actor);

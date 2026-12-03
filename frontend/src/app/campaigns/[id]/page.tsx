@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, Plus } from "lucide-react";
@@ -25,14 +27,16 @@ import CampaignSettingsTab from "./CampaignSettingsTab";
 import { deadlinePhrase, formatDateTime } from "./campaignFormat";
 
 export type CampaignTab = "overview" | "participants" | "results" | "settings";
-const TABS: { id: CampaignTab; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "participants", label: "Participants" },
-  { id: "results", label: "Results" },
-  { id: "settings", label: "Settings" },
-];
+const TABS: CampaignTab[] = ["overview", "participants", "results", "settings"];
 
 export default function CampaignDetailPage() {
+  const t = useTranslations("campaigns");
+  // The clipboard fallback can finish after the language changes.
+  const currentText = useRef(t);
+  currentText.current = t;
+  const common = useTranslations("common");
+  const errorText = useTranslations("errors");
+  const locale = useLocale();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
@@ -43,8 +47,8 @@ export default function CampaignDetailPage() {
   const [participantFilter, setParticipantFilter] = useState<ParticipantFilter>("all");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [error, setError] = useState<RequestErrorKey | null>(null);
+  const [actionError, setActionError] = useState<RequestErrorKey | null>(null);
   const [issuingParticipantId, setIssuingParticipantId] = useState<number | null>(null);
   const [copiedParticipantId, setCopiedParticipantId] = useState<number | null>(null);
   const [exportingAggregate, setExportingAggregate] = useState(false);
@@ -65,7 +69,7 @@ export default function CampaignDetailPage() {
       setError(null);
     } catch (loadError: any) {
       console.error("Failed to load campaign:", loadError);
-      setError(loadError.response?.data?.message ?? "Could not load this campaign.");
+      setError(requestErrorKey(loadError, "campaignLoadDetail"));
     } finally {
       setLoading(false);
     }
@@ -99,12 +103,12 @@ export default function CampaignDetailPage() {
       try {
         await navigator.clipboard.writeText(invitationUrl.toString());
       } catch {
-        window.prompt("Copy this campaign assessment link:", invitationUrl.toString());
+        window.prompt(currentText.current("copyPrompt"), invitationUrl.toString());
       }
       setCopiedParticipantId(participantId);
     } catch (invitationError: any) {
       console.error("Failed to issue campaign invitation:", invitationError);
-      setActionError(invitationError.response?.data?.message ?? "Could not generate and copy the invitation link.");
+      setActionError(requestErrorKey(invitationError, "campaignInvitation"));
     } finally {
       setIssuingParticipantId(null);
     }
@@ -119,7 +123,7 @@ export default function CampaignDetailPage() {
       exportCampaignResults(campaign, results, scaleMax);
     } catch (exportError) {
       console.error("Failed to export aggregate campaign results:", exportError);
-      setActionError("Could not export the aggregate campaign results. Please try again.");
+      setActionError("campaignExport");
     } finally {
       setExportingAggregate(false);
     }
@@ -134,7 +138,7 @@ export default function CampaignDetailPage() {
     return (
       <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
-        <main className="min-w-0 flex-1"><PageLoading message="Loading campaign..." /></main>
+        <main className="min-w-0 flex-1"><PageLoading message={t("loadingDetail")} /></main>
       </div>
     );
   }
@@ -146,11 +150,11 @@ export default function CampaignDetailPage() {
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
             <p role="alert" className="rounded-xl border border-red-200 bg-white px-6 py-10 font-medium text-red-700 shadow-sm">
-              {error || "Could not load this campaign."}
+              {errorText(error ?? "campaignLoadDetail")}
             </p>
             <div className="mt-5 flex justify-center gap-3">
-              <Link href="/campaigns" className="inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100">All campaigns</Link>
-              <button type="button" onClick={() => void loadCampaign()} className="inline-flex min-h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700">Try again</button>
+              <Link href="/campaigns" className="inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100">{t("allCampaigns")}</Link>
+              <button type="button" onClick={() => void loadCampaign()} className="inline-flex min-h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700">{common("actions.retry")}</button>
             </div>
           </div>
         </main>
@@ -168,42 +172,42 @@ export default function CampaignDetailPage() {
       <main className="relative min-w-0 flex-1">
         <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
           <Link href="/campaigns" className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />All campaigns
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />{t("allCampaigns")}
           </Link>
           <header className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">{ended ? "Campaign · Ended" : "Campaign"}</p>
+              <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">{t(ended ? "endedCampaign" : "campaign")}</p>
               <h1 className="break-words text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{campaign.name}</h1>
               <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                {campaign.maturityModelName} v{campaign.maturityModelVersion} · {shared ? "One team assessment per organization" : "One assessment per person"}
+                {campaign.maturityModelName} v{campaign.maturityModelVersion} · {t(shared ? "teamMode" : "individualMode")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4">
               <div className="sm:text-right">
-                <p className="text-[15px] font-bold text-slate-900">{deadlinePhrase(campaign.endsAt)}</p>
-                <p className="text-sm text-slate-500">{formatDateTime(campaign.endsAt)}</p>
+                <p className="text-[15px] font-bold text-slate-900">{deadlinePhrase(campaign.endsAt, undefined, t, locale)}</p>
+                <p className="text-sm text-slate-500">{formatDateTime(campaign.endsAt, locale)}</p>
               </div>
               {!ended && (
                 <button type="button" className={primaryButton} onClick={() => setInviteOpen(true)}>
-                  <Plus className="h-4 w-4" aria-hidden="true" />{shared ? "Invite organizations" : "Invite people"}
+                  <Plus className="h-4 w-4" aria-hidden="true" />{t(shared ? "inviteOrganizations" : "invitePeople")}
                 </button>
               )}
             </div>
           </header>
 
-          <nav aria-label="Campaign sections" role="tablist" className="mt-7 flex gap-7 overflow-x-auto overflow-y-hidden border-b border-slate-200">
+          <nav aria-label={t("sections")} role="tablist" className="mt-7 flex gap-7 overflow-x-auto overflow-y-hidden border-b border-slate-200">
             {TABS.map(tab => {
-              const active = tab.id === activeTab;
-              const count = tab.id === "participants" ? attentionCount : tab.id === "results" ? results.evaluatedParticipantCount : 0;
+              const active = tab === activeTab;
+              const count = tab === "participants" ? attentionCount : tab === "results" ? results.evaluatedParticipantCount : 0;
               return (
-                <button key={tab.id} type="button" role="tab" id={`campaign-tab-${tab.id}`} aria-controls={`campaign-panel-${tab.id}`} aria-selected={active}
-                  onClick={() => { if (tab.id === "participants") setParticipantFilter("all"); setActiveTab(tab.id); }}
+                <button key={tab} type="button" role="tab" id={`campaign-tab-${tab}`} aria-controls={`campaign-panel-${tab}`} aria-selected={active}
+                  onClick={() => { if (tab === "participants") setParticipantFilter("all"); setActiveTab(tab); }}
                   className={cn("inline-flex shrink-0 items-center gap-2 border-b-2 px-0.5 pb-3 text-[15px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300",
                     active ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800")}>
-                  {tab.label}
+                  {t(tab)}
                   {count > 0 && (
-                    <span className={cn("inline-flex min-w-5 justify-center rounded-full px-1.5 py-px text-xs font-semibold", tab.id === "participants" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600")}
-                      aria-label={tab.id === "participants" ? `${count} need attention` : `${count} completed`}>
+                    <span className={cn("inline-flex min-w-5 justify-center rounded-full px-1.5 py-px text-xs font-semibold", tab === "participants" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600")}
+                      aria-label={t(tab === "participants" ? "attentionCount" : "completedCount", { count })}>
                       {count}
                     </span>
                   )}
@@ -215,8 +219,8 @@ export default function CampaignDetailPage() {
           <div className="mt-6">
             {actionError && (
               <div role="alert" className="mb-6 flex items-start justify-between gap-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                <span>{actionError}</span>
-                <button type="button" onClick={() => setActionError(null)} className="shrink-0 font-semibold hover:text-red-900">Dismiss</button>
+                <span>{errorText(actionError)}</span>
+                <button type="button" onClick={() => setActionError(null)} className="shrink-0 font-semibold hover:text-red-900">{common("dismissNotice")}</button>
               </div>
             )}
             {activeTab === "overview" ? (

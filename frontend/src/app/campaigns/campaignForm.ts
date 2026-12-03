@@ -1,4 +1,5 @@
 import type { CampaignMode, CreateCampaignRequest } from "@/api/types";
+import type { RequestIssue } from "@/i18n/requestError";
 
 export interface ParsedParticipantEmails {
   emails: string[];
@@ -66,25 +67,25 @@ export type CampaignDraftField = "name" | "model" | "targets" | "deadline";
 
 /** Validates a new-campaign form and builds the mode-specific request, or names the first field to fix. */
 export function buildCreateCampaignRequest(draft: CampaignDraft, now = Date.now()):
-  { request: CreateCampaignRequest } | { error: string; field: CampaignDraftField } {
+  { request: CreateCampaignRequest } | { error: RequestIssue; field: CampaignDraftField } {
   const name = draft.name.trim();
-  if (!name) return { error: "Give the campaign a name.", field: "name" };
+  if (!name) return { error: { key: "campaignNameRequired" }, field: "name" };
   const maturityModelId = Number(draft.maturityModelId);
-  if (!Number.isInteger(maturityModelId) || maturityModelId <= 0) return { error: "Choose an active maturity model.", field: "model" };
+  if (!Number.isInteger(maturityModelId) || maturityModelId <= 0) return { error: { key: "campaignModelRequired" }, field: "model" };
   const individual = draft.mode === "INDIVIDUAL";
   const parsed = parseParticipantEmails(individual ? draft.emails : "");
   if (individual) {
-    if (parsed.invalidEmails.length) return { error: `Check this address: ${parsed.invalidEmails[0]}`, field: "targets" };
-    if (parsed.duplicateEmails.length) return { error: `This address appears twice: ${parsed.duplicateEmails[0]}`, field: "targets" };
-    if (parsed.emails.length === 0) return { error: "Add at least one email address.", field: "targets" };
+    if (parsed.invalidEmails.length) return { error: { key: "campaignEmailInvalid", values: { email: parsed.invalidEmails[0] } }, field: "targets" };
+    if (parsed.duplicateEmails.length) return { error: { key: "campaignEmailDuplicate", values: { email: parsed.duplicateEmails[0] } }, field: "targets" };
+    if (parsed.emails.length === 0) return { error: { key: "campaignEmailsRequired" }, field: "targets" };
   } else if (draft.organizationIds.length === 0) {
-    return { error: "Choose at least one organization.", field: "targets" };
+    return { error: { key: "campaignOrganizationsRequired" }, field: "targets" };
   }
   if (parsed.emails.length > MAX_CAMPAIGN_TARGETS || draft.organizationIds.length > MAX_CAMPAIGN_TARGETS) {
-    return { error: `A campaign can request at most ${MAX_CAMPAIGN_TARGETS.toLocaleString("en")} assessments.`, field: "targets" };
+    return { error: { key: "campaignTargetLimit", values: { limit: MAX_CAMPAIGN_TARGETS } }, field: "targets" };
   }
   const endsAt = toCampaignEndIso(draft.endsAt);
-  if (!endsAt || Date.parse(endsAt) <= now) return { error: "Choose a deadline in the future.", field: "deadline" };
+  if (!endsAt || Date.parse(endsAt) <= now) return { error: { key: "campaignFutureDeadline" }, field: "deadline" };
   return {
     request: {
       name, endsAt, maturityModelId, mode: draft.mode, profile: draft.profile ?? null,
