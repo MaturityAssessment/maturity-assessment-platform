@@ -216,3 +216,11 @@ L07 can now translate the evaluation queue and `app/assessment/evaluation/` cont
 - Localized result-note statuses, target dimension/module labels and complete named/unnamed question validation. Checkpoints now use the stable submission result and await responsive chart resizing.
 - Passed catalogs, typecheck, 70 unit-test files, full lint plus subsequent changed-file lint, standard production/Storybook builds, script syntax and diff checks. Final-production L06/L07B/L10C/L12A EN/PT checkpoints passed: 360–1280px header, retry, unsaved state, results, editor validation and unchanged XLSX sheets.
 - Next: L12B's reference checklist. No backend code changed; API fixtures do not prove live auth/collaboration. Portuguese remains development-only until release acceptance.
+
+## L12B completion evidence and release handoff
+
+- Complete — 5 December 2026. Tested clean `feat/language-settings` revision `034058b89156f9b90ca1fa7adf0f5b78593d315e`; final worktree changes are documentation only. No application defects found.
+- Passed catalogs, typecheck, 70 unit-test files, full lint, standard production and Storybook builds. All 15 listed EN/PT browser checkpoints passed against one matching standalone output, covering narrow layouts, focus/persistence, drafts/files/undo/threads/leases, dates/scores, unchanged outputs and no locale refetch/write.
+- Passed 310 focused backend contract/security tests and 59 PostgreSQL password/shared-assessment integration tests, with no skips. Two live browser sessions verified auth gates, retained in-flight save/input/lease through locale changes, occupancy conflicts, token takeover/recovery, second-user save and acknowledged submission closing leases.
+- Inspected both Storybook locales and 360px localized not-found/page/root errors, including Retry and provider-free cookie recovery. Logs and supplemental probes: `/tmp/l12b`. Diff/link checks passed.
+- No slice blocker. Isolated backend/database; SMTP/assistant disabled, deployed-service integration untested. Portuguese remains development-only pending release acceptance. No deployment, merge or publication; no next slice.

@@ -1,6 +1,6 @@
 # Language settings execution plan
 
-Updated 5 December 2026. **L01–L12A are complete. Next: L12B.** Continue on `feat/language-settings` in `/home/renato-desktop/maturity-assessment-platform`. No additional worktree or task branches are needed. Portuguese remains development-only until L12B.
+Updated 5 December 2026. **L01–L12B are verified and complete; no slices remain.** Work is on `feat/language-settings` in `/home/renato-desktop/maturity-assessment-platform`. No additional worktree or task branches are needed. Portuguese remains development-only pending release acceptance. Verification does not authorize deployment, merging or publication.
 
 ## Instructions for each run
 
@@ -31,7 +31,7 @@ See the [conventions](./language-settings-reference.md#implementation-convention
 | L05 | Complete; user validated — 2 Dec 2026 | Dashboard, domains, model catalog, model/version details and draft selection | [L05 evidence](./language-settings-completed.md#l05-completion-evidence-and-l06-handoff) |
 | L06 | Complete; user validated — 2 Dec 2026 | Assessment setup, respondent/shared work, evidence, profiling/team controls, review/results, logs and tours | [L06 evidence](./language-settings-completed.md#l06-completion-evidence-and-l07-handoff) |
 
-The user confirmed validation of the listed L05/L06 pages on 2 December 2026. Implementation, automated verification and user page review are complete for these milestones. This confirmation does not replace the integrated release verification in L12B. L07A and L07B are verified; L07 is complete. L08A and L08B are verified; L08 is complete. L09A and L09B are verified; L09 is complete. L10A, L10B and L10C are verified; L10 is complete. L11 and L12A are verified and complete. L12B is the next slice; its exact checklist is in the reference.
+The user confirmed validation of the listed L05/L06 pages on 2 December 2026. Implementation, automated verification and user page review are complete for these milestones. L07A and L07B are verified; L07 is complete. L08A and L08B are verified; L08 is complete. L09A and L09B are verified; L09 is complete. L10A, L10B and L10C are verified; L10 is complete. L11, L12A and L12B are verified and complete. L12B includes the integrated production, Storybook, browser, backend-contract and live auth/collaboration verification; see its archived evidence for the tested revision and limits.
 
 ## Remaining slices
 
@@ -50,7 +50,7 @@ Status starts as **not started** for every row. Update a row when its slice is v
 | [L10C](./language-settings-reference.md#l10c-editor-validation-import-and-review) | Validation, import notices, change review and target profiles | L10B | [Complete — 5 Dec 2026](./language-settings-completed.md#l10c-completion-evidence-and-l11-handoff) |
 | [L11](./language-settings-reference.md#l11-administration) | User/assessment administration and action feedback | L04 complete | [Complete — 5 Dec 2026](./language-settings-completed.md#l11-completion-evidence-and-l12a-handoff) |
 | [L12A](./language-settings-reference.md#l12a-consistency-and-release-blockers) | Coverage/terminology consistency and bounded release blockers | L07–L11 complete | [Complete — 5 Dec 2026](./language-settings-completed.md#l12a-completion-evidence-and-l12b-handoff) |
-| [L12B](./language-settings-reference.md#l12b-release-verification) | Integrated verification and release evidence | L12A | Not started |
+| [L12B](./language-settings-reference.md#l12b-release-verification) | Integrated verification and release evidence | L12A | [Complete — 5 Dec 2026](./language-settings-completed.md#l12b-completion-evidence-and-release-handoff) |
 
 Use the displayed order by default. L08A, L10A and L11 may start earlier once their dependencies are complete. Completed milestone evidence is [archived](./language-settings-completed.md); do not recreate it.
 
@@ -87,19 +87,13 @@ Next: one slice ID and any necessary context
 **Current handoff:**
 
 ```text
-Slice/status: L12A complete.
-Changed: Coverage/terminology audit; responsive workspace header; localized result-note statuses, target requirement types and complete question-text validation; removed shared helper type/fallback leftovers; fixed both lint blockers and submission/resize checkpoint assertions. L12B checklist recorded in the reference.
-Verified: catalogs, typecheck, yarn test (70 files), full lint plus later changed-file lint, standard production and Storybook builds, script syntax and git diff --check. L06, L07B, L10C and L12A EN/PT checkpoints passed against the final standard production output, including 360–1280px header controls, unsaved state, retry, result labels and unchanged XLSX sheets.
-Open: No L12A blocker or separate nonblocking follow-up. API fixtures do not verify live auth/collaboration; Portuguese stays development-only.
-Next: L12B integrated release verification using its exact checklist. Preserve completed L01–L12A work.
+Slice/status: L12B complete; no slices remain.
+Changed: Release evidence and plan status only; no application defects found. Tested clean revision 034058b89156f9b90ca1fa7adf0f5b78593d315e on feat/language-settings; final changes are documentation only.
+Verified: catalogs, typecheck, 70 unit-test files, full lint, standard production/Storybook builds, all 15 listed EN/PT browser checkpoints, localized page/root error recovery, both Storybook locales, 310 backend contract tests and 59 PostgreSQL auth/shared integration tests. Live browser sessions verified auth gates, locale/state preservation, occupancy conflict, token takeover/recovery, second-user save and acknowledged submission closing leases. Diff/link checks passed.
+Open: No slice blocker. Live checks used an isolated backend/database with SMTP and assistant services disabled; deployed-service integration was not exercised. Portuguese remains development-only pending release acceptance.
+Next: None; release acceptance is separate. No deployment, merge or publication performed.
 ```
 
-Suggested next-run request:
-
-```text
-Run L12B using docs/plans/language-settings.md and its L12B slice card/checklist.
-Follow the reading and verification rules. Complete only this slice, then provide
-the short handoff. Preserve completed L01–L12A work.
-```
+There is no next implementation slice. Preserve the completed work and its evidence when reviewing release acceptance.
 
 The original 10–18 working days was a human development estimate, not an AI run-time or credit budget. Compare future runs by slice scope and verification, not by equal task numbers. This plan cannot infer credits from commit timestamps.
