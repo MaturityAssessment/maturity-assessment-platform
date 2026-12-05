@@ -57,7 +57,8 @@ public class AccountProvisioningService {
             try {
                 issueWelcomeCredentials(user);
             } catch (ResponseStatusException exception) {
-                throw new ResponseStatusException(exception.getStatusCode(),
+                throw new CodedResponseStatusException(HttpStatus.valueOf(exception.getStatusCode().value()),
+                        exception instanceof CodedResponseStatusException coded ? coded.getErrorCode() : "REQUEST_REJECTED",
                         "Credentials could not be emailed. The account is still awaiting approval; try again.");
             }
         }

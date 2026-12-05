@@ -141,7 +141,7 @@ L12A checkpoint finding from L10B: the broader assessment browser check passes i
 
 L12A wording finding from L10C: Portuguese `editor.questionTextRequired` combined with `editor.currentPractice` renders “em esta prática” for unnamed practices. Correct the complete field message during the terminology pass; validation targets and behavior are unaffected.
 
-Existing checkpoints: `frontend/scripts/check-language-{settings,auth,discovery,assessment}.cjs`. They use an existing Playwright installation, a real locale Server Action and isolated mocked API responses. No backend data is created. Example, from `frontend`, against the chosen current server:
+Existing checkpoints: `frontend/scripts/check-language-{settings,auth,discovery,assessment}.cjs`. The L11 admin checkpoint reuses `check-language-discovery.cjs` with `LANGUAGE_CHECK_SLICE=L11` and `scripts/lib/check-language-admin.cjs`. They use an existing Playwright installation, a real locale Server Action and isolated mocked API responses. No backend data is created. Example, from `frontend`, against the chosen current server:
 
 ```sh
 PLAYWRIGHT_MODULE=/absolute/path/to/playwright LANGUAGE_SETTINGS_BASE_URL=http://127.0.0.1:3107/filipevm node scripts/check-language-settings.cjs

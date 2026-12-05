@@ -1,4 +1,4 @@
-// L05/L08/L09/L10A/L10B/L10C checkpoints (LANGUAGE_CHECK_SLICE selects a focused flow): intercepted API fixtures with the real locale Server Action.
+// L05/L08/L09/L10A/L10B/L10C/L11 checkpoints (LANGUAGE_CHECK_SLICE selects a focused flow): intercepted API fixtures with the real locale Server Action.
 // Does not create accounts or change backend data. See docs/plans/language-settings.md.
 const assert = require('node:assert/strict');
 const playwrightModule = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -81,6 +81,11 @@ const failure = code => ({ status: 400, json: { errorCode: code, message: 'Priva
   }
   async function goto(page, path) { await page.goto(base + path, { waitUntil: 'domcontentloaded' }); }
   try {
+    if (process.env.LANGUAGE_CHECK_SLICE === 'L11') {
+      await require('./lib/check-language-admin.cjs')({ fixture, switchTo, goto, en, pt, expect, assert, assessment, completed, summary });
+      assert.deepEqual(errors, [], 'Browser runtime, hydration and translation errors');
+      return;
+    }
     if (process.env.LANGUAGE_CHECK_SLICE === 'L10C') {
       await require('./lib/check-language-editor-review.cjs')({ fixture, switchTo, goto, en, pt, expect, assert });
       assert.deepEqual(errors, [], 'Browser runtime, hydration and translation errors');

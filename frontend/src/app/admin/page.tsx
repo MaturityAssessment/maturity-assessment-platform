@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ClipboardList, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,19 +11,21 @@ import { useAuth } from "@/context";
 const adminPages = [
   {
     href: "/admin/users",
-    title: "User management",
-    description: "Review access requests and manage user roles and accounts.",
+    title: "usersTitle",
+    description: "usersDescription",
     icon: Users,
   },
   {
     href: "/admin/assessments",
-    title: "Assessment management",
-    description: "Review and manage individual and campaign assessments.",
+    title: "assessmentsTitle",
+    description: "assessmentsDescription",
     icon: ClipboardList,
   },
-];
+] as const;
 
 export default function AdminPage() {
+  const t = useTranslations("admin");
+  const shared = useTranslations("auth.home");
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
 
@@ -35,11 +38,11 @@ export default function AdminPage() {
   }, [isAuthenticated, router, user]);
 
   if (isAuthenticated === null || (isAuthenticated && !user)) {
-    return <PageLoading message="Loading admin tools..." />;
+    return <PageLoading message={t("loadingTools")} />;
   }
 
   if (!isAuthenticated || user?.role !== "ADMIN") {
-    return <PageLoading message="Redirecting..." />;
+    return <PageLoading message={shared("redirecting")} />;
   }
 
   return (
@@ -50,17 +53,17 @@ export default function AdminPage() {
         <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
           <header className="mb-8">
             <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
-              Administration
+              {t("administration")}
             </p>
             <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-              Admin
+              {t("title")}
             </h1>
             <p className="mt-2 text-sm text-slate-600 sm:text-base">
-              Manage platform access and administration settings.
+              {t("description")}
             </p>
           </header>
 
-          <section aria-label="Administration applications">
+          <section aria-label={t("applications")}>
             <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {adminPages.map((page) => {
                 const Icon = page.icon;
@@ -75,10 +78,10 @@ export default function AdminPage() {
                       <Icon className="h-8 w-8" strokeWidth={1.8} aria-hidden="true" />
                     </span>
                     <span className="mt-3 block text-sm font-semibold text-slate-900 transition group-hover:text-indigo-700">
-                      {page.title}
+                      {t(page.title)}
                     </span>
                     <span className="mt-1 block text-xs leading-5 text-slate-500">
-                      {page.description}
+                      {t(page.description)}
                     </span>
                   </Link>
                 );

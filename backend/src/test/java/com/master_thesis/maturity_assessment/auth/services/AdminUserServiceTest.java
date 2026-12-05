@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.web.server.ResponseStatusException;
+import com.master_thesis.maturity_assessment.config.CodedResponseStatusException;
 
 import java.sql.SQLException;
 import java.time.Instant;
@@ -66,8 +66,9 @@ class AdminUserServiceTest {
     @Test
     void rejectsExistingEmailRegardlessOfCaseWithoutSendingCredentials() {
         when(users.existsByEmailIgnoreCase("new@example.com")).thenReturn(true);
-        assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.createUser(request()))
-                .getStatusCode().value());
+        var error = assertThrows(CodedResponseStatusException.class, () -> service.createUser(request()));
+        assertEquals(409, error.getStatusCode().value());
+        assertEquals("EMAIL_ALREADY_EXISTS", error.getErrorCode());
         verify(users, never()).saveAndFlush(any());
         verifyNoInteractions(email, tokens);
     }
@@ -76,8 +77,9 @@ class AdminUserServiceTest {
     void concurrentDuplicateFailsBeforeEmailIsSent() {
         doThrow(new DataIntegrityViolationException("duplicate", new SQLException("unique violation", "23505")))
                 .when(users).saveAndFlush(any());
-        assertEquals(409, assertThrows(ResponseStatusException.class, () -> service.createUser(request()))
-                .getStatusCode().value());
+        var error = assertThrows(CodedResponseStatusException.class, () -> service.createUser(request()));
+        assertEquals(409, error.getStatusCode().value());
+        assertEquals("EMAIL_ALREADY_EXISTS", error.getErrorCode());
         verifyNoInteractions(email);
     }
 

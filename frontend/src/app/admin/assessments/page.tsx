@@ -1,5 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { adminErrorKey } from "@/i18n/adminErrors";
+import type { RequestErrorKey } from "@/i18n/requestError";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AssessmentResponse, MaturityModelSummary } from "@/api/types";
@@ -11,12 +14,13 @@ import AdminBreadcrumb from "@/components/admin/AdminBreadcrumb";
 import AssessmentsPanel from "./AssessmentsPanel";
 
 export default function AssessmentManagementPage() {
+  const t = useTranslations();
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
   const [assessments, setAssessments] = useState<AssessmentResponse[]>([]);
   const [models, setModels] = useState<ModelDetails>({});
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RequestErrorKey | null>(null);
   const [assessmentToDelete, setAssessmentToDelete] =
     useState<AssessmentResponse | null>(null);
   const [deletingAssessmentId, setDeletingAssessmentId] = useState<
@@ -37,15 +41,8 @@ export default function AssessmentManagementPage() {
       setError(null);
     } catch (loadError: any) {
       console.error("Error fetching assessments:", loadError);
-      if (loadError.response?.status === 403) {
-        setError(
-          loadError.response?.data?.message ||
-            "Access denied. Only administrators can manage assessments."
-        );
-        router.replace("/dashboard");
-      } else {
-        setError("Failed to load assessments. Please try again later.");
-      }
+      setError(adminErrorKey(loadError, "loadAssessments"));
+      if (loadError.response?.status === 403) router.replace("/dashboard");
     } finally {
       setLoading(false);
     }
@@ -77,10 +74,7 @@ export default function AssessmentManagementPage() {
       setAssessmentToDelete(null);
     } catch (deleteError: any) {
       console.error("Error deleting assessment:", deleteError);
-      setError(
-        deleteError.response?.data?.message ||
-          "Failed to delete the assessment. Please try again."
-      );
+      setError(adminErrorKey(deleteError, "deleteAssessment"));
     } finally {
       setDeletingAssessmentId(null);
     }
@@ -100,14 +94,14 @@ export default function AssessmentManagementPage() {
       <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
         <main className="min-w-0 flex-1">
-          <PageLoading message="Loading assessments..." />
+          <PageLoading message={t("admin.loadingAssessments")} />
         </main>
       </div>
     );
   }
 
   if (!isAuthenticated || user?.role !== "ADMIN") {
-    return <PageLoading message="Redirecting..." />;
+    return <PageLoading message={t("auth.home.redirecting")} />;
   }
 
   return (
@@ -117,22 +111,21 @@ export default function AssessmentManagementPage() {
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
             <header className="mb-8">
-              <AdminBreadcrumb current="Assessment management" />
+              <AdminBreadcrumb current={t("admin.assessmentsTitle")} />
               <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                Assessment management
+                {t("admin.assessmentsTitle")}
               </h1>
               <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                Review and manage individual and campaign assessments across
-                the platform.
+                {t("admin.assessmentsPageDescription")}
               </p>
             </header>
 
-            {error && (
+            {error && !assessmentToDelete && (
               <div
                 role="alert"
                 className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
               >
-                {error}
+                {t(`errors.${error}`)}
               </div>
             )}
 
@@ -146,16 +139,17 @@ export default function AssessmentManagementPage() {
               onReview={(assessmentId) =>
                 router.push(`/assessment?draftId=${assessmentId}&tab=evaluation`)
               }
-              onDelete={setAssessmentToDelete}
+              onDelete={(assessment) => { setError(null); setAssessmentToDelete(assessment); }}
             />
           </div>
         </main>
       </div>
 
       <Modal
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
         isOpen={assessmentToDelete !== null}
         onClose={closeDeleteModal}
-        title="Delete assessment"
+        title={t("admin.deleteAssessment")}
         maxWidth="md"
         closeButtonDisabled={deletingAssessmentId !== null}
         footer={
@@ -166,7 +160,7 @@ export default function AssessmentManagementPage() {
               disabled={deletingAssessmentId !== null}
               className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 disabled:opacity-50"
             >
-              Cancel
+              {t("common.actions.cancel")}
             </button>
             <button
               type="button"
@@ -175,20 +169,19 @@ export default function AssessmentManagementPage() {
               className="inline-flex min-h-10 items-center justify-center rounded-lg bg-red-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-wait disabled:opacity-60"
             >
               {deletingAssessmentId !== null
-                ? "Deleting..."
-                : "Delete assessment"}
+                ? t("common.actions.deleting")
+                : t("admin.deleteAssessment")}
             </button>
           </div>
         }
       >
+        {error && <p role="alert" className="mb-4 text-sm text-red-700">{t(`errors.${error}`)}</p>}
         <p className="text-sm leading-6 text-slate-600">
-          Are you sure you want to delete assessment #
-          {assessmentToDelete?.id}? This action cannot be undone.
+          {t("admin.deleteAssessmentConfirm", { id: assessmentToDelete?.id ?? "" })}
         </p>
         {assessmentToDelete?.campaignId != null && (
           <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            This is a campaign assessment. Its participant will no longer have
-            a submitted assessment attached to the campaign.
+            {t("admin.campaignDeleteWarning")}
           </p>
         )}
       </Modal>

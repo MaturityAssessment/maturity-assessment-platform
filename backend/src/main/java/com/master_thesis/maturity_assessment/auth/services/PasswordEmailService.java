@@ -7,7 +7,7 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import com.master_thesis.maturity_assessment.config.CodedResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -27,7 +27,7 @@ public class PasswordEmailService {
     private void send(String email, String temporaryPassword, boolean newAccount) {
         String unchangedMessage = newAccount ? "The account has not been created." : "The password has not been changed.";
         if (!properties.isEnabled() || properties.getFrom() == null || properties.getFrom().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+            throw new CodedResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "TEMPORARY_PASSWORD_EMAIL_UNAVAILABLE",
                     "Temporary password email is unavailable. " + unchangedMessage);
         }
         String baseUrl = properties.getFrontendBaseUrl();
@@ -61,7 +61,7 @@ public class PasswordEmailService {
             mailSender.send(message);
         } catch (MailException exception) {
             // Do not expose SMTP diagnostics, which can contain the email body.
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+            throw new CodedResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "TEMPORARY_PASSWORD_EMAIL_FAILED",
                     "The temporary password email could not be sent. " + unchangedMessage);
         }
     }

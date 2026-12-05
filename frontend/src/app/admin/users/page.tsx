@@ -6,7 +6,10 @@ import OrganizationChoice from "@/components/auth/OrganizationChoice";
 import type { OrganizationSelection } from "@/api/organizations";
 import { useRouter } from "next/navigation";
 import { Check, KeyRound, Pencil, Search, Trash2, UserPlus, X } from "lucide-react";
-import axios from "axios";
+import { useFormatter, useTranslations } from "next-intl";
+import { adminErrorKey } from "@/i18n/adminErrors";
+import type { RequestErrorKey } from "@/i18n/requestError";
+import { emailIssue, nameIssue } from "@/lib/authValidation";
 import { Badge, Modal, PageLoading, SideNavbar } from "@/components";
 import apiClient from "@/api/axios";
 import { useAuth } from "@/context";
@@ -17,6 +20,8 @@ import { DashboardPanel } from "@/components/dashboard/DashboardPrimitives";
 import AdminBreadcrumb from "@/components/admin/AdminBreadcrumb";
 
 type UserMode = UserDTO["approvalStatus"];
+
+const roleLabels = { ADMIN: "common.roles.admin", CURATOR: "common.roles.curator", USER: "common.roles.user" } as const;
 
 const roleColors: Record<UserDTO["role"], "red" | "violet" | "slate"> = {
   ADMIN: "red",
@@ -29,11 +34,13 @@ function userInitial(user: UserDTO) {
 }
 
 export default function UserManagementPage() {
+  const t = useTranslations();
+  const format = useFormatter();
   const router = useRouter();
   const { user: currentUser, handleLogout } = useAuth();
   const [users, setUsers] = useState<UserDTO[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RequestErrorKey | null>(null);
   const [activeMode, setActiveMode] = useState<UserMode>("PENDING");
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
@@ -42,7 +49,7 @@ export default function UserManagementPage() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<UserDTO | null>(null);
   const [userToReset, setUserToReset] = useState<UserDTO | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [success, setSuccess] = useState<{ key: "userCreated" | "passwordSent" | "registrationRejected"; values?: { email: string } } | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const handleCreateUser = async (data: CreateUserRequest) => {
@@ -51,7 +58,7 @@ export default function UserManagementPage() {
     setActiveMode("APPROVED");
     clearFilters();
     setError(null);
-    setSuccess(`User created. A temporary password has been emailed to ${response.data.email}.`);
+    setSuccess({ key: "userCreated", values: { email: response.data.email } });
     setIsCreateModalOpen(false);
   };
 
@@ -60,7 +67,7 @@ export default function UserManagementPage() {
     await apiClient.post(`/api/v1/admin/users/${userToReset.id}/reset-password`);
     setUsers((current) => current.map((user) => user.id === userToReset.id
       ? { ...user, passwordChangeRequired: true } : user));
-    setSuccess(`A temporary password has been emailed to ${userToReset.email}.`);
+    setSuccess({ key: "passwordSent", values: { email: userToReset.email } });
     setError(null);
     setUserToReset(null);
     if (userToReset.id === currentUser?.id) handleLogout("/login");
@@ -74,15 +81,8 @@ export default function UserManagementPage() {
       setError(null);
     } catch (err: any) {
       console.error("Error fetching users:", err);
-      if (err.response?.status === 403) {
-        setError(
-          err.errorMessage ||
-            "Access denied. Only ADMIN users can access this page."
-        );
-        router.push("/dashboard");
-      } else {
-        setError("Failed to load users. Please try again later.");
-      }
+      setError(adminErrorKey(err, "loadUsers"));
+      if (err.response?.status === 403) router.push("/dashboard");
     } finally {
       setLoading(false);
     }
@@ -118,12 +118,12 @@ export default function UserManagementPage() {
 
       return (
         !normalizedQuery ||
-        [user.name, user.email, user.organizationName, user.role].some((value) =>
+        [user.name, user.email, user.organizationName, user.role, t(roleLabels[user.role])].some((value) =>
           value?.toLocaleLowerCase().includes(normalizedQuery)
         )
       );
     });
-  }, [activeMode, approvedUsers, pendingUsers, rejectedUsers, roleFilter, searchQuery]);
+  }, [activeMode, approvedUsers, pendingUsers, rejectedUsers, roleFilter, searchQuery, t]);
 
   const sourceUserCount =
     activeMode === "PENDING" ? pendingUsers.length : activeMode === "REJECTED" ? rejectedUsers.length : approvedUsers.length;
@@ -153,15 +153,7 @@ export default function UserManagementPage() {
       setError(null);
     } catch (err: any) {
       console.error("Error updating user:", err);
-      if (err.response?.status === 403) {
-        setError(
-          err.errorMessage || "Access denied. Only ADMIN users can update users."
-        );
-      } else if (err.response?.status === 400) {
-        setError("Invalid data. Email might already be in use.");
-      } else {
-        setError("Failed to update user. Please try again.");
-      }
+      setError(adminErrorKey(err, "update"));
       throw err;
     }
   };
@@ -179,15 +171,7 @@ export default function UserManagementPage() {
       setError(null);
     } catch (err: any) {
       console.error("Error deleting user:", err);
-      if (err.response?.status === 403) {
-        setError(
-          err.errorMessage || "Access denied. Only ADMIN users can delete users."
-        );
-      } else if (err.response?.status === 400) {
-        setError(err.errorMessage || err.response?.data?.message || "This account cannot be deleted.");
-      } else {
-        setError("Failed to delete user. Please try again.");
-      }
+      setError(adminErrorKey(err, "delete"));
     }
   };
 
@@ -202,14 +186,7 @@ export default function UserManagementPage() {
       setError(null);
     } catch (err: any) {
       console.error("Error approving user:", err);
-      if (err.response?.status === 403) {
-        setError(
-          err.errorMessage ||
-            "Access denied. Only ADMIN users can approve access requests."
-        );
-      } else {
-        setError("Failed to approve user. Please try again.");
-      }
+      setError(adminErrorKey(err, "approve"));
     }
   };
 
@@ -217,18 +194,11 @@ export default function UserManagementPage() {
     try {
       await apiClient.patch(`/api/v1/admin/users/${id}/reject`);
       setUsers((current) => current.map((user) => user.id === id ? { ...user, approvalStatus: "REJECTED" } : user));
-      setSuccess("Registration rejected. The account and email are retained; its individual invitations are closed.");
+      setSuccess({ key: "registrationRejected" });
       setError(null);
     } catch (err: any) {
       console.error("Error rejecting user:", err);
-      if (err.response?.status === 403) {
-        setError(
-          err.errorMessage ||
-            "Access denied. Only ADMIN users can reject access requests."
-        );
-      } else {
-        setError(err.errorMessage || err.response?.data?.message || "Failed to reject user. Please try again.");
-      }
+      setError(adminErrorKey(err, "reject"));
     }
   };
 
@@ -237,7 +207,7 @@ export default function UserManagementPage() {
       <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
         <main className="min-w-0 flex-1">
-          <PageLoading message="Loading users..." />
+          <PageLoading message={t("admin.loadingUsers")} />
         </main>
       </div>
     );
@@ -250,12 +220,12 @@ export default function UserManagementPage() {
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
             <header className="mb-8">
-              <AdminBreadcrumb current="User management" />
+              <AdminBreadcrumb current={t("admin.usersTitle")} />
               <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                User management
+                {t("admin.usersTitle")}
               </h1>
               <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                Review access requests and manage user roles and accounts.
+                {t("admin.usersDescription")}
               </p>
               <button
                 type="button"
@@ -263,33 +233,33 @@ export default function UserManagementPage() {
                 className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               >
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
-                Create user
+                {t("admin.createUser")}
               </button>
             </header>
 
             {success && (
               <p role="status" className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                {success}
+                {t(`admin.${success.key}`, success.values)}
               </p>
             )}
-            {error && (
+            {error && !isDeleteModalOpen && !isEditModalOpen && (
               <div
                 role="alert"
                 className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
               >
-                {error}
+                {t(`errors.${error}`)}
               </div>
             )}
 
             <DashboardPanel
               id="platform-users"
-              title="Platform users"
-              description={`${users.length} user${users.length === 1 ? "" : "s"} registered on the platform`}
+              title={t("admin.platformUsers")}
+              description={t("admin.registeredUsers", { count: users.length })}
             >
               <div
                 role="tablist"
-                aria-label="User approval status"
-                className="mb-5 inline-flex w-fit rounded-lg bg-slate-100 p-1"
+                aria-label={t("admin.approvalStatus")}
+                className="mb-5 flex w-fit max-w-full flex-wrap rounded-lg bg-slate-100 p-1"
               >
                 <button
                   type="button"
@@ -302,9 +272,9 @@ export default function UserManagementPage() {
                       : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
-                  Pending
+                  {t("admin.pending")}
                   <span className="ml-2 tabular-nums text-slate-400">
-                    {pendingUsers.length}
+                    {format.number(pendingUsers.length)}
                   </span>
                 </button>
                 <button
@@ -318,17 +288,17 @@ export default function UserManagementPage() {
                       : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
-                  Approved
+                  {t("admin.approved")}
                   <span className="ml-2 tabular-nums text-slate-400">
-                    {approvedUsers.length}
+                    {format.number(approvedUsers.length)}
                   </span>
                 </button>
                 <button type="button" role="tab" aria-selected={activeMode === "REJECTED"} onClick={() => setActiveMode("REJECTED")}
                   className={`rounded-md px-4 py-2 text-sm font-semibold ${activeMode === "REJECTED" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
-                  Rejected <span className="ml-2 tabular-nums text-slate-400">{rejectedUsers.length}</span>
+                  {t("admin.rejected")} <span className="ml-2 tabular-nums text-slate-400">{format.number(rejectedUsers.length)}</span>
                 </button>
               </div>
-              {activeMode === "REJECTED" && <p className="mb-4 text-sm text-slate-600">These registrations were rejected. Their identities and email addresses remain reserved for audit history. They cannot sign in.</p>}
+              {activeMode === "REJECTED" && <p className="mb-4 text-sm text-slate-600">{t("admin.rejectedHelp")}</p>}
 
               <div
                 className={`mb-2 grid gap-3 ${
@@ -338,16 +308,17 @@ export default function UserManagementPage() {
                 }`}
               >
                 <label className="relative block min-w-0">
-                  <span className="sr-only">Search users</span>
+                  <span className="sr-only">{t("admin.searchUsers")}</span>
                   <Search
                     className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                     aria-hidden="true"
                   />
                   <input
                     type="search"
+                    aria-label={t("admin.searchUsers")}
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="Search by name, email, or organization"
+                    placeholder={t("admin.searchUsersPlaceholder")}
                     className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
                   />
                   {searchQuery && (
@@ -355,7 +326,7 @@ export default function UserManagementPage() {
                       type="button"
                       onClick={() => setSearchQuery("")}
                       className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                      aria-label="Clear search"
+                      aria-label={t("common.actions.clearSearch")}
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -364,16 +335,17 @@ export default function UserManagementPage() {
 
                 {activeMode === "APPROVED" && (
                   <label>
-                    <span className="sr-only">Filter by role</span>
+                    <span className="sr-only">{t("admin.filterRole")}</span>
                     <select
+                      aria-label={t("admin.filterRole")}
                       value={roleFilter}
                       onChange={(event) => setRoleFilter(event.target.value)}
                       className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
                     >
-                      <option value="ALL">All roles</option>
-                      <option value="ADMIN">Admin</option>
-                      <option value="CURATOR">Curator</option>
-                      <option value="USER">User</option>
+                      <option value="ALL">{t("admin.allRoles")}</option>
+                      <option value="ADMIN">{t("common.roles.admin")}</option>
+                      <option value="CURATOR">{t("common.roles.curator")}</option>
+                      <option value="USER">{t("common.roles.user")}</option>
                     </select>
                   </label>
                 )}
@@ -381,8 +353,7 @@ export default function UserManagementPage() {
 
               <div className="mb-2 flex min-h-6 items-center justify-between gap-4 text-xs text-slate-500">
                 <span aria-live="polite">
-                  Showing {visibleUsers.length} of {sourceUserCount} user
-                  {sourceUserCount === 1 ? "" : "s"}
+                  {t("admin.showingUsers", { visible: visibleUsers.length, total: sourceUserCount })}
                 </span>
                 {hasActiveFilters && (
                   <button
@@ -390,7 +361,7 @@ export default function UserManagementPage() {
                     onClick={clearFilters}
                     className="font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
                   >
-                    Clear filters
+                    {t("common.actions.clearFilters")}
                   </button>
                 )}
               </div>
@@ -399,17 +370,17 @@ export default function UserManagementPage() {
                 <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center">
                   <h3 className="font-semibold text-slate-900">
                     {hasActiveFilters
-                      ? "No users match these filters"
+                      ? t("admin.noMatchingUsers")
                       : activeMode === "PENDING"
-                        ? "No pending requests"
-                        : activeMode === "REJECTED" ? "No rejected registrations" : "No approved users"}
+                        ? t("admin.noPending")
+                        : activeMode === "REJECTED" ? t("admin.noRejected") : t("admin.noApproved")}
                   </h3>
                   <p className="mt-1 text-sm text-slate-500">
                     {hasActiveFilters
-                      ? "Try adjusting your search or role filter."
+                      ? t("admin.adjustUserFilters")
                       : activeMode === "PENDING"
-                        ? "New access requests will appear here."
-                        : activeMode === "REJECTED" ? "Rejected registrations will appear here." : "Approved users will appear here."}
+                        ? t("admin.pendingEmptyHelp")
+                        : activeMode === "REJECTED" ? t("admin.rejectedEmptyHelp") : t("admin.approvedEmptyHelp")}
                   </p>
                   {hasActiveFilters && (
                     <button
@@ -417,7 +388,7 @@ export default function UserManagementPage() {
                       onClick={clearFilters}
                       className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
                     >
-                      Clear filters
+                      {t("common.actions.clearFilters")}
                     </button>
                   )}
                 </div>
@@ -426,16 +397,16 @@ export default function UserManagementPage() {
                   <table className="w-full min-w-[760px] border-collapse">
                     <thead>
                       <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        <th className="pb-3 pr-5">User</th>
+                        <th className="pb-3 pr-5">{t("common.roles.user")}</th>
                         {activeMode === "PENDING" ? (
-                          <th className="px-5 pb-3">Organization</th>
+                          <th className="px-5 pb-3">{t("admin.organization")}</th>
                         ) : (
                           <>
-                            <th className="px-5 pb-3">Role</th>
-                            <th className="px-5 pb-3">Organization</th>
+                            <th className="px-5 pb-3">{t("admin.role")}</th>
+                            <th className="px-5 pb-3">{t("admin.organization")}</th>
                           </>
                         )}
-                        <th className="pb-3 pl-5 text-right">Actions</th>
+                        <th className="pb-3 pl-5 text-right">{t("common.actionsLabel")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -451,7 +422,7 @@ export default function UserManagementPage() {
                               </span>
                               <span className="min-w-0">
                                 <span className="block truncate text-sm font-semibold text-slate-900">
-                                  {user.name?.trim() || "Name not provided"}
+                                  {user.name?.trim() || t("admin.nameMissing")}
                                 </span>
                                 <span className="mt-0.5 block truncate text-xs text-slate-500">
                                   {user.email}
@@ -462,35 +433,34 @@ export default function UserManagementPage() {
                           {activeMode !== "PENDING" && (
                             <td className="px-5 py-4">
                               <Badge color={roleColors[user.role]}>
-                                {user.role.charAt(0) +
-                                  user.role.slice(1).toLocaleLowerCase()}
+                                {t(roleLabels[user.role])}
                               </Badge>
                             </td>
                           )}
                           <td className="px-5 py-4 text-sm text-slate-600">
-                            {user.organizationName?.trim() || "Not provided"}
+                            {user.organizationName?.trim() || t("admin.notProvided")}
                           </td>
                           <td className="py-4 pl-5">
                             <div className="flex items-center justify-end gap-1">
-                              {activeMode === "REJECTED" ? <span className="text-xs text-slate-500">Retained for audit</span> : activeMode === "PENDING" ? (
+                              {activeMode === "REJECTED" ? <span className="text-xs text-slate-500">{t("admin.retainedAudit")}</span> : activeMode === "PENDING" ? (
                                 <>
                                   <button
                                     type="button"
                                     onClick={() => void handleApproveUser(user.id)}
                                     className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-300"
-                                    aria-label={`Approve access for ${user.email}`}
+                                    aria-label={t("admin.approveAccess", { email: user.email })}
                                   >
                                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                    Approve
+                                    {t("admin.approve")}
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => void handleRejectUser(user.id)}
                                     className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
-                                    aria-label={`Reject access for ${user.email}`}
+                                    aria-label={t("admin.rejectAccess", { email: user.email })}
                                   >
                                     <X className="h-3.5 w-3.5" aria-hidden="true" />
-                                    Reject
+                                    {t("admin.reject")}
                                   </button>
                                 </>
                               ) : (
@@ -502,8 +472,8 @@ export default function UserManagementPage() {
                                       setIsEditModalOpen(true);
                                     }}
                                     className="rounded-md p-2 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                                    aria-label={`Edit ${user.email}`}
-                                    title="Edit user role"
+                                    aria-label={t("admin.editUser", { email: user.email })}
+                                    title={t("admin.editRole")}
                                   >
                                     <Pencil className="h-4 w-4" aria-hidden="true" />
                                   </button>
@@ -511,8 +481,8 @@ export default function UserManagementPage() {
                                     type="button"
                                     onClick={() => { setSuccess(null); setUserToReset(user); }}
                                     className="rounded-md p-2 text-slate-400 transition hover:bg-amber-50 hover:text-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-300"
-                                    aria-label={`Reset password for ${user.email}`}
-                                    title="Reset password"
+                                    aria-label={t("admin.resetUserPassword", { email: user.email })}
+                                    title={t("admin.resetPassword")}
                                   >
                                     <KeyRound className="h-4 w-4" aria-hidden="true" />
                                   </button>
@@ -520,12 +490,13 @@ export default function UserManagementPage() {
                                     <button
                                       type="button"
                                       onClick={() => {
+                                        setError(null);
                                         setUserToDelete(user);
                                         setIsDeleteModalOpen(true);
                                       }}
                                       className="rounded-md p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
-                                      aria-label={`Delete ${user.email}`}
-                                      title="Delete user"
+                                      aria-label={t("admin.deleteUserLabel", { email: user.email })}
+                                      title={t("admin.deleteUser")}
                                     >
                                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                                     </button>
@@ -571,6 +542,7 @@ export default function UserManagementPage() {
             setIsDeleteModalOpen(false);
             setUserToDelete(null);
           }}
+          error={error}
           onConfirm={handleDeleteUser}
         />
       )}
@@ -582,62 +554,61 @@ function CreateUserModal({ onClose, onSubmit }: {
   onClose: () => void;
   onSubmit: (data: CreateUserRequest) => Promise<void>;
 }) {
+  const t = useTranslations();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [selection, setSelection] = useState<OrganizationSelection>({ organizationName: "" });
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<RequestErrorKey | null>(null);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (submitting) return;
-    setError("");
-    if (!name.trim() || !email.trim() || (!selection.organizationId && !selection.organizationName?.trim())) {
-      setError("Enter a name, email address, and organization.");
+    setError(null);
+    const issue = nameIssue(name) || emailIssue(email) ||
+      ((!selection.organizationId && !selection.organizationName?.trim()) || (selection.organizationName?.trim().length ?? 0) > 255 ? "organizationRequired" : null);
+    if (issue) {
+      setError(issue);
       return;
     }
     setSubmitting(true);
     try {
       await onSubmit({ name: name.trim(), email: email.trim(), ...selection });
     } catch (error) {
-      setError(axios.isAxiosError<{ message?: string }>(error)
-        ? error.response?.data?.message || "The user could not be created. Please try again."
-        : "The user could not be created. Please try again.");
+      setError(adminErrorKey(error, "create"));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <Modal isOpen onClose={onClose} title="Create user" maxWidth="md" closeButtonDisabled={submitting} footer={
+    <Modal className="max-h-[calc(100dvh-2rem)] overflow-y-auto" isOpen onClose={onClose} title={t("admin.createUser")} maxWidth="md" closeButtonDisabled={submitting} footer={
       <div className="flex justify-end gap-3">
         <button type="button" onClick={onClose} disabled={submitting}
-          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Cancel</button>
+          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">{t("common.actions.cancel")}</button>
         <button type="submit" form="create-user-form" disabled={submitting}
           className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
-          {submitting ? "Creating and sending..." : "Create and email password"}
+          {submitting ? t("admin.creatingSending") : t("admin.createEmailPassword")}
         </button>
       </div>
     }>
-      <form id="create-user-form" onSubmit={submit} className="space-y-5">
+      <form id="create-user-form" noValidate onSubmit={submit} className="space-y-5">
         <p className="text-sm leading-6 text-slate-600">
-          Create an approved account with the User role. The user will receive a temporary
-          password by email, valid for 24 hours, and must change it after signing in.
-          You can edit their role after creation.
+          {t("admin.createHelp")}
         </p>
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-sm text-red-700">{t(`errors.${error}`)}</p>}
         <div className="space-y-2">
-          <Label htmlFor="create-user-name">Name</Label>
+          <Label htmlFor="create-user-name">{t("admin.name")}</Label>
           <Input id="create-user-name" name="name" autoComplete="name" required autoFocus maxLength={255}
             value={name} onChange={(event) => setName(event.target.value)} disabled={submitting} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="create-user-email">Email</Label>
+          <Label htmlFor="create-user-email">{t("settings.email")}</Label>
           <Input id="create-user-email" name="email" type="email" autoComplete="email" required maxLength={255}
             value={email} onChange={(event) => setEmail(event.target.value)} disabled={submitting} />
         </div>
         <OrganizationChoice value={selection} onChange={setSelection} disabled={submitting} />
-        <p className="text-sm text-slate-600">Selecting an existing organization still requires its administrator to grant data access. Creating an organization makes this approved account its first administrator.</p>
+        <p className="text-sm text-slate-600">{t("admin.organizationHelp")}</p>
       </form>
     </Modal>
   );
@@ -648,41 +619,38 @@ function ResetPasswordModal({ user, onClose, onConfirm }: {
   onClose: () => void;
   onConfirm: () => Promise<void>;
 }) {
+  const t = useTranslations();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<RequestErrorKey | null>(null);
 
   const reset = async () => {
     if (submitting) return;
     setSubmitting(true);
-    setError("");
+    setError(null);
     try {
       await onConfirm();
     } catch (error) {
-      setError(axios.isAxiosError<{ message?: string }>(error)
-        ? error.response?.data?.message || "The password could not be reset. Please try again."
-        : "The password could not be reset. Please try again.");
+      setError(adminErrorKey(error, "reset"));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <Modal isOpen onClose={onClose} title="Reset password" closeButtonDisabled={submitting} footer={
+    <Modal className="max-h-[calc(100dvh-2rem)] overflow-y-auto" isOpen onClose={onClose} title={t("admin.resetPassword")} closeButtonDisabled={submitting} footer={
       <div className="flex justify-end gap-3">
         <button type="button" onClick={onClose} disabled={submitting}
-          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Cancel</button>
+          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">{t("common.actions.cancel")}</button>
         <button type="button" onClick={() => void reset()} disabled={submitting}
           className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
-          {submitting ? "Sending..." : "Reset and email password"}
+          {submitting ? t("admin.sending") : t("admin.resetEmailPassword")}
         </button>
       </div>
     }>
       <p className="text-sm leading-6 text-slate-600">
-        Generate a temporary password and email it to <strong>{user.email}</strong>?
-        Their current password and all sessions will stop working. The temporary password expires
-        in 24 hours and must be replaced after signing in.
+        {t.rich("admin.resetConfirm", { address: user.email, email: (chunks) => <strong>{chunks}</strong> })}
       </p>
-      {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-4 text-sm text-red-700">{t(`errors.${error}`)}</p>}
     </Modal>
   );
 }
@@ -698,8 +666,9 @@ function EditUserModal({
   onSubmit: (data: UpdateUserRequest) => Promise<void>;
   isOpen: boolean;
 }) {
+  const t = useTranslations();
   const [role, setRole] = useState<UserDTO["role"]>(user.role);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RequestErrorKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent) => {
@@ -707,15 +676,15 @@ function EditUserModal({
     setError(null);
 
     if (role === user.role) {
-      setError("Choose a different role before saving.");
+      setError("adminDifferentRole");
       return;
     }
 
     setSubmitting(true);
     try {
       await onSubmit({ role });
-    } catch {
-      setError("The role could not be updated. Please try again.");
+    } catch (error) {
+      setError(adminErrorKey(error, "update"));
     } finally {
       setSubmitting(false);
     }
@@ -723,9 +692,10 @@ function EditUserModal({
 
   return (
     <Modal
+      className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
       isOpen={isOpen}
       onClose={onClose}
-      title="Edit user role"
+      title={t("admin.editRole")}
       maxWidth="md"
       footer={
         <div className="flex justify-end gap-3">
@@ -734,7 +704,7 @@ function EditUserModal({
             onClick={onClose}
             className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
           >
-            Cancel
+            {t("common.actions.cancel")}
           </button>
           <button
             type="submit"
@@ -742,15 +712,15 @@ function EditUserModal({
             disabled={submitting}
             className="inline-flex min-h-10 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-wait disabled:opacity-60"
           >
-            {submitting ? "Saving..." : "Save changes"}
+            {submitting ? t("common.actions.saving") : t("admin.saveChanges")}
           </button>
         </div>
       }
     >
       <form id="edit-user-form" onSubmit={handleSubmit}>
         {error && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
+          <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {t(`errors.${error}`)}
           </div>
         )}
         <div className="mb-4">
@@ -758,7 +728,7 @@ function EditUserModal({
             htmlFor="edit-email-display"
             className="mb-1.5 block text-sm font-semibold text-slate-700"
           >
-            Email
+            {t("settings.email")}
           </label>
           <input
             type="email"
@@ -773,7 +743,7 @@ function EditUserModal({
             htmlFor="edit-role"
             className="mb-1.5 block text-sm font-semibold text-slate-700"
           >
-            Role
+            {t("admin.role")}
           </label>
           <select
             id="edit-role"
@@ -784,9 +754,9 @@ function EditUserModal({
             }
             className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
           >
-            <option value="USER">User</option>
-            <option value="CURATOR">Curator</option>
-            <option value="ADMIN">Admin</option>
+            <option value="USER">{t("common.roles.user")}</option>
+            <option value="CURATOR">{t("common.roles.curator")}</option>
+            <option value="ADMIN">{t("common.roles.admin")}</option>
           </select>
         </div>
       </form>
@@ -799,17 +769,21 @@ function DeleteConfirmModal({
   onClose,
   onConfirm,
   isOpen,
+  error,
 }: {
   user: UserDTO;
   onClose: () => void;
   onConfirm: () => Promise<void>;
   isOpen: boolean;
+  error: RequestErrorKey | null;
 }) {
+  const t = useTranslations();
   return (
     <Modal
+      className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
       isOpen={isOpen}
       onClose={onClose}
-      title="Delete user"
+      title={t("admin.deleteUser")}
       maxWidth="md"
       footer={
         <div className="flex justify-end gap-3">
@@ -818,22 +792,21 @@ function DeleteConfirmModal({
             onClick={onClose}
             className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
           >
-            Cancel
+            {t("common.actions.cancel")}
           </button>
           <button
             type="button"
             onClick={() => void onConfirm()}
             className="inline-flex min-h-10 items-center justify-center rounded-lg bg-red-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
           >
-            Delete user
+            {t("admin.deleteUser")}
           </button>
         </div>
       }
     >
+      {error && <p role="alert" className="mb-4 text-sm text-red-700">{t(`errors.${error}`)}</p>}
       <p className="text-sm leading-6 text-slate-600">
-        Are you sure you want to delete{" "}
-        <span className="font-semibold text-slate-900">{user.email}</span>? This
-        action cannot be undone.
+        {t.rich("admin.deleteUserConfirm", { address: user.email, email: (chunks) => <span className="font-semibold text-slate-900">{chunks}</span> })}
       </p>
     </Modal>
   );

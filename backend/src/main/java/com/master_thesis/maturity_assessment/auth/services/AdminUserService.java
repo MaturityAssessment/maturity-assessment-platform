@@ -9,7 +9,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import com.master_thesis.maturity_assessment.config.CodedResponseStatusException;
 
 @Service
 public class AdminUserService {
@@ -32,7 +32,7 @@ public class AdminUserService {
         identities.registration();
         String email = com.master_thesis.maturity_assessment.organizations.OrganizationService.normalizeEmail(request.getEmail());
         if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A user with this email already exists.");
+            throw new CodedResponseStatusException(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS", "A user with this email already exists.");
         }
 
         User user = new User();
@@ -49,7 +49,7 @@ public class AdminUserService {
         } catch (DataIntegrityViolationException exception) {
             if (exception.getMostSpecificCause() instanceof java.sql.SQLException sql
                     && "23505".equals(sql.getSQLState())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "A user with this email already exists.");
+                throw new CodedResponseStatusException(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS", "A user with this email already exists.");
             }
             throw exception;
         }

@@ -6,7 +6,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.web.server.ResponseStatusException;
+import com.master_thesis.maturity_assessment.config.CodedResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -56,34 +56,39 @@ class PasswordEmailServiceTest {
         enable();
         doThrow(new MailSendException("Diagnostic contains temporary-secret"))
                 .when(sender).send(any(SimpleMailMessage.class));
-        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+        CodedResponseStatusException error = assertThrows(CodedResponseStatusException.class,
                 () -> service.sendWelcomePassword("new@example.com", "temporary-secret"));
         assertEquals(503, error.getStatusCode().value());
+        assertEquals("TEMPORARY_PASSWORD_EMAIL_FAILED", error.getErrorCode());
         assertTrue(error.getReason().contains("account has not been created"));
         assertFalse(error.getMessage().contains("temporary-secret"));
     }
 
     @Test
     void disabledWelcomeEmailReportsThatAccountWasNotCreated() {
-        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+        CodedResponseStatusException error = assertThrows(CodedResponseStatusException.class,
                 () -> service.sendWelcomePassword("new@example.com", "secret"));
         assertEquals(503, error.getStatusCode().value());
+        assertEquals("TEMPORARY_PASSWORD_EMAIL_UNAVAILABLE", error.getErrorCode());
         assertTrue(error.getReason().contains("account has not been created"));
         verifyNoInteractions(sender);
     }
 
     @Test
     void disabledEmailFailsRatherThanSilentlyResettingPassword() {
-        assertEquals(503, assertThrows(ResponseStatusException.class,
-                () -> service.sendTemporaryPassword("person@example.com", "secret")).getStatusCode().value());
+        var error = assertThrows(CodedResponseStatusException.class,
+                () -> service.sendTemporaryPassword("person@example.com", "secret"));
+        assertEquals(503, error.getStatusCode().value());
+        assertEquals("TEMPORARY_PASSWORD_EMAIL_UNAVAILABLE", error.getErrorCode());
         verifyNoInteractions(sender);
     }
 
     @Test
     void missingSenderFailsBeforeContactingSmtp() {
         properties.setEnabled(true);
-        assertThrows(ResponseStatusException.class,
+        var error = assertThrows(CodedResponseStatusException.class,
                 () -> service.sendTemporaryPassword("person@example.com", "secret"));
+        assertEquals("TEMPORARY_PASSWORD_EMAIL_UNAVAILABLE", error.getErrorCode());
         verifyNoInteractions(sender);
     }
 
@@ -92,9 +97,10 @@ class PasswordEmailServiceTest {
         enable();
         doThrow(new MailSendException("Diagnostic contains temporary-secret"))
                 .when(sender).send(any(SimpleMailMessage.class));
-        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+        CodedResponseStatusException error = assertThrows(CodedResponseStatusException.class,
                 () -> service.sendTemporaryPassword("person@example.com", "temporary-secret"));
         assertEquals(503, error.getStatusCode().value());
+        assertEquals("TEMPORARY_PASSWORD_EMAIL_FAILED", error.getErrorCode());
         assertFalse(error.getMessage().contains("temporary-secret"));
         assertNull(error.getCause());
     }

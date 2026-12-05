@@ -19,7 +19,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.server.ResponseStatusException;
+import com.master_thesis.maturity_assessment.config.CodedResponseStatusException;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -103,14 +103,16 @@ class AdminUserControllerSecurityTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void reportsDuplicateAndMailFailures() throws Exception {
-        when(adminUsers.createUser(any())).thenThrow(new ResponseStatusException(HttpStatus.CONFLICT,
+        when(adminUsers.createUser(any())).thenThrow(new CodedResponseStatusException(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS",
                 "A user with this email already exists."))
-                .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                .thenThrow(new CodedResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "TEMPORARY_PASSWORD_EMAIL_FAILED",
                         "The temporary password email could not be sent. The account has not been created."));
         create(validRequest()).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("EMAIL_ALREADY_EXISTS"))
                 .andExpect(jsonPath("$.message").value("A user with this email already exists."));
 
         create(validRequest()).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.errorCode").value("TEMPORARY_PASSWORD_EMAIL_FAILED"))
                 .andExpect(jsonPath("$.message").value("The temporary password email could not be sent. The account has not been created."));
     }
 

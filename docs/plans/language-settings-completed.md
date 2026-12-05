@@ -199,3 +199,12 @@ L07 can now translate the evaluation queue and `app/assessment/evaluation/` cont
 - Passed catalogs, typecheck, 69 test files, changed-runtime/story lint, Storybook, 47 focused backend tests, script syntax and diff checks. Contracts cover bilingual comparisons/revert outcomes, diagnostic isolation and rejected-save draft retention.
 - L10C/L10A/L10B checkpoints passed on one current diagnostic production build: profile selection/preview, errors/source values, pending import, disclosures, revert/undo, unchanged drafts, no locale refetch and 360px layouts.
 - Standard build compiled but failed on the two known L12A lint violations; `--no-lint` build passed. APIs remain fixtures; Portuguese stays development-only. Existing field-error wording is recorded for L12A. Next: **L11**.
+
+
+## L11 completion evidence and L12A handoff
+
+- **Complete — 5 December 2026:** EN/PT admin landing, user provisioning/approval/roles/reset/rejection/deletion and assessment management, including validation, confirmations, accessible names, results and timestamps.
+- Retained notices use keys/parameters. Additive duplicate-email and credential-delivery codes preserve HTTP statuses, sanitized diagnostics, email bodies and transaction behavior; operation-specific UI guidance distinguishes creation, reset and approval rollback.
+- Passed catalogs, typecheck, 70 frontend test files, changed-runtime lint, Storybook, 26 focused backend contract/security tests, script syntax and diff checks.
+- `LANGUAGE_CHECK_SLICE=L11` checkpoint passed on the current diagnostic production build: unsaved input/roles/filters, pending create/delete, canonical payloads, errors, permission redirects, authored content, localized scores/timestamps and no locale refetch. Scoped fixes stabilize accessible names and keep admin dialogs scrollable at 360px. Nested switches isolate retained state; ordinary Settings interaction is also covered.
+- Standard build compiled but failed on the two known L12A lint violations; `--no-lint` build passed. APIs remain fixtures; Portuguese stays development-only. Next: **L12A**.
