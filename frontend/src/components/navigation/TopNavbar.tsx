@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import logoIcon from "../../../images/map-logo-icon.png";
+import logoIcon from "../../../images/brand/logo-mark.svg";
 import UserMenu from "./UserMenu";
 import LogoHomeLink from "./LogoHomeLink";
 

@@ -2,18 +2,35 @@
 
 Every navigation logo links to `/dashboard`, the existing sidebar home destination.
 `LogoHomeLink` provides the shared link, “Go to home” accessible label and tooltip,
-and keyboard focus styling. The two logo assets have no other UI consumers.
+and keyboard focus styling. The logo assets have no other UI consumers.
 
 ## Logo inventory
 
 | Navigation component | Logo | Pages and states covered |
 | --- | --- | --- |
-| `SideNavbar` | `images/map-logo-big.png` | `/dashboard`, `/evaluate`, `/domains`, `/campaigns`, `/maturity-models`, `/maturity-models/[id]`, `/maturity-models/[id]/versions/[versionId]`, `/admin`, `/admin/users`, `/admin/assessments`; includes loading/error branches that render the sidebar. |
-| `TopNavbar` | `images/map-logo-icon.png` | `/campaigns/[id]` including errors; `/assessment/setup` including errors; assessment module, practice, review, and fallback views in `AssessmentFlow`; model editor entry choice and load errors for `/maturity-models/new` and `/maturity-models/[id]/edit`. |
-| `TopNavbarWithTabs` | `images/map-logo-icon.png` | Assessment overview/evaluation/review/results tabs in `AssessmentDashboard`; all model editor steps in `EditorChrome`. |
+| `SideNavbar` | `images/brand/logo-lockup.svg` | `/dashboard`, `/evaluate`, `/domains`, `/campaigns`, `/maturity-models`, `/maturity-models/[id]`, `/maturity-models/[id]/versions/[versionId]`, `/admin`, `/admin/users`, `/admin/assessments`; includes loading/error branches that render the sidebar. |
+| `TopNavbar` | `images/brand/logo-mark.svg` | `/campaigns/[id]` including errors; `/assessment/setup` including errors; assessment module, practice, review, and fallback views in `AssessmentFlow`; model editor entry choice and load errors for `/maturity-models/new` and `/maturity-models/[id]/edit`. |
+| `TopNavbarWithTabs` | `images/brand/logo-mark.svg` | Assessment overview/evaluation/review/results tabs in `AssessmentDashboard`; all model editor steps in `EditorChrome`. |
 
 `/evaluate/[id]` redirects into the assessment flow, so it inherits the assessment
 logo behavior. Storybook examples inherit the shared navigation changes.
+
+## Brand assets
+
+The logo is a shield holding three maturity steps, the top step in the accent
+colour, beside the outlined “Maturity Assessment / PLATFORM” wordmark. All files are
+vector and live in `frontend/images/brand/`:
+
+| File | Use |
+| --- | --- |
+| `logo-lockup.svg`, `logo-mark.svg` | White or light backgrounds. |
+| `logo-lockup-on-indigo.svg`, `-on-teal.svg`, `-on-orange.svg` | Dark sidebars in those colours (indigo 900, teal 900, orange 900). |
+| `logo-mark-on-indigo.svg`, `-on-teal.svg`, `-on-orange.svg` | Icon-only places on the same dark colours. |
+| `app-icon.svg` | Solid shield on an indigo tile, for small sizes. |
+
+`src/app/favicon.ico` (16, 32, 48 px), `src/app/icon.svg` and `src/app/apple-icon.png`
+are built from `app-icon.svg` and picked up by Next.js file conventions. Below 32 px
+use the app icon, not the outline mark, which stops reading at 16 px.
 
 ## Other navigation and header components checked
 

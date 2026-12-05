@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import logoIcon from "../../../images/map-logo-icon.png";
+import logoIcon from "../../../images/brand/logo-mark.svg";
 import LogoHomeLink from "./LogoHomeLink";
 
 interface TopNavbarWithTabsProps {

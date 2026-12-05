@@ -48,7 +48,7 @@ function harness() {
       if (id === "@/context") return { useAuth: () => ({ user: { role: "USER" } }) };
       if (id === "./UserMenu") return () => null;
       if (id === "@/api/axios") return { default: { get: async () => ({ data: [] }) } };
-      if (id.endsWith(".png")) return { src: id };
+      if (/\.(png|svg)$/.test(id)) return { src: id };
       if (id.startsWith(".")) return load(resolve(dirname(filename), id));
       return require(id);
     };
