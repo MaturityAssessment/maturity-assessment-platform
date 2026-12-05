@@ -208,3 +208,11 @@ L07 can now translate the evaluation queue and `app/assessment/evaluation/` cont
 - Passed catalogs, typecheck, 70 frontend test files, changed-runtime lint, Storybook, 26 focused backend contract/security tests, script syntax and diff checks.
 - `LANGUAGE_CHECK_SLICE=L11` checkpoint passed on the current diagnostic production build: unsaved input/roles/filters, pending create/delete, canonical payloads, errors, permission redirects, authored content, localized scores/timestamps and no locale refetch. Scoped fixes stabilize accessible names and keep admin dialogs scrollable at 360px. Nested switches isolate retained state; ordinary Settings interaction is also covered.
 - Standard build compiled but failed on the two known L12A lint violations; `--no-lint` build passed. APIs remain fixtures; Portuguese stays development-only. Next: **L12A**.
+
+## L12A completion evidence and L12B handoff
+
+- Complete — 5 December 2026. Accounted for all 28 routes and shared inventory owners; no substantial missing area or separate nonblocking follow-up. Authored content, canonical values and excluded outputs remain unchanged.
+- Stacked the workspace header through tablet widths; fixed both prerequisite lint blockers without changing behavior or rules. Removed the unused English order message, optional UI score fallback and assessment-specific translator import from shared helpers.
+- Localized result-note statuses, target dimension/module labels and complete named/unnamed question validation. Checkpoints now use the stable submission result and await responsive chart resizing.
+- Passed catalogs, typecheck, 70 unit-test files, full lint plus subsequent changed-file lint, standard production/Storybook builds, script syntax and diff checks. Final-production L06/L07B/L10C/L12A EN/PT checkpoints passed: 360–1280px header, retry, unsaved state, results, editor validation and unchanged XLSX sheets.
+- Next: L12B's reference checklist. No backend code changed; API fixtures do not prove live auth/collaboration. Portuguese remains development-only until release acceptance.

@@ -76,7 +76,7 @@ export default function TargetProfileResults({ comparison, levels }: { compariso
                       <div className="flex min-w-0 items-start justify-between gap-3">
                         <div className="min-w-0">
                           <h3 className="break-words text-sm font-medium text-slate-900">{requirement.name}</h3>
-                          {!overall && <p className="mt-0.5 text-[11px] capitalize text-slate-500">{requirement.elementType}</p>}
+                          {!overall && <p className="mt-0.5 text-[11px] text-slate-500">{ta(requirement.elementType)}</p>}
                         </div>
                         <StatusBadge status={requirement.status} />
                       </div>

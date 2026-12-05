@@ -1,4 +1,3 @@
-import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
 import type { AssessmentProfiling, MaturityModelEditorDocument, ProfilingQuestion, TargetProfileConfiguration, TargetProfileStatus } from "../api/types.ts";
 
 export const reportTargetStatusLabel = (status: TargetProfileStatus) => ({ MET: "Met", NOT_MET: "Not met", NOT_EVALUATED: "Not evaluated" })[status];
@@ -182,10 +181,17 @@ export function describeTargetProfiles(document: MaturityModelEditorDocument, t:
   ].join("\n");
 }
 
-export function targetStatusLabel(ta: AssessmentTranslator, status: TargetProfileStatus) {
+type TargetResultTranslator = (key:
+  | "targetMet" | "targetNotMet" | "targetNotEvaluated"
+  | "targetNoProfile" | "targetProfilingIncomplete" | "targetUnavailable"
+  | "targetNoRequirements" | "targetScoresUnavailable" | "targetScoreUnavailable"
+  | "targetReviewRequired" | "targetPending"
+) => string;
+
+export function targetStatusLabel(ta: TargetResultTranslator, status: TargetProfileStatus) {
   return ta(({ MET: "targetMet", NOT_MET: "targetNotMet", NOT_EVALUATED: "targetNotEvaluated" } as const)[status]);
 }
-export function targetReasonLabel(ta: AssessmentTranslator, reason: string | null | undefined) {
+export function targetReasonLabel(ta: TargetResultTranslator, reason: string | null | undefined) {
   const keys = { NO_PROFILE: "targetNoProfile", PROFILING_INCOMPLETE: "targetProfilingIncomplete", PROFILE_UNAVAILABLE: "targetUnavailable", NO_REQUIREMENTS: "targetNoRequirements", SCORES_UNAVAILABLE: "targetScoresUnavailable", SCORE_UNAVAILABLE: "targetScoreUnavailable", REVIEW_REQUIRED: "targetReviewRequired", PENDING_EVALUATION: "targetPending" } as const;
   return reason && Object.hasOwn(keys, reason) ? ta(keys[reason as keyof typeof keys]) : "";
 }

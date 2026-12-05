@@ -19,22 +19,22 @@ export function getModulePrerequisiteStates(
   const states = new Map<Module, ModulePrerequisiteState>();
   for (const dimension of model?.dimensions ?? []) {
     const prior = new Map<string, Module>();
-    for (const module of dimension.modules) {
-      const missingPrerequisites = (module.prerequisiteModuleCodes ?? []).flatMap((code) => {
+    for (const moduleItem of dimension.modules) {
+      const missingPrerequisites = (moduleItem.prerequisiteModuleCodes ?? []).flatMap((code) => {
         const prerequisite = prior.get(code.toLowerCase());
         return prerequisite && states.get(prerequisite)?.complete
           ? []
           : [{ code, name: prerequisite?.name || code }];
       });
-      const locked = module.visible === false || missingPrerequisites.length > 0;
-      const moduleSteps = steps.filter((step) => step.module === module);
-      states.set(module, {
+      const locked = moduleItem.visible === false || missingPrerequisites.length > 0;
+      const moduleSteps = steps.filter((step) => step.module === moduleItem);
+      states.set(moduleItem, {
         locked,
         missingPrerequisites,
-        complete: !locked && moduleSteps.length === module.practices.length &&
+        complete: !locked && moduleSteps.length === moduleItem.practices.length &&
           moduleSteps.every((step) => isPracticeRequiredComplete(step, responses, evidence)),
       });
-      prior.set(module.code?.toLowerCase() ?? "", module);
+      prior.set(moduleItem.code?.toLowerCase() ?? "", moduleItem);
     }
   }
   return states;

@@ -23,6 +23,17 @@ module.exports = async ({ fixture, switchTo, goto, en, pt, expect, assert }) => 
   await page.locator('#model-name').fill('Authored review model');
   await page.locator('#model-description').fill('Authored description');
   await page.locator('#model-domain').selectOption('1');
+  await step(en, 5, 'reviewStep').click();
+  const unnamedQuestionIssue = messages => messages.editor.questionTextRequiredUnnamed.replace('{number}', '1');
+  await expect(page.getByRole('button', { name: unnamedQuestionIssue(en), exact: true })).toBeVisible();
+  await unchanged('pt-PT');
+  await page.getByRole('button', { name: unnamedQuestionIssue(pt), exact: true }).click();
+  await page.locator('input[id^="practice-"][id$="-name"]').fill('Authored validation practice');
+  await step(pt, 5, 'reviewStep').click();
+  const namedQuestionIssue = messages => messages.editor.questionTextRequired.replace('{number}', '1').replace('{practice}', 'Authored validation practice');
+  await expect(page.getByRole('button', { name: namedQuestionIssue(pt), exact: true })).toBeVisible();
+  await unchanged('en');
+  await expect(page.getByRole('button', { name: namedQuestionIssue(en), exact: true })).toBeVisible();
   await step(en, 4, 'profilesStep').click();
   await page.getByRole('button', { name: en.editor.addTargetProfiles, exact: true }).click();
   await expect(page.getByLabel(en.editor.profileName, { exact: true })).toHaveValue('New profile');

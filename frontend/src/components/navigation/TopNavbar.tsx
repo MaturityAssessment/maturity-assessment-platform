@@ -38,8 +38,8 @@ export default function TopNavbar({
         sticky ? "sticky top-0 z-50" : ""
       }`}
     >
-      <div className="flex w-full items-center justify-between gap-6 px-4 py-5 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-4">
+      <div className="flex w-full flex-col gap-3 px-4 py-4 sm:px-6 sm:py-5 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:px-8">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
           {backButton && (
             <Link
               href={backButton.href}
@@ -54,12 +54,12 @@ export default function TopNavbar({
             <Image src={logoIcon} alt={t("platformName")} className="h-11 w-11 shrink-0 object-contain" priority />
           </LogoHomeLink>
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{title}</h1>
-            {subtitle && <p className="text-gray-600">{subtitle}</p>}
+            <h1 className="text-2xl font-bold text-gray-900 [overflow-wrap:anywhere] sm:text-3xl">{title}</h1>
+            {subtitle && <p className="text-gray-600 [overflow-wrap:anywhere]">{subtitle}</p>}
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-4">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 self-end lg:shrink-0 lg:gap-4 lg:self-auto">
           {rightActions}
           {showUserMenu && <UserMenu beforeLogout={beforeNavigateHome} />}
         </div>

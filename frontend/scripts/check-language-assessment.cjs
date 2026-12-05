@@ -1,5 +1,5 @@
 // L06/L07: real locale actions and assessment components with intercepted API fixtures.
-// LANGUAGE_CHECK_SLICE=L07A or L07B runs only that evaluation checkpoint.
+// LANGUAGE_CHECK_SLICE=L07A, L07B or L12A runs only that focused checkpoint.
 // Does not create accounts or change backend data.
 const assert = require('node:assert/strict');
 const playwrightModule = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -40,7 +40,7 @@ const log = { id: 1, assessmentId: 42, actorName: 'Authored colleague', actorRol
       if (state.handlers[`${method} ${path}`]) return route.fulfill(await state.handlers[`${method} ${path}`](call));
       let data = [];
       if (path.endsWith('/user/me')) data = state.user || user;
-      else if (path.endsWith('/maturity-model/7')) data = model;
+      else if (path.endsWith('/maturity-model/7')) data = state.model || model;
       else if (path.endsWith('/maturity-model')) data = [model];
       else if (path.endsWith('/domain')) data = [{ id: 1, name: 'Authored domain' }];
       else if (path.endsWith('/drafts')) data = [state.assessment];
@@ -78,6 +78,55 @@ const log = { id: 1, assessmentId: 42, actorName: 'Authored colleague', actorRol
     assert.equal(page.url(), url); assert.equal(await page.evaluate(() => window.l06Marker), 'retained');
   }
   try {
+    if (process.env.LANGUAGE_CHECK_SLICE === 'L12A') {
+      const workspace = await fixture(draft, { model: { ...model, name: 'Authored model with a long title and an unbroken identifier ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' } });
+      const { page, state } = workspace;
+      state.handlers['PUT /api/v1/assessments/drafts/42'] = () => ({ status: 400, json: { errorCode: 'REQUEST_REJECTED', message: 'Private diagnostic' } });
+      await page.goto(base + '/assessment/D1/M1/P1?draftId=42');
+      await page.getByPlaceholder(en.assessment.textPlaceholder, { exact: true }).fill('Unsaved authored answer');
+      const header = page.locator('header').first();
+      await expect(header.getByRole('alert')).toContainText(en.assessment.changesUnsaved);
+      for (const locale of ['en', 'pt-PT', 'en']) {
+        const messages = locale === 'en' ? en : pt;
+        const calls = state.calls.length;
+        await switchTo(page, locale);
+        assert.equal(state.calls.length, calls, 'Changing language retains the failed save without API repeats');
+        await expect(page.getByPlaceholder(messages.assessment.textPlaceholder, { exact: true })).toHaveValue('Unsaved authored answer');
+        await expect(header.getByRole('heading', { level: 1 })).toHaveText(state.model.name);
+        await expect(header.getByRole('alert')).toContainText(messages.assessment.changesUnsaved);
+        const retry = header.getByRole('button', { name: messages.assessment.retry, exact: true });
+        for (const width of [360, 390, 768, 1024, 1280]) {
+          await page.setViewportSize({ width, height: 900 });
+          const layout = await header.evaluate((el, menuLabel) => {
+            const rect = node => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
+            const menu = [...el.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === menuLabel);
+            return { title: rect(el.querySelector('h1')), subtitle: rect(el.querySelector('h1 + p')), alert: rect(el.querySelector('[role=alert]')), menu: rect(menu), height: el.getBoundingClientRect().height, overflow: document.documentElement.scrollWidth > innerWidth };
+          }, messages.navigation.openUserMenu);
+          assert.equal(layout.overflow, false, `${locale} workspace fits ${width}px`);
+          for (const box of [layout.title, layout.subtitle, layout.alert, layout.menu]) {
+            assert.ok(box.width > 0 && box.x >= 0 && box.right <= width, `${locale} header content stays visible at ${width}px`);
+          }
+          const overlaps = (a, b) => a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y;
+          for (const text of [layout.title, layout.subtitle]) {
+            assert.equal(overlaps(text, layout.alert) || overlaps(text, layout.menu), false, `${locale} header text and controls do not overlap at ${width}px`);
+          }
+          assert.ok(layout.height < 500, `${locale} practice keeps usable vertical space at ${width}px: ${JSON.stringify(layout)}`);
+          await expect(retry).toBeInViewport();
+          await expect(header.getByRole('button', { name: messages.navigation.openUserMenu, exact: true })).toBeInViewport();
+          if (width === 390) await page.screenshot({ path: `/tmp/l12a-workspace-${locale}.png`, fullPage: true });
+        }
+        await page.setViewportSize({ width: 390, height: 900 });
+        const writes = state.calls.filter(call => call.method === 'PUT').length;
+        await retry.click();
+        await expect.poll(() => state.calls.filter(call => call.method === 'PUT').length).toBe(writes + 1);
+        await expect(header.getByRole('alert')).toContainText(messages.assessment.changesUnsaved);
+        await expect(page.getByPlaceholder(messages.assessment.textPlaceholder, { exact: true })).toHaveValue('Unsaved authored answer');
+      }
+      await workspace.ctx.close();
+      assert.deepEqual(browserErrors, []);
+      console.log('PASS L12A EN/PT workspace title/subtitle, save error/retry and account controls at 360/390/768/1024/1280px; retained answers and failed save without locale API repeats; normal retry interaction');
+      return;
+    }
     if (process.env.LANGUAGE_CHECK_SLICE === 'L07B') {
       const evaluator = { ...user, role: 'CURATOR' };
       const pending = { ...completed, isCompleted: false, status: 'PENDING_REVIEW', evaluatorInsight: '',
@@ -405,25 +454,49 @@ const log = { id: 1, assessmentId: 42, actorName: 'Authored colleague', actorRol
     console.log('PASS active assessment tour retains its step and translates its copy');
     console.log('PASS setup filters, question instructions, selected evidence file/error, profiling answers and expanded activity survive both language directions without writes or log refetch');
 
-    const result = await fixture(completed);
+    const result = await fixture({ ...completed, targetProfileComparison: {
+      ...completed.targetProfileComparison, requirements: [...completed.targetProfileComparison.requirements,
+        { name: 'Authored module', elementType: 'module', status: 'MET', reason: null, target: 0.6, actual: 0.7 },
+      ],
+    }, questionEvaluations: {
+      ...completed.questionEvaluations,
+      D1_M1_21_32: { questionId: 32, responseKey: 'D1_M1_21_32', response: 2, initialScore: 0.5, manualScore: 1, validationStatus: 'ADJUSTED', reviewerNote: 'Authored adjusted note' },
+      D1_M1_21_33: { questionId: 33, responseKey: 'D1_M1_21_33', response: 'choice:0', initialScore: 0.5, validationStatus: 'FLAGGED', reviewerNote: 'Authored flagged note' },
+      D1_M1_21_34: { questionId: 34, responseKey: 'D1_M1_21_34', response: [], initialScore: 0, validationStatus: null, reviewerNote: 'Authored unclassified note' },
+    } });
+    const checkNoteStatuses = async messages => {
+      for (const [note, key] of [['Authored reviewer note', 'accepted'], ['Authored adjusted note', 'adjusted'], ['Authored flagged note', 'changesRequested'], ['Authored unclassified note', 'reviewed']]) {
+        const article = result.page.locator('article').filter({ hasText: note });
+        await expect(article.getByText(messages.assessment[key], { exact: true })).toBeVisible();
+      }
+    };
     await result.page.goto(base + '/assessment?draftId=42&tab=results');
     await expect(result.page.getByText(en.assessment.finalEvaluation, { exact: true })).toBeVisible();
+    await checkNoteStatuses(en);
     const downloadResults = async label => {
       const [download] = await Promise.all([result.page.waitForEvent('download'), result.page.getByRole('button', { name: label, exact: true }).click()]);
       const workbook = XLSX.readFile(await download.path());
       return workbook.SheetNames.map(name => ({ name, rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, raw: true }) }));
     };
     const englishReport = await downloadResults(en.assessment.exportXlsx);
+    const englishTargets = result.page.getByRole('region', { name: en.assessment.profileComparison });
+    await englishTargets.locator('summary').click();
+    await expect(englishTargets.getByText(en.assessment.dimension, { exact: true })).toBeVisible();
+    await expect(englishTargets.getByText(en.assessment.module, { exact: true })).toBeVisible();
     await switchTo(result.page, 'pt-PT');
     await expect(result.page.getByText('1,5 / 2', { exact: true }).first()).toBeVisible();
     await expect(result.page.getByRole('button', { name: pt.assessment.exportPdf })).toBeVisible();
     const targets = result.page.getByRole('region', { name: pt.assessment.profileComparison });
-    await targets.locator('summary').click();
+    await expect(targets.getByText(pt.assessment.dimension, { exact: true })).toBeVisible();
+    await expect(targets.getByText(pt.assessment.module, { exact: true })).toBeVisible();
     await expect(targets.getByText(/63,5/).first()).toBeVisible();
     await expect(result.page.getByText('Authored reviewer note', { exact: true })).toBeVisible();
+    await checkNoteStatuses(pt);
     assert.deepEqual(await downloadResults(pt.assessment.exportXlsx), englishReport);
     await result.page.setViewportSize({ width: 390, height: 844 });
-    assert.equal(await result.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    // Responsive charts finish their ResizeObserver update after the viewport changes.
+    await expect.poll(() => result.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await result.page.screenshot({ path: '/tmp/l12a-results-pt-mobile.png', fullPage: true });
     await result.ctx.close();
     console.log('PASS result scores, profile percentages, chart controls and authored notes in Portuguese; XLSX sheets unchanged; mobile results fit the viewport');
 
@@ -480,7 +553,8 @@ const log = { id: 1, assessmentId: 42, actorName: 'Authored colleague', actorRol
     sharedSubmission.page.on('dialog', async dialog => { confirmations.push(dialog.message()); await dialog.accept(); });
     sharedSubmission.state.handlers['POST /api/v1/assessments/42/shared-submit'] = () => ({ status: 200, json: { ...completed, shared: true } });
     await sharedSubmission.page.getByRole('button', { name: pt.assessment.submitTeam, exact: true }).click();
-    await expect(sharedSubmission.page).toHaveURL(/dashboard\?submitted=completed&assessmentId=42/);
+    await expect(sharedSubmission.page.getByRole('dialog', { name: pt.dashboard.resultsReady, exact: true })).toBeVisible();
+    await expect(sharedSubmission.page).toHaveURL(base + '/dashboard');
     assert.deepEqual(confirmations, [pt.assessment.confirmWithoutProfile, pt.assessment.submitTeamConfirm]);
     const submitCall = sharedSubmission.state.calls.find(call => call.path.endsWith('/shared-submit'));
     assert.deepEqual(JSON.parse(submitCall.body), { acknowledgeActiveEditors: false, acknowledgeMissingProfile: true });

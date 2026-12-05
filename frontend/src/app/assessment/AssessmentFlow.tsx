@@ -1498,7 +1498,7 @@ export default function AssessmentFlow() {
         }
         rightActions={
           !isLoadingDraft && maturityModel ? (
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <AssessmentSaveIndicator
                 status={capabilities.canEditEvaluation ? evaluation.status : autosave.status}
                 error={capabilities.canEditEvaluation ? evaluation.error : autosave.error}

@@ -1,6 +1,6 @@
 # Language settings execution plan
 
-Updated 5 December 2026. **L01–L11 are complete. Next: L12A.** Continue on `feat/language-settings` in `/home/renato-desktop/maturity-assessment-platform`. No additional worktree or task branches are needed. Portuguese remains development-only until L12B.
+Updated 5 December 2026. **L01–L12A are complete. Next: L12B.** Continue on `feat/language-settings` in `/home/renato-desktop/maturity-assessment-platform`. No additional worktree or task branches are needed. Portuguese remains development-only until L12B.
 
 ## Instructions for each run
 
@@ -31,7 +31,7 @@ See the [conventions](./language-settings-reference.md#implementation-convention
 | L05 | Complete; user validated — 2 Dec 2026 | Dashboard, domains, model catalog, model/version details and draft selection | [L05 evidence](./language-settings-completed.md#l05-completion-evidence-and-l06-handoff) |
 | L06 | Complete; user validated — 2 Dec 2026 | Assessment setup, respondent/shared work, evidence, profiling/team controls, review/results, logs and tours | [L06 evidence](./language-settings-completed.md#l06-completion-evidence-and-l07-handoff) |
 
-The user confirmed validation of the listed L05/L06 pages on 2 December 2026. Implementation, automated verification and user page review are complete for these milestones. This confirmation does not replace the integrated release verification in L12B. L07A and L07B are verified; L07 is complete. L08A and L08B are verified; L08 is complete. L09A and L09B are verified; L09 is complete. L10A, L10B and L10C are verified; L10 is complete. L11 is verified and complete. L12A is the next implementation slice.
+The user confirmed validation of the listed L05/L06 pages on 2 December 2026. Implementation, automated verification and user page review are complete for these milestones. This confirmation does not replace the integrated release verification in L12B. L07A and L07B are verified; L07 is complete. L08A and L08B are verified; L08 is complete. L09A and L09B are verified; L09 is complete. L10A, L10B and L10C are verified; L10 is complete. L11 and L12A are verified and complete. L12B is the next slice; its exact checklist is in the reference.
 
 ## Remaining slices
 
@@ -49,7 +49,7 @@ Status starts as **not started** for every row. Update a row when its slice is v
 | [L10B](./language-settings-reference.md#l10b-editor-rules-and-dependencies) | Rule/dependency/weight/badge controls and presentation | L10A | [Complete — 3 Dec 2026](./language-settings-completed.md#l10b-completion-evidence-and-l10c-handoff) |
 | [L10C](./language-settings-reference.md#l10c-editor-validation-import-and-review) | Validation, import notices, change review and target profiles | L10B | [Complete — 5 Dec 2026](./language-settings-completed.md#l10c-completion-evidence-and-l11-handoff) |
 | [L11](./language-settings-reference.md#l11-administration) | User/assessment administration and action feedback | L04 complete | [Complete — 5 Dec 2026](./language-settings-completed.md#l11-completion-evidence-and-l12a-handoff) |
-| [L12A](./language-settings-reference.md#l12a-consistency-and-release-blockers) | Coverage/terminology consistency and bounded release blockers | L07–L11 complete | Not started |
+| [L12A](./language-settings-reference.md#l12a-consistency-and-release-blockers) | Coverage/terminology consistency and bounded release blockers | L07–L11 complete | [Complete — 5 Dec 2026](./language-settings-completed.md#l12a-completion-evidence-and-l12b-handoff) |
 | [L12B](./language-settings-reference.md#l12b-release-verification) | Integrated verification and release evidence | L12A | Not started |
 
 Use the displayed order by default. L08A, L10A and L11 may start earlier once their dependencies are complete. Completed milestone evidence is [archived](./language-settings-completed.md); do not recreate it.
@@ -70,7 +70,7 @@ Run commands from `frontend`. Retain meaningful tests for data/state boundaries;
 
 During development, targeted browser checks can use a current dev server; production verification must use the current build. Do not rebuild just to switch between checkpoints. Fixtures prove UI/state contracts, not live backend collaboration. Programmatic clicks bypassing inert backgrounds are state-isolation tests, not normal user-interaction evidence.
 
-**Known release blocker:** two remaining baseline `no-assign-module-variable` lint violations in two prerequisite helpers; [details](./language-settings-reference.md#known-baseline-and-browser-tools). Do not repeatedly rediscover them or disable rules. A diagnostic `--no-lint` build is not a green standard build. L12A owns their bounded correction unless an earlier slice edits those lines.
+**L12A resolved the known release blockers:** the two prerequisite-helper lint violations are corrected without rule changes; full lint and standard production/Storybook builds pass. The narrow workspace header, Portuguese validation fragment, remaining result labels and transient submission-URL assertion are corrected. See the [L12B checklist](./language-settings-reference.md#l12b-release-verification) for integrated release verification; a diagnostic `--no-lint` build is not a green standard build.
 
 ## Short handoff and upkeep
 
@@ -87,19 +87,19 @@ Next: one slice ID and any necessary context
 **Current handoff:**
 
 ```text
-Slice/status: L11 complete.
-Changed: EN/PT admin landing, user provisioning/approval/roles/reset/rejection/deletion and assessment management. Keyed feedback, operation-specific error mapping and additive duplicate/delivery codes preserve payloads, permissions and credential/email behavior. Scoped accessible names and dialog scrolling fix narrow admin controls.
-Verified: catalogs, typecheck, yarn test (70 files), changed-runtime lint, Storybook, 26 focused backend tests, script syntax and git diff --check. L11 EN/PT browser checkpoint passed on the current diagnostic production build: drafts/filters, pending create/delete, payloads, rollback guidance, permission redirects, localized results/timestamps, no locale refetch and usable 360px dialogs.
-Open: Standard build compiled but failed on the two known L12A lint violations; --no-lint production build passed. APIs are fixtures; Portuguese stays development-only.
-Next: L12A consistency and release blockers. Preserve completed L01–L11 work.
+Slice/status: L12A complete.
+Changed: Coverage/terminology audit; responsive workspace header; localized result-note statuses, target requirement types and complete question-text validation; removed shared helper type/fallback leftovers; fixed both lint blockers and submission/resize checkpoint assertions. L12B checklist recorded in the reference.
+Verified: catalogs, typecheck, yarn test (70 files), full lint plus later changed-file lint, standard production and Storybook builds, script syntax and git diff --check. L06, L07B, L10C and L12A EN/PT checkpoints passed against the final standard production output, including 360–1280px header controls, unsaved state, retry, result labels and unchanged XLSX sheets.
+Open: No L12A blocker or separate nonblocking follow-up. API fixtures do not verify live auth/collaboration; Portuguese stays development-only.
+Next: L12B integrated release verification using its exact checklist. Preserve completed L01–L12A work.
 ```
 
 Suggested next-run request:
 
 ```text
-Implement L12A using docs/plans/language-settings.md and its L12A slice card.
+Run L12B using docs/plans/language-settings.md and its L12B slice card/checklist.
 Follow the reading and verification rules. Complete only this slice, then provide
-the short handoff. Preserve completed L01–L11 work.
+the short handoff. Preserve completed L01–L12A work.
 ```
 
 The original 10–18 working days was a human development estimate, not an AI run-time or credit budget. Compare future runs by slice scope and verification, not by equal task numbers. This plan cannot infer credits from commit timestamps.

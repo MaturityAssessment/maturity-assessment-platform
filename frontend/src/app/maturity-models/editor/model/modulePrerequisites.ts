@@ -1,13 +1,10 @@
 import type { ModelEditorModule } from "@/api/types";
 
-export const MODULE_PREREQUISITE_ORDER_MESSAGE =
-  "No module can be reordered before its prerequisites or after a module that depends on it.";
-
 export function hasValidModulePrerequisiteOrder(modules: ModelEditorModule[]) {
   const prior = new Set<string>();
-  for (const module of modules) {
-    if ((module.prerequisiteModuleCodes ?? []).some((code) => !prior.has(code.toLowerCase()))) return false;
-    prior.add(module.code.toLowerCase());
+  for (const moduleItem of modules) {
+    if ((moduleItem.prerequisiteModuleCodes ?? []).some((code) => !prior.has(code.toLowerCase()))) return false;
+    prior.add(moduleItem.code.toLowerCase());
   }
   return true;
 }

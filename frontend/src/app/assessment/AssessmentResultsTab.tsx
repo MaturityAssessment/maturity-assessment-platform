@@ -399,7 +399,7 @@ export default function AssessmentResultsTab({
                             : "bg-emerald-100 text-emerald-700"
                       )}
                     >
-                      {note.status?.toLowerCase() || "reviewed"}
+                      {ta(note.status === "ADJUSTED" ? "adjusted" : note.status === "FLAGGED" ? "changesRequested" : note.status === "ACCEPTED" ? "accepted" : "reviewed")}
                     </span>
                     <span className="text-xs font-medium text-slate-500">
                       {note.dimensionName} / {note.moduleName} /{" "}

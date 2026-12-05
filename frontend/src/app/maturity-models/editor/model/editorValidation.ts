@@ -366,7 +366,9 @@ export function validateDocument(
             add({
               step: "structure",
               severity: "error",
-              message: translate("questionTextRequired", { number: questionIndex + 1, practice: practice.name || translate("currentPractice") }),
+              message: practice.name
+                ? translate("questionTextRequired", { number: questionIndex + 1, practice: practice.name })
+                : translate("questionTextRequiredUnnamed", { number: questionIndex + 1 }),
               selection: practiceSelection,
               field: `question-${question.clientKey}-text`,
             });
