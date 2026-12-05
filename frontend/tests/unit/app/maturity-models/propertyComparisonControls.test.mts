@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../../helpers/editorMessages.mts";
 import { createTranslator, createFormatter } from "next-intl";
 const messages = JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
 const t = createTranslator({ locale: "en", messages, namespace: "editor" });
@@ -49,7 +50,7 @@ test("target buttons preserve the selection and store full reference identifiers
   assert.equal(h.current()[0].when.conditions[0].where.conditions[0].right.kind, "field");
   h.find(node => node.type?.name === "ReferenceField").props.onChange("D.M.P2");
   assert.deepEqual(h.current()[0].when.conditions[0].where.conditions[0].right, { kind: "field", field: "score", code: "D.M.P2" });
-  assert.deepEqual(conditionalGatingIssues(h.current(), h.options), []);
+  assert.deepEqual(conditionalGatingIssues(h.current(), h.options, editorMessages), []);
   h.click("A value");
   assert.deepEqual(h.current()[0].when.conditions[0].where.conditions[0].right, { kind: "literal", value: 0.7 });
 });
@@ -66,14 +67,14 @@ test("changing a property clears incompatible references and uses suitable perce
   assert.deepEqual(h.current()[0].when.conditions[0].where.conditions[0], { kind: "comparison", field: "state", operator: "is", right: { kind: "literal", value: "computed" } });
   h.select("Condition 1 comparison 1 property", "coverage");
   assert.deepEqual(h.current()[0].when.conditions[0].where.conditions[0].right, { kind: "literal", value: 70 });
-  assert.deepEqual(conditionalGatingIssues(h.current(), h.options), []);
+  assert.deepEqual(conditionalGatingIssues(h.current(), h.options, editorMessages), []);
 });
 test("specific-child choices store complete paths and require a nonempty selection", () => {
   const h = harness(); h.select("Condition 1 selection", "specific");
-  assert.ok(conditionalGatingIssues(h.current(), h.options).length);
+  assert.ok(conditionalGatingIssues(h.current(), h.options, editorMessages).length);
   h.find(node => node.type === "input" && node.props.type === "checkbox").props.onChange({ target: { checked: true } });
   assert.deepEqual(h.current()[0].when.conditions[0].selection.codes, ["D.M.P1"]);
-  assert.deepEqual(conditionalGatingIssues(h.current(), h.options), []);
+  assert.deepEqual(conditionalGatingIssues(h.current(), h.options, editorMessages), []);
 });
 
 test("score controls display percentages while saving normalized values", () => {

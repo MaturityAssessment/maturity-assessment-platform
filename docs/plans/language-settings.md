@@ -1,6 +1,6 @@
 # Language settings execution plan
 
-Updated 3 December 2026. **L01–L09, L10A and L10B are complete. Next: L10C.** Continue on `feat/language-settings` in `/home/renato-desktop/maturity-assessment-platform`. No additional worktree or task branches are needed. Portuguese remains development-only until L12B.
+Updated 5 December 2026. **L01–L10 are complete. Next: L11.** Continue on `feat/language-settings` in `/home/renato-desktop/maturity-assessment-platform`. No additional worktree or task branches are needed. Portuguese remains development-only until L12B.
 
 ## Instructions for each run
 
@@ -31,7 +31,7 @@ See the [conventions](./language-settings-reference.md#implementation-convention
 | L05 | Complete; user validated — 2 Dec 2026 | Dashboard, domains, model catalog, model/version details and draft selection | [L05 evidence](./language-settings-completed.md#l05-completion-evidence-and-l06-handoff) |
 | L06 | Complete; user validated — 2 Dec 2026 | Assessment setup, respondent/shared work, evidence, profiling/team controls, review/results, logs and tours | [L06 evidence](./language-settings-completed.md#l06-completion-evidence-and-l07-handoff) |
 
-The user confirmed validation of the listed L05/L06 pages on 2 December 2026. Implementation, automated verification and user page review are complete for these milestones. This confirmation does not replace the integrated release verification in L12B. L07A and L07B are verified; L07 is complete. L08A and L08B are verified; L08 is complete. L09A and L09B are verified; L09 is complete. L10A and L10B are verified; L10C is the next implementation slice.
+The user confirmed validation of the listed L05/L06 pages on 2 December 2026. Implementation, automated verification and user page review are complete for these milestones. This confirmation does not replace the integrated release verification in L12B. L07A and L07B are verified; L07 is complete. L08A and L08B are verified; L08 is complete. L09A and L09B are verified; L09 is complete. L10A, L10B and L10C are verified; L10 is complete. L11 is the next implementation slice.
 
 ## Remaining slices
 
@@ -47,7 +47,7 @@ Status starts as **not started** for every row. Update a row when its slice is v
 | [L09B](./language-settings-reference.md#l09b-campaign-results-and-charts) | Progress/results, chart labels and summaries | L09A | [Complete — 3 Dec 2026](./language-settings-completed.md#l09b-completion-evidence-and-l10a-handoff) |
 | [L10A](./language-settings-reference.md#l10a-editor-shell-and-basic-fields) | Editor shell, basic metadata, scale and structure fields | L05 complete | [Complete — 3 Dec 2026](./language-settings-completed.md#l10a-completion-evidence-and-l10b-handoff) |
 | [L10B](./language-settings-reference.md#l10b-editor-rules-and-dependencies) | Rule/dependency/weight/badge controls and presentation | L10A | [Complete — 3 Dec 2026](./language-settings-completed.md#l10b-completion-evidence-and-l10c-handoff) |
-| [L10C](./language-settings-reference.md#l10c-editor-validation-import-and-review) | Validation, import notices, change review and target profiles | L10B | Not started |
+| [L10C](./language-settings-reference.md#l10c-editor-validation-import-and-review) | Validation, import notices, change review and target profiles | L10B | [Complete — 5 Dec 2026](./language-settings-completed.md#l10c-completion-evidence-and-l11-handoff) |
 | [L11](./language-settings-reference.md#l11-administration) | User/assessment administration and action feedback | L04 complete | Not started |
 | [L12A](./language-settings-reference.md#l12a-consistency-and-release-blockers) | Coverage/terminology consistency and bounded release blockers | L07–L11 complete | Not started |
 | [L12B](./language-settings-reference.md#l12b-release-verification) | Integrated verification and release evidence | L12A | Not started |
@@ -87,19 +87,19 @@ Next: one slice ID and any necessary context
 **Current handoff:**
 
 ```text
-Slice/status: L10B complete; L10C remains.
-Changed: EN/PT aggregation, weights, mapping, completion/gating, score limits, nested question dependencies, module relationships/badges and summaries. Relationship notices retain keys/parameters. Six baseline lint violations in the edited relationship helper are corrected.
-Verified: check:messages, typecheck, yarn test (69 files), changed-runtime lint, Storybook build, script syntax and git diff --check; focused L10B and L10A browser checkpoints passed on dev, including errors, nested drafts, canonical values/outcomes, atomic notices, no locale refetch and 360px layouts.
-Open: APIs are fixtures; Portuguese stays development-only. Broader assessment checkpoint stops at an unrelated transient submission-URL assertion, recorded for L12A. Two baseline lint violations remain; production build is due at L10C.
-Next: L10C central/import validation, change review and target profiles. Remaining English validation/branching-summary defaults serve L10C callers; remove after their migration.
+Slice/status: L10C complete; L10 is complete.
+Changed: EN/PT central/import validation, keyed save/revert notices, change review and target-profile authoring. Additive warningDetails exposes import warning codes/sources; existing warnings and workbook behavior stay intact. Final central/rule/branching UI callers require translators.
+Verified: catalogs, typecheck, yarn test (69 files), changed-runtime/story lint, Storybook, 47 focused backend tests, script syntax and git diff --check. L10C/L10A/L10B browser checkpoints passed on the same current diagnostic production build, including drafts, errors, profile preview, pending import, review disclosures, revert/undo, no locale refetch and 360px layouts.
+Open: Standard build compiled but failed on the two known L12A lint violations; --no-lint production build passed. APIs are fixtures; Portuguese stays development-only. One existing Portuguese field-error wording issue is recorded for L12A.
+Next: L11 administration. Preserve completed L01–L10 work.
 ```
 
 Suggested next-run request:
 
 ```text
-Implement L10C using docs/plans/language-settings.md and its L10C slice card.
+Implement L11 using docs/plans/language-settings.md and its L11 slice card.
 Follow the reading and verification rules. Complete only this slice, then provide
-the short handoff. Preserve completed L01–L09, L10A and L10B work.
+the short handoff. Preserve completed L01–L10 work.
 ```
 
 The original 10–18 working days was a human development estimate, not an AI run-time or credit budget. Compare future runs by slice scope and verification, not by equal task numbers. This plan cannot infer credits from commit timestamps.

@@ -28,64 +28,104 @@ export function profilingPath(config: TargetProfileConfiguration, answers: Recor
   return { questions, selection: { complete: false, answers: retained, profileId: null, profileName: null } satisfies AssessmentProfiling };
 }
 
-export function targetProfileIssues(document: MaturityModelEditorDocument): Array<{ severity: "error" | "warning"; message: string }> {
+export type TargetProfileTranslator = (
+  key: "profileVersionInvalid"
+    | "profileCountInvalid"
+    | "profilingQuestionCountInvalid"
+    | "profileIdsInvalid"
+    | "profileNameInvalid"
+    | "profileDescriptionInvalid"
+    | "profileLevelInvalid"
+    | "profileNoTargets"
+    | "profileRequirementCountInvalid"
+    | "profileTargetInvalid"
+    | "profileMinimumInvalid"
+    | "profileDuplicateTarget"
+    | "profilingQuestionIdsInvalid"
+    | "profilingQuestionTextInvalid"
+    | "profilingOptionCountInvalid"
+    | "profilingOptionIdsInvalid"
+    | "profilingOptionLabelInvalid"
+    | "profilingRootInvalid"
+    | "profilingMissingQuestion"
+    | "profilingMultipleParents"
+    | "profilingMissingProfile"
+    | "profilingDestinationInvalid"
+    | "profilingRootHasParent"
+    | "profilingCycle"
+    | "profilingDisconnected"
+    | "profileNotLinked"
+    | "profileFallback"
+    | "noTargetProfiles"
+    | "missingQuestion"
+    | "removedLevel"
+    | "targetMinimumSummary"
+    | "targetLevelSummary"
+    | "profilingStartSummary"
+    | "unnamedProfile"
+    | "untitledQuestion"
+    | "missingProfile",
+  values?: Record<string, string | number>
+) => string;
+
+export function targetProfileIssues(document: MaturityModelEditorDocument, t: TargetProfileTranslator): Array<{ severity: "error" | "warning"; message: string }> {
   const config = document.targetProfiles;
   if (!config) return [];
   const issues: Array<{ severity: "error" | "warning"; message: string }> = [];
   const error = (message: string) => issues.push({ severity: "error", message });
   const text = (value: string | null | undefined, max: number) => Boolean(value?.trim()) && value!.length <= max;
   const identity = (value: string) => /^[A-Za-z0-9_-]{1,80}$/.test(value);
-  if (config.version !== 1) error("Unsupported profiling configuration version.");
-  if (!config.profiles.length || config.profiles.length > 128) error("Define between 1 and 128 profiles, or remove profiling.");
-  if (!config.questions.length || config.questions.length > 128) error("Define between 1 and 128 profiling questions.");
+  if (config.version !== 1) error(t("profileVersionInvalid"));
+  if (!config.profiles.length || config.profiles.length > 128) error(t("profileCountInvalid"));
+  if (!config.questions.length || config.questions.length > 128) error(t("profilingQuestionCountInvalid"));
   const questionIds = new Set<string>(), profileIds = new Set<string>();
   for (const profile of config.profiles) {
-    if (!identity(profile.id) || profileIds.has(profile.id)) error("Profile IDs must be unique stable identities.");
+    if (!identity(profile.id) || profileIds.has(profile.id)) error(t("profileIdsInvalid"));
     profileIds.add(profile.id);
-    if (!text(profile.name, 200)) error("Every profile needs a name of at most 200 characters.");
-    if ((profile.description?.length ?? 0) > 4000) error("Profile descriptions must be at most 4,000 characters.");
-    if (profile.expectedLevel != null && !document.levels.some(level => level.number === profile.expectedLevel)) error((profile.name || "Profile") + ": select an existing expected maturity level.");
-    if (!profile.requirements.length && profile.expectedLevel == null) issues.push({ severity: "warning", message: (profile.name || "Profile") + " has no targets; its outcome will be not evaluated." });
-    if (profile.requirements.length > 2048) error("A profile may have at most 2,048 requirements.");
+    if (!text(profile.name, 200)) error(t("profileNameInvalid"));
+    if ((profile.description?.length ?? 0) > 4000) error(t("profileDescriptionInvalid"));
+    if (profile.expectedLevel != null && !document.levels.some(level => level.number === profile.expectedLevel)) error(t("profileLevelInvalid", { name: profile.name || t("profileFallback") }));
+    if (!profile.requirements.length && profile.expectedLevel == null) issues.push({ severity: "warning", message: t("profileNoTargets", { name: profile.name || t("profileFallback") }) });
+    if (profile.requirements.length > 2048) error(t("profileRequirementCountInvalid"));
     const targets = new Set<string>();
     for (const requirement of profile.requirements) {
       const dimension = document.dimensions.find(item => item.code.toLowerCase() === requirement.dimensionCode.toLowerCase());
       const moduleItem = dimension?.modules.find(item => item.code.toLowerCase() === requirement.moduleCode?.toLowerCase());
-      if (!dimension || (requirement.elementType === "module" && (!moduleItem || moduleItem.visible === false)) || (requirement.elementType === "dimension" && requirement.moduleCode != null)) error((profile.name || "Profile") + ": repair a target that references a missing dimension or a hidden/missing module.");
-      if (!Number.isFinite(requirement.minimumScore) || requirement.minimumScore < 0 || requirement.minimumScore > 1) error("Minimum target scores must be between 0% and 100%.");
+      if (!dimension || (requirement.elementType === "module" && (!moduleItem || moduleItem.visible === false)) || (requirement.elementType === "dimension" && requirement.moduleCode != null)) error(t("profileTargetInvalid", { name: profile.name || t("profileFallback") }));
+      if (!Number.isFinite(requirement.minimumScore) || requirement.minimumScore < 0 || requirement.minimumScore > 1) error(t("profileMinimumInvalid"));
       const key = [requirement.elementType, requirement.dimensionCode, requirement.moduleCode ?? ""].join("/").toLowerCase();
-      if (targets.has(key)) error("A profile cannot target the same element twice.");
+      if (targets.has(key)) error(t("profileDuplicateTarget"));
       targets.add(key);
     }
   }
   for (const question of config.questions) {
-    if (!identity(question.id) || questionIds.has(question.id)) error("Profiling question IDs must be unique stable identities.");
+    if (!identity(question.id) || questionIds.has(question.id)) error(t("profilingQuestionIdsInvalid"));
     questionIds.add(question.id);
-    if (!text(question.text, 1000)) error("Every profiling question needs text of at most 1,000 characters.");
-    if (question.options.length < 2 || question.options.length > 32) error("Each profiling question needs between 2 and 32 options.");
+    if (!text(question.text, 1000)) error(t("profilingQuestionTextInvalid"));
+    if (question.options.length < 2 || question.options.length > 32) error(t("profilingOptionCountInvalid"));
     const options = new Set<string>();
     for (const option of question.options) {
-      if (!identity(option.id) || options.has(option.id)) error("Option IDs must be unique within their question.");
+      if (!identity(option.id) || options.has(option.id)) error(t("profilingOptionIdsInvalid"));
       options.add(option.id);
-      if (!text(option.label, 200)) error("Every option needs a label of at most 200 characters.");
+      if (!text(option.label, 200)) error(t("profilingOptionLabelInvalid"));
     }
   }
-  if (!questionIds.has(config.rootQuestionId)) error("Select the first profiling question.");
+  if (!questionIds.has(config.rootQuestionId)) error(t("profilingRootInvalid"));
   const incoming = new Set<string>();
   for (const question of config.questions) for (const option of question.options) {
     const destination = option.destination;
     if (destination.type === "question") {
-      if (!questionIds.has(destination.id ?? "")) error("An option references a missing question.");
-      if (incoming.has(destination.id ?? "")) error("Each follow-up question must have one parent option.");
+      if (!questionIds.has(destination.id ?? "")) error(t("profilingMissingQuestion"));
+      if (incoming.has(destination.id ?? "")) error(t("profilingMultipleParents"));
       incoming.add(destination.id ?? "");
     } else if (destination.type === "profile") {
-      if (!profileIds.has(destination.id ?? "")) error("An option references a missing profile.");
-    } else if (destination.type !== "none" || destination.id != null) error("An option has an invalid destination.");
+      if (!profileIds.has(destination.id ?? "")) error(t("profilingMissingProfile"));
+    } else if (destination.type !== "none" || destination.id != null) error(t("profilingDestinationInvalid"));
   }
-  if (incoming.has(config.rootQuestionId)) error("The first question cannot have a parent.");
+  if (incoming.has(config.rootQuestionId)) error(t("profilingRootHasParent"));
   const visited = new Set<string>();
   const walk = (id: string, stack: Set<string>) => {
-    if (stack.has(id)) { error("Profiling questions cannot form a cycle."); return; }
+    if (stack.has(id)) { error(t("profilingCycle")); return; }
     if (visited.has(id)) return;
     visited.add(id);
     const next = new Set([...stack, id]);
@@ -94,10 +134,10 @@ export function targetProfileIssues(document: MaturityModelEditorDocument): Arra
     });
   };
   if (questionIds.has(config.rootQuestionId)) walk(config.rootQuestionId, new Set());
-  if (visited.size !== questionIds.size) error("Connect all profiling questions to the first question; disconnected questions and cycles cannot be saved.");
+  if (visited.size !== questionIds.size) error(t("profilingDisconnected"));
   for (const profile of config.profiles) {
     if (!config.questions.some(question => question.options.some(option => option.destination.type === "profile" && option.destination.id === profile.id))) {
-      issues.push({ severity: "warning", message: (profile.name || "Profile") + " is not linked to an answer in the profiling tree." });
+      issues.push({ severity: "warning", message: t("profileNotLinked", { name: profile.name || t("profileFallback") }) });
     }
   }
   return issues;
@@ -125,20 +165,20 @@ export function targetProfilesForComparison(document: MaturityModelEditorDocumen
   }) })) };
 }
 
-export function describeTargetProfiles(document: MaturityModelEditorDocument): string {
+export function describeTargetProfiles(document: MaturityModelEditorDocument, t: TargetProfileTranslator, number: (value: number) => string): string {
   const config = document.targetProfiles;
-  if (!config) return "No target profiles";
+  if (!config) return t("noTargetProfiles");
   return [
     ...config.profiles.map(profile => [
-      profile.name || "Unnamed profile", profile.description,
+      profile.name || t("unnamedProfile"), profile.description,
       ...profile.requirements.map(target => {
         const dimension = document.dimensions.find(item => item.code.toLowerCase() === target.dimensionCode.toLowerCase());
         const moduleItem = dimension?.modules.find(item => item.code.toLowerCase() === target.moduleCode?.toLowerCase());
-        return (dimension?.name || target.dimensionCode) + (target.elementType === "module" ? " / " + (moduleItem?.name || target.moduleCode) : "") + ": minimum " + Math.round(target.minimumScore * 1000) / 10 + "%";
+        return t("targetMinimumSummary", { name: (dimension?.name || target.dimensionCode) + (target.elementType === "module" ? " / " + (moduleItem?.name || target.moduleCode) : ""), score: number(Math.round(target.minimumScore * 1000) / 10) });
       }),
-      profile.expectedLevel == null ? null : "Expected level: " + (document.levels.find(level => level.number === profile.expectedLevel)?.name || "Removed level"),
+      profile.expectedLevel == null ? null : t("targetLevelSummary", { name: document.levels.find(level => level.number === profile.expectedLevel)?.name || t("removedLevel") }),
     ].filter(Boolean).join(" · ")),
-    ...config.questions.map(question => (question.id === config.rootQuestionId ? "Start: " : "") + (question.text || "Untitled question") + " — " + question.options.map(option => option.label + " → " + (option.destination.type === "none" ? "No profile" : option.destination.type === "profile" ? config.profiles.find(profile => profile.id === option.destination.id)?.name || "Missing profile" : config.questions.find(item => item.id === option.destination.id)?.text || "Missing question")).join("; ")),
+    ...config.questions.map(question => (question.id === config.rootQuestionId ? t("profilingStartSummary", { text: question.text || t("untitledQuestion") }) : question.text || t("untitledQuestion")) + " — " + question.options.map(option => option.label + " → " + (option.destination.type === "none" ? t("noTargetProfiles") : option.destination.type === "profile" ? config.profiles.find(profile => profile.id === option.destination.id)?.name || t("missingProfile") : config.questions.find(item => item.id === option.destination.id)?.text || t("missingQuestion"))).join("; ")),
   ].join("\n");
 }
 

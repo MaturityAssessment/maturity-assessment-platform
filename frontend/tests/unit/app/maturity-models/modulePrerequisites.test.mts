@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../../helpers/editorMessages.mts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createEmptyDocument, emptyModule, hydrateDocument, serializeDocument } from "../../../../src/app/maturity-models/editor/model/editorDocument.ts";
@@ -35,7 +36,7 @@ test("allowed reorder renumbers codes and preserves prerequisite identity", () =
   assert.deepEqual(reordered[3].prerequisiteModuleCodes, [reordered[2].code]);
   assert.equal(hasValidModulePrerequisiteOrder(reordered), true);
   assert.equal(document.dimensions[0].modules[0].name, "ALPHA");
-  assert.equal(compareDocuments(document, next).structure.filter((entry) => entry.fields.some((field) => field.label === "Prerequisite modules")).length, 0);
+  assert.equal(compareDocuments(document, next, editorMessages).structure.filter((entry) => entry.fields.some((field) => field.label === "Prerequisite modules")).length, 0);
 });
 
 test("renaming a prerequisite updates dependent references case-insensitively", () => {
@@ -70,7 +71,7 @@ test("hydration and serialization preserve prerequisites through prefix normaliz
 
 test("invalid references, duplicates, forward dependencies and hidden prerequisites block saving", () => {
   const { document, modules } = fixture();
-  const errors = () => validateDocument(document).filter((issue) => /prerequisite/.test(issue.message));
+  const errors = () => validateDocument(document, editorMessages).filter((issue) => /prerequisite/.test(issue.message));
   for (const references of [["UNKNOWN"], [modules[1].code], [modules[2].code], [modules[0].code, modules[0].code.toLowerCase()]]) {
     modules[1].prerequisiteModuleCodes = references;
     assert.ok(errors().some((issue) => issue.severity === "error"));
@@ -85,6 +86,6 @@ test("reverting an order change cannot break prerequisites added after the reord
   modules.forEach((module) => { module.prerequisiteModuleCodes = []; });
   const current = reorderModule(baseline, dimension.clientKey, modules[1].clientKey, modules[0].clientKey);
   current.dimensions[0].modules[1].prerequisiteModuleCodes = [current.dimensions[0].modules[0].code];
-  const order = compareDocuments(baseline, current).structure.find((entry) => entry.status === "order")!;
-  assert.throws(() => revertEditorChange(current, baseline, order.id), /No module can be reordered/);
+  const order = compareDocuments(baseline, current, editorMessages).structure.find((entry) => entry.status === "order")!;
+  assert.throws(() => revertEditorChange(current, baseline, order.id, editorMessages), /moduleOrderBlocked/);
 });

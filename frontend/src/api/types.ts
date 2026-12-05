@@ -828,6 +828,7 @@ export interface MaturityModelEditorImportResponse {
     >;
   };
   warnings?: string[];
+  warningDetails?: WorkbookImportIssue[];
   errorDetails?: string;
   issues?: WorkbookImportIssue[];
   sources?: Record<string, WorkbookImportSource>;

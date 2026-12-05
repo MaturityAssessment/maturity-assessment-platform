@@ -190,3 +190,12 @@ L07 can now translate the evaluation queue and `app/assessment/evaluation/` cont
 - Passed catalogs, typecheck, 69 test files, changed-runtime lint, Storybook, script syntax and diff checks. Contract tests cover atomic keyed errors and localized dependency summaries.
 - L10B/L10A browser checkpoints passed on dev: nested drafts/free-entry input, bilingual invalid/stale rules, unchanged drafts/baselines, canonical fractions/outcomes, atomic notices, no locale refetch and 360px layouts. Nested switches isolate state; ordinary Settings interaction is also covered.
 - APIs are fixtures; Portuguese stays development-only. Broader assessment check stops at an unrelated transient submission-URL assertion recorded for L12A. Next: **L10C** central/import/review/profile callers, remaining English defaults and the L10 production build.
+
+
+## L10C completion evidence and L11 handoff
+
+- **Complete — 5 December 2026:** EN/PT central/import validation, change review, target-profile authoring and keyed save/revert feedback. Drafts, baselines, identities, authored defaults and numeric parsing are preserved.
+- Import warnings add `warningDetails` codes/source parameters while preserving original API fields and workbook behavior. Final central/rule/branching UI callers require translators; retained notices translate at display time.
+- Passed catalogs, typecheck, 69 test files, changed-runtime/story lint, Storybook, 47 focused backend tests, script syntax and diff checks. Contracts cover bilingual comparisons/revert outcomes, diagnostic isolation and rejected-save draft retention.
+- L10C/L10A/L10B checkpoints passed on one current diagnostic production build: profile selection/preview, errors/source values, pending import, disclosures, revert/undo, unchanged drafts, no locale refetch and 360px layouts.
+- Standard build compiled but failed on the two known L12A lint violations; `--no-lint` build passed. APIs remain fixtures; Portuguese stays development-only. Existing field-error wording is recorded for L12A. Next: **L11**.

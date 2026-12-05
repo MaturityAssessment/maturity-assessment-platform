@@ -32,10 +32,10 @@ test("creator can add, edit, repair and remove a limit without silently updating
   assert.equal(named("Score limit 1 rule").props.value, "");
   assert.ok(render().some(node => node.props?.role === "alert" && /changed or was removed/.test(node.props.children)));
   named("Score limit 1 rule").props.onChange({ target: { value: "0" } });
-  assert.deepEqual(limits.scoreLimitIssues(owner), []);
+  assert.deepEqual(limits.scoreLimitIssues(owner, t), []);
   assert.equal(owner.scoreLimits[0].childStateRule.name, "Changed");
   named("Score limit 1 floor value").props.onChange({ target: { value: "" } });
-  assert.ok(limits.scoreLimitIssues(owner).length);
+  assert.ok(limits.scoreLimitIssues(owner, t).length);
   named("Remove score limit 1").props.onClick();
   assert.deepEqual(owner.scoreLimits, []);
 });
@@ -57,7 +57,7 @@ test("relinking across rule types clears the previous reference and preserves in
   assert.notEqual(owner.scoreLimits[0].conditionalRule, conditional);
   assert.equal(owner.scoreLimits[0].kind, "floor"); assert.equal(owner.scoreLimits[0].value, 0.7);
   assert.equal(owner.scoreLimits[1].value, 0.9);
-  assert.deepEqual(limits.scoreLimitIssues(owner), []);
+  assert.deepEqual(limits.scoreLimitIssues(owner, t), []);
   assert.equal(nodes(ruleSelector()).find(node => node.type === "option" && node.props.value === 0).props.disabled, true);
   ruleSelector().props.onChange({ target: { value: "0" } });
   assert.deepEqual(owner.scoreLimits[0].conditionalRule, conditional);
@@ -101,7 +101,7 @@ test("range controls and exact values stay in sync and show the allowed interval
   for (const value of [0, 1, 0.123456]) {
     named("Score limit 1 floor value").props.onChange({ target: { value: String(value) } });
     assert.equal(named("Score limit 1 floor range").props.value, value);
-    assert.deepEqual(limits.scoreLimitIssues(owner), []);
+    assert.deepEqual(limits.scoreLimitIssues(owner, t), []);
   }
   named("Score limit 1 floor value").props.onChange({ target: { value: "1.1" } });
   assert.equal(named("Score limit 1 floor value").props["aria-invalid"], true);
@@ -127,7 +127,7 @@ test("Both edits two normalized value bounds in one gate row and preserves the s
   named("Score limit 1 floor value").props.onChange({ target: { value: "0.3" } });
   assert.equal(owner.scoreLimits[0].value, 0.3);
   assert.equal(owner.scoreLimits[0].upperValue, 0.7);
-  assert.deepEqual(limits.scoreLimitIssues(owner), []);
+  assert.deepEqual(limits.scoreLimitIssues(owner, t), []);
   assert.ok(render().some(node => node.type === "p" && /raised to 0.3.*capped at 0.7/.test(text(node))));
   named("Score limit 1 ceiling range").props.onChange({ target: { value: "0.1" } });
   assert.equal(owner.scoreLimits[0].upperValue, 0.3);
@@ -157,7 +157,7 @@ test("crossed and empty normalized value bounds block saving and track clicks mo
   assert.ok(render().some(node => node.props?.role === "alert" && /ceiling/.test(text(node))));
   input("ceiling", "");
   assert.equal(named("Score limit 1 ceiling value").props.value, "");
-  assert.ok(limits.scoreLimitIssues(owner).length);
+  assert.ok(limits.scoreLimitIssues(owner, t).length);
   input("ceiling", "0.7");
   const track = named("Score limit 1 allowed range");
   const target = { getBoundingClientRect: () => ({ left: 0, width: 114 }) };
@@ -169,5 +169,5 @@ test("crossed and empty normalized value bounds block saving and track clicks mo
   assert.equal(named("Score limit 1 floor value").props.step, 0.005);
   named("Score limit 1 floor range").props.onChange({ target: { value: "0.412" } });
   assert.equal(owner.scoreLimits[0].value, 0.41);
-  assert.deepEqual(limits.scoreLimitIssues(owner), []);
+  assert.deepEqual(limits.scoreLimitIssues(owner, t), []);
 });

@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../../helpers/editorMessages.mts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createEmptyDocument, emptyQuestion, hydrateDocument, serializeDocument } from "../../../../src/app/maturity-models/editor/model/editorDocument.ts";
@@ -18,7 +19,7 @@ test("editing legacy dependencies preserves answer matching, including implicit 
     assert.equal(edited.dependsOnQuestionCode, undefined);
     assert.equal(edited.dependencyCondition, undefined);
     assert.equal(edited.hiddenScore, 0.5);
-    assert.deepEqual(branchingIssues([parent, edited]), []);
+    assert.deepEqual(branchingIssues([parent, edited], [], editorMessages), []);
     for (const [response, typed] of parent.type === "boolean" ? [[true, true], [false, false]] : [["choice:0", "a"], ["choice:1", "b"]]) {
       assert.equal(evaluateBranching(expression, () => typed), dependencyMatches(parent, child.dependencyCondition, response));
     }
@@ -50,7 +51,7 @@ test("readable rule summary preserves groups, NOT, stable option labels, and N/A
   const expression: BranchingExpression = { kind: "not", condition: { kind: "or", conditions: [
     { kind: "parent", code: parent.code, predicate: { kind: "in", values: ["a", { notApplicable: true }] } }, answered("Q2"),
   ] } };
-  assert.equal(branchingSummary(expression, [parent]), `Not (((${parent.code} includes all of [Policy] OR ${parent.code} is N/A) OR Q2 has an answer))`);
+  assert.equal(branchingSummary(expression, [parent], editorMessages), `Not (((${parent.code} includes all of [Policy] OR ${parent.code} is N/A) OR Q2 has an answer))`);
 });
 
 test("authored rules, zero defaults and evidence links survive save/reload and reordering has no spurious rule changes", () => {
@@ -65,7 +66,7 @@ test("authored rules, zero defaults and evidence links survive save/reload and r
   assert.equal(restored.questions[1].hiddenScore, 0);
   assert.deepEqual(restored.evidenceRequirements?.[0].questionCodes, [child.code]);
   const moved = reorderQuestion(document, practice.clientKey, child.clientKey, parent.clientKey);
-  assert.deepEqual(compareDocuments(document, moved).counts, { added: 0, removed: 0, updated: 0, order: 1 });
+  assert.deepEqual(compareDocuments(document, moved, editorMessages).counts, { added: 0, removed: 0, updated: 0, order: 1 });
 });
 
 test("deleting a legacy parent also removes the hidden default that required its dependency", () => {
@@ -75,5 +76,5 @@ test("deleting a legacy parent also removes the hidden default that required its
   const updated = deleteQuestion(document, practice.clientKey, parent.clientKey);
   const questions = updated.dimensions[0].modules[0].practices[0].questions;
   assert.equal(questions[0].hiddenScore, undefined);
-  assert.deepEqual(branchingIssues(questions), []);
+  assert.deepEqual(branchingIssues(questions, [], editorMessages), []);
 });

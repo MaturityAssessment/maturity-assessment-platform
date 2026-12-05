@@ -27,11 +27,13 @@ export type EditorIssue = {
 };
 
 export type EditorNotice = {
-  messageKey?: "domainsFailed" | "draftRestored" | "moduleDeleteBlocked" | "moduleOrderBlocked" | "relationshipsFailed" | "visibilityFailed" | import("./moduleRelationships").RelationshipMessageKey;
+  messageKey?: keyof typeof import("../../../../../messages/en.json").editor;
   messageValues?: Record<string, string | number>;
   type: NoticeType;
   message: string;
   details?: import("@/api/types").WorkbookImportIssue[];
+  warningDetails?: import("@/api/types").WorkbookImportIssue[];
+  versionImport?: boolean;
 };
 
 export type EditorEntryChoice = "manual" | "excel" | null;

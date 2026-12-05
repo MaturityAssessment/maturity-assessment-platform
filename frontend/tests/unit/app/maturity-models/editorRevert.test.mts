@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../../helpers/editorMessages.mts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createEmptyDocument, emptyQuestion, emptyDimension } from "../../../../src/app/maturity-models/editor/model/editorDocument.ts";
@@ -14,13 +15,13 @@ test("reverting an item restores its own settings while preserving child and unr
   question(current).text = "Changed question";
   current.description = "Unrelated description";
   const snapshot = structuredClone(current);
-  const next = revertEditorChange(current, baseline, current.dimensions[0].clientKey);
+  const next = revertEditorChange(current, baseline, current.dimensions[0].clientKey, editorMessages);
   assert.equal(next.dimensions[0].name, baseline.dimensions[0].name);
   assert.equal(question(next).text, "Changed question");
   assert.equal(next.description, "Unrelated description");
   assert.deepEqual(current, snapshot);
-  const done = revertEditorChange(next, baseline, question(next).clientKey);
-  assert.equal(compareDocuments(baseline, done).structure.length, 0);
+  const done = revertEditorChange(next, baseline, question(next).clientKey, editorMessages);
+  assert.equal(compareDocuments(baseline, done, editorMessages).structure.length, 0);
   assert.equal(done.description, "Unrelated description");
 });
 
@@ -31,13 +32,13 @@ test("reverting an addition removes its subtree and cleans references to added q
   practice(current).questions.push(added);
   question(current).dependsOnQuestionCode = added.code;
   question(current).dependencyCondition = { type: "boolean", answers: [true] };
-  const next = revertEditorChange(current, baseline, `added:${added.clientKey}`);
+  const next = revertEditorChange(current, baseline, `added:${added.clientKey}`, editorMessages);
   assert.equal(practice(next).questions.length, 1);
   assert.equal(question(next).dependsOnQuestionCode, undefined);
   assert.equal(question(next).dependencyCondition, undefined);
   const dimension = emptyDimension(2, 1, 1, 1);
   current.dimensions.push(dimension);
-  assert.equal(revertEditorChange(current, baseline, `added:${dimension.clientKey}`).dimensions.length, 1);
+  assert.equal(revertEditorChange(current, baseline, `added:${dimension.clientKey}`, editorMessages).dimensions.length, 1);
 });
 
 test("restoring deleted questions resolves code collisions without redirecting current references", () => {
@@ -48,7 +49,7 @@ test("restoring deleted questions resolves code collisions without redirecting c
   practice(baseline).questions.push(second, third);
   const current = deleteQuestion(structuredClone(baseline), practice(baseline).clientKey, first.clientKey);
   practice(current).questions[0].text = "Keep my edit";
-  const next = revertEditorChange(current, baseline, `removed:${first.clientKey}`);
+  const next = revertEditorChange(current, baseline, `removed:${first.clientKey}`, editorMessages);
   assert.deepEqual(practice(next).questions.map(item => item.clientKey), practice(baseline).questions.map(item => item.clientKey));
   assert.equal(practice(next).questions[1].text, "Keep my edit");
   assert.equal(practice(next).questions[2].dependsOnQuestionCode, practice(next).questions[1].code);
@@ -61,22 +62,22 @@ test("restoring order keeps additions, item edits, and reference identities", ()
   practice(current).questions[0].text = "Keep this edit";
   const addition = emptyQuestion(3);
   practice(current).questions.push(addition);
-  const order = compareDocuments(baseline, current).structure.find(entry => entry.status === "order")!;
-  const next = revertEditorChange(current, baseline, order.id);
+  const order = compareDocuments(baseline, current, editorMessages).structure.find(entry => entry.status === "order")!;
+  const next = revertEditorChange(current, baseline, order.id, editorMessages);
   assert.equal(question(next).clientKey, question(baseline).clientKey);
   assert.equal(practice(next).questions[1].text, "Keep this edit");
   assert.equal(practice(next).questions[1].dependsOnQuestionCode, question(next).code);
   assert.equal(practice(next).questions[2].clientKey, addition.clientKey);
-  assert.equal(compareDocuments(baseline, next).counts.order, 0);
+  assert.equal(compareDocuments(baseline, next, editorMessages).counts.order, 0);
 });
 
 test("restoring an item's code updates its dependents and gating references", () => {
   const baseline = createEmptyDocument();
   practice(baseline).questions.push({ ...emptyQuestion(2), dependsOnQuestionCode: question(baseline).code, dependencyCondition: { type: "boolean", answers: [true] } });
   const current = updateQuestion(baseline, practice(baseline).clientKey, question(baseline).clientKey, { ...question(baseline), code: "Q01_NEW" });
-  const next = revertEditorChange(current, baseline, question(baseline).clientKey);
+  const next = revertEditorChange(current, baseline, question(baseline).clientKey, editorMessages);
   assert.equal(practice(next).questions[1].dependsOnQuestionCode, question(baseline).code);
-  assert.equal(compareDocuments(baseline, next).structure.length, 0);
+  assert.equal(compareDocuments(baseline, next, editorMessages).structure.length, 0);
 });
 
 test("a revert referencing a still-deleted item fails without mutating the draft", () => {
@@ -84,18 +85,18 @@ test("a revert referencing a still-deleted item fails without mutating the draft
   practice(baseline).questions.push({ ...emptyQuestion(2), dependsOnQuestionCode: question(baseline).code, dependencyCondition: { type: "boolean", answers: [true] } });
   const current = deleteQuestion(baseline, practice(baseline).clientKey, question(baseline).clientKey);
   const snapshot = structuredClone(current);
-  assert.throws(() => revertEditorChange(current, baseline, question(current).clientKey), /Restore the referenced item first/);
+  assert.throws(() => revertEditorChange(current, baseline, question(current).clientKey, editorMessages), /revertReferenceFirst/);
   assert.deepEqual(current, snapshot);
 });
 
 test("overview and notes revert independently; stale entries are a no-op", () => {
   const baseline = createEmptyDocument();
   const current = { ...structuredClone(baseline), name: "New name", changelogMarkdown: "New notes" };
-  const next = revertEditorChange(current, baseline, "overview");
+  const next = revertEditorChange(current, baseline, "overview", editorMessages);
   assert.equal(next.name, baseline.name);
   assert.equal(next.changelogMarkdown, "New notes");
-  assert.equal(revertEditorChange(next, baseline, "notes").changelogMarkdown, baseline.changelogMarkdown);
-  assert.equal(revertEditorChange(next, baseline, "missing"), next);
+  assert.equal(revertEditorChange(next, baseline, "notes", editorMessages).changelogMarkdown, baseline.changelogMarkdown);
+  assert.equal(revertEditorChange(next, baseline, "missing", editorMessages), next);
 });
 
 test("reverting scale additions/removals keeps dimension mappings aligned", () => {
@@ -103,12 +104,12 @@ test("reverting scale additions/removals keeps dimension mappings aligned", () =
   const current = structuredClone(baseline);
   current.levels.push({ number: 6, name: "Extra" });
   current.dimensions[0].mappingRules.push({ levelNumber: 6, minimumScore: 0.95 });
-  const next = revertEditorChange(current, baseline, "level:6");
+  const next = revertEditorChange(current, baseline, "level:6", editorMessages);
   assert.deepEqual(next.levels, baseline.levels);
   assert.deepEqual(next.dimensions[0].mappingRules, baseline.dimensions[0].mappingRules);
   const removed = structuredClone(baseline);
   removed.levels.pop(); removed.dimensions[0].mappingRules.pop();
-  const restored = revertEditorChange(removed, baseline, "level:5");
+  const restored = revertEditorChange(removed, baseline, "level:5", editorMessages);
   assert.deepEqual(restored.levels, baseline.levels);
   assert.deepEqual(restored.dimensions[0].mappingRules, baseline.dimensions[0].mappingRules);
 });
@@ -119,11 +120,11 @@ test("restoring a removed branch recovers its full contents without losing other
   const current = structuredClone(baseline);
   current.dimensions = [emptyDimension(1, 1, 1, 1)];
   const addedKey = current.dimensions[0].clientKey;
-  const restored = revertEditorChange(current, baseline, `removed:${baseline.dimensions[0].clientKey}`);
+  const restored = revertEditorChange(current, baseline, `removed:${baseline.dimensions[0].clientKey}`, editorMessages);
   assert.equal(restored.dimensions.length, 2);
   assert.equal(restored.dimensions[0].clientKey, addedKey);
   assert.deepEqual(restored.dimensions[1].modules, baseline.dimensions[0].modules);
-  assert.equal(compareDocuments(baseline, restored).counts.removed, 0);
+  assert.equal(compareDocuments(baseline, restored, editorMessages).counts.removed, 0);
 });
 
 test("reverting imported question options preserves dependent choices by unique label", () => {
@@ -134,7 +135,7 @@ test("reverting imported question options preserves dependent choices by unique 
   const current = structuredClone(baseline);
   question(current).choices = [{ id: "import-option", label: "Yes", score: 0 }];
   practice(current).questions[1].dependencyCondition = { type: "multiple_choice", optionIds: ["import-option"] };
-  const next = revertEditorChange(current, baseline, question(current).clientKey);
+  const next = revertEditorChange(current, baseline, question(current).clientKey, editorMessages);
   assert.deepEqual(practice(next).questions[1].dependencyCondition, { type: "multiple_choice", optionIds: ["source-option"] });
-  assert.equal(compareDocuments(baseline, next).counts.updated, 0);
+  assert.equal(compareDocuments(baseline, next, editorMessages).counts.updated, 0);
 });

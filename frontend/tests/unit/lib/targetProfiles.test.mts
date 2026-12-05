@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../helpers/editorMessages.mts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -33,28 +34,28 @@ test("changing an upstream answer prunes later profiling answers", () => {
 });
 test("configuration validation allows selected targets and detects invalid references", () => {
   const value = document();
-  assert.deepEqual(targetProfileIssues(value), []);
+  assert.deepEqual(targetProfileIssues(value, editorMessages), []);
   value.dimensions[0].modules[0].visible = false;
-  assert.ok(targetProfileIssues(value).some(issue => issue.message.includes("hidden/missing")));
+  assert.ok(targetProfileIssues(value, editorMessages).some(issue => issue.message.includes("hidden/missing")));
   value.targetProfiles!.profiles[0].requirements[0].minimumScore = Number.NaN;
-  assert.ok(targetProfileIssues(value).some(issue => issue.message.includes("0%")));
+  assert.ok(targetProfileIssues(value, editorMessages).some(issue => issue.message.includes("0%")));
   value.targetProfiles!.profiles[0].expectedLevel = -1;
-  assert.ok(targetProfileIssues(value).some(issue => issue.message.includes("maturity level")));
+  assert.ok(targetProfileIssues(value, editorMessages).some(issue => issue.message.includes("maturity level")));
 });
 test("cycles, missing destinations and disconnected questions prevent saving", () => {
   const value = document();
   value.targetProfiles!.questions[1].options[0].destination = { type: "question", id: "context" };
-  assert.ok(targetProfileIssues(value).some(issue => issue.message.includes("cycle")));
+  assert.ok(targetProfileIssues(value, editorMessages).some(issue => issue.message.includes("cycle")));
   value.targetProfiles!.questions[1].options[0].destination = { type: "profile", id: "deleted" };
-  assert.ok(targetProfileIssues(value).some(issue => issue.message.includes("missing profile")));
+  assert.ok(targetProfileIssues(value, editorMessages).some(issue => issue.message.includes("missing profile")));
   value.targetProfiles!.rootQuestionId = "regulation";
-  assert.ok(targetProfileIssues(value).some(issue => issue.message.includes("disconnected")));
+  assert.ok(targetProfileIssues(value, editorMessages).some(issue => issue.message.includes("disconnected")));
 });
 test("empty requirements produce a warning rather than a blocking error", () => {
   const value = document();
   value.targetProfiles!.profiles[0].requirements = [];
   value.targetProfiles!.profiles[0].expectedLevel = null;
-  assert.equal(targetProfileIssues(value)[0].severity, "warning");
+  assert.equal(targetProfileIssues(value, editorMessages)[0].severity, "warning");
 });
 test("renames, swaps and deletions preserve target item identities", () => {
   const before = document();
@@ -79,14 +80,14 @@ test("hydration, serialization, drafts and change previews preserve profiling", 
   assert.deepEqual(hydrateDocument(JSON.parse(JSON.stringify(before)), false).targetProfiles, before.targetProfiles);
   const after = structuredClone(before);
   after.targetProfiles!.profiles[0].name = "Updated profile";
-  const changes = compareDocuments(before, after);
+  const changes = compareDocuments(before, after, editorMessages);
   assert.ok(changes.structure.some(item => item.id === "profiles" && item.fields[0].after.includes("Updated profile")));
-  assert.deepEqual(revertEditorChange(after, before, "profiles").targetProfiles, before.targetProfiles);
+  assert.deepEqual(revertEditorChange(after, before, "profiles", editorMessages).targetProfiles, before.targetProfiles);
   const state = editorReducer({ ...createInitialEditorState(true), document: before }, { type: "replaceDocument", document: after });
   assert.equal(state.document!.targetProfiles!.profiles[0].name, "Updated profile");
   const renamed = structuredClone(before);
   renamed.dimensions[0].code = "D99";
   const next = editorReducer({ ...state, document: before }, { type: "replaceDocument", document: renamed });
   assert.equal(next.document!.targetProfiles!.profiles[0].requirements[0].dimensionCode, "D99");
-  assert.ok(!compareDocuments(before, next.document!).structure.some(item => item.id === "profiles"));
+  assert.ok(!compareDocuments(before, next.document!, editorMessages).structure.some(item => item.id === "profiles"));
 });

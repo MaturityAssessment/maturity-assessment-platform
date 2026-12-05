@@ -1,4 +1,4 @@
-// L05/L08/L09/L10A/L10B checkpoints (LANGUAGE_CHECK_SLICE selects a focused flow): intercepted API fixtures with the real locale Server Action.
+// L05/L08/L09/L10A/L10B/L10C checkpoints (LANGUAGE_CHECK_SLICE selects a focused flow): intercepted API fixtures with the real locale Server Action.
 // Does not create accounts or change backend data. See docs/plans/language-settings.md.
 const assert = require('node:assert/strict');
 const playwrightModule = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -32,7 +32,7 @@ const failure = code => ({ status: 400, json: { errorCode: code, message: 'Priva
     page.on('console', message => { if (message.type() === 'error' && /hydration|did not match|server html|MISSING_MESSAGE|INVALID_MESSAGE|ENVIRONMENT_FALLBACK/i.test(message.text())) errors.push(message.text()); });
     await page.route('**/api/v1/**', async route => {
       const req = route.request(), path = new URL(req.url()).pathname, method = req.method();
-      const call = { method, path, body: req.postData() && req.postDataJSON() }; state.calls.push(call);
+      const call = { method, path, body: req.postData() && (req.headers()['content-type']?.includes('application/json') ? req.postDataJSON() : undefined) }; state.calls.push(call);
       const handler = state.handlers[`${method} ${path}`];
       if (handler) { await route.fulfill(await handler(call)); return; }
       let data = [];
@@ -81,6 +81,11 @@ const failure = code => ({ status: 400, json: { errorCode: code, message: 'Priva
   }
   async function goto(page, path) { await page.goto(base + path, { waitUntil: 'domcontentloaded' }); }
   try {
+    if (process.env.LANGUAGE_CHECK_SLICE === 'L10C') {
+      await require('./lib/check-language-editor-review.cjs')({ fixture, switchTo, goto, en, pt, expect, assert });
+      assert.deepEqual(errors, [], 'Browser runtime, hydration and translation errors');
+      return;
+    }
     if (process.env.LANGUAGE_CHECK_SLICE === 'L10B') {
       await require('./lib/check-language-editor-rules.cjs')({ fixture, switchTo, goto, en, pt, expect, assert });
       assert.deepEqual(errors, [], 'Browser runtime, hydration and translation errors');

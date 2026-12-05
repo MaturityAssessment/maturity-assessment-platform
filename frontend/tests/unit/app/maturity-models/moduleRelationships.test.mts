@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../../helpers/editorMessages.mts";
 import { createTranslator } from "next-intl";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -91,7 +92,7 @@ test("renames, reorders, drafts and serialization preserve reciprocal relationsh
   assert.deepEqual(next.dimensions[0].modules[2].mutexModuleCodes, ["M02_RENAMED"]);
   const baseline = structuredClone(next);
   next = reorderModule(next, dimension.clientKey, modules[3].clientKey, modules[0].clientKey);
-  assert.equal(compareDocuments(baseline, next).structure.some((entry) => entry.fields.some((field) => /Co-requisite|Mutually exclusive/.test(field.label))), false);
+  assert.equal(compareDocuments(baseline, next, editorMessages).structure.some((entry) => entry.fields.some((field) => /Co-requisite|Mutually exclusive/.test(field.label))), false);
   const payload = serializeDocument(hydrateDocument(JSON.parse(JSON.stringify(next)), false));
   assert.deepEqual(payload.dimensions[0].modules[1].coRequisiteModuleCodes, [payload.dimensions[0].modules[2].code]);
 });
@@ -99,7 +100,7 @@ test("renames, reorders, drafts and serialization preserve reciprocal relationsh
 test("deleting and reverting relationship edits clean up both endpoints", () => {
   const { document, dimension, modules } = fixture();
   const added = updateModule(document, dimension.clientKey, modules[0].clientKey, { ...modules[0], mutexModuleCodes: [modules[1].code] });
-  const reverted = revertEditorChange(added, document, modules[0].clientKey);
+  const reverted = revertEditorChange(added, document, modules[0].clientKey, editorMessages);
   assert.deepEqual(reverted.dimensions[0].modules[0].mutexModuleCodes, []);
   assert.deepEqual(reverted.dimensions[0].modules[1].mutexModuleCodes, []);
   const deleted = deleteModule(added, dimension.clientKey, modules[0].clientKey);

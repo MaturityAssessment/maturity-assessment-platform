@@ -3,8 +3,6 @@ import type { EditorIssue, EditorNotice } from "./editorTypes";
 import { hydrateDocument } from "./editorDocument.ts";
 import { reconcileDocument } from "./editorChanges.ts";
 
-export const EDIT_VERSION_IMPORT_WARNING = "Importing replaces this draft’s structure, scoring, and release notes. Items absent from the workbook will be removed from the draft. The model’s name, description, and domain are preserved. Retain the hidden identity column when editing an exported workbook; elements without an identity are treated as new. Review all additions, removals, and scoring changes before saving a new inactive version. Existing saved versions and assessments stay unchanged.";
-
 /** Apply only a completely parsed response. Failed imports never produce a replacement document. */
 export function prepareWorkbookImport(
   response: MaturityModelEditorImportResponse,
@@ -52,8 +50,8 @@ export function workbookImportNotice(error: unknown): EditorNotice {
   const data = failure?.response?.data;
   return {
     type: "error",
-    message: data?.issues?.length ? "Workbook could not be imported. Correct the listed cells and try again. Your current draft has been kept."
-      : data?.errorDetails || data?.message || failure?.message || "Could not load this workbook. Your current draft has been kept.",
+    message: "",
+    messageKey: data?.issues?.length ? "workbookFailedCells" : "workbookFailed",
     details: data?.issues,
   };
 }
@@ -70,7 +68,7 @@ export function removeWorkbookLevelSource(sources: MaturityModelEditorDocument["
   }));
 }
 
-export function locateWorkbookIssues(document: MaturityModelEditorDocument, issues: EditorIssue[]): EditorIssue[] {
+export function locateWorkbookIssues(document: MaturityModelEditorDocument, issues: EditorIssue[], translate: import("./ruleMessages").EditorRuleTranslator): EditorIssue[] {
   const sources = document.workbookSources;
   if (!sources) return issues;
   return issues.map(issue => {
@@ -85,6 +83,17 @@ export function locateWorkbookIssues(document: MaturityModelEditorDocument, issu
     // Domain selection and preserved model identity have no workbook source.
     if (key === "model" && (!property || !source.cells[property])) return issue;
     const cell = property && source.cells[property];
-    return { ...issue, source: cell ? `${source.sheet}!${cell}` : `${source.sheet}, row ${source.row}` };
+    return { ...issue, source: cell ? `${source.sheet}!${cell}` : translate("workbookRow", { sheet: source.sheet, row: source.row }) };
   });
+}
+
+/** Codes select remedies; source values and schema identifiers remain unchanged. */
+export function workbookIssueMessage(issue: import("@/api/types").WorkbookImportIssue, t: import("./ruleMessages").EditorRuleTranslator): string {
+  const keys = {"INVALID_WORKBOOK": "workbookIssue_INVALID_WORKBOOK", "UNREADABLE_WORKBOOK": "workbookIssue_UNREADABLE_WORKBOOK", "MIXED_WORKBOOK_FORMAT": "workbookIssue_MIXED_WORKBOOK_FORMAT", "MISSING_HEADER": "workbookIssue_MISSING_HEADER", "MULTIPLE_MODELS": "workbookIssue_MULTIPLE_MODELS", "INVALID_LEVEL_NUMBER": "workbookIssue_INVALID_LEVEL_NUMBER", "UNSUPPORTED_TYPE": "workbookIssue_UNSUPPORTED_TYPE", "INVALID_WORKBOOK_KEY": "workbookIssue_INVALID_WORKBOOK_KEY", "BROKEN_REFERENCE": "workbookIssue_BROKEN_REFERENCE", "INVALID_ELEMENT_IDENTITY": "workbookIssue_INVALID_ELEMENT_IDENTITY", "INVALID_PUBLIC_CODE": "workbookIssue_INVALID_PUBLIC_CODE", "DUPLICATE_PUBLIC_CODE": "workbookIssue_DUPLICATE_PUBLIC_CODE", "MISSING_SHEET": "workbookIssue_MISSING_SHEET", "DUPLICATE_HEADER": "workbookIssue_DUPLICATE_HEADER", "UNSUPPORTED_COLUMN": "workbookIssue_UNSUPPORTED_COLUMN", "INVALID_BOOLEAN": "workbookIssue_INVALID_BOOLEAN", "UNSUPPORTED_VALUE": "workbookIssue_UNSUPPORTED_VALUE", "INVALID_NUMBER": "workbookIssue_INVALID_NUMBER", "INVALID_JSON": "workbookIssue_INVALID_JSON", "CONFLICTING_CONFIGURATION": "workbookIssue_CONFLICTING_CONFIGURATION", "UNSUPPORTED_RANGE": "workbookIssue_UNSUPPORTED_RANGE", "INCOMPATIBLE_FIELD": "workbookIssue_INCOMPATIBLE_FIELD", "AMBIGUOUS_REFERENCE": "workbookIssue_AMBIGUOUS_REFERENCE", "CONFLICTING_REFERENCE": "workbookIssue_CONFLICTING_REFERENCE", "DUPLICATE_IDENTIFIER": "workbookIssue_DUPLICATE_IDENTIFIER", "INVALID_REFERENCE_GRAPH": "workbookIssue_INVALID_REFERENCE_GRAPH", "INVALID_TARGET_PROFILES": "workbookIssue_INVALID_TARGET_PROFILES", "CELL_ERROR": "workbookIssue_CELL_ERROR", "FORMULA_ERROR": "workbookIssue_FORMULA_ERROR"} as const;
+  return t(Object.hasOwn(keys, issue.code) ? keys[issue.code as keyof typeof keys] : "workbookIssueUnknown");
+}
+
+export function workbookWarningMessage(issue: import("@/api/types").WorkbookImportIssue, t: import("./ruleMessages").EditorRuleTranslator): string {
+  const keys = { IGNORED_SHEET: "workbookWarning_IGNORED_SHEET", IGNORED_LEGACY_LEVELS: "workbookWarning_IGNORED_LEGACY_LEVELS", IGNORED_ACTIVATION: "workbookWarning_IGNORED_ACTIVATION", DEFAULT_LEVELS: "workbookWarning_DEFAULT_LEVELS", CONVERTED_LEGACY_RANGES: "workbookWarning_CONVERTED_LEGACY_RANGES" } as const;
+  return t(Object.hasOwn(keys, issue.code) ? keys[issue.code as keyof typeof keys] : "workbookWarningUnknown", { sheet: issue.sheet ?? "" });
 }

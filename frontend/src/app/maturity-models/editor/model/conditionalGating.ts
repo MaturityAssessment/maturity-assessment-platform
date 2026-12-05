@@ -58,54 +58,54 @@ export function repairConditionalReferences(before: MaturityModelEditorDocument,
   const dimensions = after.dimensions.map(item => visit(item) as ModelEditorDimension);
   return dimensions.every((item, i) => item === after.dimensions[i]) ? after : { ...after, dimensions };
 }
-export function conditionalGatingIssues(rules: ConditionalGatingRule[] | undefined, children: GatingChildOption[], t?: EditorRuleTranslator): string[] {
+export function conditionalGatingIssues(rules: ConditionalGatingRule[] | undefined, children: GatingChildOption[], t: EditorRuleTranslator): string[] {
   const errors: string[] = [], byCode = new Map(children.map(child => [child.code, child]));
   if (!rules?.length) return errors;
   const numeric = ["score", "coverage", "includedCount"], relations = ["<", "<=", "==", "!=", ">=", ">"];
-  const fail = (rule: number, message: string) => errors.push((t?.("conditionalIssue", { number: rule + 1, message }) ?? `Conditional rule ${rule + 1}: ${message}`));
-  if (rules.length > 100) errors.push((t?.("conditionalCount") ?? "At most 100 conditional rules are supported."));
+  const fail = (rule: number, message: string) => errors.push(t("conditionalIssue", { number: rule + 1, message }));
+  if (rules.length > 100) errors.push(t("conditionalCount"));
   rules.forEach((rule, index) => {
     try {
-      if (rule.name != null && (!rule.name.trim() || rule.name.length > 255) || rule.description != null && rule.description.length > 2000) throw Error((t?.("ruleDetailsInvalid") ?? "Use a name of 1–255 characters and a description of at most 2000 characters."));
-      if (rule.version !== 1 || !["withheld", "flagForReview"].includes(rule.effect) || rule.when.kind !== "and" || !rule.when.conditions.length || rule.when.conditions.length > 50) throw Error((t?.("conditionalShape") ?? "Use version 1, AND conditions and a valid effect."));
+      if (rule.name != null && (!rule.name.trim() || rule.name.length > 255) || rule.description != null && rule.description.length > 2000) throw Error(t("ruleDetailsInvalid"));
+      if (rule.version !== 1 || !["withheld", "flagForReview"].includes(rule.effect) || rule.when.kind !== "and" || !rule.when.conditions.length || rule.when.conditions.length > 50) throw Error(t("conditionalShape"));
       for (const [groupIndex, clause] of rule.when.conditions.entries()) {
-        if (clause.kind !== "children" || !["any", "every", "no"].includes(clause.quantifier) || clause.where.kind !== "and" || clause.where.conditions.length > 50) throw Error((t?.("conditionalSelection") ?? "Complete each selection and its AND comparisons."));
+        if (clause.kind !== "children" || !["any", "every", "no"].includes(clause.quantifier) || clause.where.kind !== "and" || clause.where.conditions.length > 50) throw Error(t("conditionalSelection"));
         const codes = clause.selection.codes;
-        if (codes && (!codes.length || codes.length > 1000 || new Set(codes).size !== codes.length || codes.some(code => !byCode.has(code)))) throw Error((t?.("conditionalChildren") ?? "Select distinct, existing direct children using their full identifiers."));
+        if (codes && (!codes.length || codes.length > 1000 || new Set(codes).size !== codes.length || codes.some(code => !byCode.has(code)))) throw Error(t("conditionalChildren"));
         const selected = codes ? codes.map(code => byCode.get(code)!) : children;
-        if (!selected.length) throw Error((t?.("conditionalNoChildren") ?? "Add an element to check before defining a condition."));
-        if (!clause.where.conditions.length) throw Error((t?.("conditionComparisonRequired", { number: groupIndex + 1 }) ?? `Add a comparison to condition group ${groupIndex + 1}.`));
+        if (!selected.length) throw Error(t("conditionalNoChildren"));
+        if (!clause.where.conditions.length) throw Error(t("conditionComparisonRequired", { number: groupIndex + 1 }));
         for (const comparison of clause.where.conditions) {
-          if (comparison.kind !== "comparison") throw Error((t?.("comparisonInvalid") ?? "Invalid comparison."));
+          if (comparison.kind !== "comparison") throw Error(t("comparisonInvalid"));
           for (const child of selected) {
             const { field, operator: op, right } = comparison;
-            if (!(child.question ? ["score", "state", "answer", "answered"] : ["score", "state", "coverage", "includedCount"]).includes(field)) throw Error((t?.("fieldUnavailable", { field: ["score", "state", "answer", "answered", "coverage", "includedCount"].includes(field) && t ? t(`gateField_${field}`) : field, code: child.code }) ?? `Field ${field} is unavailable on ${child.code}.`));
+            if (!(child.question ? ["score", "state", "answer", "answered"] : ["score", "state", "coverage", "includedCount"]).includes(field)) throw Error(t("fieldUnavailable", { field: ["score", "state", "answer", "answered", "coverage", "includedCount"].includes(field) ? t(`gateField_${field}`) : field, code: child.code }));
             if (right.kind === "field") {
-              if (!numeric.includes(field) || right.field !== field || !byCode.has(right.code) || (byCode.get(right.code)?.question && field !== "score")) throw Error((t?.("numericReferenceInvalid") ?? "Compare the same numeric field on one existing direct child, using its full identifier."));
-            } else if (right.kind !== "literal" || right.value == null) throw Error((t?.("operandInvalid") ?? "Choose a literal or field reference."));
+              if (!numeric.includes(field) || right.field !== field || !byCode.has(right.code) || (byCode.get(right.code)?.question && field !== "score")) throw Error(t("numericReferenceInvalid"));
+            } else if (right.kind !== "literal" || right.value == null) throw Error(t("operandInvalid"));
             const value = right.kind === "literal" ? right.value : undefined;
             if (numeric.includes(field)) {
-              if (!relations.includes(op) || (right.kind === "literal" && (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > (field === "score" ? 1 : 100)))) throw Error((t?.("numericComparisonInvalid") ?? "Use numeric operators; scores use 0–1, coverage/included count use 0–100."));
+              if (!relations.includes(op) || (right.kind === "literal" && (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > (field === "score" ? 1 : 100)))) throw Error(t("numericComparisonInvalid"));
             } else if (field === "state") {
-              if (!["is", "isNot"].includes(op) || !["computed", "withheld", "flagForReview", ...(child.question ? ["unanswered", "unscored"] : [])].includes(String(value))) throw Error((t?.("stateComparisonInvalid") ?? "Choose a valid state and is/is not."));
+              if (!["is", "isNot"].includes(op) || !["computed", "withheld", "flagForReview", ...(child.question ? ["unanswered", "unscored"] : [])].includes(String(value))) throw Error(t("stateComparisonInvalid"));
             } else if (field === "answered") {
-              if (!["==", "!="].includes(op) || typeof value !== "boolean") throw Error((t?.("answeredComparisonInvalid") ?? "Answered requires true/false and equality."));
+              if (!["==", "!="].includes(op) || typeof value !== "boolean") throw Error(t("answeredComparisonInvalid"));
             } else {
               const q = child.question!;
               const na = typeof value === "object" && !Array.isArray(value) && value?.notApplicable === true;
-              if (na) { if (!q.allowNotApplicable || !["==", "!="].includes(op)) throw Error((t?.("naComparisonInvalid") ?? "N/A must be enabled and uses equality.")); continue; }
+              if (na) { if (!q.allowNotApplicable || !["==", "!="].includes(op)) throw Error(t("naComparisonInvalid")); continue; }
               const option = (id: unknown) => typeof id === "string" && q.choices?.some(choice => choice.id === id);
               if (["numeric", "percentage", "likert"].includes(q.type)) {
                 const min = q.type === "likert" ? 1 : q.rangeMin, max = q.type === "likert" ? q.scalePointCount : q.rangeMax;
-                if (!relations.includes(op) || typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) throw Error((t?.("integerComparisonInvalid") ?? "Use an integer answer within the selected question's response range."));
+                if (!relations.includes(op) || typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) throw Error(t("integerComparisonInvalid"));
               } else if (q.type === "multiple_selection") {
-                if (!(op === "contains" ? option(value) : ["containsAny", "containsAll"].includes(op) && Array.isArray(value) && value.length && new Set(value).size === value.length && value.every(option))) throw Error((t?.("membershipInvalid") ?? "Use membership operators and stable option IDs."));
-              } else if (!["==", "!="].includes(op) || (q.type === "boolean" ? typeof value !== "boolean" : q.type === "multiple_choice" ? !option(value) : typeof value !== "string" || value.length > 10000)) throw Error((t?.("answerLiteralInvalid") ?? "Use an answer literal matching the selected question type."));
+                if (!(op === "contains" ? option(value) : ["containsAny", "containsAll"].includes(op) && Array.isArray(value) && value.length && new Set(value).size === value.length && value.every(option))) throw Error(t("membershipInvalid"));
+              } else if (!["==", "!="].includes(op) || (q.type === "boolean" ? typeof value !== "boolean" : q.type === "multiple_choice" ? !option(value) : typeof value !== "string" || value.length > 10000)) throw Error(t("answerLiteralInvalid"));
             }
           }
         }
       }
-    } catch (error) { fail(index, error instanceof Error ? error.message : (t?.("conditionInvalid") ?? "Invalid condition structure.")); }
+    } catch (error) { fail(index, error instanceof Error ? error.message : t("conditionInvalid")); }
   });
   return errors;
 }

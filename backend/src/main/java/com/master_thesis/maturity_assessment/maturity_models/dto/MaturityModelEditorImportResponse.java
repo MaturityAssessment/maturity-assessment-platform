@@ -13,6 +13,7 @@ public class MaturityModelEditorImportResponse {
     private String message;
     private MaturityModelEditorDTO document;
     private List<String> warnings = new ArrayList<>();
+    private java.util.List<WorkbookImportIssue> warningDetails = new java.util.ArrayList<>();
     private String errorDetails;
     private List<WorkbookImportIssue> issues = new ArrayList<>();
     private java.util.Map<String, WorkbookImportSource> sources = new java.util.LinkedHashMap<>();

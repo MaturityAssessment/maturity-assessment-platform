@@ -37,6 +37,7 @@ final class MaturityModelWorkbookParser {
     private final DataFormatter formatter = new DataFormatter(Locale.ROOT);
     private final List<WorkbookImportIssue> issues = new ArrayList<>();
     private final List<String> warnings = new ArrayList<>();
+    private final List<WorkbookImportIssue> warningDetails = new ArrayList<>();
     private final Map<String, WorkbookImportSource> sources = new LinkedHashMap<>();
     private FormulaEvaluator evaluator;
 
@@ -73,7 +74,7 @@ final class MaturityModelWorkbookParser {
             Set<String> known = Set.of(SHEET_MODEL, SHEET_LEVELS, SHEET_DIMENSIONS, SHEET_MODULES,
                     SHEET_PRACTICES, SHEET_QUESTIONS, "TargetProfiles", "Instructions");
             for (Sheet sheet : workbook) if (!known.contains(sheet.getSheetName())) {
-                warnings.add("Sheet '" + sheet.getSheetName() + "' is outside the template and was not imported.");
+                warning("IGNORED_SHEET", sheet.getSheetName(), null, null, "Sheet '" + sheet.getSheetName() + "' is outside the template and was not imported.");
             }
             if (!issues.isEmpty()) return failure();
             if (modelTable.rows.size() > 1) {
@@ -94,9 +95,9 @@ final class MaturityModelWorkbookParser {
                 levelRows.put(level, row);
             }
             String legacyLevels = overview.text("modelLevels");
-            if (!levels.isEmpty() && !legacyLevels.isBlank()) warnings.add("Model!" + overview.cell("modelLevels")
+            if (!levels.isEmpty() && !legacyLevels.isBlank()) warning("IGNORED_LEGACY_LEVELS", "Model", overview.index + 1, overview.cell("modelLevels"), "Model!" + overview.cell("modelLevels")
                     + ": legacy modelLevels was ignored because the Levels sheet supplies the maturity scale.");
-            if (!overview.text("modelIsActive").isBlank()) warnings.add("Model!" + overview.cell("modelIsActive")
+            if (!overview.text("modelIsActive").isBlank()) warning("IGNORED_ACTIVATION", "Model", overview.index + 1, overview.cell("modelIsActive"), "Model!" + overview.cell("modelIsActive")
                     + ": legacy modelIsActive is ignored; activation is a separate action after saving.");
             if (levels.isEmpty() && !legacyLevels.isBlank()) {
                 List<MaturityLevelDTO> legacy = readJson(overview, "modelLevels",
@@ -108,7 +109,7 @@ final class MaturityModelWorkbookParser {
                 for (int i = 0; i < names.length; i++) {
                     var level = new MaturityLevelDTO(); level.setNumber(i + 1); level.setName(names[i]); levels.add(level);
                 }
-                warnings.add("No maturity levels were supplied; the standard five levels were used.");
+                warning("DEFAULT_LEVELS", null, null, null, "No maturity levels were supplied; the standard five levels were used.");
             }
             levels.sort(Comparator.comparing(MaturityLevelDTO::getNumber, Comparator.nullsLast(Integer::compareTo)));
             // Numbers identify outcomes; gaps/duplicates cannot be interpreted as a different scale.
@@ -254,7 +255,7 @@ final class MaturityModelWorkbookParser {
                 WorkbookCodeMapping.apply(model, codes, mapper);
             }
             var result = new WorkbookParseResult(true, "Workbook loaded into the editor.", model, null);
-            result.setSources(sources); result.setWarnings(warnings);
+            result.setSources(sources); result.setWarnings(warnings); result.setWarningDetails(warningDetails);
             return result;
         } catch (Exception exception) {
             error("UNREADABLE_WORKBOOK", null, null, null, null, "",
@@ -429,7 +430,7 @@ final class MaturityModelWorkbookParser {
             }
             question.setRangeMin(ranges.getFirst().getMin().intValue()); question.setRangeMax(ranges.getLast().getMax().intValue());
             question.setRangeHighValueIsMaximum(ranges.getLast().getLevel() >= ranges.getFirst().getLevel());
-            warnings.add(row.table.name + "!" + row.cell("questionRanges") + ": legacy ranges were converted to the editor's linear bounds; review their scoring.");
+            warning("CONVERTED_LEGACY_RANGES", row.table.name, row.index + 1, row.cell("questionRanges"), row.table.name + "!" + row.cell("questionRanges") + ": legacy ranges were converted to the editor's linear bounds; review their scoring.");
             row.fields.put("rangeMin", row.cell("questionRanges")); row.fields.put("rangeMax", row.cell("questionRanges"));
         }
     }
@@ -616,6 +617,11 @@ final class MaturityModelWorkbookParser {
     }
     private static boolean same(String a, String b) { return a != null && b != null && a.equalsIgnoreCase(b); }
 
+    private void warning(String code, String sheet, Integer row, String cell, String message) {
+        warnings.add(message);
+        warningDetails.add(new WorkbookImportIssue(code, sheet, row, null, cell, null, null, message));
+    }
+
     private void error(String code, String sheet, Integer row, Integer column, String field, String value, String message) {
         String letter = column == null ? null : CellReference.convertNumToColString(column);
         var issue = new WorkbookImportIssue(code, sheet, row, letter, letter == null || row == null ? null : letter + row, field, value, message);
@@ -626,7 +632,7 @@ final class MaturityModelWorkbookParser {
                 (issue.sheet() == null ? "Workbook" : issue.sheet()) + (issue.cell() != null ? "!" + issue.cell() : issue.row() != null ? " row " + issue.row() : "")
                         + (issue.field() == null ? "" : " (" + issue.field() + ")") + ": " + issue.message()).toList());
         var result = new WorkbookParseResult(false, "Workbook could not be imported.", null, details);
-        result.setIssues(issues); result.setWarnings(warnings); return result;
+        result.setIssues(issues); result.setWarnings(warnings); result.setWarningDetails(warningDetails); return result;
     }
 
     private record Item<T>(SourceRow row, T value, String path, Item<?> parent) {}

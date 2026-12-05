@@ -69,6 +69,34 @@ class MaturityModelWorkbookImportTest {
         assertEquals("Questions", source.sheet()); assertEquals(2, source.row()); assertEquals("G2", source.cells().get("text"));
     }
 
+    @Test void warningCodesAndSourcesAreAdditiveAndReachTheEditorResponse() throws Exception {
+        byte[] bytes = workbook(book -> book.createSheet("Authored notes"));
+        var response = new MaturityModelController(models(), excel).parseEditorUpload(
+                new MockMultipartFile("file", "model.xlsx", "application/octet-stream", bytes), 5L);
+        assertEquals(200, response.getStatusCode().value());
+        var body = response.getBody();
+        assertEquals(1, body.getWarnings().size());
+        assertEquals("Sheet 'Authored notes' is outside the template and was not imported.", body.getWarnings().getFirst());
+        var warning = body.getWarningDetails().getFirst();
+        assertEquals("IGNORED_SHEET", warning.code());
+        assertEquals("Authored notes", warning.sheet());
+        assertNull(warning.cell());
+        assertEquals(body.getWarnings().getFirst(), warning.message());
+        assertEquals("Model", body.getDocument().getName());
+        assertEquals(2, body.getDocument().getLevels().size());
+    }
+
+    @Test void defaultLevelWarningKeepsAuthoredDefaultsAndStableCode() throws Exception {
+        var result = parse(book -> {
+            var levels = book.getSheet("Levels");
+            for (int row = levels.getLastRowNum(); row > 0; row--) levels.removeRow(levels.getRow(row));
+        });
+        assertTrue(result.isSuccess(), result.getErrorDetails());
+        assertTrue(result.getWarningDetails().stream().anyMatch(warning -> warning.code().equals("DEFAULT_LEVELS")));
+        assertEquals(List.of("Not Implemented", "Initial", "Managed", "Defined", "Optimised"),
+                result.getMaturityModel().getLevels().stream().map(MaturityLevelDTO::getName).toList());
+    }
+
     @Test void missingFieldsAndOutOfRangeValuesStayEditableAndSaveStillRejectsThem() throws Exception {
         var result = parse(book -> {
             set(book, "Model", "modelName", ""); set(book, "Levels", "name", ""); set(book, "Dimensions", "dimensionName", "");

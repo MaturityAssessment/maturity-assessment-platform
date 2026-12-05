@@ -139,6 +139,8 @@ Recorded baseline: two remaining `@next/next/no-assign-module-variable` violatio
 
 L12A checkpoint finding from L10B: the broader assessment browser check passes its language/state sections, then `check-language-assessment.cjs` expects `/dashboard?submitted=completed&assessmentId=42` after shared submission. `app/dashboard/page.tsx` intentionally consumes and removes those query parameters. Check a stable submission result instead of that transient URL before L12B; no assessment behavior was changed in L10B.
 
+L12A wording finding from L10C: Portuguese `editor.questionTextRequired` combined with `editor.currentPractice` renders “em esta prática” for unnamed practices. Correct the complete field message during the terminology pass; validation targets and behavior are unaffected.
+
 Existing checkpoints: `frontend/scripts/check-language-{settings,auth,discovery,assessment}.cjs`. They use an existing Playwright installation, a real locale Server Action and isolated mocked API responses. No backend data is created. Example, from `frontend`, against the chosen current server:
 
 ```sh

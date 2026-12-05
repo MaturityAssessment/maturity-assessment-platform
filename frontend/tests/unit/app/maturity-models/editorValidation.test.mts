@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../../helpers/editorMessages.mts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createEmptyDocument } from "../../../../src/app/maturity-models/editor/model/editorDocument.ts";
@@ -12,13 +13,13 @@ test("blank question numbers produce issues linked to the question and parent pr
   question.weight = NaN;
   question.scalePointCount = NaN;
 
-  const issues = validateDocument(document).filter((issue) => issue.questionKey === question.clientKey);
+  const issues = validateDocument(document, editorMessages).filter((issue) => issue.questionKey === question.clientKey);
   assert.equal(issues.length, 2);
   assert.ok(issues.every((issue) => issue.selection?.key === practice.clientKey && issue.severity === "error"));
 
   question.weight = 6;
   question.scalePointCount = 6;
-  assert.equal(validateDocument(document).filter((issue) => issue.questionKey === question.clientKey).length, 0);
+  assert.equal(validateDocument(document, editorMessages).filter((issue) => issue.questionKey === question.clientKey).length, 0);
 });
 
 test("missing question text, option values, and bounds remain associated with their question", () => {
@@ -28,13 +29,13 @@ test("missing question text, option values, and bounds remain associated with th
   question.text = "";
   question.type = "multiple_choice";
   question.choices = [{ label: "Option", score: NaN }];
-  assert.equal(validateDocument(document).filter((issue) => issue.questionKey === question.clientKey).length, 2);
+  assert.equal(validateDocument(document, editorMessages).filter((issue) => issue.questionKey === question.clientKey).length, 2);
 
   question.text = "Enter a value";
   question.type = "numeric";
   question.rangeMin = NaN;
   question.rangeMax = 10;
-  const issues = validateDocument(document).filter((issue) => issue.questionKey === question.clientKey);
+  const issues = validateDocument(document, editorMessages).filter((issue) => issue.questionKey === question.clientKey);
   assert.equal(issues.length, 1);
   assert.match(issues[0].message, /integer bounds/);
 });
@@ -46,13 +47,13 @@ test("structure weights require positive values and identify the affected field"
   const practice = module.practices[0];
   for (const value of [NaN, 0, -1]) {
     dimension.weight = module.weight = practice.weight = value;
-    const issues = validateDocument(document);
+    const issues = validateDocument(document, editorMessages);
     for (const [kind, item] of [["dimension", dimension], ["module", module], ["practice", practice]] as const) {
       assert.ok(issues.some((issue) => issue.field === `${kind}-${item.clientKey}-weight` && issue.severity === "error"));
     }
   }
   dimension.weight = module.weight = practice.weight = 0.5;
-  assert.equal(validateDocument(document).filter((issue) => issue.field?.endsWith("-weight")).length, 0);
+  assert.equal(validateDocument(document, editorMessages).filter((issue) => issue.field?.endsWith("-weight")).length, 0);
 });
 
 test("weight issues point to the parent that owns the weight controls", () => {
@@ -62,7 +63,7 @@ test("weight issues point to the parent that owns the weight controls", () => {
   const practice = module.practices[0];
   const question = practice.questions[0];
   dimension.weight = module.weight = practice.weight = question.weight = NaN;
-  const issues = validateDocument(document);
+  const issues = validateDocument(document, editorMessages);
   for (const [kind, item, step, selection, tab] of [
     ["dimension", dimension, "scale", undefined, undefined],
     ["module", module, "structure", { type: "dimension", key: dimension.clientKey }, "modules"],
@@ -84,7 +85,7 @@ test("each weight is validated only when its immediate parent uses weighted aver
   const practice = module.practices[0];
   const question = practice.questions[0];
   dimension.weight = module.weight = practice.weight = question.weight = NaN;
-  const weightIssues = () => validateDocument(document).filter((issue) => issue.field?.endsWith("-weight"));
+  const weightIssues = () => validateDocument(document, editorMessages).filter((issue) => issue.field?.endsWith("-weight"));
 
   for (const rule of ["AVERAGE", "MINIMUM", "MAXIMUM", "SUM", "MEDIAN"] as const) {
     document.aggregationRule = dimension.aggregationRule = module.aggregationRule = practice.aggregationRule = rule;
@@ -105,7 +106,7 @@ test("each weight is validated only when its immediate parent uses weighted aver
 test("zero question weight is valid only while the question is optional", () => {
   const document = createEmptyDocument();
   const question = document.dimensions[0].modules[0].practices[0].questions[0];
-  const weightIssues = () => validateDocument(document).filter((issue) => issue.field === `question-${question.clientKey}-weight`);
+  const weightIssues = () => validateDocument(document, editorMessages).filter((issue) => issue.field === `question-${question.clientKey}-weight`);
   question.weight = 0;
   question.required = false;
   assert.equal(weightIssues().length, 0);
@@ -129,7 +130,7 @@ test("dependency conditions survive hydration, and parent edits require explicit
   const child = emptyQuestion(2); child.dependsOnQuestionCode = parent.code;
   child.dependencyCondition = { type: "multiple_choice", optionIds: ["b"] };
   practice.questions.push(child);
-  const dependencyIssues = () => validateDocument(document).filter((issue) => issue.questionKey === child.clientKey && /activation|dependency/.test(issue.message));
+  const dependencyIssues = () => validateDocument(document, editorMessages).filter((issue) => issue.questionKey === child.clientKey && /activation|dependency/.test(issue.message));
   assert.equal(dependencyIssues().length, 0);
   const restored = hydrateDocument(serializeDocument(document) as typeof document, false);
   assert.deepEqual(restored.dimensions[0].modules[0].practices[0].questions[1].dependencyCondition, child.dependencyCondition);
@@ -147,7 +148,7 @@ test("N/A requires a finite normalized score only when enabled and survives edit
   const question = document.dimensions[0].modules[0].practices[0].questions[0];
   question.text = "Is this applicable?";
   assert.equal(question.allowNotApplicable, false);
-  const issues = () => validateDocument(document).filter((issue) => issue.field === `question-${question.clientKey}-not-applicable-score`);
+  const issues = () => validateDocument(document, editorMessages).filter((issue) => issue.field === `question-${question.clientKey}-not-applicable-score`);
   question.allowNotApplicable = true;
   for (const score of [null, undefined, NaN, Infinity, -0.1, 1.1]) {
     question.notApplicableScore = score;

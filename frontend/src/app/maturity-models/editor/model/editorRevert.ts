@@ -1,12 +1,21 @@
+import type { EditorRuleTranslator } from "./ruleMessages";
 import { repairTargetReferences } from "../../../../lib/targetProfiles.ts";
 import { mapBranchingReferences } from "../../../../lib/questionBranching.ts";
 import { encodeConditionalReferences, decodeConditionalReferences } from "./conditionalGating.ts";
 import { MODULE_BADGE_REFERENCE_FIELDS } from "./moduleBadges.ts";
-import { moduleRelationshipIssues, normalizeModuleRelationships, synchronizeModuleRelationships, SYMMETRIC_RELATION_FIELDS } from "./moduleRelationships.ts";
-import { hasValidModulePrerequisiteOrder, MODULE_PREREQUISITE_ORDER_MESSAGE, visibleModuleDependents } from "./modulePrerequisites.ts";
+import { ModuleRelationshipError, moduleRelationshipIssues, normalizeModuleRelationships, synchronizeModuleRelationships, SYMMETRIC_RELATION_FIELDS } from "./moduleRelationships.ts";
+import { hasValidModulePrerequisiteOrder, visibleModuleDependents } from "./modulePrerequisites.ts";
 import type { MaturityModelEditorDocument, ModelEditorDimension, ModelEditorModule, ModelEditorPractice, ModelEditorQuestion } from "@/api/types";
 import { compareDocuments, type ChangeEntry } from "./editorChanges.ts";
 import { codePrefix, codeSuffix } from "./editorCodes.ts";
+
+export class EditorRevertError extends Error {
+  readonly messageKey: Parameters<EditorRuleTranslator>[0];
+  constructor(messageKey: Parameters<EditorRuleTranslator>[0]) {
+    super(messageKey);
+    this.messageKey = messageKey;
+  }
+}
 
 type Item = ModelEditorDimension | ModelEditorModule | ModelEditorPractice | ModelEditorQuestion;
 function children(item: Item): Item[] {
@@ -23,7 +32,7 @@ function list(document: MaturityModelEditorDocument, entry: ChangeEntry): Item[]
   const parentKey = entry.location?.at(-1)?.key;
   if (!parentKey) return document.dimensions;
   const parent = find(document.dimensions, parentKey);
-  if (!parent) throw new Error("Restore the parent item before reverting this change.");
+  if (!parent) throw new EditorRevertError("revertParentFirst");
   return children(parent);
 }
 
@@ -32,7 +41,7 @@ const token = (key: string) => `@revert:${key}`;
 function encodeReferences(items: Item[]) {
   const resolve = (code: string | undefined, candidates: Item[]) => {
     const matches = candidates.filter(item => item.code.toLowerCase() === code?.toLowerCase());
-    if (matches.length > 1) throw new Error("Resolve duplicate item codes before reverting this change.");
+    if (matches.length > 1) throw new EditorRevertError("revertDuplicateCodes");
     return matches[0] ? token(matches[0].clientKey) : code;
   };
   for (const item of items) {
@@ -58,7 +67,7 @@ function finishReferences(items: Item[], deleted: Set<string>, depth = 0) {
     const target = candidates.find(item => item.clientKey === key);
     if (target) return target.code;
     if (deleted.has(key)) return undefined;
-    throw new Error("Restore the referenced item first, then revert this change.");
+    throw new EditorRevertError("revertReferenceFirst");
   };
   for (const item of items) {
     finishReferences(children(item), deleted, depth + 1);
@@ -92,8 +101,8 @@ function restoreOwnFields(current: Item, baseline: Item): Item {
 }
 
 /** Revert one currently displayed entry; neither input is mutated. */
-export function revertEditorChange(current: MaturityModelEditorDocument, baseline: MaturityModelEditorDocument, entryId: string): MaturityModelEditorDocument {
-  const changes = compareDocuments(baseline, current);
+export function revertEditorChange(current: MaturityModelEditorDocument, baseline: MaturityModelEditorDocument, entryId: string, t: EditorRuleTranslator): MaturityModelEditorDocument {
+  const changes = compareDocuments(baseline, current, t);
   const entry = [...changes.overview, ...changes.scale, ...changes.structure, ...(changes.releaseNotes ? [changes.releaseNotes] : [])].find(candidate => candidate.id === entryId);
   if (!entry) return current;
   const next = structuredClone(current);
@@ -115,7 +124,7 @@ export function revertEditorChange(current: MaturityModelEditorDocument, baselin
         dimension.mappingRules = dimension.mappingRules.filter(rule => rule.levelNumber !== number).map((rule, position) => ({ ...rule, levelNumber: position + 1, minimumScore: position === 0 ? 0 : rule.minimumScore }));
       });
     } else if (previous) {
-      if (number !== next.levels.length + 1) throw new Error("Restore the preceding maturity level first.");
+      if (number !== next.levels.length + 1) throw new EditorRevertError("revertLevelFirst");
       next.levels.push(structuredClone(previous));
       next.dimensions.forEach(dimension => {
         const original = baseline.dimensions.find(item => item.clientKey === dimension.clientKey)?.mappingRules.find(rule => rule.levelNumber === number);
@@ -175,10 +184,10 @@ export function revertEditorChange(current: MaturityModelEditorDocument, baselin
     const edited = dimension.modules.find((module) => module.clientKey === entry.item?.key);
     dimension.modules = edited ? synchronizeModuleRelationships(dimension.modules, edited.code) : normalizeModuleRelationships(dimension.modules);
     const relationshipIssue = moduleRelationshipIssues(dimension.modules)[0];
-    if (relationshipIssue) throw new Error(relationshipIssue.message);
-    if (!hasValidModulePrerequisiteOrder(dimension.modules)) throw new Error(MODULE_PREREQUISITE_ORDER_MESSAGE);
+    if (relationshipIssue) throw new ModuleRelationshipError(relationshipIssue);
+    if (!hasValidModulePrerequisiteOrder(dimension.modules)) throw new EditorRevertError("moduleOrderBlocked");
     if (dimension.modules.some((module) => module.visible === false && visibleModuleDependents(dimension.modules, module.code).length)) {
-      throw new Error("Visible modules require visible prerequisites. Hide dependent modules before reverting this visibility change.");
+      throw new EditorRevertError("revertVisibility");
     }
   }
   return next;

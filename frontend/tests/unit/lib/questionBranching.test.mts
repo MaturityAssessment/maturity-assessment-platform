@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../helpers/editorMessages.mts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -16,10 +17,10 @@ test("forward references resolve; hidden defaults and stale answers never activa
 });
 test("combined legacy and new graph cycles and duplicate predicates are rejected",()=>{
   const a:Question={...question(1,"A"),dependsOnQuestionCode:"B"},b={...question(2,"B"),branchingRule:rule("A",true)};
-  assert.ok(branchingIssues([a,b]).some(issue=>issue.includes("cycles")));
+  assert.ok(branchingIssues([a,b], [], editorMessages).some(issue=>issue.includes("cycles")));
   delete a.dependsOnQuestionCode;
   b.branchingRule={version:1,when:{kind:"and",conditions:[rule("A",true).when,rule("a",false).when]}};
-  assert.ok(branchingIssues([a,b]).some(issue=>issue.includes("distinct")));
+  assert.ok(branchingIssues([a,b], [], editorMessages).some(issue=>issue.includes("distinct")));
 });
 test("indicator group follows question identity through renames, deletion and prefix swaps",()=>{
   const a=question(1,"A"), b={...question(2,"B"),branchingRule:rule("A",true)};
@@ -30,7 +31,7 @@ test("indicator group follows question identity through renames, deletion and pr
   assert.equal(evidenceIndicatorActive(before.evidenceRequirements[0],before.questions,q=>q===b),false);
   const deleted=rewritePracticeBranchingReferences(before,{...before,questions:[{...b,code:"A"}]});
   assert.ok(deleted.evidenceRequirements?.[0].questionCodes?.[0].startsWith("missing:"));
-  assert.ok(branchingIssues(deleted.questions,deleted.evidenceRequirements).length>0);
+  assert.ok(branchingIssues(deleted.questions,deleted.evidenceRequirements, editorMessages).length>0);
 });
 
 test("valid legacy boolean and integer string representations normalize consistently",()=>{

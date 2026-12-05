@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import type { MaturityModelEditorDocument } from "@/api/types";
 import ChangesPreview from "../components/ChangesPreview";
@@ -23,17 +24,18 @@ export default function ReviewStep({
   onUndoRevert?: () => void;
   onIssueClick: (issue: EditorIssue) => void;
 }) {
+  const t = useTranslations("editor");
   const counts = countItems(document);
   const errors = issues.filter((issue) => issue.severity === "error");
   const warnings = issues.filter((issue) => issue.severity === "warning");
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_23rem]">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
       <div className="min-w-0 space-y-5">
       <ChangesPreview changes={changes} document={document} onRevert={onRevert} onUndoRevert={onUndoRevert} />
       <Panel
-        title="Review model"
-        description="Check the complete shape and follow any issue back to its source."
+        title={t("reviewModel")}
+        description={t("reviewModelHelp")}
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {Object.entries(counts).map(([label, count]) => (
@@ -42,59 +44,55 @@ export default function ReviewStep({
               className="rounded-lg border border-gray-200 bg-gray-50 p-4"
             >
               <p className="text-2xl font-semibold text-gray-950">{count}</p>
-              <p className="mt-1 text-sm capitalize text-gray-500">{label}</p>
+              <p className="mt-1 text-sm capitalize text-gray-500">{t("itemKind", { kind: label })}</p>
             </div>
           ))}
         </div>
         <dl className="mt-6 divide-y divide-gray-100 rounded-lg border border-gray-200">
-          <ReviewRow label="Name" value={document.name || "Not provided"} />
+          <ReviewRow label={t("name")} value={document.name || t("notProvided")} />
           <ReviewRow
-            label="Maturity levels"
-            value={`${document.levels.length} levels`}
+            label={t("maturityLevels")}
+            value={t("reviewLevelCount", { count: document.levels.length })}
           />
           <ReviewRow
-            label="Evaluation"
-            value={document.autoEvaluated ? "Automatic" : "Manual review"}
+            label={t("reviewEvaluation")}
+            value={document.autoEvaluated ? t("reviewAutomatic") : t("reviewManual")}
           />
           <ReviewRow
-            label="Overall aggregation"
-            value={document.aggregationRule
-              .toLowerCase()
-              .replaceAll("_", " ")
-              .replace(/^./, (character) => character.toUpperCase())}
+            label={t("overallAggregation")}
+            value={t(`aggregation_${document.aggregationRule}`)}
           />
           <ReviewRow
-            label="Changelog"
+            label={t("reviewChangelog")}
             value={
               document.changelogMarkdown.trim()
-                ? "Markdown release notes included"
-                : "No release notes"
+                ? t("notesIncluded")
+                : t("noReleaseNotes")
             }
           />
           <ReviewRow
-            label="Save behavior"
+            label={t("saveBehavior")}
             value={
               editing
-                ? "Creates a new inactive version"
-                : "Creates an inactive model"
+                ? t("createsVersion")
+                : t("createsModel")
             }
           />
         </dl>
         <div className="mt-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900">
-          Activation remains a separate action on the model detail page. Saving
-          here will not affect the model currently used for assessments.
+          {t("activationSeparate")}
         </div>
       </Panel>
       </div>
-      <aside className="self-start rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <aside className="min-w-0 self-start rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2">
           <ExclamationTriangleIcon
             className={`h-5 w-5 ${errors.length ? "text-red-500" : "text-green-600"}`}
           />
           <h2 className="font-semibold text-gray-950">
             {errors.length
-              ? `${errors.length} blocking issue${errors.length === 1 ? "" : "s"}`
-              : "Ready to save"}
+              ? t("blockingIssues", { count: errors.length })
+              : t("readyToSave")}
           </h2>
         </div>
         <div className="mt-4 space-y-2">
@@ -110,12 +108,12 @@ export default function ReviewStep({
               }`}
             >
               {issue.message}
-              {issue.source && <span className="mt-1 block text-xs opacity-80">Excel source: {issue.source}</span>}
+              {issue.source && <span className="mt-1 block text-xs opacity-80">{t("excelSource", { source: issue.source })}</span>}
             </button>
           ))}
           {!issues.length && (
             <p className="rounded-lg bg-green-50 p-3 text-sm text-green-800">
-              All required content and dependency checks pass.
+              {t("checksPass")}
             </p>
           )}
         </div>
@@ -126,9 +124,9 @@ export default function ReviewStep({
 
 function ReviewRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid grid-cols-[10rem_1fr] gap-4 px-4 py-3 text-sm">
+    <div className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-4 px-4 py-3 text-sm">
       <dt className="font-medium text-gray-500">{label}</dt>
-      <dd className="text-gray-900">{value}</dd>
+      <dd className="min-w-0 break-words text-gray-900">{value}</dd>
     </div>
   );
 }

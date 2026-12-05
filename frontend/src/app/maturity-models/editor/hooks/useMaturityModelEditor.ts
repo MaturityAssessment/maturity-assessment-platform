@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { ModuleRelationshipError } from "../model/moduleRelationships";
 import type { EditorNotice } from "../model/editorTypes";
@@ -56,22 +56,57 @@ import {
   type StructureEditorCommands,
 } from "../model/editorTypes";
 import { validateDocument } from "../model/editorValidation";
-import { EDIT_VERSION_IMPORT_WARNING, prepareWorkbookImport, workbookImportNotice } from "../model/editorImport";
+import { prepareWorkbookImport, workbookImportNotice } from "../model/editorImport";
 import {
   createInitialEditorState,
   editorReducer,
 } from "../state/editorReducer";
 import { compareDocuments, reconcileDocument, type ComparisonProvenance } from "../model/editorChanges";
-import { revertEditorChange } from "../model/editorRevert";
+import { EditorRevertError, revertEditorChange } from "../model/editorRevert";
 import { useEditorDraft } from "./useEditorDraft";
 import {
   confirmLeaveEditor,
   useUnsavedNavigationGuard,
 } from "./useUnsavedNavigationGuard";
 
-function errorMessage(error: any, fallback: string) {
-  const data = error?.response?.data;
-  return data?.errorDetails || data?.message || error?.errorMessage || error?.message || fallback;
+function editorSaveErrorKey(error: unknown, editing: boolean): NonNullable<EditorNotice["messageKey"]> {
+  const code = (error as { response?: { data?: { errorCode?: string } } })?.response?.data?.errorCode;
+  const keys = {
+    "DOMAIN_NOT_FOUND": "saveDomainRequired",
+    "DOMAIN_REQUIRED": "saveDomainRequired",
+    "INVALID_TARGET_PROFILES": "saveProfilesInvalid",
+    "FORBIDDEN": "saveForbidden",
+    "ACCESS_DENIED": "saveForbidden",
+    "MODEL_NAME_REQUIRED": "modelNameRequired",
+    "MODEL_DESCRIPTION_REQUIRED": "modelDescriptionRequired",
+    "STRUCTURE_REQUIRED": "dimensionRequired",
+    "LEVELS_REQUIRED": "saveLevelsInvalid",
+    "INVALID_LEVELS": "saveLevelsInvalid",
+    "INVALID_PUBLIC_CODE": "saveCodesInvalid",
+    "INVALID_PERSISTED_PUBLIC_CODE": "saveCodesInvalid",
+    "DUPLICATE_PUBLIC_CODE": "saveCodesInvalid",
+    "TEXT_TOO_LONG": "saveTextTooLong",
+    "INVALID_QUESTION_TYPE": "answerTypeRequired",
+    "INVALID_QUESTION_RANGE": "saveQuestionRange",
+    "INVALID_LIKERT_SCALE": "saveLikertScale",
+    "INVALID_MULTIPLE_CHOICE": "saveQuestionOptions",
+    "INVALID_MULTIPLE_SELECTION": "saveQuestionOptions",
+    "INVALID_QUESTION_WEIGHT": "saveQuestionWeights",
+    "INVALID_NOT_APPLICABLE_SCORE": "naScoreInvalid",
+    "INVALID_MAPPING_RULES": "saveMappingInvalid",
+    "INVALID_GATING_RULES": "saveGatingInvalid",
+    "INVALID_SCORE_LIMITS": "saveLimitsInvalid",
+    "INVALID_QUESTION_BRANCHING": "saveBranchingInvalid",
+    "INVALID_QUESTION_DEPENDENCY": "saveBranchingInvalid",
+    "CYCLIC_QUESTION_DEPENDENCY": "saveBranchingInvalid",
+    "INVALID_EVIDENCE_REQUIREMENT": "evidenceInvalid",
+    "INVALID_MODULE_PREREQUISITES": "savePrerequisitesInvalid",
+    "HIDDEN_MODULE_PREREQUISITE": "savePrerequisitesInvalid",
+    "INVALID_MODULE_RELATIONSHIPS": "saveRelationshipsInvalid",
+    "CONFLICTING_MODULE_RELATIONSHIPS": "saveRelationshipsInvalid",
+    "INCONSISTENT_MODULE_VISIBILITY": "saveRelationshipsInvalid"
+  } as const;
+  return code && Object.hasOwn(keys, code) ? keys[code as keyof typeof keys] : editing ? "saveVersionFailed" : "saveModelFailed";
 }
 
 export function useMaturityModelEditor(
@@ -79,6 +114,7 @@ export function useMaturityModelEditor(
   returnHref?: string
 ) {
   const t = useTranslations("editor");
+  const format = useFormatter();
   // Initialization prompts use the latest locale without reloading the document.
   const prompt = useRef(t);
   useEffect(() => { prompt.current = t; }, [t]);
@@ -465,15 +501,15 @@ export function useMaturityModelEditor(
       if (!file.name.toLowerCase().endsWith(".xlsx")) {
         dispatch({
           type: "notice",
-          notice: { type: "error", message: "Select an .xlsx workbook." },
+          notice: { type: "error", message: "", messageKey: "workbookExtension" },
         });
         return false;
       }
       if (
         (editing || state.dirty) &&
         !window.confirm(
-          editing ? `${EDIT_VERSION_IMPORT_WARNING}\n\nContinue importing?`
-            : "Importing will replace your current unsaved draft. Continue?"
+          editing ? t("importVersionConfirm", { warning: t("versionImportWarning") })
+            : t("importDraftConfirm")
         )
       ) {
         return false;
@@ -501,8 +537,10 @@ export function useMaturityModelEditor(
           type: "notice",
           notice: {
             type: response.data.warnings?.length || editing ? "warning" : "success",
-            message: ["Workbook loaded. Check the editor issues and review the changes before saving.",
-              ...(response.data.warnings ?? []), ...(editing ? [EDIT_VERSION_IMPORT_WARNING] : [])].join(" "),
+            message: "",
+            messageKey: "workbookLoaded",
+            warningDetails: response.data.warningDetails,
+            versionImport: editing,
           },
         });
         return true;
@@ -517,7 +555,7 @@ export function useMaturityModelEditor(
         dispatch({ type: "importing", importing: false });
       }
     },
-    [editing, state.dirty, state.document, state.baseline, state.saving, sourceModelId]
+    [editing, state.dirty, state.document, state.baseline, state.saving, sourceModelId, t]
   );
 
   const selectIssue = useCallback((issue: EditorIssue) => {
@@ -542,9 +580,9 @@ export function useMaturityModelEditor(
         type: "notice",
         notice: {
           type: "error",
-          message: `Resolve ${errors.length} blocking issue${
-            errors.length === 1 ? "" : "s"
-          } before saving.`,
+          message: "",
+          messageKey: "resolveBlockingIssues",
+          messageValues: { count: errors.length },
         },
       });
       dispatch({ type: "step", step: "review" });
@@ -574,12 +612,8 @@ export function useMaturityModelEditor(
         type: "notice",
         notice: {
           type: "error",
-          message: errorMessage(
-            error,
-            editing
-              ? "Could not create the new model version."
-              : "Could not create the maturity model."
-          ),
+          message: "",
+          messageKey: editorSaveErrorKey(error, editing),
         },
       });
     } finally {
@@ -619,19 +653,19 @@ export function useMaturityModelEditor(
     dispatch({ type: "notice", notice: null });
   }, []);
 
-  const changes = useMemo(() => state.document ? compareDocuments(state.baseline, state.document, state.provenance, domains) : null, [state.baseline, state.document, state.provenance, domains]);
+  const changes = useMemo(() => state.document ? compareDocuments(state.baseline, state.document, t, state.provenance, domains, value => format.number(value, { maximumSignificantDigits: 21 })) : null, [state.baseline, state.document, state.provenance, domains, t, format]);
 
   const revertChange = useCallback((entryId: string) => {
     if (!state.document || !state.baseline || state.saving || state.importing) return;
     try {
-      const next = revertEditorChange(state.document, state.baseline, entryId);
+      const next = revertEditorChange(state.document, state.baseline, entryId, t);
       if (next === state.document) return;
       setLastRevert({ before: state.document, after: next });
       replaceDocument(next, null);
     } catch (error) {
-      dispatch({ type: "notice", notice: { type: "error", message: errorMessage(error, "Could not revert this change.") } });
+      dispatch({ type: "notice", notice: { type: "error", message: "", messageKey: error instanceof EditorRevertError ? error.messageKey : error instanceof ModuleRelationshipError ? error.issue.messageKey : "revertFailed", messageValues: error instanceof ModuleRelationshipError ? error.issue.values : undefined } });
     }
-  }, [state.document, state.baseline, state.saving, state.importing, replaceDocument]);
+  }, [state.document, state.baseline, state.saving, state.importing, replaceDocument, t]);
   const canUndoRevert = Boolean(lastRevert && state.document === lastRevert.after && !state.saving && !state.importing);
   const undoRevert = useCallback(() => {
     if (!lastRevert || !canUndoRevert) return;

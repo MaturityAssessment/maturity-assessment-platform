@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../../helpers/editorMessages.mts";
 import { readFileSync } from "node:fs";
 import { createTranslator } from "next-intl";
 const messages = JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
@@ -62,7 +63,7 @@ test("renaming and reordering targets preserve note identity without false revie
   const [gamma, alpha, beta] = reordered.dimensions[0].modules;
   assert.deepEqual(alpha.reinforcesModuleCodes, [beta.code]);
   assert.deepEqual(alpha.substitutesModuleCodes, [gamma.code]);
-  assert.equal(compareDocuments(renamed, reordered).structure.some((entry) => entry.fields.some((field) => /Reinforces|Substitutes/.test(field.label))), false);
+  assert.equal(compareDocuments(renamed, reordered, editorMessages).structure.some((entry) => entry.fields.some((field) => /Reinforces|Substitutes/.test(field.label))), false);
 });
 
 test("annotation targets can be deleted without blocking and stale references are removed", () => {
@@ -78,13 +79,13 @@ test("annotation targets can be deleted without blocking and stale references ar
 test("badge changes can be reviewed and reverted without modifying target modules", () => {
   const { document, dimension, modules } = fixture();
   const next = updateModule(document, dimension.clientKey, modules[0].clientKey, { ...modules[0], mandatoryBadge: true, reinforcesModuleCodes: [modules[1].code] });
-  const entry = compareDocuments(document, next).structure.find((entry) => entry.id === modules[0].clientKey)!;
+  const entry = compareDocuments(document, next, editorMessages).structure.find((entry) => entry.id === modules[0].clientKey)!;
   assert.ok(entry.fields.some((field) => field.label === "Mandatory badge"));
   assert.ok(entry.fields.some((field) => field.label === "Reinforces"));
-  const reverted = revertEditorChange(next, document, entry.id);
+  const reverted = revertEditorChange(next, document, entry.id, editorMessages);
   assert.equal(reverted.dimensions[0].modules[0].mandatoryBadge, false);
   assert.deepEqual(reverted.dimensions[0].modules[0].reinforcesModuleCodes, []);
-  assert.equal(compareDocuments(document, reverted).structure.length, 0);
+  assert.equal(compareDocuments(document, reverted, editorMessages).structure.length, 0);
 });
 
 test("display labels resolve targets but informational badges never enter the sidebar tree", () => {

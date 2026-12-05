@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../../helpers/editorMessages.mts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createEmptyDocument } from "../../../../src/app/maturity-models/editor/model/editorDocument.ts";
@@ -20,8 +21,8 @@ test("invalid thresholds block saving and edits appear in change review", () => 
   const document = structuredClone(baseline);
   document.dimensions[0].minimumCoverage = 80;
   document.dimensions[0].modules[0].minimumIncludedCount = 101;
-  assert.ok(validateDocument(document).some(issue => /gating/.test(issue.message) && issue.severity === "error"));
-  const changes = compareDocuments(baseline, document).structure;
+  assert.ok(validateDocument(document, editorMessages).some(issue => /gating/.test(issue.message) && issue.severity === "error"));
+  const changes = compareDocuments(baseline, document, editorMessages).structure;
   assert.ok(changes.some(entry => entry.fields.some(field => field.label === "Minimum coverage (%)")));
   assert.ok(changes.some(entry => entry.fields.some(field => field.label === "Minimum included count (%)")));
 });
@@ -33,7 +34,7 @@ test("child-state rules survive hydration/serialization and appear in review", a
   current.dimensions[0].modules[0].childStateGatingRules = [{ quantifier: "no", state: "computed", effect: "withheld" }, { quantifier: "any", state: "withheld", effect: "flagForReview" }];
   const serialized = serializeDocument(hydrateDocument(current, false));
   assert.deepEqual(serialized.dimensions[0].modules[0].childStateGatingRules, current.dimensions[0].modules[0].childStateGatingRules);
-  assert.ok(compareDocuments(baseline, current).structure.some(entry => entry.fields.some(field => field.label === "Child-state gating rules")));
+  assert.ok(compareDocuments(baseline, current, editorMessages).structure.some(entry => entry.fields.some(field => field.label === "Child-state gating rules")));
   assert.equal(hasGatingThresholdIssues(current.dimensions[0].modules[0]), false);
   assert.equal(hasGatingThresholdIssues({ childStateGatingRules: [{ quantifier: "any", state: "flagForReview", effect: "withheld" }] } as any), true);
 });

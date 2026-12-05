@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../../helpers/editorMessages.mts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { MaturityModel } from "../../../../src/api/types.ts";
@@ -35,7 +36,7 @@ test("visibility changes appear in the version change review", () => {
   const baseline = createEmptyDocument();
   const current = structuredClone(baseline);
   current.dimensions[0].modules[0].visible = false;
-  const changes = compareDocuments(baseline, current);
+  const changes = compareDocuments(baseline, current, editorMessages);
   assert.ok(changes.structure.some((entry) => entry.fields.some((field) => field.label === "Visible in assessments" && field.before === "Yes" && field.after === "No")));
 });
 
@@ -54,9 +55,9 @@ test("hidden open-answer questions do not force manual evaluation", () => {
   const module = document.dimensions[0].modules[0];
   module.practices[0].questions[0].type = "open_answer";
   module.visible = false;
-  assert.equal(validateDocument(document).filter((issue) => issue.field === "model-auto-evaluated").length, 0);
+  assert.equal(validateDocument(document, editorMessages).filter((issue) => issue.field === "model-auto-evaluated").length, 0);
   module.visible = true;
-  assert.equal(validateDocument(document).filter((issue) => issue.field === "model-auto-evaluated").length, 1);
+  assert.equal(validateDocument(document, editorMessages).filter((issue) => issue.field === "model-auto-evaluated").length, 1);
 });
 
 

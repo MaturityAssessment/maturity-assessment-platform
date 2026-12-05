@@ -129,6 +129,7 @@ public class MaturityModelController {
                 var response = new MaturityModelEditorImportResponse(
                         false, parsed.getMessage(), null, parsed.getWarnings(), parsed.getErrorDetails());
                 response.setIssues(parsed.getIssues());
+                response.setWarningDetails(parsed.getWarningDetails());
                 return ResponseEntity.badRequest().body(response);
             }
             parsed.getMaturityModel().setDomainId(domainId);
@@ -136,6 +137,7 @@ public class MaturityModelController {
             var response = new MaturityModelEditorImportResponse(
                     true, "Workbook loaded into the editor.", document, parsed.getWarnings(), null);
             response.setSources(parsed.getSources());
+            response.setWarningDetails(parsed.getWarningDetails());
             return ResponseEntity.ok(response);
         } catch (com.master_thesis.maturity_assessment.maturity_models.services.ElementIdentities.IdentityException e) {
             var source = parsed == null ? null : parsed.getSources().get(e.path);

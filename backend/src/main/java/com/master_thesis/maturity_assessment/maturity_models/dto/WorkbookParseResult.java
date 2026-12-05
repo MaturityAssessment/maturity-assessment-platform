@@ -9,6 +9,7 @@ public class WorkbookParseResult {
     private boolean success;
     private String message;
     private MaturityModelDTO maturityModel;
+    private java.util.List<WorkbookImportIssue> warningDetails = new java.util.ArrayList<>();
     private String errorDetails;
     private java.util.List<WorkbookImportIssue> issues = new java.util.ArrayList<>();
     private java.util.List<String> warnings = new java.util.ArrayList<>();

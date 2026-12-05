@@ -1,3 +1,4 @@
+import { editorTranslator as editorMessages } from "../../../helpers/editorMessages.mts";
 import { createTranslator } from "next-intl";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -6,7 +7,7 @@ import { createRequire } from "node:module";
 import * as React from "react";
 import ts from "typescript";
 import { createEmptyDocument, hydrateDocument, serializeDocument } from "../../../../src/app/maturity-models/editor/model/editorDocument.ts";
-import { EDIT_VERSION_IMPORT_WARNING, prepareWorkbookImport, removeWorkbookLevelSource, workbookImportNotice } from "../../../../src/app/maturity-models/editor/model/editorImport.ts";
+import { prepareWorkbookImport, removeWorkbookLevelSource, workbookImportNotice } from "../../../../src/app/maturity-models/editor/model/editorImport.ts";
 import * as codeModule from "../../../../src/app/maturity-models/editor/model/editorCodes.ts";
 import { TEXT_LIMITS } from "../../../../src/config/textLimits.ts";
 import { validateDocument } from "../../../../src/app/maturity-models/editor/model/editorValidation.ts";
@@ -52,7 +53,7 @@ test("successful import preserves supplied codes and incomplete values until exp
   assert.ok(Number.isNaN(imported.dimensions[0].modules[0].weight));
   assert.ok(Number.isNaN(imported.dimensions[0].modules[0].practices[0].questions[0].weight));
   assert.equal(imported.dimensions[0].modules[0].practices[0].questions[0].choices![0].score, 2);
-  const issues = validateDocument(imported);
+  const issues = validateDocument(imported, editorMessages);
   assert.ok(issues.some(i => i.field === "model-name" && i.source === "Model!A2"));
   assert.ok(issues.some(i => i.field === "level-0-name" && i.source === "Levels!B5"));
   assert.ok(issues.some(i => i.field?.endsWith("-weight") && i.source === "Modules!E4"));
@@ -67,12 +68,12 @@ test("successful import preserves supplied codes and incomplete values until exp
 
 test("valid imports use the same validation as manual creation and missing types remain actionable", () => {
   const imported = prepareWorkbookImport(response(), false, null, null);
-  assert.deepEqual(validateDocument(imported), []);
+  assert.deepEqual(validateDocument(imported, editorMessages), []);
   const question = imported.dimensions[0].modules[0].practices[0].questions[0]; question.type = "" as any;
-  const issue = validateDocument(imported).find(i => i.field?.endsWith("-type"));
+  const issue = validateDocument(imported, editorMessages).find(i => i.field?.endsWith("-type"));
   assert.equal(issue?.source, "Questions!H10"); assert.equal(issue?.questionKey, question.clientKey);
   question.type = "boolean";
-  assert.deepEqual(validateDocument(imported), []);
+  assert.deepEqual(validateDocument(imported, editorMessages), []);
 });
 
 test("empty branches and missing question bounds or point counts survive hydration", () => {
@@ -80,12 +81,12 @@ test("empty branches and missing question bounds or point counts survive hydrati
     const raw = completeDocument(); const q = raw.dimensions[0].modules[0].practices[0].questions[0];
     q.type = type; q.scalePointCount = null as any; q.rangeMin = null as any; q.rangeMax = null as any;
     const imported = prepareWorkbookImport(response(raw), false, null, null);
-    assert.ok(validateDocument(imported).some(i => i.questionKey && /scale points|integer bounds/.test(i.message)));
+    assert.ok(validateDocument(imported, editorMessages).some(i => i.questionKey && /scale points|integer bounds/.test(i.message)));
   }
   const raw = completeDocument(); raw.dimensions[0].modules = [];
   const imported = prepareWorkbookImport(response(raw), false, null, null);
   assert.deepEqual(imported.dimensions[0].modules, []);
-  assert.ok(validateDocument(imported).some(i => /needs a module/.test(i.message) && i.source === "Dimensions, row 2"));
+  assert.ok(validateDocument(imported, editorMessages).some(i => /needs a module/.test(i.message) && i.source === "Dimensions, row 2"));
 });
 
 test("version imports preserve identity and reconcile retained items while reporting removals", () => {
@@ -96,9 +97,9 @@ test("version imports preserve identity and reconcile retained items while repor
   assert.equal(imported.name, current.name); assert.equal(imported.description, current.description); assert.equal(imported.domainId, current.domainId);
   assert.equal(imported.dimensions[0].clientKey, current.dimensions[0].clientKey);
   assert.equal(imported.dimensions[0].modules[0].clientKey, current.dimensions[0].modules[0].clientKey);
-  assert.ok(compareDocuments(baseline, imported, "import", []).counts.removed > 0);
-  assert.ok(validateDocument(imported).some(i => /needs a practice/.test(i.message) && i.source === "Modules, row 4"));
-  assert.match(EDIT_VERSION_IMPORT_WARNING, /absent.*removed/); assert.match(EDIT_VERSION_IMPORT_WARNING, /inactive version/);
+  assert.ok(compareDocuments(baseline, imported, editorMessages, "import", []).counts.removed > 0);
+  assert.ok(validateDocument(imported, editorMessages).some(i => /needs a practice/.test(i.message) && i.source === "Modules, row 4"));
+  assert.match(editorTranslator("versionImportWarning"), /absent.*removed/); assert.match(editorTranslator("versionImportWarning"), /inactive version/);
   assert.deepEqual(current, baseline);
 });
 
@@ -112,7 +113,7 @@ test("stable identities match renamed elements at all four levels without fabric
   const imported = prepareWorkbookImport(response(incoming), true, baseline, baseline);
   const after = [imported.dimensions[0], imported.dimensions[0].modules[0], imported.dimensions[0].modules[0].practices[0], imported.dimensions[0].modules[0].practices[0].questions[0]];
   [d, m, p, q].forEach((item, i) => { assert.equal(after[i].clientKey, item.clientKey); assert.equal(after[i].elementKey, item.elementKey); });
-  const changes = compareDocuments(baseline, imported, "import", []);
+  const changes = compareDocuments(baseline, imported, editorMessages, "import", []);
   assert.equal(changes.counts.added, 0); assert.equal(changes.counts.removed, 0); assert.equal(changes.counts.updated, 4);
   assert.equal(serializeDocument(imported).dimensions[0].elementKey, d.elementKey);
 });
@@ -121,7 +122,7 @@ test("a new-format external workbook without identities is additions even when c
   const baseline = completeDocument(); const incoming = structuredClone(baseline); incoming.stableIdentityMatching = true;
   const imported = prepareWorkbookImport(response(incoming), true, baseline, baseline);
   assert.notEqual(imported.dimensions[0].clientKey, baseline.dimensions[0].clientKey);
-  const changes = compareDocuments(baseline, imported, "import", []);
+  const changes = compareDocuments(baseline, imported, editorMessages, "import", []);
   assert.ok(changes.counts.added); assert.ok(changes.counts.removed);
 });
 
@@ -134,7 +135,7 @@ test("stable identity follows an element moved to another parent and metadata st
   const imported = prepareWorkbookImport(response(incoming), true, baseline, baseline);
   assert.equal(imported.dimensions[1].modules[0].clientKey, baseline.dimensions[0].modules[0].clientKey);
   const unchanged = structuredClone(baseline); unchanged.dimensions[0].elementKey = crypto.randomUUID();
-  assert.equal(compareDocuments(baseline, unchanged, "source", []).counts.updated, 0);
+  assert.equal(compareDocuments(baseline, unchanged, editorMessages, "source", []).counts.updated, 0);
 });
 
 test("opening and reimporting a saved model with legacy codes does not invent removals or renames", () => {
@@ -144,7 +145,7 @@ test("opening and reimporting a saved model with legacy codes does not invent re
   const baseline = hydrateDocument(saved, true);
   const imported = prepareWorkbookImport(response(saved), true, baseline, baseline);
   assert.equal(baseline.dimensions[0].code, "dimension_1"); assert.equal(baseline.dimensions[0].modules[0].code, "PM_CORE");
-  const comparison = compareDocuments(baseline, imported, "import", []);
+  const comparison = compareDocuments(baseline, imported, editorMessages, "import", []);
   assert.equal(comparison.counts.added, 0); assert.equal(comparison.counts.removed, 0); assert.equal(comparison.counts.updated, 0);
 });
 
@@ -153,7 +154,7 @@ test("overlong imported text stays intact and produces editor issues for the aff
   raw.dimensions[0].name = "a".repeat(151); raw.dimensions[0].modules[0].description = "d".repeat(2001);
   raw.dimensions[0].modules[0].practices[0].questions[0].text = "q".repeat(501);
   const imported = prepareWorkbookImport(response(raw), false, null, null);
-  const issues = validateDocument(imported);
+  const issues = validateDocument(imported, editorMessages);
   assert.ok(issues.some(i => i.field === "level-0-name" && /150/.test(i.message)));
   assert.ok(issues.some(i => i.source === "Dimensions!B2" && /150/.test(i.message)));
   assert.ok(issues.some(i => i.source === "Questions!G10" && /500/.test(i.message)));
@@ -166,7 +167,7 @@ test("failed and partial responses cannot replace a draft; diagnostics retain th
   assert.deepEqual(current, before);
   const issue = { code: "INVALID_NUMBER", sheet: "Questions", cell: "F10", field: "questionWeight", value: "oops", message: "Use a finite number." };
   const notice = workbookImportNotice({ response: { data: { issues: [issue] } } });
-  assert.deepEqual(notice.details, [issue]); assert.match(notice.message, /draft has been kept/);
+  assert.deepEqual(notice.details, [issue]); assert.equal(notice.messageKey, "workbookFailedCells"); assert.match(editorMessages(notice.messageKey!), /draft has been kept/);
 });
 
 function hookHarness(editing: boolean, dirty: boolean, confirm = true) {
@@ -175,7 +176,7 @@ function hookHarness(editing: boolean, dirty: boolean, confirm = true) {
   const requests: any[] = [], confirmations: string[] = []; const refs: any[] = []; let refCursor = 0;
   let payload = response(); let failure: any; let pending: Promise<void> | undefined; let release: (() => void) | undefined;
   const mocks: Record<string, any> = {
-    "next-intl": { useTranslations: () => editorTranslator },
+    "next-intl": { useTranslations: () => editorTranslator, useFormatter: () => ({ number: String }) },
     react: { useCallback: (fn: any) => fn, useEffect: () => {}, useMemo: (fn: any) => fn(), useState: () => [[], () => {}],
       useRef: (initial: any) => refs[refCursor++] ?? (refs[refCursor - 1] = { current: initial }),
       useReducer: () => [state, (action: any) => { state = editorReducer(state, action) as typeof state; }] },
@@ -219,7 +220,7 @@ test("creation enters the editor only on success and keeps normal validation iss
     const payload = response(); payload.document!.name = ""; h.payload(payload);
     assert.equal(await h.render().importWorkbook(new File(["xlsx"], "model.xlsx")), true);
     assert.equal(h.state().entryChoice, "manual"); assert.equal(h.state().dirty, true); assert.equal(h.state().importing, false);
-    assert.equal(h.confirmations.length, 0); assert.ok(validateDocument(h.state().document!).some(i => i.field === "model-name"));
+    assert.equal(h.confirmations.length, 0); assert.ok(validateDocument(h.state().document!, editorMessages).some(i => i.field === "model-name"));
     assert.equal(h.requests.length, 1); assert.equal(h.requests[0][0], "/api/v1/maturity-model/editor/parse-upload");
   } finally { h.dispose(); }
 });
@@ -257,7 +258,7 @@ function component(relative: string, exportName = "default") {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;
   const mocks: Record<string, any> = {
-    "next-intl": { useTranslations: () => editorTranslator },
+    "next-intl": { useTranslations: () => editorTranslator, useFormatter: () => ({ number: String }) },
     react: { ...React, useRef: (current: unknown) => ({ current }) },
     "@/components": { TopNavbar: "navbar", TopNavbarWithTabs: "navbar", UserMenu: "user-menu", Notice: "notice" },
     "./EditorNoticeView": { __esModule: true, default: "notice-view" },
@@ -321,4 +322,41 @@ test("removing a maturity level preserves the correct Excel source for remaining
   const removed = removeWorkbookLevelSource(sources, 1)!;
   assert.equal(removed["level-0"].row, 2); assert.equal(removed["level-1"].row, 4); assert.equal(removed["level-2"], undefined);
   assert.equal(removed.model, sources.model); assert.equal(sources["level-1"].row, 3);
+});
+
+test("retained import codes render current-locale remedies without server text or value changes", () => {
+  const notice = workbookImportNotice({ response: { data: { message: "Private diagnostic", issues: [
+    { code: "INVALID_NUMBER", sheet: "Questions", row: 10, cell: "F10", field: "questionWeight", value: "bad authored value", message: "Private diagnostic" },
+    { code: "UNKNOWN_NEW_CODE", value: "", message: "Private diagnostic" },
+  ] } } });
+  const before = structuredClone(notice);
+  for (const locale of ["en", "pt-PT"] as const) {
+    const t = createTranslator({ locale, namespace: "editor", messages: JSON.parse(readFileSync(new URL(`../../../../messages/${locale}.json`, import.meta.url), "utf8")) });
+    const remedy = importModule.workbookIssueMessage(notice.details![0], t);
+    assert.match(remedy, locale === "en" ? /finite number/ : /número finito/);
+    assert.equal(importModule.workbookIssueMessage(notice.details![1], t), t("workbookIssueUnknown"));
+    assert.equal(importModule.workbookWarningMessage({ code: "IGNORED_SHEET", sheet: "Authored extra sheet", message: "Private diagnostic" }, t), t("workbookWarning_IGNORED_SHEET", { sheet: "Authored extra sheet" }));
+    assert.ok(!remedy.includes("Private diagnostic"));
+  }
+  assert.deepEqual(notice, before);
+});
+
+test("save rejections retain operation-specific codes and leave the full draft and baseline intact", async () => {
+  const h = hookHarness(true, true);
+  try {
+    const baseline = structuredClone(h.state().baseline);
+    for (const [errorCode, key] of [
+      ["DOMAIN_NOT_FOUND", "saveDomainRequired"], ["INVALID_TARGET_PROFILES", "saveProfilesInvalid"],
+      ["INVALID_QUESTION_RANGE", "saveQuestionRange"], ["INVALID_MODULE_PREREQUISITES", "savePrerequisitesInvalid"],
+      ["NEW_UNRECOGNIZED_CODE", "saveVersionFailed"],
+    ]) {
+      h.fail({ response: { data: { errorCode, message: "Private diagnostic" } } });
+      await h.render().save();
+      assert.equal(h.state().notice?.messageKey, key);
+      assert.equal(h.state().notice?.message, "");
+      assert.equal(h.state().document, h.document);
+      assert.deepEqual(h.state().baseline, baseline);
+      assert.equal(h.state().saving, false);
+    }
+  } finally { h.dispose(); }
 });
