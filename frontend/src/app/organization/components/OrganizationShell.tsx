@@ -34,7 +34,7 @@ export default function OrganizationShell({ tab, subtitle, actions, waitingCount
       <SideNavbar />
       <main className="relative min-w-0 flex-1">
         <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-          <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <header data-help-tour="organization-overview" className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
               <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">{t("title")}</p>
               <h1 className="break-words text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{user?.organizationName || t("title")}</h1>

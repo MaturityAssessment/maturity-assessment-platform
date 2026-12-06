@@ -355,6 +355,7 @@
     "domains": "Domains",
     "openUserMenu": "Open user menu",
     "help": "Help",
+    "guidedTour": "Guided tour",
     "resources": "Resources",
     "signOut": "Sign out",
     "openMenu": "Open menu",
@@ -553,15 +554,246 @@
     "dashboardInvitationTitle": "Welcome—let’s get you oriented",
     "dashboardInvitationDescription": "Would you like a quick tour of where your assessments appear, how to start one, and where to find help?",
     "dashboardAccept": "Take the quick tour",
+    "dashboardNote": "You can take this tour again anytime from Guided tour in the side menu.",
     "dashboardLabel": "Dashboard tour",
     "dashboardNavigationTitle": "Find your way around",
-    "dashboardNavigationDescription": "Use the side navigation to move between the areas available to your account.",
+    "dashboardNavigationDescription": "Home highlights your next action. My assessments keeps your history, Organization shows team work, Campaigns manages requests you send, and Model library helps you choose a model. Guided tour explains the current page.",
     "dashboardStartTitle": "Start a new assessment",
     "dashboardStartDescription": "Start here to choose a maturity model and create an assessment you can work through.",
     "dashboardAssessmentsTitle": "Your ongoing work",
-    "dashboardAssessmentsDescription": "Assessments you are working on appear here, and Continue opens the next practice for you. All your assessments, including finished ones, are in My assessments.",
+    "dashboardAssessmentsDescription": "Each card shows an assessment’s stage and the next action available to you. Use its action to continue or review work. My assessments also includes finished assessments.",
     "dashboardAssistantTitle": "Ask the assessment assistant",
-    "dashboardAssistantDescription": "Chat with the assistant about the platform or your assessment work. It can answer questions, but it cannot change or submit an assessment for you."
+    "dashboardAssistantDescription": "Chat with the assistant about the platform or your assessment work. It can answer questions, but it cannot change or submit an assessment for you.",
+    "pageNote": "Guided tour in the side menu explains the page you are on. You can replay it anytime.",
+    "leavePageConfirm": "Open this section’s guided tour? You will leave this page and discard your unsaved changes.",
+    "dashboardNextTitle": "Pick up your next action",
+    "dashboardNextDescription": "This card highlights the next step for your assessment. Its action changes with the stage and your access: continuing answers, reviewing work, or reading a submitted assessment. Check the status before opening it.",
+    "dashboardResultsTitle": "Return to your latest results",
+    "dashboardResultsDescription": "With no ongoing work, Home gives you a shortcut to your latest completed assessment. Open it to explore the results, or use My assessments to find earlier work.",
+    "dashboardInvitationsTitle": "Respond to invitations",
+    "dashboardInvitationsDescription": "Campaign requests and team invitations waiting for you appear here. Review who and what each invitation is for, then accept or decline. Taking this tour does not respond to an invitation.",
+    "dashboardActivityTitle": "See what your team has done",
+    "dashboardActivityDescription": "Recent team activity helps you see who contributed and when. It appears when there is activity to show; the assessment itself holds the detailed work.",
+    "dashboardActivityInvitationTitle": "Make sense of your current work",
+    "dashboardActivityInvitationDescription": "Take a short tour of the next actions and supporting information visible on Home. This guidance uses your real work.",
+    "pages": {
+      "assessments": {
+        "invitationTitle": "Find and resume your assessments",
+        "invitationDescription": "See how to find work, understand its status, and return to results.",
+        "overview": {
+          "title": "Your assessment history",
+          "description": "This page brings together assessments you take part in, including ongoing work and finished results. Home focuses on what to do next; this page keeps the full history."
+        },
+        "empty": {
+          "title": "Your assessments will appear here",
+          "description": "Start a new assessment to begin. Work you join through a team or campaign will also appear here once you have access. Search and status filters appear when there is work to find."
+        },
+        "start": {
+          "title": "Start with a maturity model",
+          "description": "Choose New assessment to pick a model. You can start individual work, or an organization assessment if you are an organization administrator."
+        },
+        "filters": {
+          "title": "Find the work you need",
+          "description": "Search by assessment name or narrow the list by status and domain. If work seems missing, clear these filters. Column headings also let you sort the list."
+        },
+        "status": {
+          "title": "Read the status before acting",
+          "description": "In progress means answers are still being prepared. Pending review means they were submitted. Changes requested needs attention; Completed leads to results. Your permissions determine which actions are available."
+        },
+        "open": {
+          "title": "Continue, review, or read results",
+          "description": "Use the action on a row to return to that assessment. The label reflects its current stage and your access, so you can continue answering, review feedback, or view completed results."
+        }
+      },
+      "organization": {
+        "invitationTitle": "Understand your organization workspace",
+        "invitationDescription": "Find team work and see which organization actions are available to you.",
+        "administrator": {
+          "title": "Your organization, together",
+          "description": "As an organization administrator, you can start team assessments, manage people and access, and use the tabs for assessment history and organization details."
+        },
+        "member": {
+          "title": "Your place in the team",
+          "description": "This page shows your organization and the team assessments available to you. Organization administrators manage membership and decide who takes part in each assessment."
+        },
+        "emptyAdmin": {
+          "title": "Start your first team assessment",
+          "description": "There is no ongoing team assessment here yet. Use Start team assessment to choose a model, then organize the people who will contribute."
+        },
+        "emptyMember": {
+          "title": "When you join team work",
+          "description": "Team assessments will appear here when they are available to you. Ask an organization administrator to add you to an assessment; you can then see your assignments and open the work."
+        },
+        "workAdmin": {
+          "title": "Keep team work moving",
+          "description": "Check progress, contributors, and review status here. Open an assessment to coordinate its work. Start team assessment creates another shared assessment for your organization."
+        },
+        "workMember": {
+          "title": "Find your team assignments",
+          "description": "Check each assessment for the modules assigned to you and its current status. Open it to contribute where your permissions allow, or read work that is awaiting review."
+        },
+        "results": {
+          "title": "Return to completed results",
+          "description": "Latest results gives you a direct route to completed organization assessments. Open a result to inspect the outcome and the underlying assessment."
+        },
+        "decisions": {
+          "title": "Resolve what is waiting",
+          "description": "This section groups membership requests, collaboration invitations, and invitations nearing expiry. Read each request before granting access, accepting collaboration, or resending an invitation."
+        },
+        "people": {
+          "title": "Manage people and access",
+          "description": "The People summary separates active access, administrators, waiting requests, and invitations. Choose Manage to review individual accounts and invitations."
+        },
+        "profile": {
+          "title": "Keep your role description useful",
+          "description": "Your job title tells colleagues what you do. Edit it and save when needed. This description is separate from administrator permissions."
+        }
+      },
+      "organizationPeople": {
+        "invitationTitle": "Manage organization membership",
+        "invitationDescription": "Learn the difference between invitations, access, and administrator permissions.",
+        "invite": {
+          "title": "Invite someone to join",
+          "description": "Invite people sends a registration invitation for your organization. Inviting someone and granting an existing account access are separate actions."
+        },
+        "filters": {
+          "title": "Find requests that need attention",
+          "description": "Use Waiting to review access requests, Invited for invitations, and No access for accounts without access. Search narrows the current filter, so change both if someone is missing."
+        },
+        "access": {
+          "title": "Access and permission have different jobs",
+          "description": "Access shows whether someone can enter the organization workspace. Permission shows whether they are an administrator. A job title describes their work and does not grant permissions."
+        },
+        "edit": {
+          "title": "Review a person before changing access",
+          "description": "Edit opens a person’s details and available access or permission changes. Pending requests have their own grant and decline actions; invitations have resend and revoke actions."
+        }
+      },
+      "organizationHistory": {
+        "invitationTitle": "Explore your organization’s assessment history",
+        "invitationDescription": "Find past work and understand the action available for each assessment.",
+        "overview": {
+          "title": "Organization work in one history",
+          "description": "This history covers your organization’s assessments, rather than only assessments you personally take part in. Check status and outcome before opening a record."
+        },
+        "empty": {
+          "title": "Your organization history starts here",
+          "description": "There are no assessments in this history yet. Start a team assessment from the organization overview, or return when organization work has been created."
+        },
+        "filters": {
+          "title": "Narrow the history",
+          "description": "Search and filter by status or domain to find a particular assessment. Clear filters to restore the full history; column headings change its order."
+        },
+        "status": {
+          "title": "Separate progress from results",
+          "description": "Status distinguishes ongoing answers, submitted work awaiting review, requested changes, and completed assessments. Outcome shows progress or the result appropriate to that stage."
+        },
+        "open": {
+          "title": "Open the relevant record",
+          "description": "Use the row action to inspect the assessment or its results. The available action depends on its stage and your permissions."
+        }
+      },
+      "organizationDetails": {
+        "invitationTitle": "Review your organization details",
+        "invitationDescription": "See how the organization name and reference are used.",
+        "name": {
+          "title": "Use a recognizable organization name",
+          "description": "This name identifies your organization across the workspace. An organization administrator can edit it here; use the name colleagues will recognize."
+        },
+        "save": {
+          "title": "Save a deliberate change",
+          "description": "Save becomes available after you enter a different, non-empty name. Discard restores the saved name. Taking this tour does not change or save the form."
+        },
+        "reference": {
+          "title": "Identify the organization",
+          "description": "The reference identifies this organization. Account affiliation and access are handled separately through membership; renaming the organization does not move accounts."
+        }
+      },
+      "campaigns": {
+        "invitationTitle": "Run an assessment campaign",
+        "invitationDescription": "Learn how campaigns collect assessments, and how to follow their progress.",
+        "overview": {
+          "title": "Campaigns you coordinate",
+          "description": "Use campaigns to request assessments from people or organizations and follow their progress. Invitations you receive are handled on Home."
+        },
+        "empty": {
+          "title": "Decide what you want to collect",
+          "description": "A campaign requests assessments using one maturity model. Create one when you need responses from people or organizations, then follow their progress here. Invitations sent to you appear on Home."
+        },
+        "create": {
+          "title": "Choose the audience and model",
+          "description": "New campaign lets you choose a model, individual or organization participation, recipients, and a deadline. Creating the campaign sends invitations to those recipients. You can invite more participants from the campaign afterwards."
+        },
+        "unavailable": {
+          "title": "An active model is needed first",
+          "description": "New campaign is unavailable because there are no active models. Check the Model library or ask a curator to make a suitable model available, then return here."
+        },
+        "filters": {
+          "title": "Separate running and ended campaigns",
+          "description": "Switch between Running, Ended, and All. Search narrows the selected view by campaign or model name. Try All and clear the search if a campaign is missing."
+        },
+        "progress": {
+          "title": "Read the stages, not just the total",
+          "description": "The progress display summarizes participant stages, including waiting, answering, review, returned work, and completion. Use the legend below the list to interpret the colors."
+        },
+        "open": {
+          "title": "Open a campaign to take action",
+          "description": "Open shows the campaign’s overview, participants, results, and settings. Use it to invite additional participants and follow up on requests."
+        }
+      },
+      "models": {
+        "invitationTitle": "Choose a model with confidence",
+        "invitationDescription": "Find an available model, inspect its details, and start an assessment.",
+        "overview": {
+          "title": "Models define what you assess",
+          "description": "A maturity model organizes the questions and scoring for an assessment. Compare its domain and question count, then inspect the details before choosing it."
+        },
+        "empty": {
+          "title": "A model must be available to begin",
+          "description": "There are no models available in this view yet. A curator publishes active models for assessments. Return here when a suitable model is available."
+        },
+        "filters": {
+          "title": "Find a relevant model",
+          "description": "Search by name or narrow the catalog by domain. Clear filters if a model seems missing. Sort the column headings to compare models."
+        },
+        "details": {
+          "title": "Inspect before starting",
+          "description": "Details opens the model so you can understand its structure and versions before committing to an assessment. Browsing details does not create an assessment."
+        },
+        "start": {
+          "title": "Start from the active version",
+          "description": "Start assessment uses the active version of this model. If you already have a draft, you may be offered a choice to continue it or start again."
+        },
+        "domains": {
+          "title": "Explore the subject areas",
+          "description": "The Domains tab explains the subject areas that group models and shows whether each has an active model. Return to Models when you are ready to choose one."
+        }
+      },
+      "domains": {
+        "invitationTitle": "Explore assessment domains",
+        "invitationDescription": "Understand how domains group models and indicate availability.",
+        "overview": {
+          "title": "Domains group related models",
+          "description": "A domain is a subject area, such as a business or technical capability. It helps you choose a relevant maturity model; it is not itself an assessment."
+        },
+        "empty": {
+          "title": "Subject areas will appear here",
+          "description": "No domains are available yet. Curators maintain the domains and their models. Once available, you can use them to find the right kind of assessment."
+        },
+        "search": {
+          "title": "Find a subject area",
+          "description": "Search matches a domain’s name or description. Clear the search to see every domain, and use column headings to sort the list."
+        },
+        "availability": {
+          "title": "Check for an active model",
+          "description": "Availability tells you whether this domain has an active model that can be used for an assessment. A domain can exist before a model is ready."
+        },
+        "models": {
+          "title": "Choose the model in the library",
+          "description": "Switch to Models and filter by your chosen domain to inspect a model and start an assessment. There is no need to create or edit a domain to take an assessment."
+        }
+      }
+    }
   },
   "assistant": {
     "title": "Assessment assistant",

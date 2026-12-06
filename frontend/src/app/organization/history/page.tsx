@@ -10,6 +10,7 @@ import useDashboardAssessments from "@/app/dashboard/hooks/useDashboardAssessmen
 import { DashboardError } from "@/components/dashboard/DashboardStates";
 import OrganizationShell from "../components/OrganizationShell";
 import { organizationAssessmentHistory } from "../organizationView";
+import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
 
 export default function OrganizationAssessmentHistoryPage() {
   const t = useTranslations("organization");
@@ -23,6 +24,8 @@ export default function OrganizationAssessmentHistoryPage() {
 
   return (
     <OrganizationShell tab="history" subtitle={t("historySubtitle")}>
+      <WorkspacePageTour page="organizationHistory" empty={history.length === 0}
+        ready={user?.organizationAdministrator === true && !loading && !error} />
       {refreshError && <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{refreshError}</p>}
       {loading || !user ? (
         <div aria-busy="true" aria-label={t("historyLoading")} className="h-80 animate-pulse rounded-xl border border-slate-200 bg-white" />

@@ -217,6 +217,7 @@ export default function AllAssessmentsPanel({
   return (
     <DashboardPanel
       id="all-assessments"
+      helpTourTarget="assessments-overview"
       title={scope === "organization" ? t("dashboard.history") : t("dashboard.all")}
       description={t(scope === "organization" ? "dashboard.organizationCount" : "dashboard.workspaceCount", { count: assessments.length })}
       titleAs={scope === "workspace" ? "h1" : "h2"}
@@ -231,7 +232,7 @@ export default function AllAssessmentsPanel({
         />
       ) : (
         <>
-          <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div data-help-tour="assessments-filters" className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
             <label className="relative min-w-0 flex-1">
               <span className="sr-only">{t("dashboard.search")}</span>
               <Search
@@ -410,7 +411,7 @@ export default function AllAssessmentsPanel({
                       <td className="px-5 py-4 text-sm text-slate-600">
                         {assessment.domain}
                       </td>
-                      <td className="px-5 py-4">
+                      <td data-help-tour="assessments-status" className="px-5 py-4">
                         <StatusBadge status={assessment.status} />
                         {evidenceWarning(assessment.assessment.currentEvidenceFreshness) && <button type="button"
                           className="mt-2 block max-w-56 text-left text-xs font-medium text-amber-800 underline"
@@ -428,6 +429,7 @@ export default function AllAssessmentsPanel({
                         <div className="flex items-center justify-end gap-1">
                           {assessment.canOpen && (
                             <button
+                              data-help-tour="assessments-open"
                               type="button"
                               onClick={() => onOpen(assessment.assessment)}
                               className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-300"

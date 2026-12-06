@@ -12,6 +12,7 @@ import { headerButton, primaryButton } from "@/app/organization/components/Organ
 import CampaignProfileEditor, { type CampaignProfileSelection } from "../CampaignProfileEditor";
 import { isCampaignExpired, toCampaignEndIso, toLocalDateTimeInput } from "../campaignForm";
 import { formatDateTime, formatDay } from "./campaignFormat";
+import useTourNavigationGuard from "@/components/guided-tour/useTourNavigationGuard";
 
 export default function CampaignSettingsTab({ campaign, model, onChanged }: {
   campaign: CampaignDetail; model: MaturityModel; onChanged: () => Promise<void>;
@@ -22,8 +23,10 @@ export default function CampaignSettingsTab({ campaign, model, onChanged }: {
   const locale = useLocale();
   const router = useRouter();
   const ended = isCampaignExpired(campaign.endsAt);
-  const [deadline, setDeadline] = useState(toLocalDateTimeInput(new Date(Math.max(Date.now(), Date.parse(campaign.endsAt)) + 7 * 86_400_000)));
-  const [profile, setProfile] = useState<CampaignProfileSelection>(campaign.targetProfile ? { customProfile: campaign.targetProfile } : null);
+  const [savedDeadline, setSavedDeadline] = useState(() => toLocalDateTimeInput(new Date(Math.max(Date.now(), Date.parse(campaign.endsAt)) + 7 * 86_400_000)));
+  const [deadline, setDeadline] = useState(savedDeadline);
+  const [savedProfile, setSavedProfile] = useState<CampaignProfileSelection>(() => campaign.targetProfile ? { customProfile: campaign.targetProfile } : null);
+  const [profile, setProfile] = useState<CampaignProfileSelection>(savedProfile);
   const [busy, setBusy] = useState<"deadline" | "profile" | "delete" | null>(null);
   const [error, setError] = useState<{ section: string; key: RequestErrorKey } | null>(null);
   const [saved, setSaved] = useState<"deadlineSaved" | "profileSaved" | null>(null);
@@ -31,6 +34,9 @@ export default function CampaignSettingsTab({ campaign, model, onChanged }: {
   const started = campaign.participants.filter(participant => participant.assessmentId != null).length;
   const proposedEnd = toCampaignEndIso(deadline);
   const shared = campaign.mode === "SHARED_ORGANIZATION";
+  const dirty = deadline !== savedDeadline || (!campaign.profileLocked && JSON.stringify(profile)
+    !== JSON.stringify(savedProfile));
+  useTourNavigationGuard(dirty, busy !== null);
 
   const run = async (section: "deadline" | "profile" | "delete", action: () => Promise<void>, success?: "deadlineSaved" | "profileSaved") => {
     setBusy(section); setError(null); setSaved(null);
@@ -51,6 +57,7 @@ export default function CampaignSettingsTab({ campaign, model, onChanged }: {
           void run("deadline", async () => {
             await apiClient.patch(`/api/v1/campaigns/${campaign.id}/deadline`, { endsAt: proposedEnd });
             await onChanged();
+            setSavedDeadline(deadline);
           }, "deadlineSaved");
         }}>
           <div className="flex flex-wrap items-end gap-3">
@@ -83,6 +90,7 @@ export default function CampaignSettingsTab({ campaign, model, onChanged }: {
           void run("profile", async () => {
             await apiClient.put(`/api/v1/campaigns/${campaign.id}/profile`, { revision: campaign.profileRevision, selection: profile });
             await onChanged();
+            setSavedProfile(profile);
           }, "profileSaved");
         }}>
           <CampaignProfileEditor model={model} value={profile} onChange={setProfile} disabled={busy !== null || campaign.profileLocked} />

@@ -13,7 +13,7 @@ export function PeopleSummary({ members, waiting, invited }: { members: Organiza
   const administrators = active.filter(member => member.administrator).length;
   const shown = active.slice(0, 6);
   return (
-    <section aria-labelledby="people-summary" className="rounded-xl border border-slate-200 bg-white p-5">
+    <section data-help-tour="organization-people" aria-labelledby="people-summary" className="rounded-xl border border-slate-200 bg-white p-5">
       <div className="flex items-center justify-between">
         <h2 id="people-summary" className="text-[17px] font-bold text-slate-900">{t("people")}</h2>
         <Link href="/organization/people" className="text-sm font-semibold text-indigo-700 hover:underline">{t("manage")}</Link>
@@ -43,7 +43,7 @@ export function ProfileCard({ name, email, administrator, role, busy, onSave }: 
   useEffect(() => setValue(role), [role]);
   const changed = value.trim() !== role.trim();
   return (
-    <section aria-labelledby="profile-card" className="rounded-xl border border-slate-200 bg-white p-5">
+    <section data-help-tour="organization-profile" aria-labelledby="profile-card" className="rounded-xl border border-slate-200 bg-white p-5">
       <h2 id="profile-card" className="text-[17px] font-bold text-slate-900">{t("profileTitle")}</h2>
       <div className="mt-4 flex items-center gap-3">
         <Avatar text={initials({ name, email })} size="lg" />

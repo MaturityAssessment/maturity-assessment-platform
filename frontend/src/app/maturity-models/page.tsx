@@ -12,6 +12,7 @@ import MaturityModelsPanel from "./MaturityModelsPanel";
 import useModelAssessmentStart from "./useModelAssessmentStart";
 import useMaturityModelCatalog from "./useMaturityModelCatalog";
 import { AlertNotification, PageLoading, SideNavbar } from "@/components";
+import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
 
 export default function MaturityModelsPage() {
   const t = useTranslations();
@@ -22,17 +23,6 @@ export default function MaturityModelsPage() {
   const handleModelClick = (modelId: number) => {
     router.push(`/maturity-models/${modelId}`);
   };
-
-  if (catalog.loading) {
-    return (
-      <div className="flex min-h-screen flex-col bg-gray-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
-        <SideNavbar />
-        <main className="min-w-0 flex-1">
-          <PageLoading message={t("models.loading")} />
-        </main>
-      </div>
-    );
-  }
 
   return (
     <>
@@ -57,55 +47,63 @@ export default function MaturityModelsPage() {
         <SideNavbar />
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-            <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
-                  {t("navigation.modelLibrary")}
-                </p>
-                <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                  {t("models.title")}
-                </h1>
-                <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                  {t("models.catalogDescription")}
-                </p>
-              </div>
-              {catalog.canManage && (
-                <ModelCatalogActions
-                  canCreate={catalog.canCreate}
-                  onCreate={() => router.push("/maturity-models/new")}
-                />
-              )}
-            </header>
-            <ModelLibraryTabs current="/maturity-models" />
-
-            {catalog.canManage &&
-              !catalog.domainsLoadFailed &&
-              catalog.domains.length === 0 && (
-                <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
-                  <p className="font-medium">{t("models.createDomainTitle")}</p>
-                  <p className="mt-1 text-sm text-amber-800">
-                    {t("models.domainRequiredDescription")}{" "}
-                    <Link
-                      href="/domains"
-                      className="font-medium underline underline-offset-2 hover:text-amber-950"
-                    >
-                      {t("models.domainManagement")}
-                    </Link>
-                  </p>
-                </div>
-              )}
-
-            {catalog.listLoadFailed ? (
-              <ModelCatalogLoadError onRetry={catalog.fetchCatalog} />
+            <WorkspacePageTour page="models" empty={catalog.modelGroups.length === 0}
+              ready={!catalog.loading && !catalog.listLoadFailed} blocked={assessmentStart.selection !== null || assessmentStart.checkingModelId !== null} />
+            {catalog.loading ? (
+              <PageLoading message={t("models.loading")} />
             ) : (
-              <MaturityModelsPanel
-                groups={catalog.modelGroups}
-                domains={catalog.domains}
-                canManage={catalog.canManage}
-                checkingModelId={assessmentStart.checkingModelId}
-                onOpen={handleModelClick}
-                onStart={assessmentStart.startAssessment}
-              />
+              <>
+                <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
+                      {t("navigation.modelLibrary")}
+                    </p>
+                    <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+                      {t("models.title")}
+                    </h1>
+                    <p className="mt-2 text-sm text-slate-600 sm:text-base">
+                      {t("models.catalogDescription")}
+                    </p>
+                  </div>
+                  {catalog.canManage && (
+                    <ModelCatalogActions
+                      canCreate={catalog.canCreate}
+                      onCreate={() => router.push("/maturity-models/new")}
+                    />
+                  )}
+                </header>
+                <ModelLibraryTabs current="/maturity-models" />
+
+                {catalog.canManage &&
+                  !catalog.domainsLoadFailed &&
+                  catalog.domains.length === 0 && (
+                    <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
+                      <p className="font-medium">{t("models.createDomainTitle")}</p>
+                      <p className="mt-1 text-sm text-amber-800">
+                        {t("models.domainRequiredDescription")}{" "}
+                        <Link
+                          href="/domains"
+                          className="font-medium underline underline-offset-2 hover:text-amber-950"
+                        >
+                          {t("models.domainManagement")}
+                        </Link>
+                      </p>
+                    </div>
+                  )}
+
+                {catalog.listLoadFailed ? (
+                  <ModelCatalogLoadError onRetry={catalog.fetchCatalog} />
+                ) : (
+                  <MaturityModelsPanel
+                    groups={catalog.modelGroups}
+                    domains={catalog.domains}
+                    canManage={catalog.canManage}
+                    checkingModelId={assessmentStart.checkingModelId}
+                    onOpen={handleModelClick}
+                    onStart={assessmentStart.startAssessment}
+                  />
+                )}
+              </>
             )}
           </div>
         </main>

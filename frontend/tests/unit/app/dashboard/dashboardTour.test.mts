@@ -7,12 +7,8 @@ const DASHBOARD_TOUR_STEPS = dashboardTourSteps(createTranslator<Messages>({ loc
 import assert from "node:assert/strict";
 import {
   DASHBOARD_TOUR_KEY,
-  DASHBOARD_TOUR_STEP_COUNT,
   dashboardTourSteps,
   DASHBOARD_TOUR_VERSION,
-  getDashboardTourProgress,
-  shouldOfferDashboardTour,
-  type DashboardTourInvitationInput,
 } from "../../../../src/app/dashboard/dashboardTour.ts";
 import {
   computeTourPosition,
@@ -21,68 +17,30 @@ import {
   type TourPlacement,
 } from "../../../../src/components/guided-tour/guidedTourGeometry.ts";
 
-test("defines a stable, deterministic four-step dashboard tour", () => {
+test("an empty Home teaches starting, without describing imaginary ongoing work", () => {
   assert.equal(DASHBOARD_TOUR_KEY, "dashboard");
   assert.equal(DASHBOARD_TOUR_VERSION, 1);
-  assert.equal(DASHBOARD_TOUR_STEP_COUNT, 4);
-  assert.deepEqual(
-    DASHBOARD_TOUR_STEPS.map((step) => step.id),
-    ["side-navigation", "start-assessment", "ongoing-work", "assistant"]
-  );
-  assert.deepEqual(
-    DASHBOARD_TOUR_STEPS.map((step) => step.placement),
-    ["right", "bottom", "bottom", "left"]
-  );
-  assert.equal(new Set(DASHBOARD_TOUR_STEPS.map((step) => step.target)).size, 4);
-  for (const step of DASHBOARD_TOUR_STEPS) {
-    assert.ok(step.title.trim().length > 0);
-    assert.ok(step.description.trim().length > 0);
+  assert.ok(DASHBOARD_TOUR_STEPS.some(step => step.id === "start-assessment"));
+  assert.ok(!DASHBOARD_TOUR_STEPS.some(step => step.id === "ongoing-work" || step.id === "activity"));
+});
+
+test("Home explains the actual next action for one assessment and cards for several", () => {
+  const t = createTranslator<Messages>({ locale: "en", messages: catalogs.en });
+  const single = dashboardTourSteps(t, { ongoingCount: 1, includeNavigation: false });
+  const multiple = dashboardTourSteps(t, { ongoingCount: 3, includeNavigation: false });
+  assert.equal(single[0].target, "dashboard-ongoing-work");
+  assert.notEqual(single[0].description, multiple[0].description);
+  for (const steps of [single, multiple]) {
+    assert.ok(!steps.some(step => step.id === "side-navigation"));
+    assert.ok(steps.some(step => step.id === "activity"));
+    assert.ok(steps.some(step => step.id === "invitations"));
   }
 });
 
-test("reports first and last progress while clamping invalid boundaries", () => {
-  assert.deepEqual(getDashboardTourProgress(0), {
-    current: 1,
-    total: 4,
-    isFirst: true,
-    isLast: false,
-  });
-  assert.deepEqual(getDashboardTourProgress(3), {
-    current: 4,
-    total: 4,
-    isFirst: false,
-    isLast: true,
-  });
-  assert.equal(getDashboardTourProgress(-1).current, 1);
-  assert.equal(getDashboardTourProgress(99).current, 4);
-  assert.equal(getDashboardTourProgress(Number.NaN).current, 1);
-});
-
-test("offers an invitation only after every dashboard gate is clear", () => {
-  const eligible: DashboardTourInvitationInput = {
-    enabled: true,
-    completed: false,
-    dismissed: false,
-    loading: false,
-    error: null,
-    submissionNoticeOpen: false,
-    alreadyOffered: false,
-  };
-
-  assert.equal(shouldOfferDashboardTour(eligible), true);
-
-  const blockedStates: DashboardTourInvitationInput[] = [
-    { ...eligible, enabled: false },
-    { ...eligible, completed: true },
-    { ...eligible, dismissed: true },
-    { ...eligible, loading: true },
-    { ...eligible, error: "Dashboard unavailable" },
-    { ...eligible, submissionNoticeOpen: true },
-    { ...eligible, alreadyOffered: true },
-  ];
-  for (const state of blockedStates) {
-    assert.equal(shouldOfferDashboardTour(state), false);
-  }
+test("Home offers the latest result only when no ongoing work is shown", () => {
+  const t = createTranslator<Messages>({ locale: "en", messages: catalogs.en });
+  assert.ok(dashboardTourSteps(t, { hasResults: true }).some(step => step.id === "latest-results"));
+  assert.ok(!dashboardTourSteps(t, { hasResults: true, ongoingCount: 1 }).some(step => step.id === "latest-results"));
 });
 
 test("uses each preferred placement when its main axis has room", () => {

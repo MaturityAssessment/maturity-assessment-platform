@@ -3,16 +3,17 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Menu, X } from "lucide-react";
+import { Compass, Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context";
 import logo from "../../../images/brand/logo-lockup-on-indigo.svg";
 import markOnIndigo from "../../../images/brand/logo-mark-on-indigo.svg";
 import markOnTeal from "../../../images/brand/logo-mark-on-teal.svg";
 import markOnOrange from "../../../images/brand/logo-mark-on-orange.svg";
 import UserMenu from "./UserMenu";
+import { PLATFORM_TOUR_EVENT, PLATFORM_TOUR_BEFORE_NAVIGATE_EVENT, platformTourPath, platformTourHref } from "../guided-tour/platformTour";
 import LogoHomeLink from "./LogoHomeLink";
 import {
   activeNavigationItem,
@@ -50,6 +51,15 @@ export default function SideNavbar() {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const currentLabel = activeNavigationItem(portal, pathname)?.label
     ?? (withRail ? portal.name : t("platformName"));
+  const router = useRouter();
+  // Menu pages replay their own tour; detail views open their section's introduction.
+  const startTour = portal.id === "workspace" ? () => {
+    const staysOnPage = pathname === platformTourPath(pathname);
+    if (!staysOnPage && !window.dispatchEvent(new Event(PLATFORM_TOUR_BEFORE_NAVIGATE_EVENT, { cancelable: true }))) return;
+    setMobileOpen(false);
+    if (staysOnPage) window.dispatchEvent(new Event(PLATFORM_TOUR_EVENT));
+    else router.push(platformTourHref(pathname));
+  } : undefined;
 
   useEffect(() => {
     previousPortal = portal.id;
@@ -116,12 +126,12 @@ export default function SideNavbar() {
             <DialogPanel className="absolute inset-y-0 left-0 flex w-[19.875rem] max-w-[85vw] shadow-xl">
               <PortalRail portals={portals} current={portal} counts={counts} compact />
               <div className={`flex min-w-0 flex-1 flex-col overflow-y-auto px-2.5 pb-3 pt-3 ${theme.panel}`}>
-                <SidebarContent portal={portal} withRail counts={counts} pathname={pathname} closeButton={closeButton} />
+                <SidebarContent portal={portal} withRail counts={counts} pathname={pathname} closeButton={closeButton} onStartTour={startTour} />
               </div>
             </DialogPanel>
           ) : (
             <DialogPanel className={`absolute inset-y-0 left-0 flex w-[19rem] max-w-[85vw] flex-col px-3 pb-3 pt-3 shadow-xl ${theme.panel}`}>
-              <SidebarContent portal={portal} withRail={false} counts={counts} pathname={pathname} closeButton={closeButton} />
+              <SidebarContent portal={portal} withRail={false} counts={counts} pathname={pathname} closeButton={closeButton} onStartTour={startTour} />
             </DialogPanel>
           )}
         </div>
@@ -131,7 +141,7 @@ export default function SideNavbar() {
         <aside data-help-tour="dashboard-side-nav" className="hidden h-screen w-[19.5rem] shrink-0 lg:flex">
           <PortalRail portals={portals} current={portal} counts={counts} />
           <div className={`flex w-60 shrink-0 flex-col border-r px-3 pb-3 pt-[22px] ${theme.panel}`}>
-            <SidebarContent portal={portal} withRail counts={counts} pathname={pathname} />
+            <SidebarContent portal={portal} withRail counts={counts} pathname={pathname} onStartTour={startTour} />
           </div>
         </aside>
       ) : (
@@ -139,7 +149,7 @@ export default function SideNavbar() {
           data-help-tour="dashboard-side-nav"
           className={`hidden h-screen w-64 shrink-0 flex-col border-r px-3 pb-3 pt-5 lg:flex ${theme.panel}`}
         >
-          <SidebarContent portal={portal} withRail={false} counts={counts} pathname={pathname} />
+          <SidebarContent portal={portal} withRail={false} counts={counts} pathname={pathname} onStartTour={startTour} />
         </aside>
       )}
     </>
@@ -207,9 +217,11 @@ interface SidebarContentProps {
   counts: NavigationCounts;
   pathname: string;
   closeButton?: ReactNode;
+  /** Shown as "Guided tour" at the foot of the menu when set. */
+  onStartTour?: () => void;
 }
 
-function SidebarContent({ portal, withRail, counts, pathname, closeButton }: SidebarContentProps) {
+function SidebarContent({ portal, withRail, counts, pathname, closeButton, onStartTour }: SidebarContentProps) {
   const t = useTranslations("navigation");
   const format = useFormatter();
   const theme: PortalTheme = portalThemes[portal.id];
@@ -293,7 +305,20 @@ function SidebarContent({ portal, withRail, counts, pathname, closeButton }: Sid
         })}
       </nav>
 
-      <div className={`mt-4 border-t pt-2.5 ${theme.divider}`}>
+      {onStartTour && (
+        <button
+          type="button"
+          onClick={onStartTour}
+          className={`mt-2 flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 lg:min-h-10 ${theme.focus} ${theme.item}`}
+        >
+          <span className="flex w-6 shrink-0 justify-center">
+            <Compass className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1 truncate">{t("guidedTour")}</span>
+        </button>
+      )}
+
+      <div className={`${onStartTour ? "mt-2" : "mt-4"} border-t pt-2.5 ${theme.divider}`}>
         <UserMenu variant="sidebar" appearance={theme.user} />
       </div>
     </>

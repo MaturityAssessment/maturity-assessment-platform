@@ -15,6 +15,7 @@ import StartTeamAssessmentDialog from "./components/StartTeamAssessmentDialog";
 import useOrganizationPeople from "./useOrganizationPeople";
 import useOrganizationAssessments from "./useOrganizationAssessments";
 import { expiringInvitations, isOpenInvitation, type OrganizationMessage } from "./organizationView";
+import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
 
 export default function OrganizationOverviewPage() {
   const t = useTranslations("organization");
@@ -77,6 +78,8 @@ export default function OrganizationOverviewPage() {
         </button>
       )}
     >
+      <WorkspacePageTour page="organization" administrator={administrator} empty={work.inProgress.length === 0}
+        ready={!people.loading && !work.loading && !people.error && !work.error} blocked={starting || busy} />
       {error && <Notice tone="error">{errorText(error)}</Notice>}
       {message && <Notice tone="success">{t(message.key, message.values)}{newLink && <input aria-label={t("newInvitationLink")} readOnly value={newLink} onFocus={event => event.target.select()} className="mt-2 block min-h-9 w-full rounded-lg border border-emerald-200 bg-white px-3 text-sm text-slate-800" />}</Notice>}
       {people.error && <Notice tone="error">{errorText(people.error)}</Notice>}

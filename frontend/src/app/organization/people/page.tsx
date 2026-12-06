@@ -12,6 +12,7 @@ import MemberPanel, { type MemberChange } from "../components/MemberPanel";
 import InviteDialog from "../components/InviteDialog";
 import useOrganizationPeople from "../useOrganizationPeople";
 import { buildPeopleRows, displayName, initials, isOpenInvitation, matchesFilter, matchesSearch, peopleCounts, type PeopleFilter, type OrganizationMessage } from "../organizationView";
+import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
 
 const FILTERS = ["all", "waiting", "invited", "administrators", "no-access"] as const;
 const small = "inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold disabled:opacity-50";
@@ -65,14 +66,16 @@ function PeopleContent() {
 
   return (
     <OrganizationShell tab="people" subtitle={t("peopleSubtitle")} waitingCount={counts.waiting}
-      actions={<button type="button" className={primaryButton} onClick={() => setInviting(true)}><UserPlus className="h-4 w-4" aria-hidden="true" />{t("invitePeople")}</button>}>
+      actions={<button data-help-tour="organization-invite" type="button" className={primaryButton} onClick={() => setInviting(true)}><UserPlus className="h-4 w-4" aria-hidden="true" />{t("invitePeople")}</button>}>
+      <WorkspacePageTour page="organizationPeople" ready={people.administrator && !people.loading && !people.error}
+        blocked={inviting || selected !== null || busy} />
       {error && <Notice tone="error">{errorText(error)}</Notice>}
       {message && <Notice tone="success">{t(message.key, message.values)}{newLink && <input aria-label={t("newInvitationLink")} readOnly value={newLink} onFocus={event => event.target.select()} className="mt-2 block min-h-9 w-full rounded-lg border border-emerald-200 bg-white px-3 text-sm text-slate-800" />}</Notice>}
       {people.error && <Notice tone="error">{errorText(people.error)}</Notice>}
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div data-help-tour="organization-people-filters" className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div role="group" aria-label={t("filterPeople")} className="flex flex-wrap gap-2">
               {FILTERS.map(id => (
                 <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
@@ -89,7 +92,7 @@ function PeopleContent() {
             </label>
           </div>
 
-          <div className="relative overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div data-help-tour="organization-access" className="relative overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full min-w-[720px] border-collapse text-sm">
               <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr><th className="px-4 py-3">{t("person")}</th><th className="px-4 py-3">{t("jobTitle")}</th><th className="px-4 py-3">{t("access")}</th><th className="px-4 py-3">{t("permission")}</th><th className="px-4 py-3"><span className="sr-only">{common("actionsLabel")}</span></th></tr>
@@ -131,7 +134,7 @@ function PeopleContent() {
                           <button type="button" disabled={busy} onClick={() => save(member, { access: "DENIED" })} className={`${small} text-slate-600 hover:bg-slate-100`}>{common("actions.decline")}</button>
                           <button type="button" disabled={busy} onClick={() => save(member, { access: "ACTIVE" })} className={`${small} bg-indigo-600 text-white hover:bg-indigo-700`}>{t("giveAccess")}</button>
                         </> : (
-                          <button type="button" onClick={() => setSelectedId(isSelected ? null : member.id)} aria-expanded={isSelected} aria-label={t("editPerson", { name: displayName(member) })} className={`${small} text-indigo-700 hover:bg-indigo-50`}>{common("actions.edit")}</button>
+                          <button data-help-tour="organization-person-edit" type="button" onClick={() => setSelectedId(isSelected ? null : member.id)} aria-expanded={isSelected} aria-label={t("editPerson", { name: displayName(member) })} className={`${small} text-indigo-700 hover:bg-indigo-50`}>{common("actions.edit")}</button>
                         )}
                       </td>
                     </tr>

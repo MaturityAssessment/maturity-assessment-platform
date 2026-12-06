@@ -116,7 +116,10 @@ export default function GuidedTour({
       window.cancelAnimationFrame(focusFrame);
       if (!contentWasInert) appContent?.removeAttribute("inert");
       document.body.style.overflow = previousOverflow;
-      previousFocusRef.current?.focus({ preventScroll: true });
+      const returnFocus = previousFocusRef.current?.isConnected
+        ? previousFocusRef.current
+        : appContent;
+      returnFocus?.focus({ preventScroll: true });
     };
   }, [open, steps.length]);
 

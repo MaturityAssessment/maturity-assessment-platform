@@ -16,11 +16,20 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class UserHelpTourService {
 
-    private static final Map<String, Integer> SUPPORTED_TOUR_VERSIONS = Map.of(
-            "dashboard", 1,
-            "assessment-dashboard", 1,
-            "assessment-module", 1,
-            "assessment-questions", 1
+    private static final Map<String, Integer> SUPPORTED_TOUR_VERSIONS = Map.ofEntries(
+            Map.entry("dashboard", 1),
+            Map.entry("dashboard-activity", 1),
+            Map.entry("my-assessments", 1),
+            Map.entry("organization", 1),
+            Map.entry("organization-people", 1),
+            Map.entry("organization-history", 1),
+            Map.entry("organization-details", 1),
+            Map.entry("campaigns", 1),
+            Map.entry("model-library", 1),
+            Map.entry("domains", 1),
+            Map.entry("assessment-dashboard", 1),
+            Map.entry("assessment-module", 1),
+            Map.entry("assessment-questions", 1)
     );
 
     private final UserRepository userRepository;

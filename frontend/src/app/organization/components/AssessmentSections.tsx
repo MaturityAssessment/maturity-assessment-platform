@@ -17,9 +17,9 @@ function modelLabel(assessment: AssessmentResponse, models: Models, fallback: st
   return [model?.name, version != null ? `v${version}` : ""].filter(Boolean).join(" ") || assessment.domainName || fallback;
 }
 
-function SectionCard({ id, title, aside, children }: { id: string; title: string; aside?: React.ReactNode; children: React.ReactNode }) {
+function SectionCard({ id, title, aside, children, helpTourTarget }: { id: string; title: string; aside?: React.ReactNode; children: React.ReactNode; helpTourTarget?: string }) {
   return (
-    <section aria-labelledby={id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <section data-help-tour={helpTourTarget} aria-labelledby={id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
         <h2 id={id} className="text-[17px] font-bold text-slate-900">{title}</h2>
         {aside}
@@ -47,7 +47,7 @@ export function TeamAssessments({ assessments, models, teams, administrator, onS
   const t = useTranslations();
   const format = useFormatter();
   return (
-    <SectionCard id="team-assessments" title={t("organization.teamTitle")} aside={<Link href="/organization/history" className="text-sm font-semibold text-indigo-700 hover:underline">{t("organization.allAssessments")}</Link>}>
+    <SectionCard id="team-assessments" helpTourTarget="organization-work" title={t("organization.teamTitle")} aside={<Link href="/organization/history" className="text-sm font-semibold text-indigo-700 hover:underline">{t("organization.allAssessments")}</Link>}>
       {assessments.length === 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-5">
           <p className="text-sm text-slate-600">{t(administrator ? "organization.teamEmptyAdmin" : "organization.teamEmptyMember")}</p>
@@ -97,7 +97,7 @@ export function LatestResults({ assessments, models }: { assessments: Assessment
   const t = useTranslations();
   const format = useFormatter();
   return (
-    <SectionCard id="latest-results" title={t("organization.latestResults")} aside={<span className="text-sm text-slate-600">{t("organization.latestHelp")}</span>}>
+    <SectionCard id="latest-results" helpTourTarget={assessments.length > 0 ? "organization-results" : undefined} title={t("organization.latestResults")} aside={<span className="text-sm text-slate-600">{t("organization.latestHelp")}</span>}>
       {assessments.length === 0 && <p className="border-t border-slate-100 px-5 py-5 text-sm text-slate-600">{t("organization.latestEmpty")}</p>}
       <ul>
         {assessments.map(assessment => {

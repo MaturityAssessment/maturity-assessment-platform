@@ -3,6 +3,8 @@ import type { useTranslations } from "next-intl";
 import type { TourPlacement } from "@/components/guided-tour/guidedTourGeometry";
 
 export const DASHBOARD_TOUR_KEY = "dashboard";
+// First real work gets its own invitation, without repeating the introductory menu step.
+export const DASHBOARD_ACTIVITY_TOUR_KEY = "dashboard-activity";
 export const DASHBOARD_TOUR_VERSION = 1;
 
 export interface DashboardTourStep {
@@ -13,97 +15,61 @@ export interface DashboardTourStep {
   placement: TourPlacement;
 }
 
-export function dashboardTourSteps(t: ReturnType<typeof useTranslations<never>>) {
-return [
-  {
-    id: "side-navigation",
-    target: "dashboard-side-nav",
-    title: t("tours.dashboardNavigationTitle"),
-    description:
-      t("tours.dashboardNavigationDescription"),
-    placement: "right",
-  },
-  {
-    id: "start-assessment",
-    target: "dashboard-start-assessment",
-    title: t("tours.dashboardStartTitle"),
-    description:
-      t("tours.dashboardStartDescription"),
-    placement: "bottom",
-  },
-  {
-    id: "ongoing-work",
-    target: "dashboard-ongoing-work",
-    title: t("tours.dashboardAssessmentsTitle"),
-    description:
-      t("tours.dashboardAssessmentsDescription"),
-    placement: "bottom",
-  },
-  {
-    id: "assistant",
-    target: "dashboard-assistant",
-    title: t("tours.dashboardAssistantTitle"),
-    description:
-      t("tours.dashboardAssistantDescription"),
-    placement: "left",
-  },
-] as const satisfies readonly DashboardTourStep[];
+export interface DashboardTourContext {
+  ongoingCount?: number;
+  hasResults?: boolean;
+  includeNavigation?: boolean;
 }
 
-export const DASHBOARD_TOUR_STEP_COUNT = 4;
-
-export interface DashboardTourInvitationInput {
-  enabled: boolean;
-  completed: boolean;
-  dismissed: boolean;
-  loading: boolean;
-  error?: string | null;
-  submissionNoticeOpen: boolean;
-  alreadyOffered: boolean;
-}
-
-export function shouldOfferDashboardTour({
-  enabled,
-  completed,
-  dismissed,
-  loading,
-  error,
-  submissionNoticeOpen,
-  alreadyOffered,
-}: DashboardTourInvitationInput) {
-  return (
-    enabled &&
-    !completed &&
-    !dismissed &&
-    !loading &&
-    !error &&
-    !submissionNoticeOpen &&
-    !alreadyOffered
-  );
-}
-
-export interface DashboardTourProgress {
-  current: number;
-  total: number;
-  isFirst: boolean;
-  isLast: boolean;
-}
-
-export function getDashboardTourProgress(
-  stepIndex: number
-): DashboardTourProgress {
-  const normalizedIndex = Number.isFinite(stepIndex)
-    ? Math.trunc(stepIndex)
-    : 0;
-  const boundedIndex = Math.min(
-    Math.max(normalizedIndex, 0),
-    DASHBOARD_TOUR_STEP_COUNT - 1
-  );
-
-  return {
-    current: boundedIndex + 1,
-    total: DASHBOARD_TOUR_STEP_COUNT,
-    isFirst: boundedIndex === 0,
-    isLast: boundedIndex === DASHBOARD_TOUR_STEP_COUNT - 1,
-  };
+export function dashboardTourSteps(t: ReturnType<typeof useTranslations<never>>, {
+  ongoingCount = 0, hasResults = false, includeNavigation = true,
+}: DashboardTourContext = {}): DashboardTourStep[] {
+  return [
+    ...(includeNavigation ? [{
+      id: "side-navigation",
+      target: "dashboard-side-nav",
+      title: t("tours.dashboardNavigationTitle"),
+      description:
+        t("tours.dashboardNavigationDescription"),
+      placement: "right" as const,
+    }] : []),
+    ...(ongoingCount > 0 ? [{
+      id: "ongoing-work",
+      target: "dashboard-ongoing-work",
+      title: t(ongoingCount === 1 ? "tours.dashboardNextTitle" : "tours.dashboardAssessmentsTitle"),
+      description: t(ongoingCount === 1 ? "tours.dashboardNextDescription" : "tours.dashboardAssessmentsDescription"),
+      placement: "bottom" as const,
+    }] : []),
+    {
+      id: "start-assessment",
+      target: "dashboard-start-assessment",
+      title: t("tours.dashboardStartTitle"),
+      description:
+        t("tours.dashboardStartDescription"),
+      placement: "bottom",
+    },
+    ...(hasResults && ongoingCount === 0 ? [{
+      id: "latest-results", target: "dashboard-latest-results",
+      title: t("tours.dashboardResultsTitle"), description: t("tours.dashboardResultsDescription"),
+      placement: "bottom" as const,
+    }] : []),
+    {
+      id: "invitations", target: "dashboard-invitations",
+      title: t("tours.dashboardInvitationsTitle"), description: t("tours.dashboardInvitationsDescription"),
+      placement: "left",
+    },
+    ...(ongoingCount > 0 ? [{
+      id: "activity", target: "dashboard-activity",
+      title: t("tours.dashboardActivityTitle"), description: t("tours.dashboardActivityDescription"),
+      placement: "left" as const,
+    }] : []),
+    {
+      id: "assistant",
+      target: "dashboard-assistant",
+      title: t("tours.dashboardAssistantTitle"),
+      description:
+        t("tours.dashboardAssistantDescription"),
+      placement: "left",
+    },
+  ] satisfies DashboardTourStep[];
 }

@@ -355,6 +355,7 @@
     "domains": "Domínios",
     "openUserMenu": "Abrir menu do utilizador",
     "help": "Ajuda",
+    "guidedTour": "Visita guiada",
     "resources": "Recursos",
     "signOut": "Terminar sessão",
     "openMenu": "Abrir menu",
@@ -553,15 +554,246 @@
     "dashboardInvitationTitle": "Bem-vindo! Conheça a plataforma",
     "dashboardInvitationDescription": "Pretende uma breve visita para saber onde estão as suas avaliações, como iniciar uma e onde encontrar ajuda?",
     "dashboardAccept": "Iniciar a visita breve",
+    "dashboardNote": "Pode repetir esta visita a qualquer momento em Visita guiada, no menu lateral.",
     "dashboardLabel": "Visita ao painel",
     "dashboardNavigationTitle": "Oriente-se na plataforma",
-    "dashboardNavigationDescription": "Use a navegação lateral para aceder às áreas disponíveis para a sua conta.",
+    "dashboardNavigationDescription": "O Início destaca a próxima ação. As minhas avaliações mantém o histórico, Organização mostra o trabalho de equipa, Campanhas gere os pedidos que envia e a Biblioteca de modelos ajuda a escolher um modelo. Visita guiada explica a página atual.",
     "dashboardStartTitle": "Iniciar uma nova avaliação",
     "dashboardStartDescription": "Comece aqui para escolher um modelo de maturidade e criar uma avaliação que poderá preencher.",
     "dashboardAssessmentsTitle": "O seu trabalho em curso",
-    "dashboardAssessmentsDescription": "As avaliações em que está a trabalhar aparecem aqui, e Continuar abre a próxima prática para si. Todas as suas avaliações, incluindo as concluídas, estão em As minhas avaliações.",
+    "dashboardAssessmentsDescription": "Cada cartão mostra a fase da avaliação e a próxima ação disponível. Use a ação para continuar ou rever trabalho. As minhas avaliações também inclui as avaliações concluídas.",
     "dashboardAssistantTitle": "Pergunte ao assistente de avaliação",
-    "dashboardAssistantDescription": "Converse com o assistente sobre a plataforma ou o seu trabalho de avaliação. Pode responder a perguntas, mas não pode alterar nem submeter avaliações por si."
+    "dashboardAssistantDescription": "Converse com o assistente sobre a plataforma ou o seu trabalho de avaliação. Pode responder a perguntas, mas não pode alterar nem submeter avaliações por si.",
+    "pageNote": "Visita guiada, no menu lateral, explica a página atual. Pode repeti-la a qualquer momento.",
+    "leavePageConfirm": "Abrir a visita guiada desta secção? Vai sair desta página e perder as alterações não guardadas.",
+    "dashboardNextTitle": "Retome a próxima ação",
+    "dashboardNextDescription": "Este cartão destaca o próximo passo da avaliação. A ação muda com a fase e o seu acesso: continuar respostas, rever trabalho ou consultar uma avaliação submetida. Verifique o estado antes de a abrir.",
+    "dashboardResultsTitle": "Volte aos resultados mais recentes",
+    "dashboardResultsDescription": "Quando não há trabalho em curso, o Início dá acesso direto à última avaliação concluída. Abra-a para explorar os resultados ou use As minhas avaliações para encontrar trabalho anterior.",
+    "dashboardInvitationsTitle": "Responda aos convites",
+    "dashboardInvitationsDescription": "Os pedidos de campanhas e os convites de equipa pendentes aparecem aqui. Verifique a quem e a que se refere cada convite e aceite ou recuse. Esta visita não responde a convites.",
+    "dashboardActivityTitle": "Veja o que a equipa fez",
+    "dashboardActivityDescription": "A atividade recente da equipa ajuda a saber quem contribuiu e quando. Surge quando há atividade para mostrar; a avaliação contém o trabalho detalhado.",
+    "dashboardActivityInvitationTitle": "Compreenda o seu trabalho atual",
+    "dashboardActivityInvitationDescription": "Faça uma breve visita às próximas ações e à informação de apoio visíveis no Início. Esta orientação usa o seu trabalho real.",
+    "pages": {
+      "assessments": {
+        "invitationTitle": "Encontre e retome as suas avaliações",
+        "invitationDescription": "Saiba como encontrar trabalho, interpretar o estado e voltar aos resultados.",
+        "overview": {
+          "title": "O seu histórico de avaliações",
+          "description": "Esta página reúne as avaliações em que participa, incluindo trabalho em curso e resultados concluídos. O Início destaca a próxima ação; esta página mantém o histórico completo."
+        },
+        "empty": {
+          "title": "As suas avaliações aparecerão aqui",
+          "description": "Inicie uma nova avaliação para começar. O trabalho a que aderir através de uma equipa ou campanha também aparecerá aqui quando tiver acesso. A pesquisa e os filtros surgem quando houver avaliações."
+        },
+        "start": {
+          "title": "Comece por um modelo de maturidade",
+          "description": "Escolha Nova avaliação para selecionar um modelo. Pode iniciar trabalho individual ou uma avaliação da organização, se for administrador da organização."
+        },
+        "filters": {
+          "title": "Encontre o trabalho de que precisa",
+          "description": "Pesquise pelo nome da avaliação ou filtre por estado e domínio. Se não encontrar uma avaliação, limpe estes filtros. Os títulos das colunas também permitem ordenar a lista."
+        },
+        "status": {
+          "title": "Leia o estado antes de agir",
+          "description": "Em curso indica respostas em preparação. Pendente de revisão indica trabalho submetido. Alterações pedidas requer atenção; Concluída dá acesso aos resultados. As suas permissões determinam as ações disponíveis."
+        },
+        "open": {
+          "title": "Continue, reveja ou consulte resultados",
+          "description": "Use a ação da linha para regressar à avaliação. O texto reflete a fase atual e o seu acesso, permitindo continuar a responder, rever comentários ou consultar resultados concluídos."
+        }
+      },
+      "organization": {
+        "invitationTitle": "Conheça o espaço da sua organização",
+        "invitationDescription": "Encontre trabalho de equipa e as ações da organização disponíveis para si.",
+        "administrator": {
+          "title": "A sua organização, em conjunto",
+          "description": "Como administrador da organização, pode iniciar avaliações de equipa, gerir pessoas e acessos e usar os separadores do histórico de avaliações e dos dados da organização."
+        },
+        "member": {
+          "title": "O seu lugar na equipa",
+          "description": "Esta página mostra a sua organização e as avaliações de equipa disponíveis para si. Os administradores da organização gerem os membros e decidem quem participa em cada avaliação."
+        },
+        "emptyAdmin": {
+          "title": "Inicie a primeira avaliação de equipa",
+          "description": "Ainda não há avaliações de equipa em curso. Use Iniciar avaliação de equipa para escolher um modelo e organizar as pessoas que vão contribuir."
+        },
+        "emptyMember": {
+          "title": "Quando participar no trabalho de equipa",
+          "description": "As avaliações de equipa aparecerão aqui quando estiverem disponíveis para si. Peça a um administrador da organização que o adicione a uma avaliação; poderá então consultar as atribuições e abrir o trabalho."
+        },
+        "workAdmin": {
+          "title": "Acompanhe o trabalho da equipa",
+          "description": "Consulte o progresso, os participantes e o estado de revisão. Abra uma avaliação para coordenar o trabalho. Iniciar avaliação de equipa cria outra avaliação partilhada para a organização."
+        },
+        "workMember": {
+          "title": "Encontre as suas atribuições",
+          "description": "Consulte os módulos que lhe foram atribuídos e o estado de cada avaliação. Abra-a para contribuir de acordo com as suas permissões ou ler trabalho que aguarda revisão."
+        },
+        "results": {
+          "title": "Volte aos resultados concluídos",
+          "description": "Os resultados mais recentes dão acesso direto às avaliações concluídas da organização. Abra um resultado para consultar o desfecho e a avaliação correspondente."
+        },
+        "decisions": {
+          "title": "Resolva o que está pendente",
+          "description": "Esta secção reúne pedidos de acesso, convites de colaboração e convites próximos de expirar. Leia cada pedido antes de conceder acesso, aceitar uma colaboração ou reenviar um convite."
+        },
+        "people": {
+          "title": "Gira pessoas e acessos",
+          "description": "O resumo de Pessoas distingue acessos ativos, administradores, pedidos pendentes e convites. Escolha Gerir para consultar as contas e os convites individualmente."
+        },
+        "profile": {
+          "title": "Mantenha a descrição da sua função útil",
+          "description": "O cargo indica aos colegas o que faz. Edite-o e guarde quando necessário. Esta descrição é independente das permissões de administrador."
+        }
+      },
+      "organizationPeople": {
+        "invitationTitle": "Gira os membros da organização",
+        "invitationDescription": "Distinga convites, acesso e permissões de administrador.",
+        "invite": {
+          "title": "Convide alguém a aderir",
+          "description": "Convidar pessoas envia um convite de registo na sua organização. Convidar alguém e conceder acesso a uma conta existente são ações distintas."
+        },
+        "filters": {
+          "title": "Encontre pedidos que precisam de atenção",
+          "description": "Use Pendentes para analisar pedidos de acesso, Convidados para convites e Sem acesso para contas sem acesso. A pesquisa restringe o filtro atual; ajuste ambos se não encontrar alguém."
+        },
+        "access": {
+          "title": "Acesso e permissão têm funções diferentes",
+          "description": "O acesso indica se a pessoa pode entrar no espaço da organização. A permissão indica se é administrador. O cargo descreve o trabalho da pessoa e não concede permissões."
+        },
+        "edit": {
+          "title": "Reveja a pessoa antes de alterar o acesso",
+          "description": "Editar abre os dados da pessoa e as alterações disponíveis de acesso ou permissão. Os pedidos pendentes têm ações para conceder ou recusar acesso; os convites permitem reenviar ou revogar."
+        }
+      },
+      "organizationHistory": {
+        "invitationTitle": "Explore o histórico de avaliações da organização",
+        "invitationDescription": "Encontre trabalho anterior e interprete a ação disponível em cada avaliação.",
+        "overview": {
+          "title": "O trabalho da organização num só histórico",
+          "description": "Este histórico abrange as avaliações da organização, não apenas aquelas em que participa pessoalmente. Consulte o estado e o resultado antes de abrir um registo."
+        },
+        "empty": {
+          "title": "O histórico da organização começa aqui",
+          "description": "Ainda não existem avaliações neste histórico. Inicie uma avaliação de equipa na visão geral da organização ou regresse quando houver trabalho criado."
+        },
+        "filters": {
+          "title": "Restrinja o histórico",
+          "description": "Pesquise e filtre por estado ou domínio para encontrar uma avaliação. Limpe os filtros para repor o histórico completo; os títulos das colunas alteram a ordem."
+        },
+        "status": {
+          "title": "Distinga progresso de resultados",
+          "description": "O estado distingue respostas em curso, trabalho submetido que aguarda revisão, alterações pedidas e avaliações concluídas. O resultado mostra o progresso ou o desfecho adequado a essa fase."
+        },
+        "open": {
+          "title": "Abra o registo relevante",
+          "description": "Use a ação da linha para consultar a avaliação ou os resultados. A ação disponível depende da fase e das suas permissões."
+        }
+      },
+      "organizationDetails": {
+        "invitationTitle": "Consulte os dados da organização",
+        "invitationDescription": "Saiba como são usados o nome e a referência da organização.",
+        "name": {
+          "title": "Use um nome reconhecível",
+          "description": "Este nome identifica a organização no espaço de trabalho. Um administrador da organização pode editá-lo aqui; use o nome que os colegas reconhecem."
+        },
+        "save": {
+          "title": "Guarde uma alteração intencional",
+          "description": "Guardar fica disponível depois de introduzir um nome diferente e não vazio. Descartar repõe o nome guardado. Esta visita não altera nem guarda o formulário."
+        },
+        "reference": {
+          "title": "Identifique a organização",
+          "description": "A referência identifica esta organização. A associação e o acesso das contas são geridos através dos membros; mudar o nome da organização não transfere contas."
+        }
+      },
+      "campaigns": {
+        "invitationTitle": "Organize uma campanha de avaliação",
+        "invitationDescription": "Saiba como as campanhas recolhem avaliações e como acompanhar o progresso.",
+        "overview": {
+          "title": "Campanhas que coordena",
+          "description": "Use campanhas para solicitar avaliações a pessoas ou organizações e acompanhar o progresso. Os convites que recebe são tratados no Início."
+        },
+        "empty": {
+          "title": "Decida o que pretende recolher",
+          "description": "Uma campanha solicita avaliações com um modelo de maturidade. Crie uma quando precisar de respostas de pessoas ou organizações e acompanhe o progresso aqui. Os convites que recebe aparecem no Início."
+        },
+        "create": {
+          "title": "Escolha os destinatários e o modelo",
+          "description": "Nova campanha permite escolher um modelo, participação individual ou por organização, destinatários e um prazo. A criação da campanha envia convites a esses destinatários. Depois, pode convidar mais participantes na campanha."
+        },
+        "unavailable": {
+          "title": "É necessário um modelo ativo",
+          "description": "Nova campanha está indisponível porque não há modelos ativos. Consulte a Biblioteca de modelos ou peça a um curador que disponibilize um modelo adequado e regresse aqui."
+        },
+        "filters": {
+          "title": "Distinga campanhas em curso e terminadas",
+          "description": "Alterne entre Em curso, Terminadas e Todas. A pesquisa restringe a vista pelo nome da campanha ou do modelo. Se faltar uma campanha, escolha Todas e limpe a pesquisa."
+        },
+        "progress": {
+          "title": "Leia as fases e não apenas o total",
+          "description": "O progresso resume as fases dos participantes, incluindo espera, respostas em curso, revisão, trabalho devolvido e conclusão. Use a legenda abaixo da lista para interpretar as cores."
+        },
+        "open": {
+          "title": "Abra uma campanha para agir",
+          "description": "Abrir mostra a visão geral, os participantes, os resultados e as definições. Use esta opção para convidar mais participantes e acompanhar os pedidos."
+        }
+      },
+      "models": {
+        "invitationTitle": "Escolha um modelo com confiança",
+        "invitationDescription": "Encontre um modelo disponível, consulte os detalhes e inicie uma avaliação.",
+        "overview": {
+          "title": "Os modelos definem o que avalia",
+          "description": "Um modelo de maturidade organiza as perguntas e a pontuação de uma avaliação. Compare o domínio e o número de perguntas e consulte os detalhes antes de escolher."
+        },
+        "empty": {
+          "title": "É necessário um modelo para começar",
+          "description": "Ainda não há modelos disponíveis nesta vista. Um curador publica modelos ativos para avaliações. Regresse quando estiver disponível um modelo adequado."
+        },
+        "filters": {
+          "title": "Encontre um modelo relevante",
+          "description": "Pesquise pelo nome ou filtre o catálogo por domínio. Limpe os filtros se não encontrar um modelo. Use os títulos das colunas para ordenar e comparar."
+        },
+        "details": {
+          "title": "Consulte antes de começar",
+          "description": "Detalhes abre o modelo para conhecer a estrutura e as versões antes de iniciar uma avaliação. Consultar os detalhes não cria uma avaliação."
+        },
+        "start": {
+          "title": "Comece pela versão ativa",
+          "description": "Iniciar avaliação usa a versão ativa deste modelo. Se já tiver um rascunho, poderá escolher entre continuá-lo ou começar de novo."
+        },
+        "domains": {
+          "title": "Explore as áreas temáticas",
+          "description": "O separador Domínios explica as áreas que agrupam os modelos e indica se cada uma tem um modelo ativo. Regresse a Modelos quando quiser escolher um."
+        }
+      },
+      "domains": {
+        "invitationTitle": "Explore os domínios de avaliação",
+        "invitationDescription": "Saiba como os domínios agrupam modelos e indicam a disponibilidade.",
+        "overview": {
+          "title": "Os domínios agrupam modelos relacionados",
+          "description": "Um domínio é uma área temática, como uma capacidade de negócio ou técnica. Ajuda a escolher um modelo de maturidade relevante; não é uma avaliação."
+        },
+        "empty": {
+          "title": "As áreas temáticas aparecerão aqui",
+          "description": "Ainda não há domínios disponíveis. Os curadores mantêm os domínios e os respetivos modelos. Quando estiverem disponíveis, poderá usá-los para encontrar a avaliação adequada."
+        },
+        "search": {
+          "title": "Encontre uma área temática",
+          "description": "A pesquisa abrange o nome e a descrição do domínio. Limpe-a para ver todos os domínios e use os títulos das colunas para ordenar a lista."
+        },
+        "availability": {
+          "title": "Verifique se há um modelo ativo",
+          "description": "A disponibilidade indica se o domínio tem um modelo ativo que pode ser usado numa avaliação. Um domínio pode existir antes de um modelo estar pronto."
+        },
+        "models": {
+          "title": "Escolha o modelo na biblioteca",
+          "description": "Mude para Modelos e filtre pelo domínio escolhido para consultar um modelo e iniciar uma avaliação. Não precisa de criar ou editar um domínio para realizar uma avaliação."
+        }
+      }
+    }
   },
   "assistant": {
     "title": "Assistente de avaliação",

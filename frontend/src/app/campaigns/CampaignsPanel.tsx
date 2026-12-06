@@ -46,7 +46,7 @@ export default function CampaignsPanel({ campaigns, deletingCampaignId, onDelete
 
   return (
     <div id="campaign-list">
-      <nav aria-label={t("filters")} className="flex gap-7 overflow-x-auto overflow-y-hidden border-b border-slate-200">
+      <nav data-help-tour="campaigns-filters" aria-label={t("filters")} className="flex gap-7 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         {tabs.map(tab => {
           const active = tab.id === statusFilter;
           return (
@@ -128,14 +128,14 @@ function CampaignRow({ campaign, deleting, onDelete }: { campaign: CampaignSumma
         <p className={cn("text-sm font-semibold", !ended && remaining != null && remaining <= 3 ? "text-orange-800" : "text-slate-900")}>{deadlinePhrase(campaign.endsAt, undefined, t, locale)}</p>
         <p className="text-[13px] text-slate-500">{formatDateTime(campaign.endsAt, locale)}</p>
       </div>
-      <div className="w-full sm:w-80">
+      <div data-help-tour="campaigns-progress" className="w-full sm:w-80">
         {counts && total > 0 ? <MiniStageBar counts={counts} total={total} /> : (
           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-indigo-900" style={{ width: `${total ? (campaign.completedParticipantCount / total) * 100 : 0}%` }} /></div>
         )}
         <p className="mt-2 text-[13px]"><span className="text-slate-700">{t(shared ? "completionShared" : "completionIndividual", { completed: campaign.completedParticipantCount, total, working: working ?? 0 })}</span></p>
       </div>
       <div className="flex items-center gap-1 sm:w-36 sm:justify-end">
-        <Link href={`/campaigns/${campaign.id}`} className={headerButton}>{t("open")}</Link>
+        <Link data-help-tour="campaigns-open" href={`/campaigns/${campaign.id}`} className={headerButton}>{t("open")}</Link>
         {hasStarted ? <span aria-hidden="true" className="w-11" /> : (
           <button type="button" onClick={onDelete} disabled={deleting} aria-label={t("deleteNamed", { name: campaign.name })} title={t("delete")}
             className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-50">

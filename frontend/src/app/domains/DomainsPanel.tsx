@@ -133,6 +133,7 @@ export default function DomainsPanel({
   return (
     <DashboardPanel
       id="all-domains"
+      helpTourTarget="domains-overview"
       title={t("domains.all")}
       description={t("domains.workspaceCount", { count: domains.length })}
     >
@@ -147,7 +148,7 @@ export default function DomainsPanel({
         />
       ) : (
         <>
-          <div className="mb-5">
+          <div data-help-tour="domains-search" className="mb-5">
             <label className="relative block min-w-0">
               <span className="sr-only">{t("domains.search")}</span>
               <Search
@@ -268,7 +269,7 @@ export default function DomainsPanel({
                       <td className="px-5 py-4 text-sm font-medium tabular-nums text-slate-700">
                         {format.number(domain.maturityModelCount ?? 0)}
                       </td>
-                      <td className="px-5 py-4">
+                      <td data-help-tour="domains-availability" className="px-5 py-4">
                         <Badge color={domain.hasActiveMaturityModel ? "emerald" : "slate"}>
                           {domain.hasActiveMaturityModel ? t("domains.available") : t("domains.unavailable")}
                         </Badge>

@@ -19,7 +19,7 @@ export default function HomeActivity({ activity, names }: { activity: Activity[]
   if (!activity.length) return null;
   const strong = (chunks: ReactNode) => <strong className="font-semibold text-slate-950">{chunks}</strong>;
   return (
-    <section aria-labelledby="home-activity-title" className={`${homeCardClass} p-5`}>
+    <section data-help-tour="dashboard-activity" aria-labelledby="home-activity-title" className={`${homeCardClass} p-5`}>
       <h2 id="home-activity-title" className="border-b border-slate-200 pb-3 font-semibold text-slate-950">{t("teamActivity")}</h2>
       <ul className="divide-y divide-slate-100">
         {activity.map(entry => {

@@ -16,7 +16,7 @@ const actionClass = "rounded text-sm font-semibold focus:outline-none focus-visi
  * Campaign requests and team invitations waiting for an answer, in one compact card.
  * A campaign link (?campaignAssignmentId=) also shows that request when it is no longer pending.
  */
-export default function HomeInvitations({ onChanged }: { onChanged: () => void }) {
+export default function HomeInvitations({ onChanged, onReady }: { onChanged: () => void; onReady?: () => void }) {
   const t = useTranslations();
   const format = useFormatter();
   const router = useRouter();
@@ -37,7 +37,13 @@ export default function HomeInvitations({ onChanged }: { onChanged: () => void }
     if (campaigns.status === "fulfilled") setAssignments(campaigns.value.data); else setError(requestErrorKey(campaigns.reason, "campaignAssignmentsFailed"));
     if (team.status === "fulfilled") setInvitations(team.value.data); else setError(requestErrorKey(team.reason, "collaborationLoadFailed"));
   }, []);
-  useEffect(() => { void load(); const refresh = () => void load(); window.addEventListener("focus", refresh); return () => window.removeEventListener("focus", refresh); }, [load]);
+  useEffect(() => {
+    let mounted = true;
+    void load().finally(() => { if (mounted) onReady?.(); });
+    const refresh = () => void load();
+    window.addEventListener("focus", refresh);
+    return () => { mounted = false; window.removeEventListener("focus", refresh); };
+  }, [load, onReady]);
 
   const decideCampaign = async (assignment: CampaignParticipant, accept: boolean) => {
     setBusy(`campaign-${assignment.id}`); setError(null);
@@ -65,7 +71,7 @@ export default function HomeInvitations({ onChanged }: { onChanged: () => void }
   if (!count && !error) return null;
 
   return (
-    <section aria-labelledby="home-invitations-title" className="rounded-xl border border-slate-200 bg-white p-5">
+    <section data-help-tour={count > 0 ? "dashboard-invitations" : undefined} aria-labelledby="home-invitations-title" className="rounded-xl border border-slate-200 bg-white p-5">
       <h2 id="home-invitations-title" className="flex items-center gap-2 border-b border-slate-200 pb-3 font-semibold text-slate-950">
         {t("dashboard.home.invitations")}
         {count > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-100 px-1.5 text-xs font-bold text-indigo-800">{count}</span>}

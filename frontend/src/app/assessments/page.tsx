@@ -14,6 +14,7 @@ import NewAssessmentDialog from "@/app/dashboard/components/NewAssessmentDialog"
 import useDashboardAssessments from "@/app/dashboard/hooks/useDashboardAssessments";
 import useDashboardDraftActions from "@/app/dashboard/hooks/useDashboardDraftActions";
 import { isOwnWork } from "@/app/dashboard/homeWork";
+import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
 
 /** Every assessment the person takes part in, ongoing and finished: the table that used to sit on Home. */
 export default function MyAssessmentsPage() {
@@ -30,6 +31,8 @@ export default function MyAssessmentsPage() {
       <SideNavbar />
       <main className="min-w-0 flex-1">
         <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10">
+          <WorkspacePageTour page="assessments" empty={mine.length === 0} ready={!loading && !error}
+            blocked={newAssessmentOpen || draftActions.draftToDelete !== null || draftActions.draftSelection !== null} />
           {refreshError && <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{refreshError}</p>}
           {loading || !user ? (
             <DashboardLoading />
@@ -41,7 +44,7 @@ export default function MyAssessmentsPage() {
               onOpen={draftActions.openAssessment}
               onDeleteDraft={draftActions.requestDraftDeletion}
               action={(
-                <button type="button" onClick={() => setNewAssessmentOpen(true)} className={`${primaryButtonClass} shrink-0`}>
+                <button data-help-tour="assessments-start" type="button" onClick={() => setNewAssessmentOpen(true)} className={`${primaryButtonClass} shrink-0`}>
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   {t("dashboard.home.newAssessment")}
                 </button>

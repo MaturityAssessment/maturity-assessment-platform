@@ -2,11 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SideNavbar } from "@/components";
-import GuidedTour from "@/components/guided-tour/GuidedTour";
-import TourInvitation from "@/components/guided-tour/TourInvitation";
+import PageTour from "@/components/guided-tour/PageTour";
 import { useAuth } from "@/context";
 import { Plus } from "lucide-react";
 import {
@@ -30,9 +29,9 @@ import { getAssessmentName } from "./dashboardAssessments";
 import { latestFinished, nextStep, selectOngoingWork, workHref } from "./homeWork";
 import {
   DASHBOARD_TOUR_KEY,
+  DASHBOARD_ACTIVITY_TOUR_KEY,
   dashboardTourSteps,
   DASHBOARD_TOUR_VERSION,
-  shouldOfferDashboardTour,
 } from "./dashboardTour";
 
 /** Home shows this many work cards; the rest are one click away in My assessments. */
@@ -46,14 +45,12 @@ type SubmissionNotice = {
 export default function Dashboard() {
   const t = useTranslations();
   const router = useRouter();
-  const { user, completeHelpTour, dismissHelpTourPrompt } = useAuth();
+  const { user } = useAuth();
   const [submissionNotice, setSubmissionNotice] =
     useState<SubmissionNotice | null>(null);
   const [submissionStatusChecked, setSubmissionStatusChecked] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
-  const [tourInvitationOpen, setTourInvitationOpen] = useState(false);
-  const tourInvitationOfferedRef = useRef(false);
   const [newAssessmentOpen, setNewAssessmentOpen] = useState(false);
+  const [invitationsReady, setInvitationsReady] = useState(false);
   const {
     assessments,
     modelDetails,
@@ -79,6 +76,11 @@ export default function Dashboard() {
   const activityNames = views.length > 1 ? Object.fromEntries(views.map(view => [view.item.assessment.id, view.name])) : {};
   const openNewAssessment = useCallback(() => setNewAssessmentOpen(true), []);
   const closeNewAssessment = useCallback(() => setNewAssessmentOpen(false), []);
+  const onInvitationsReady = useCallback(() => setInvitationsReady(true), []);
+  const introductionSeen = (user?.completedHelpTours?.[DASHBOARD_TOUR_KEY] ?? 0) >= DASHBOARD_TOUR_VERSION
+    || (user?.dismissedHelpTourPrompts?.[DASHBOARD_TOUR_KEY] ?? 0) >= DASHBOARD_TOUR_VERSION;
+
+  useEffect(() => { if (loading) setInvitationsReady(false); }, [loading]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -96,71 +98,10 @@ export default function Dashboard() {
     setSubmissionStatusChecked(true);
   }, [router]);
 
-  const dashboardTourCompleted =
-    (user?.completedHelpTours?.[DASHBOARD_TOUR_KEY] ?? 0) >=
-    DASHBOARD_TOUR_VERSION;
-  const dashboardTourPromptDismissed =
-    (user?.dismissedHelpTourPrompts?.[DASHBOARD_TOUR_KEY] ?? 0) >=
-    DASHBOARD_TOUR_VERSION;
-
-  useEffect(() => {
-    if (!submissionStatusChecked || !user) return;
-
-    const shouldOffer = shouldOfferDashboardTour({
-      enabled: user.helpBalloonsEnabled !== false,
-      completed: dashboardTourCompleted,
-      dismissed: dashboardTourPromptDismissed,
-      loading,
-      error,
-      submissionNoticeOpen: submissionNotice !== null,
-      alreadyOffered: tourInvitationOfferedRef.current,
-    });
-
-    if (shouldOffer) {
-      tourInvitationOfferedRef.current = true;
-      setTourInvitationOpen(true);
-    }
-  }, [
-    dashboardTourCompleted,
-    dashboardTourPromptDismissed,
-    error,
-    loading,
-    submissionNotice,
-    submissionStatusChecked,
-    user,
-  ]);
-
   const dismissSubmissionNotice = useCallback(
     () => setSubmissionNotice(null),
     []
   );
-  const startDashboardTour = useCallback(() => {
-    tourInvitationOfferedRef.current = true;
-    setTourInvitationOpen(false);
-    setTourOpen(true);
-  }, []);
-  const dismissDashboardTourInvitation = useCallback(() => {
-    tourInvitationOfferedRef.current = true;
-    setTourInvitationOpen(false);
-    void dismissHelpTourPrompt(
-      DASHBOARD_TOUR_KEY,
-      DASHBOARD_TOUR_VERSION
-    ).catch((dismissalError) => {
-      console.error(
-        "Failed to save dashboard tour invitation preference:",
-        dismissalError
-      );
-    });
-  }, [dismissHelpTourPrompt]);
-  const exitDashboardTour = useCallback(() => {
-    setTourOpen(false);
-    void completeHelpTour(
-      DASHBOARD_TOUR_KEY,
-      DASHBOARD_TOUR_VERSION
-    ).catch((completionError) => {
-      console.error("Failed to save dashboard tour progress:", completionError);
-    });
-  }, [completeHelpTour]);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
@@ -184,17 +125,21 @@ export default function Dashboard() {
         )}
 
         <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10">
-          {tourInvitationOpen && (
-            <TourInvitation
-              title={t("tours.dashboardInvitationTitle")}
-              description={t("tours.dashboardInvitationDescription")}
-              acceptLabel={t("tours.dashboardAccept")}
-              dismissLabel={t("tours.dismiss")}
-              onAccept={startDashboardTour}
-              onDismiss={dismissDashboardTourInvitation}
-              className="mb-6"
-            />
-          )}
+          <PageTour
+            tourKey={views.length > 0 ? DASHBOARD_ACTIVITY_TOUR_KEY : DASHBOARD_TOUR_KEY}
+            relatedTourKeys={views.length > 0 && !introductionSeen ? [DASHBOARD_TOUR_KEY] : []}
+            version={DASHBOARD_TOUR_VERSION}
+            steps={dashboardTourSteps(t, {
+              ongoingCount: ongoing.length,
+              hasResults: latest !== null,
+              includeNavigation: views.length === 0 || !introductionSeen,
+            })}
+            ready={submissionStatusChecked && !loading && !error && !work.loading && invitationsReady}
+            blocked={submissionNotice !== null || newAssessmentOpen}
+            title={t(views.length > 0 ? "tours.dashboardActivityInvitationTitle" : "tours.dashboardInvitationTitle")}
+            description={t(views.length > 0 ? "tours.dashboardActivityInvitationDescription" : "tours.dashboardInvitationDescription")}
+            acceptLabel={t("tours.dashboardAccept")}
+          />
 
           {refreshError && <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{refreshError}</p>}
           {loading ? (
@@ -222,7 +167,7 @@ export default function Dashboard() {
                     {t("dashboard.home.newAssessment")}
                   </button>
                 )}
-                <HomeInvitations onChanged={retry} />
+                <HomeInvitations onChanged={retry} onReady={onInvitationsReady} />
                 {views.length > 0 && <HomeActivity activity={work.activity} names={activityNames} />}
               </aside>
             </div>
@@ -240,12 +185,6 @@ export default function Dashboard() {
         organizationName={user?.organizationName}
       />
 
-      <GuidedTour
-        open={tourOpen}
-        steps={dashboardTourSteps(t)}
-        onExit={exitDashboardTour}
-        label={t("tours.dashboardLabel")}
-      />
     </div>
   );
 }

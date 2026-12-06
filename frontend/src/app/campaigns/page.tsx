@@ -15,6 +15,7 @@ import { Modal, PageLoading, SideNavbar } from "@/components";
 import { useAuth } from "@/context";
 import { DashboardError } from "@/components/dashboard/DashboardStates";
 import CampaignsPanel from "./CampaignsPanel";
+import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
 
 export default function CampaignsPage() {
   const t = useTranslations("campaigns");
@@ -95,62 +96,60 @@ export default function CampaignsPage() {
     setDeleteError(null);
   };
 
-  if (loading || isAuthenticated === null) {
-    return (
-      <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
-        <SideNavbar />
-        <main className="min-w-0 flex-1">
-          <PageLoading message={t("loadingList")} />
-        </main>
-      </div>
-    );
-  }
-
   return (
     <>
       <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-            <header className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
-                  {t("outreach")}
-                </p>
-                <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                  {t("title")}
-                </h1>
-                <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                  {t("description")}
-                </p>
-              </div>
-              <Link
-                href="/campaigns/new"
-                aria-disabled={models.length === 0}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
-              >
-                <Plus className="h-4 w-4" />
-                {t("new")}
-              </Link>
-            </header>
-
-            {models.length === 0 && (
-              <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                {t("activateModel")}
-              </div>
-            )}
-
-            {error ? (
-              <DashboardError message={errorText(error)} onRetry={loadPage} />
+            <WorkspacePageTour page="campaigns" empty={campaigns.length === 0} canStart={models.length > 0}
+              ready={!loading && isAuthenticated !== null && !error} blocked={campaignToDelete !== null} />
+            {loading || isAuthenticated === null ? (
+              <PageLoading message={t("loadingList")} />
             ) : (
-              <CampaignsPanel
-                campaigns={campaigns}
-                deletingCampaignId={deletingCampaignId}
-                onDelete={(campaign) => {
-                  setDeleteError(null);
-                  setCampaignToDelete(campaign);
-                }}
-              />
+              <>
+                <header data-help-tour="campaigns-overview" className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
+                      {t("outreach")}
+                    </p>
+                    <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+                      {t("title")}
+                    </h1>
+                    <p className="mt-2 text-sm text-slate-600 sm:text-base">
+                      {t("description")}
+                    </p>
+                  </div>
+                  <Link
+                    data-help-tour="campaigns-create"
+                    href="/campaigns/new"
+                    aria-disabled={models.length === 0}
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                  >
+                    <Plus className="h-4 w-4" />
+                    {t("new")}
+                  </Link>
+                </header>
+
+                {models.length === 0 && (
+                  <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                    {t("activateModel")}
+                  </div>
+                )}
+
+                {error ? (
+                  <DashboardError message={errorText(error)} onRetry={loadPage} />
+                ) : (
+                  <CampaignsPanel
+                    campaigns={campaigns}
+                    deletingCampaignId={deletingCampaignId}
+                    onDelete={(campaign) => {
+                      setDeleteError(null);
+                      setCampaignToDelete(campaign);
+                    }}
+                  />
+                )}
+              </>
             )}
           </div>
         </main>

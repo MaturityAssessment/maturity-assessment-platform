@@ -58,9 +58,18 @@ class UserHelpTourServiceTest {
     @ValueSource(strings = {
             "assessment-dashboard",
             "assessment-module",
-            "assessment-questions"
+            "assessment-questions",
+            "dashboard-activity",
+            "my-assessments",
+            "organization",
+            "organization-people",
+            "organization-history",
+            "organization-details",
+            "campaigns",
+            "model-library",
+            "domains"
     })
-    void completesEachAssessmentTour(String tourKey) {
+    void completesEachSupportedTour(String tourKey) {
         when(userRepository.findByIdForUpdate(17L)).thenReturn(Optional.of(user));
 
         User result = service.completeTour(user, tourKey, 1);
@@ -92,6 +101,21 @@ class UserHelpTourServiceTest {
         assertNotSame(originalState, result.getDismissedHelpTourPrompts());
         assertEquals(Map.of("dashboard", 1), result.getDismissedHelpTourPrompts());
         assertEquals(Map.of(), originalState);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "dashboard-activity", "my-assessments", "organization", "organization-people",
+            "organization-history", "organization-details", "campaigns", "model-library", "domains"
+    })
+    void dismissesEachWorkspaceTourIndependently(String tourKey) {
+        user.setCompletedHelpTours(Map.of("dashboard", 1));
+        when(userRepository.findByIdForUpdate(17L)).thenReturn(Optional.of(user));
+
+        User result = service.dismissPrompt(user, tourKey, 1);
+
+        assertEquals(Map.of(tourKey, 1), result.getDismissedHelpTourPrompts());
+        assertEquals(Map.of("dashboard", 1), result.getCompletedHelpTours());
     }
 
     @Test
@@ -145,7 +169,16 @@ class UserHelpTourServiceTest {
             "dashboard",
             "assessment-dashboard",
             "assessment-module",
-            "assessment-questions"
+            "assessment-questions",
+            "dashboard-activity",
+            "my-assessments",
+            "organization",
+            "organization-people",
+            "organization-history",
+            "organization-details",
+            "campaigns",
+            "model-library",
+            "domains"
     })
     void rejectsUnsupportedTourVersionBeforeLockingUser(String tourKey) {
         IllegalOperationException exception = assertThrows(

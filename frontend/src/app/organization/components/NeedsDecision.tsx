@@ -23,7 +23,7 @@ export default function NeedsDecision({ requests, collaborations, expiring, busy
   const format = useFormatter();
   const total = requests.length + collaborations.length + expiring.length;
   return (
-    <section aria-labelledby="needs-decision" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <section data-help-tour={total > 0 ? "organization-decisions" : undefined} aria-labelledby="needs-decision" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex items-center justify-between gap-4 px-5 py-4">
         <h2 id="needs-decision" className="text-[17px] font-bold text-slate-900">
           {t("needsDecision")}

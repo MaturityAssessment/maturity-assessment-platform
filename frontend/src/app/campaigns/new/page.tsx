@@ -15,6 +15,7 @@ import { headerButton, primaryButton } from "@/app/organization/components/Organ
 import CampaignProfileEditor, { type CampaignProfileSelection } from "../CampaignProfileEditor";
 import { buildCreateCampaignRequest, parseParticipantEmails, toLocalDateTimeInput, type CampaignDraftField } from "../campaignForm";
 import { deadlinePhrase, formatDateTime } from "../[id]/campaignFormat";
+import useTourNavigationGuard from "@/components/guided-tour/useTourNavigationGuard";
 
 const DAY = 86_400_000;
 const inputClass = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-slate-50";
@@ -39,7 +40,8 @@ export default function NewCampaignPage() {
   const [organizationIds, setOrganizationIds] = useState<number[]>([]);
   const [organizationQuery, setOrganizationQuery] = useState("");
   const [emails, setEmails] = useState("");
-  const [endsAt, setEndsAt] = useState(() => toLocalDateTimeInput(new Date(Date.now() + 14 * DAY)));
+  const [initialEndsAt] = useState(() => toLocalDateTimeInput(new Date(Date.now() + 14 * DAY)));
+  const [endsAt, setEndsAt] = useState(initialEndsAt);
   const [profile, setProfile] = useState<CampaignProfileSelection>(null);
   const [error, setError] = useState<(RequestIssue & { field?: CampaignDraftField }) | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -68,6 +70,10 @@ export default function NewCampaignPage() {
   }, [maturityModelId]);
 
   const selectedModel = models.find(item => String(item.id) === maturityModelId) ?? null;
+  const dirty = name !== "" || emails !== "" || organizationIds.length > 0 || profile !== null
+    || mode !== "SHARED_ORGANIZATION" || endsAt !== initialEndsAt
+    || (maturityModelId !== "" && maturityModelId !== String(models[0]?.id ?? ""));
+  useTourNavigationGuard(dirty, submitting);
   const parsedEmails = useMemo(() => parseParticipantEmails(emails), [emails]);
   const shared = mode === "SHARED_ORGANIZATION";
   const targetCount = shared ? organizationIds.length : parsedEmails.emails.length;

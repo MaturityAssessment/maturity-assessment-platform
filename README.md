@@ -25,6 +25,7 @@ optional campaign-email setup, plus [online VM deployment with Docker](./GETTING
 - **[Architecture](./ARCHITECTURE.md)** - System architecture, component design, and technical decisions
 - **[Database Schema](./DATABASE_SCHEMA.md)** - Complete database structure and relationships
 - **[API Documentation](./backend/docs/api/README.md)** - REST API reference with all endpoints
+- **[Guided Tours and Contextual Help](./docs/guided-tours-contextual-help.md)** - How the user-role tours apply NN/g guidance, with implementation references and limitations
 
 ### Development Guides
 

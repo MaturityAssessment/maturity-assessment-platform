@@ -30,7 +30,7 @@ export default function HomeNoWork({ latest, onNewAssessment }: {
           {t("newAssessment")}
         </button>
         {latest && (
-          <Link href={latest.href} className={secondaryButtonClass}>
+          <Link data-help-tour="dashboard-latest-results" href={latest.href} className={secondaryButtonClass}>
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
             {t("viewLatestResults")}
           </Link>

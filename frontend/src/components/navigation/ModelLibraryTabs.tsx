@@ -16,7 +16,7 @@ interface ModelLibraryTabsProps {
 export default function ModelLibraryTabs({ current }: ModelLibraryTabsProps) {
   const t = useTranslations("navigation");
   return (
-    <nav aria-label={t("modelLibrary")} className="mb-8 flex gap-6 border-b border-slate-200">
+    <nav data-help-tour="model-library-tabs" aria-label={t("modelLibrary")} className="mb-8 flex gap-6 border-b border-slate-200">
       {tabs.map((tab) => {
         const active = tab.href === current;
         return (

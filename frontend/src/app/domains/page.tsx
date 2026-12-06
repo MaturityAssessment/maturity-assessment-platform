@@ -17,6 +17,7 @@ import {
 } from "@/api/types";
 import { DomainIcon } from "@/components/visualization/DomainIcon";
 import DomainsPanel from "./DomainsPanel";
+import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
 import {
   DOMAIN_COLOR_KEYS,
   DOMAIN_ICON_KEYS,
@@ -120,71 +121,68 @@ const DomainsPage = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
-        <SideNavbar />
-        <main className="min-w-0 flex-1">
-          <PageLoading message={t("domains.loading")} />
-        </main>
-      </div>
-    );
-  }
-
   return (
     <>
       <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
         <SideNavbar />
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-            <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
-                  {t("navigation.modelLibrary")}
-                </p>
-                <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                  {t("domains.title")}
-                </h1>
-                <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                  {canManage
-                    ? t("domains.manageDescription")
-                    : t("domains.exploreDescription")}
-                </p>
-              </div>
-              {canManage && (
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(true)}
-                  className="inline-flex min-h-11 w-fit items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2"
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  {t("domains.create")}
-                </button>
-              )}
-            </header>
-            <ModelLibraryTabs current="/domains" />
+            <WorkspacePageTour page="domains" empty={domains.length === 0} ready={!loading && !error}
+              blocked={isCreateModalOpen || isDeleteModalOpen || domainToEdit !== null} />
+            {loading ? (
+              <PageLoading message={t("domains.loading")} />
+            ) : (
+              <>
+                <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
+                      {t("navigation.modelLibrary")}
+                    </p>
+                    <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+                      {t("domains.title")}
+                    </h1>
+                    <p className="mt-2 text-sm text-slate-600 sm:text-base">
+                      {canManage
+                        ? t("domains.manageDescription")
+                        : t("domains.exploreDescription")}
+                    </p>
+                  </div>
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => setIsCreateModalOpen(true)}
+                      className="inline-flex min-h-11 w-fit items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      {t("domains.create")}
+                    </button>
+                  )}
+                </header>
+                <ModelLibraryTabs current="/domains" />
 
-            {error && (
-              <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-                {error && t(`errors.${error}`)}
-              </div>
+                {error && (
+                  <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
+                    {error && t(`errors.${error}`)}
+                  </div>
+                )}
+
+                {successMessage && (
+                  <div className="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-700">
+                    {successMessage && t(`domains.${successMessage.key}`, { name: successMessage.name })}
+                  </div>
+                )}
+
+                <DomainsPanel
+                  domains={domains}
+                  canManage={canManage}
+                  onEditAppearance={setDomainToEdit}
+                  onDelete={(domain) => {
+                    setDomainToDelete(domain);
+                    setIsDeleteModalOpen(true);
+                  }}
+                />
+              </>
             )}
-
-            {successMessage && (
-              <div className="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-700">
-                {successMessage && t(`domains.${successMessage.key}`, { name: successMessage.name })}
-              </div>
-            )}
-
-            <DomainsPanel
-              domains={domains}
-              canManage={canManage}
-              onEditAppearance={setDomainToEdit}
-              onDelete={(domain) => {
-                setDomainToDelete(domain);
-                setIsDeleteModalOpen(true);
-              }}
-            />
           </div>
         </main>
       </div>

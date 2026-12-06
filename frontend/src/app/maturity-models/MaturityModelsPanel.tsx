@@ -184,6 +184,7 @@ export default function MaturityModelsPanel({
   return (
     <DashboardPanel
       id="all-maturity-models"
+      helpTourTarget="models-overview"
       title={t("models.all")}
       description={t("models.availableCount", { count: groups.length })}
     >
@@ -200,7 +201,7 @@ export default function MaturityModelsPanel({
         />
       ) : (
         <>
-          <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div data-help-tour="models-filters" className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
             <label className="relative min-w-0 flex-1">
               <span className="sr-only">{t("models.search")}</span>
               <Search
@@ -394,6 +395,7 @@ export default function MaturityModelsPanel({
                         <td className="py-4 pl-5">
                           <div className="flex items-center justify-end gap-1">
                             <button
+                              data-help-tour="models-details"
                               type="button"
                               onClick={() => onOpen(group.baseModelId)}
                               className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
@@ -402,6 +404,7 @@ export default function MaturityModelsPanel({
                             </button>
                             {startModel && (
                               <button
+                                data-help-tour="models-start"
                                 type="button"
                                 onClick={() => onStart(startModel)}
                                 disabled={checkingModelId !== null}
