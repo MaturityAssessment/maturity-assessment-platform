@@ -10,7 +10,8 @@ import { accountRoleDetails, accountRoleLabel } from "./sidebarNavigation";
 import { portalThemes, roleDotClasses, type UserMenuAppearance } from "./portalThemes";
 
 interface UserMenuProps {
-  variant?: "top" | "sidebar";
+  /** "bar" sits on the dark assessment bar. */
+  variant?: "top" | "sidebar" | "bar";
   /** Sidebar account button colours; defaults to the Workspace sidebar. */
   appearance?: UserMenuAppearance;
   beforeLogout?: () => boolean | Promise<boolean>;
@@ -104,6 +105,10 @@ export default function UserMenu({ variant = "top", appearance = portalThemes.wo
               ? `flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 text-left transition-colors focus:outline-none focus-visible:ring-2 ${appearance.focus} ${
                   isOpen ? appearance.triggerOpen : appearance.trigger
                 }`
+              : variant === "bar"
+                ? `flex h-8 w-8 items-center justify-center rounded-full bg-portal-300 text-xs font-bold text-portal-950 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+                    isOpen ? "ring-2 ring-white/70" : "hover:bg-portal-200"
+                  }`
               : `flex h-10 w-10 items-center justify-center rounded-full bg-portal-action text-sm font-semibold text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300 focus-visible:ring-offset-2 ${
                   isOpen ? "ring-2 ring-portal-300 ring-offset-2" : "hover:bg-portal-action-hover"
                 }`

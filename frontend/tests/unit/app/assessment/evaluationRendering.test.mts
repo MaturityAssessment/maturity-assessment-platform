@@ -9,6 +9,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup as renderStatic } from "react-dom/server";
 import ts from "typescript";
 import en from "../../../../messages/en.json" with { type: "json" };
+import type { AssessmentData, AssessmentEvidenceInputItem, AssessmentResponse, MaturityModel } from "../../../../src/api/types.ts";
+import { findContinuePractice } from "../../../../src/app/assessment/assessmentDashboard.ts";
+import { isPracticeRequiredComplete } from "../../../../src/app/assessment/assessmentFlowUtils.ts";
+import { buildPracticeSteps } from "../../../../src/app/assessment/assessmentRoutes.ts";
 
 const renderToStaticMarkup = (node: Parameters<typeof renderStatic>[0]) =>
   renderStatic(createElement(NextIntlClientProvider, { locale: "en", messages: en, timeZone: "UTC", children: node }));
@@ -21,9 +25,22 @@ function load(path: string): any {
   assert.ok(filename, path);
   if (cache.has(filename)) return cache.get(filename);
   const exports = {}; cache.set(filename, exports);
-  const localRequire = (id: string): any => id === "@/components/navigation/UserMenu" || id === "@/components/navigation/TopNavbarWithTabs" ||
-    (id === "./AssessmentResultsTab" && filename.endsWith("AssessmentDashboard.tsx"))
-    ? { __esModule: true, default: () => null } : id === "@/components" ? { AgentChatModal: () => null } : id === "next/navigation" ? { redirect: (url: string) => { throw new Error(`redirect:${url}`); } } : id.startsWith("@/") ? load(resolve(sourceRoot, id.slice(2))) : id.startsWith(".") ? load(resolve(dirname(filename), id)) : require(id);
+  const localRequire = (id: string): any => {
+    if (id === "@/components/navigation/UserMenu" || id === "@/components/navigation/TopNavbarWithTabs" ||
+      (id === "./AssessmentResultsTab" && filename.endsWith("AssessmentDashboard.tsx"))) {
+      return { __esModule: true, default: () => null };
+    }
+    if (id === "@/components") return { AgentChatModal: () => null };
+    if (id === "next/navigation") return {
+      redirect: (url: string) => { throw new Error(`redirect:${url}`); },
+      usePathname: () => "/assessment", useRouter: () => ({ push: () => {} }),
+    };
+    if (id === "next/image") return ({ src, priority, ...props }: any) => createElement("img", { ...props, src: src.src });
+    if (id.endsWith(".svg")) return { src: id };
+    if (id.startsWith("@/")) return load(resolve(sourceRoot, id.slice(2)));
+    if (id.startsWith(".")) return load(resolve(dirname(filename), id));
+    return require(id);
+  };
   const { outputText } = ts.transpileModule(readFileSync(filename, "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2015, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } });
   new Function("require", "exports", outputText)(localRequire, exports);
   return exports;
@@ -338,17 +355,18 @@ test("lifecycle warnings appear below the chart only on overview with outdated e
     requiredIndicatorCount: 1, outdatedIndicatorCount: 1, unknownDateIndicatorCount: 0, missingIndicatorCount: 0, indicators: [] };
   const props = { model, practiceSteps: [], formData: {}, evidenceFiles: new Map(), activeTab: "overview", readOnly: true,
     completed: true, assessment: { ...assessment, referenceDate: "2026-11-01", currentEvidenceFreshness: freshness },
-    isLeaving: false, isPreparingReview: false, canReview: false, error: null, saveStatus: "saved", saveError: null,
+    isPreparingReview: false, canReview: false, error: null, saveStatus: "saved", saveError: null,
     changesRequested: false, respondentUpdatedResponseKeys: new Set(), tourInvitation: null,
-    onStartTour: noOp, onDismissTourInvitation: noOp, onTabChange: noOp, onDimensionSelect: noOp,
-    onLeave: noOp, onReview: noOp, onRetrySave: noOp, onInputChange: noOp, onClearAnswer: noOp, onEvidenceItemsChange: noOp };
+    onStartTour: noOp, onDismissTourInvitation: noOp, onTabChange: noOp,
+    onReview: noOp, onRetrySave: noOp, onInputChange: noOp, onClearAnswer: noOp, onEvidenceItemsChange: noOp };
   const render = (patch = {}) => renderToStaticMarkup(createElement(Dashboard, { ...props, ...patch }));
   const html = render();
-  const sidebar = html.slice(html.indexOf("<aside"), html.indexOf("</aside>") + 8);
-  assert.match(sidebar, /aria-label="Evidence lifecycle"/);
-  assert.ok(sidebar.indexOf("Overall progress") < sidebar.indexOf('aria-label="Evidence lifecycle"'));
+  // What needs the respondent comes first in the side column, before the dimensions on phones.
+  const needs = html.slice(html.indexOf('data-help-tour="assessment-dashboard-progress"'), html.indexOf('data-help-tour="assessment-dashboard-dimensions"'));
+  assert.match(needs, /aria-label="Evidence lifecycle"/);
+  assert.ok(needs.indexOf("Results are ready") < needs.indexOf('aria-label="Evidence lifecycle"'));
   assert.equal((html.match(/aria-label="Evidence lifecycle"/g) || []).length, 1);
-  for (const activeTab of ["results", "review", "evaluation", "discussion", "logs"]) {
+  for (const activeTab of ["results", "review", "evaluation", "logs"]) {
     assert.doesNotMatch(render({ activeTab }), /aria-label="Evidence lifecycle"/);
   }
   for (const currentEvidenceFreshness of [undefined, { ...freshness, outdatedIndicatorCount: 0 },
@@ -361,31 +379,119 @@ test("lifecycle warnings appear below the chart only on overview with outdated e
   assert.ok(evaluatorSidebar.indexOf("Overall review progress") < evaluatorSidebar.indexOf('aria-label="Evidence lifecycle"'));
 });
 
-test("target profile context stays inside overall progress with draft actions and inherited campaign profiles", () => {
+test("target profile card shows draft actions and inherited campaign profiles, and hides when nobody can set it", () => {
   const Dashboard = load(resolve(sourceRoot, "app/assessment/AssessmentDashboard.tsx")).default;
   const props = { model: { ...model, targetProfiles: {} }, practiceSteps: [], formData: {}, evidenceFiles: new Map(), activeTab: "overview",
     completed: false, assessment: { ...assessment, status: "DRAFT" }, onEditProfiling: noOp,
-    isLeaving: false, isPreparingReview: false, canReview: false, error: null, saveStatus: "saved", saveError: null,
+    isPreparingReview: false, canReview: false, error: null, saveStatus: "saved", saveError: null,
     changesRequested: false, respondentUpdatedResponseKeys: new Set(), tourInvitation: null,
-    onStartTour: noOp, onDismissTourInvitation: noOp, onTabChange: noOp, onDimensionSelect: noOp,
-    onLeave: noOp, onReview: noOp, onRetrySave: noOp, onInputChange: noOp, onClearAnswer: noOp, onEvidenceItemsChange: noOp };
+    onStartTour: noOp, onDismissTourInvitation: noOp, onTabChange: noOp,
+    onReview: noOp, onRetrySave: noOp, onInputChange: noOp, onClearAnswer: noOp, onEvidenceItemsChange: noOp };
   const render = (patch = {}) => renderToStaticMarkup(createElement(Dashboard, { ...props, ...patch }));
   const html = render();
-  const sidebar = html.slice(html.indexOf("<aside"), html.indexOf("</aside>") + 8);
-  assert.match(sidebar, /Overall progress/);
-  assert.match(sidebar, /Target profile/);
-  assert.match(sidebar, /Not set up yet/);
-  assert.match(sidebar, /Set up profile/);
-  assert.doesNotMatch(html.slice(0, html.indexOf("<aside")), /Target profile/);
+  const details = html.slice(html.indexOf('data-help-tour="assessment-dashboard-dimensions"'));
+  assert.match(details, /Target profile/);
+  assert.match(details, /Optional · not set/);
+  assert.match(details, /Set target/);
+  assert.match(html, /Progress/);
   const profiling = { answers: { size: "small" }, complete: true, profileId: "small", profileName: "Small organization" };
   assert.match(render({ assessment: { ...props.assessment, profiling } }), /Small organization/);
-  assert.match(render({ assessment: { ...props.assessment, profiling } }), /Review answers/);
+  assert.match(render({ assessment: { ...props.assessment, profiling } }), />Edit</);
   assert.match(render({ assessment: { ...props.assessment, profiling: { ...profiling, complete: false } } }), /Continue setup/);
   assert.match(render({ assessment: { ...props.assessment, profiling: { ...profiling, profileId: null, profileName: null } } }), /No target profile applies/);
-  assert.doesNotMatch(render({ onEditProfiling: undefined, assessment: { ...props.assessment, profiling } }), /Review answers/);
+  assert.doesNotMatch(render({ onEditProfiling: undefined, assessment: { ...props.assessment, profiling } }), />Edit</);
+  assert.doesNotMatch(render({ onEditProfiling: undefined }), /Target profile/);
   assert.doesNotMatch(render({ model }), /Target profile/);
   assert.match(render({ routeContext: { campaignId: "invitation" } }), /Target profile/);
   assert.match(render({ model, onEditProfiling: undefined, assessment: { ...props.assessment, campaignId: 12, profiling } }), /Small organization/);
+});
+
+const returnedModel: MaturityModel = {
+  id: 1, name: "Security", description: "", isActive: true,
+  dimensions: [{ id: "D1", name: "Controls", description: "", modules: [
+    { id: 7, code: "M1", name: "Access", practices: [
+      { id: 10, code: "P1", name: "Policy", requiresEvidence: true,
+        questions: [{ id: 100, type: "numeric", text: "Policy coverage?", weight: 1, help: "", required: true, rangeMin: 0, rangeMax: 10 }] },
+    ] },
+  ] }],
+};
+const returnedSteps = buildPracticeSteps(returnedModel);
+const returnedEvidence = new Map<string, AssessmentEvidenceInputItem[]>([["practice_10_evidence", [
+  { id: "policy", practiceId: 10, type: "link", description: "Policy", file: null, url: "https://example.com/policy" },
+]]]);
+
+function renderReturnedAssessment(shared: boolean, formData: AssessmentData, evidenceFiles: Map<string, AssessmentEvidenceInputItem[]>,
+  { canSubmit = true, outstanding = false } = {}) {
+  const Dashboard = load(resolve(sourceRoot, "app/assessment/AssessmentDashboard.tsx")).default;
+  const questionEvaluations: AssessmentResponse["questionEvaluations"] = {
+    D1_M1_10_100: { responseKey: "D1_M1_10_100", questionId: 100, validationStatus: "FLAGGED", respondentUpdated: !outstanding },
+  };
+  const updated = new Set<string>();
+  const requiredComplete = returnedSteps.every(step => isPracticeRequiredComplete(step, formData, evidenceFiles));
+  const continueStep = findContinuePractice(returnedSteps, {
+    formData, evidenceByField: evidenceFiles, questionEvaluations, changesRequested: true,
+  });
+  return renderToStaticMarkup(createElement(Dashboard, {
+    model: returnedModel, practiceSteps: returnedSteps, formData, evidenceFiles,
+    assessment: { id: 42, shared, status: "CHANGES_REQUESTED", isCompleted: false,
+      permissions: { canManage: shared, canSubmit, canEditResponses: true, assignedModuleIds: [7] } },
+    activeTab: "overview", completed: false, changesRequested: true, isPreparingReview: false,
+    canReview: !shared && canSubmit && requiredComplete && !outstanding, requiredComplete, continueStep,
+    error: null, saveStatus: "saved", saveError: null, questionEvaluations,
+    respondentUpdatedResponseKeys: updated, warningPracticeKeys: new Set(), tourInvitation: null,
+    onStartTour: noOp, onDismissTourInvitation: noOp, onTabChange: noOp, onReview: noOp, onSubmitShared: noOp,
+    onRetrySave: noOp, onInputChange: noOp, onClearAnswer: noOp, onEvidenceItemsChange: noOp,
+  }));
+}
+
+test("addressed corrections still show required blockers and Continue, including after reloading the assessment", () => {
+  const cases: { formData: AssessmentData; evidence: Map<string, AssessmentEvidenceInputItem[]>; warning: RegExp }[] = [
+    { formData: {}, evidence: returnedEvidence, warning: /1 required answer missing/ },
+    { formData: { D1_M1_10_100: 5 }, evidence: new Map(), warning: /Required evidence missing/ },
+    { formData: { D1_M1_10_100: 11 }, evidence: returnedEvidence, warning: /1 answer needs correction/ },
+  ];
+  for (const shared of [false, true]) for (const scenario of cases) {
+    const html = renderReturnedAssessment(shared, scenario.formData, scenario.evidence);
+    assert.match(html, /1 of 1 changed/);
+    assert.match(html, scenario.warning);
+    assert.match(html, /aria-label="Next up"/);
+    assert.match(html, /href="\/assessment\/D1\/M1\/P1"/);
+    assert.doesNotMatch(html, />Review updates<|>Resubmit for the team</);
+  }
+});
+
+test("resubmission requires complete responses, addressed reviewer requests and submission permission", () => {
+  for (const shared of [false, true]) {
+    const html = renderReturnedAssessment(shared, { D1_M1_10_100: 5 }, returnedEvidence);
+    assert.match(html, shared ? />Resubmit for the team</ : />Review updates</);
+    assert.doesNotMatch(html, /aria-label="Next up"/);
+    for (const options of [{ canSubmit: false }, { outstanding: true }]) {
+      assert.doesNotMatch(renderReturnedAssessment(shared, { D1_M1_10_100: 5 }, returnedEvidence, options),
+        />Review updates<|>Resubmit for the team</);
+    }
+  }
+});
+
+test("the assessment header exposes saving and retry controls at every viewport size", () => {
+  const Dashboard = load(resolve(sourceRoot, "app/assessment/AssessmentDashboard.tsx")).default;
+  for (const saveStatus of ["saving", "error"]) {
+    const html = renderToStaticMarkup(createElement(Dashboard, {
+      model, practiceSteps: [], formData: {}, evidenceFiles: new Map(), activeTab: "overview",
+      assessment: { ...assessment, status: "DRAFT" }, completed: false, changesRequested: false,
+      isPreparingReview: false, canReview: false, error: null, saveStatus, saveError: "Offline",
+      respondentUpdatedResponseKeys: new Set(), tourInvitation: null,
+      onStartTour: noOp, onDismissTourInvitation: noOp, onTabChange: noOp, onReview: noOp,
+      onRetrySave: noOp, onInputChange: noOp, onClearAnswer: noOp, onEvidenceItemsChange: noOp,
+    }));
+    const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+    const indicator = header.match(new RegExp(`<div[^>]*role="${saveStatus === "error" ? "alert" : "status"}"[^>]*>`))?.[0];
+    assert.ok(indicator, "the production header renders the save indicator");
+    assert.doesNotMatch(indicator, /\bhidden\b/);
+    if (saveStatus === "error") {
+      assert.match(header, /Changes not saved/);
+      assert.match(header, />\s*Retry\s*<\/button>/);
+    }
+  }
 });
 
 test("fresh module and upcoming practices show neutral progress instead of missing answers", () => {

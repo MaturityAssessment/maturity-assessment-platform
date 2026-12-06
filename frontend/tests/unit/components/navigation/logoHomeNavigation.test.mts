@@ -52,9 +52,10 @@ function harness(role: "USER" | "CURATOR" | "ADMIN" = "USER") {
         const portals = navigationPortals({ role, organizationName: "IST-MEIC" }, t);
         return { portals, portal: currentPortal(portals, "/dashboard") };
       } };
-      if (id === "./UserMenu") return () => null;
+      if (id === "./UserMenu" || id === "@/components/navigation/UserMenu") return () => null;
       if (id === "@/api/axios") return { default: { get: async () => ({ data: [] }) } };
       if (/\.(png|svg)$/.test(id)) return { src: id };
+      if (id.startsWith("@/")) return load(resolve(sourceRoot, id.slice(2)));
       if (id.startsWith(".")) return load(resolve(dirname(filename), id));
       return require(id);
     };
@@ -76,6 +77,73 @@ function click(overrides = {}) {
   return { button: 0, defaultPrevented: false, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false,
     preventDefault() { this.defaultPrevented = true; }, ...overrides };
 }
+
+function descendants(node: React.ReactNode): React.ReactElement<any>[] {
+  return React.Children.toArray(node).flatMap(child => React.isValidElement<{ children?: React.ReactNode }>(child)
+    ? [child, ...descendants(child.props.children)] : []);
+}
+
+function assessmentBackLinks(h: ReturnType<typeof harness>, beforeNavigate?: () => Promise<boolean>) {
+  const Bar = h.load("app/assessment/AssessmentTopBar.tsx").default;
+  const tree = Bar({ title: "Security assessment", backHref: "/assessments", backLabel: "My assessments",
+    tabs: null, tabsLabel: "Assessment", beforeNavigate });
+  const links = descendants(tree).filter(element => typeof element.type === "function" && element.type.name === "GuardedLink");
+  assert.equal(links.length, 2, "both mobile and desktop back links are exercised");
+  return links.map(element => (element.type as Function)(element.props));
+}
+
+test("assessment back links wait for saving, block repeat clicks and navigate after success", async () => {
+  const h = harness();
+  let saved!: (result: boolean) => void;
+  let calls = 0;
+  const links = assessmentBackLinks(h, () => { calls++; return new Promise<boolean>(resolve => { saved = resolve; }); });
+  for (const [index, link] of links.entries()) {
+    assert.equal(link.props["data-navigation-guard"], "page");
+    const event = click();
+    const pending = link.props.onClick(event);
+    assert.equal(event.defaultPrevented, true);
+    await link.props.onClick(click());
+    assert.equal(calls, index + 1);
+    assert.equal(h.pushes.length, index);
+    saved(true);
+    await pending;
+    assert.deepEqual(h.pushes, Array(index + 1).fill("/assessments"));
+  }
+});
+
+test("assessment back links remain on the page after failed saving and allow retry", async () => {
+  const h = harness();
+  let saved = false;
+  for (const link of assessmentBackLinks(h, async () => saved)) {
+    saved = false;
+    const previousPushes = h.pushes.length;
+    await link.props.onClick(click());
+    assert.equal(h.pushes.length, previousPushes);
+    saved = true;
+    await link.props.onClick(click());
+    assert.equal(h.pushes.length, previousPushes + 1);
+    assert.equal(h.pushes.at(-1), "/assessments");
+  }
+});
+
+test("assessment back links retain native behavior for unguarded and modified clicks", async () => {
+  const h = harness();
+  for (const link of assessmentBackLinks(h)) {
+    const event = click();
+    await link.props.onClick(event);
+    assert.equal(event.defaultPrevented, false);
+  }
+  let calls = 0;
+  for (const link of assessmentBackLinks(h, async () => { calls++; return true; })) {
+    for (const override of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }, { defaultPrevented: true }]) {
+      const event = click(override);
+      await link.props.onClick(event);
+      assert.equal(event.defaultPrevented, override.defaultPrevented ?? false);
+    }
+  }
+  assert.equal(calls, 0);
+  assert.deepEqual(h.pushes, []);
+});
 
 test("every shared navigation logo is an accessible home link, including tabbed chrome", () => {
   const h = harness();

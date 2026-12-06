@@ -42,10 +42,7 @@ import AssessmentStep,{ AssessmentPracticeStep } from "./AssessmentStep";
 import AssessmentTeamTab from "./AssessmentTeamTab";
 import ReviewStep from "./ReviewStep";
 import SharedAssessmentPanel from "./SharedAssessmentPanel";
-import {
-  findDimensionEntryPractice,
-  type AssessmentDimensionSummary,
-} from "./assessmentDashboard";
+import { findContinuePractice } from "./assessmentDashboard";
 import {
   AssessmentEvidenceByField,
   buildEvidencePayload,
@@ -414,6 +411,18 @@ export default function AssessmentFlow() {
     (!changesRequested || reviewCounts.outstandingFlaggedCount === 0);
   const assessmentAutosaveAvailable =
     capabilities.canEditResponses && (!loadedAssessment?.shared || Boolean(shared.lease));
+  // The dashboard's Next up bar: only while answering or making requested changes.
+  const continueStep = useMemo(() => {
+    if (!loadedAssessment || capabilities.canEvaluate || !capabilities.canEditResponses) return null;
+    if (!changesRequested && (loadedAssessment.status !== "DRAFT" || allRequiredItemsComplete)) return null;
+    return findContinuePractice(practiceSteps, {
+      formData, evidenceByField: evidenceFiles, questionEvaluations: loadedAssessment.questionEvaluations,
+      respondentUpdatedResponseKeys, changesRequested,
+      moduleIds: loadedAssessment.shared ? new Set(loadedAssessment.permissions?.assignedModuleIds ?? []) : null,
+      isLocked: step => enforceNavigationPrerequisites && Boolean(modulePrerequisiteStates.get(step.module)?.locked),
+    });
+  }, [loadedAssessment, capabilities.canEvaluate, capabilities.canEditResponses, changesRequested, allRequiredItemsComplete,
+    practiceSteps, formData, evidenceFiles, respondentUpdatedResponseKeys, enforceNavigationPrerequisites, modulePrerequisiteStates]);
 
   const dashboardTourSteps = useMemo(
     () =>
@@ -422,8 +431,9 @@ export default function AssessmentFlow() {
         completed: completedAssessment,
         changesRequested,
         savingOnLeave: assessmentAutosaveAvailable,
-        showAutosave: assessmentAutosaveAvailable,
-        showJourney: !changesRequested && !completedAssessment,
+        // The dashboard shows saving only when it is in progress or fails.
+        showAutosave: false,
+        showJourney: Boolean(continueStep),
       }),
     [
       ta,
@@ -431,6 +441,7 @@ export default function AssessmentFlow() {
       campaignId,
       changesRequested,
       completedAssessment,
+      continueStep,
     ]
   );
   const questionTourModel = useMemo(() => {
@@ -943,35 +954,6 @@ export default function AssessmentFlow() {
     router.push(buildAssessmentOverviewHref({ ...routeContext, tab: capabilities.canEvaluate ? "evaluation" : "overview" }), { scroll: false });
   };
 
-  const openDimension = (dimension: AssessmentDimensionSummary) => {
-    if (completedAssessment && !capabilities.canEvaluate) return;
-
-    const returnedStep = changesRequested
-      ? practiceSteps
-          .filter((step) => step.dimension === dimension.dimension)
-          .find(
-            (step) =>
-              getPracticeReviewCounts(
-                step,
-                loadedAssessment?.questionEvaluations,
-                respondentUpdatedResponseKeys
-              ).outstandingFlaggedCount > 0
-          )
-      : null;
-    const nextStep =
-      returnedStep ??
-      findDimensionEntryPractice(
-        dimension.dimension,
-        practiceSteps,
-        formData,
-        evidenceFiles
-      );
-
-    if (!nextStep) return;
-
-    openModule(nextStep.dimension, nextStep.module);
-  };
-
   const prepareToGoHome = async () => {
     if (isSavingAndLeaving || isPreparingReview || isSubmitting) return false;
 
@@ -981,35 +963,6 @@ export default function AssessmentFlow() {
       if (!loadedAssessment?.shared && capabilities.canEditResponses && !await autosave.flush()) return false;
       if (capabilities.canEditEvaluation && !await evaluation.flush()) return false;
       return true;
-    } finally {
-      setIsSavingAndLeaving(false);
-    }
-  };
-
-  const handleSaveAndLeave = async () => {
-    if (isSavingAndLeaving || isPreparingReview) return;
-    if (loadedAssessment?.shared) { if (await shared.leave()) router.push("/dashboard"); return; }
-
-    if (capabilities.canEvaluate) {
-      if (capabilities.canEditResponses && !await autosave.flush()) return;
-      if (await evaluation.flush()) router.push("/curator/evaluate");
-      return;
-    }
-    if (completedAssessment) {
-      router.push(
-        campaignId
-          ? buildAssessmentOverviewHref(routeContext)
-          : "/dashboard"
-      );
-      return;
-    }
-
-    setIsSavingAndLeaving(true);
-    try {
-      const saved = await autosave.flush();
-      if (saved && !campaignId) {
-        router.push("/dashboard");
-      }
     } finally {
       setIsSavingAndLeaving(false);
     }
@@ -1375,6 +1328,8 @@ export default function AssessmentFlow() {
         <AssessmentDashboard
           teamPanel={teamPanel}
           teamCount={loadedAssessment.shared && capabilities.canManage ? shared.state?.eligiblePeople.length : undefined}
+          collaboration={loadedAssessment.shared ? shared.state : null}
+          viewerId={user?.id}
           routeContext={capabilities.canEvaluate ? { ...routeContext, tab: "evaluation" } : routeContext}
           model={maturityModel}
           onEditProfiling={!campaignId && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage && capabilities.canSubmit : capabilities.canEditResponses) ? () => { setProfilingAnswers(loadedAssessment.profiling?.answers ?? {}); setReferenceDate(loadedAssessment.referenceDate || evidenceToday()); setProfilingRevision(loadedAssessment.metadataRevision || 0); setProfilingOpen(true); } : undefined}
@@ -1389,9 +1344,11 @@ export default function AssessmentFlow() {
           evaluation={capabilities.canEvaluate ? evaluation : undefined}
           onEvaluationQuestion={openEvaluationQuestion}
           evaluationPanel={capabilities.canEvaluate ? <EvaluationPanel assessment={loadedAssessment} model={maturityModel} evaluation={evaluation} onQuestion={openEvaluationQuestion} /> : undefined}
-          isLeaving={isSavingAndLeaving}
           isPreparingReview={isPreparingReview}
+          isSubmitting={isSubmitting}
           canReview={canReviewAssessment}
+          requiredComplete={allRequiredItemsComplete}
+          continueStep={continueStep}
           error={reviewError}
           saveStatus={capabilities.canEditEvaluation ? evaluation.status : autosave.status}
           saveError={capabilities.canEditEvaluation ? evaluation.error : autosave.error}
@@ -1417,11 +1374,10 @@ export default function AssessmentFlow() {
             setDashboardTab(tab);
             router.push(buildAssessmentOverviewHref({ ...routeContext, tab }), { scroll: false });
           }}
-          onDimensionSelect={openDimension}
-          onLeave={handleSaveAndLeave}
           beforeNavigateHome={prepareToGoHome}
-          showLeaveAction={!campaignId}
           onReview={() => saveDraftBeforeReview("dashboard")}
+          onSubmitShared={() => void submitSharedSaved()}
+          onDetailsSaved={snapshot => refreshSharedSnapshot(snapshot, shared.lease?.practiceId)}
           onInputChange={handleInputChange}
           onClearAnswer={handleClearAnswer}
           onEvidenceItemsChange={handleEvidenceItemsChange}

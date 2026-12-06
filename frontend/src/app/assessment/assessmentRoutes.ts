@@ -9,7 +9,7 @@ export type AssessmentRouteContext = {
   draftId?: number;
   campaignId?: string;
   assignmentId?: number;
-  tab?: "overview" | "team" | "review" | "results" | "discussion" | "logs" | "evaluation";
+  tab?: "overview" | "team" | "review" | "results" | "logs" | "evaluation";
 };
 
 export type ResolvedAssessmentPractice = {
@@ -184,7 +184,7 @@ export function readAssessmentRouteContext(
   if (params.has("modelId")) return null;
 
   const tabValue = params.get("tab");
-  const tab = ["overview", "team", "review", "results", "discussion", "logs", "evaluation"].includes(tabValue || "") ? tabValue as AssessmentRouteContext["tab"] : undefined;
+  const tab = ["overview", "team", "review", "results", "logs", "evaluation"].includes(tabValue || "") ? tabValue as AssessmentRouteContext["tab"] : undefined;
   const evaluationMode = pathname
     ? /^\/curator\/assessment(?:\/|$)/.test(assessmentPathname(pathname))
     : params.get("mode") === "evaluation";

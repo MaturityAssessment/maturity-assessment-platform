@@ -1,14 +1,17 @@
 import type {
   AssessmentData,
   AssessmentEvidenceInputItem,
+  AssessmentResponse,
   Dimension,
   MaturityModel,
+  Module,
   Question,
   QuestionEvaluationResponse,
 } from "../../api/types";
 import type { AssessmentPracticeStep } from "./AssessmentStep";
 import {
   getAssessmentCompletionWarnings,
+  getAssessmentPracticeProgress,
   getPracticeCompletionIssues,
   isDependentQuestionDisabled,
   isPracticeRequiredComplete,
@@ -16,7 +19,7 @@ import {
   type AssessmentCompletionIssues,
 } from "./assessmentFlowUtils.ts";
 import type { AssessmentTranslator } from "./assessmentMessages";
-import { isReviewedItemUpdated } from "./assessmentReviewFeedback.ts";
+import { getPracticeReviewCounts, isReviewedItemUpdated } from "./assessmentReviewFeedback.ts";
 
 export type DashboardQuestionStatus =
   | "not-started"
@@ -50,8 +53,6 @@ export type AssessmentDashboardSummary = AssessmentCompletionIssues & {
   adjustedCount: number;
   dimensions: AssessmentDimensionSummary[];
 };
-
-export type AssessmentJourneyStage = "overview" | "questions" | "review";
 
 type EvidenceByField = Map<string, AssessmentEvidenceInputItem[]>;
 
@@ -190,47 +191,124 @@ export function buildAssessmentDashboardSummary(
   };
 }
 
-export function getAssessmentJourneyStage(
-  summary: AssessmentDashboardSummary,
-  canReview: boolean
-): AssessmentJourneyStage {
-  if (canReview) return "review";
-  if (summary.answeredCount > 0) return "questions";
-  return "overview";
+/** Where an assessment is, in the words used on Home and in the assessment bar. */
+export type AssessmentStage = "answering" | "ready" | "changes" | "review" | "results";
+
+export function getAssessmentStage(
+  assessment: Pick<AssessmentResponse, "status" | "isCompleted">,
+  requiredComplete: boolean
+): AssessmentStage {
+  if (assessment.isCompleted || assessment.status === "COMPLETED") return "results";
+  if (assessment.status === "PENDING_REVIEW") return "review";
+  if (assessment.status === "CHANGES_REQUESTED") return "changes";
+  return requiredComplete ? "ready" : "answering";
 }
 
-export function findDimensionEntryPractice(
-  dimension: Dimension,
-  practiceSteps: AssessmentPracticeStep[],
+export type DashboardModule = {
+  key: string;
+  dimension: Dimension;
+  module: Module;
+  steps: AssessmentPracticeStep[];
+  answeredPractices: number;
+  totalPractices: number;
+  /** Reviewer requests not yet acted on. */
+  changesLeft: number;
+  /** Reviewer requests already acted on. */
+  changesMade: number;
+};
+
+export type DashboardDimension = {
+  key: string;
+  dimension: Dimension;
+  modules: DashboardModule[];
+  answeredPractices: number;
+  totalPractices: number;
+  changesLeft: number;
+};
+
+/** A practice counts as answered once its required items are complete and something is answered. */
+export function isPracticeAnswered(
+  step: AssessmentPracticeStep,
   formData: AssessmentData,
   evidenceByField: EvidenceByField
 ) {
-  const dimensionSteps = practiceSteps.filter(
-    (step) => step.dimension === dimension
-  );
-  const firstUnresolved = dimensionSteps.find((step) => {
-    const enabledQuestions = step.practice.questions.filter(
-      (question) =>
-        question.id != null &&
-        !isDashboardQuestionDisabled(step, question, formData)
-    );
+  const progress = getAssessmentPracticeProgress(step, formData, evidenceByField);
+  return progress.isRequiredComplete && progress.answeredCount > 0;
+}
 
-    return (
-      !isPracticeRequiredComplete(step, formData, evidenceByField) ||
-      enabledQuestions.length === 0 ||
-      enabledQuestions.some(
-        (question) =>
-          getDashboardQuestionStatus(
-            step,
-            question,
-            formData,
-            evidenceByField
-          ) !== "completed"
-      )
-    );
-  });
+/** Dimensions with their visible modules, practice counts and open reviewer requests. */
+export function buildDashboardDimensions(
+  model: MaturityModel,
+  practiceSteps: AssessmentPracticeStep[],
+  formData: AssessmentData,
+  evidenceByField: EvidenceByField,
+  questionEvaluations: Record<string, QuestionEvaluationResponse> = {},
+  respondentUpdatedResponseKeys: ReadonlySet<string> = new Set()
+): DashboardDimension[] {
+  return model.dimensions.map((dimension, dimensionIndex) => {
+    const modules = dimension.modules.flatMap((module, moduleIndex) => {
+      const steps = practiceSteps.filter((step) => step.module === module);
+      if (steps.length === 0) return [];
+      const reviews = steps.map((step) =>
+        getPracticeReviewCounts(step, questionEvaluations, respondentUpdatedResponseKeys));
+      const changesLeft = reviews.reduce((sum, counts) => sum + counts.outstandingFlaggedCount, 0);
+      return [{
+        key: module.id != null ? `module-${module.id}` : `module-${dimensionIndex}-${moduleIndex}`,
+        dimension,
+        module,
+        steps,
+        answeredPractices: steps.filter((step) => isPracticeAnswered(step, formData, evidenceByField)).length,
+        totalPractices: steps.length,
+        changesLeft,
+        changesMade: reviews.reduce((sum, counts) => sum + counts.flaggedCount, 0) - changesLeft,
+      } satisfies DashboardModule];
+    });
+    return {
+      key: dimension.id || `dimension-${dimensionIndex}`,
+      dimension,
+      modules,
+      answeredPractices: modules.reduce((sum, module) => sum + module.answeredPractices, 0),
+      totalPractices: modules.reduce((sum, module) => sum + module.totalPractices, 0),
+      changesLeft: modules.reduce((sum, module) => sum + module.changesLeft, 0),
+    };
+  }).filter((dimension) => dimension.modules.length > 0);
+}
 
-  return firstUnresolved ?? dimensionSteps[0] ?? null;
+/**
+ * Continue prioritizes outstanding reviewer requests, then incomplete required items.
+ * Untouched optional practices are offered only while answering the initial draft.
+ * `moduleIds` limits it to a team member's modules; `isLocked` skips modules waiting on prerequisites.
+ */
+export function findContinuePractice(
+  practiceSteps: AssessmentPracticeStep[],
+  {
+    formData,
+    evidenceByField,
+    questionEvaluations,
+    respondentUpdatedResponseKeys = new Set(),
+    changesRequested = false,
+    moduleIds,
+    isLocked = () => false,
+  }: {
+    formData: AssessmentData;
+    evidenceByField: EvidenceByField;
+    questionEvaluations?: Record<string, QuestionEvaluationResponse>;
+    respondentUpdatedResponseKeys?: ReadonlySet<string>;
+    changesRequested?: boolean;
+    moduleIds?: ReadonlySet<number> | null;
+    isLocked?: (step: AssessmentPracticeStep) => boolean;
+  }
+): AssessmentPracticeStep | null {
+  const candidates = practiceSteps.filter((step) =>
+    (!moduleIds || (step.module.id != null && moduleIds.has(step.module.id))) && !isLocked(step));
+  if (changesRequested) {
+    const requested = candidates.find((step) =>
+      getPracticeReviewCounts(step, questionEvaluations, respondentUpdatedResponseKeys).outstandingFlaggedCount > 0);
+    if (requested) return requested;
+  }
+  const incomplete = candidates.find((step) => !isPracticeRequiredComplete(step, formData, evidenceByField));
+  if (incomplete || changesRequested) return incomplete ?? null;
+  return candidates.find((step) => getAssessmentPracticeProgress(step, formData, evidenceByField).answeredCount === 0) ?? null;
 }
 
 export function formatAssessmentTitle(ta: AssessmentTranslator, modelName: string) {

@@ -26,7 +26,9 @@ function load(path: string): any {
   const exports = {}; cache.set(filename, exports);
   const localRequire = (id: string): any => id === "@/components/navigation/UserMenu" || id === "@/components/navigation/TopNavbarWithTabs" ||
     (id === "./AssessmentResultsTab" && filename.endsWith("AssessmentDashboard.tsx"))
-    ? { __esModule: true, default: () => null } : id === "@/components" ? { Modal: () => null }
+    ? { __esModule: true, default: () => null } : id === "./AssessmentTopBar" && filename.endsWith("AssessmentDashboard.tsx")
+    ? { __esModule: true, default: () => null, AssessmentBarTab: () => null, AssessmentBarButton: () => null }
+    : id === "@/components" ? { Modal: () => null }
     : id.startsWith("@/") ? load(resolve(sourceRoot, id.slice(2)))
     : id.startsWith(".") ? load(resolve(dirname(filename), id)) : require(id);
   const { outputText } = ts.transpileModule(readFileSync(filename, "utf8"), {
@@ -70,12 +72,12 @@ test("Home's completed-draft action renders submission controls at its destinati
       createElement(Dashboard, {
         assessment, model, practiceSteps, formData: hydrateQuestionResponses(assessment.questionEvaluations), evidenceFiles: new Map(),
         routeContext, activeTab: routeContext?.tab ?? "overview", teamPanel,
-        canReview: !shared, readOnly: shared, completed: false, changesRequested: false, isLeaving: false, isPreparingReview: false,
+        canReview: !shared, requiredComplete: true, readOnly: shared, completed: false, changesRequested: false, isPreparingReview: false,
         error: null, saveStatus: "saved", saveError: null, respondentUpdatedResponseKeys: new Set(), tourInvitation: null,
-        onStartTour: noOp, onDismissTourInvitation: noOp, onTabChange: noOp, onDimensionSelect: noOp, onLeave: noOp,
-        onReview: noOp, onRetrySave: noOp, onInputChange: noOp, onClearAnswer: noOp, onEvidenceItemsChange: noOp,
+        onStartTour: noOp, onDismissTourInvitation: noOp, onTabChange: noOp,
+        onReview: noOp, onSubmitShared: noOp, onRetrySave: noOp, onInputChange: noOp, onClearAnswer: noOp, onEvidenceItemsChange: noOp,
       }),
     }));
-    assert.match(html, shared ? />Submit for the team<\/button>/ : />Review assessment<\/span>/);
+    assert.match(html, shared ? />Submit for the team<\/button>/ : />Review and submit<\/span>/);
   }
 });

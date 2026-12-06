@@ -6,13 +6,15 @@ import test from "node:test";
 import type {
   AssessmentData,
   MaturityModel,
+  QuestionEvaluationResponse,
 } from "../../../../src/api/types.ts";
 import type { AssessmentPracticeStep } from "../../../../src/app/assessment/AssessmentStep.tsx";
 import {
   buildAssessmentDashboardSummary,
-  findDimensionEntryPractice,
+  buildDashboardDimensions,
+  findContinuePractice,
   formatAssessmentTitle,
-  getAssessmentJourneyStage,
+  getAssessmentStage,
 } from "../../../../src/app/assessment/assessmentDashboard.ts";
 const l06Messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
 const ta = createTranslator({ locale: "en", messages: l06Messages, namespace: "assessment" });
@@ -52,6 +54,7 @@ const practice = {
   questions: [questionOne, evidenceQuestion, dependentQuestion],
 };
 const module = {
+  id: 7,
   code: "M1",
   name: "Control module",
   practices: [practice],
@@ -84,7 +87,7 @@ const suppliedEvidence = new Map([
     [
       {
         id: "evidence-link",
-        practiceId: evidenceQuestion.id,
+        practiceId: practice.id,
         type: "link" as const,
         description: "",
         file: null,
@@ -240,28 +243,77 @@ test("counts ordinary answers and excludes dependencies disabled by a No answer"
   assert.equal(summary.dimensions[0].requiredComplete, true);
 });
 
-test("derives the journey stage from assessment activity and review readiness", () => {
-  const untouched = buildAssessmentDashboardSummary(
-    model,
-    steps,
-    {},
-    emptyEvidence
-  );
-  const active = buildAssessmentDashboardSummary(
-    model,
-    steps,
-    {
-      D1_M1_10_100: 1,
-    },
-    emptyEvidence
-  );
-
-  assert.equal(getAssessmentJourneyStage(untouched, false), "overview");
-  assert.equal(getAssessmentJourneyStage(active, false), "questions");
-  assert.equal(getAssessmentJourneyStage(active, true), "review");
+test("names the assessment stage in the words Home uses", () => {
+  assert.equal(getAssessmentStage({ status: "DRAFT", isCompleted: false }, false), "answering");
+  assert.equal(getAssessmentStage({ status: "DRAFT", isCompleted: false }, true), "ready");
+  assert.equal(getAssessmentStage({ status: "CHANGES_REQUESTED", isCompleted: false }, true), "changes");
+  assert.equal(getAssessmentStage({ status: "PENDING_REVIEW", isCompleted: false }, true), "review");
+  assert.equal(getAssessmentStage({ status: "COMPLETED", isCompleted: true }, true), "results");
 });
 
-test("opens a completed dimension at its first unresolved optional practice", () => {
+test("counts answered practices per module and dimension, and open reviewer requests", () => {
+  const untouched = buildDashboardDimensions(model, steps, {}, emptyEvidence);
+  assert.equal(untouched[0].modules[0].answeredPractices, 0);
+  assert.equal(untouched[0].totalPractices, 1);
+
+  const answered = buildDashboardDimensions(model, steps, { D1_M1_10_100: 0, D1_M1_10_101: 1 }, suppliedEvidence);
+  assert.equal(answered[0].answeredPractices, 1);
+
+  const flagged = buildDashboardDimensions(model, steps, {}, emptyEvidence, {
+    D1_M1_10_100: { responseKey: "D1_M1_10_100", questionId: 100, validationStatus: "FLAGGED" },
+    D1_M1_10_101: { responseKey: "D1_M1_10_101", questionId: 101, validationStatus: "FLAGGED" },
+  }, new Set(["D1_M1_10_101"]));
+  assert.equal(flagged[0].modules[0].changesLeft, 1);
+  assert.equal(flagged[0].modules[0].changesMade, 1);
+  assert.equal(flagged[0].changesLeft, 1);
+});
+
+test("continues with the next practice that has a reviewer request while changes are requested", () => {
+  const evaluations: Record<string, QuestionEvaluationResponse> = {
+    D1_M1_10_100: { responseKey: "D1_M1_10_100", questionId: 100, validationStatus: "FLAGGED" },
+  };
+  assert.equal(findContinuePractice(steps, { formData: {}, evidenceByField: emptyEvidence, questionEvaluations: evaluations, changesRequested: true })?.key, "practice-10");
+  assert.equal(findContinuePractice(steps, { formData: { D1_M1_10_100: 0, D1_M1_10_101: 1 }, evidenceByField: suppliedEvidence, questionEvaluations: evaluations,
+    respondentUpdatedResponseKeys: new Set(["D1_M1_10_100"]), changesRequested: true }), null);
+});
+
+test("corrections continue with required answers or evidence after every reviewer request is addressed", () => {
+  const evaluations: Record<string, QuestionEvaluationResponse> = {
+    D1_M1_10_100: { responseKey: "D1_M1_10_100", questionId: 100, validationStatus: "FLAGGED", respondentUpdated: true },
+  };
+  for (const [formData, evidenceByField] of [
+    [{}, suppliedEvidence],
+    [{ D1_M1_10_100: 0, D1_M1_10_101: 1 }, emptyEvidence],
+  ] as const) {
+    assert.equal(findContinuePractice(steps, {
+      formData, evidenceByField, questionEvaluations: evaluations, changesRequested: true,
+    })?.key, "practice-10");
+  }
+});
+
+test("Continue skips unassigned and locked modules while retaining eligible work", () => {
+  const secondStep: AssessmentPracticeStep = {
+    ...steps[0], key: "practice-20", module: { ...module, id: 8, code: "M2" }, practice: { ...practice, id: 20 },
+  };
+  const options = { formData: {}, evidenceByField: emptyEvidence };
+  assert.equal(findContinuePractice([...steps, secondStep], { ...options, moduleIds: new Set([8]) }), secondStep);
+  assert.equal(findContinuePractice([...steps, secondStep], { ...options, isLocked: step => step.module.id === 7 }), secondStep);
+  assert.equal(findContinuePractice([...steps, secondStep], { ...options, moduleIds: new Set() }), null);
+  assert.equal(findContinuePractice([...steps, secondStep], { ...options, moduleIds: new Set([99]) }), null);
+  assert.equal(findContinuePractice([...steps, secondStep], { ...options, moduleIds: new Set([7]), isLocked: () => true }), null);
+});
+
+test("corrections prioritize outstanding reviewer requests over other incomplete practices", () => {
+  const secondStep: AssessmentPracticeStep = { ...steps[0], key: "practice-20", practice: { ...practice, id: 20 } };
+  const evaluations: Record<string, QuestionEvaluationResponse> = {
+    D1_M1_20_100: { responseKey: "D1_M1_20_100", questionId: 100, validationStatus: "FLAGGED" },
+  };
+  assert.equal(findContinuePractice([...steps, secondStep], {
+    formData: {}, evidenceByField: emptyEvidence, questionEvaluations: evaluations, changesRequested: true,
+  }), secondStep);
+});
+
+test("continues with the first untouched optional practice once required items are complete", () => {
   const optionalPractice = {
     id: 20,
     code: "P2",
@@ -293,14 +345,15 @@ test("opens a completed dimension at its first unresolved optional practice", ()
   };
 
   assert.equal(
-    findDimensionEntryPractice(
-      dimension,
-      reviewSteps,
-      data,
-      suppliedEvidence
-    )?.key,
+    findContinuePractice(reviewSteps, {
+      formData: data,
+      evidenceByField: suppliedEvidence,
+    })?.key,
     "practice-20"
   );
+  assert.equal(findContinuePractice(reviewSteps, {
+    formData: data, evidenceByField: suppliedEvidence, changesRequested: true,
+  }), null, "corrections do not require untouched optional practices");
 });
 
 test("formats the workspace title without duplicating the assessment suffix", () => {

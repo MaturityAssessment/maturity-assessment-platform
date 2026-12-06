@@ -3,8 +3,8 @@ import { createTranslator } from "next-intl";
 import assert from "node:assert/strict";
 import { readFileSync as readMessages } from "node:fs";
 import test from "node:test";
-import type { AssessmentLog } from "../../../../src/api/types.ts";
-import { describeAssessmentLog, formatLogValue } from "../../../../src/app/assessment/assessmentLogs.ts";
+import type { AssessmentLog, MaturityModel } from "../../../../src/api/types.ts";
+import { describeAssessmentLog, formatLogValue, summarizeTeamActivity } from "../../../../src/app/assessment/assessmentLogs.ts";
 const l06Messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
 const ta = createTranslator({ locale: "en", messages: l06Messages, namespace: "assessment" });
 
@@ -118,4 +118,85 @@ test("lifecycle milestones distinguish creation, status changes, and ordinary ed
   assert.equal(logStatusTransition(ta, { ...log, action: "ASSESSMENT_RESET", beforeValue: "DRAFT", afterValue: "DRAFT" }), "Draft");
   assert.equal(isLifecycleLog({ ...log, action: "ASSESSMENT_STATUS_CHANGED" }), true);
   assert.equal(logActivityViews.length, 5);
+});
+
+const activityModel: MaturityModel = {
+  id: 1, name: "Security", description: "", isActive: true,
+  dimensions: [{ id: "D1", name: "Controls", description: "", modules: [
+    { id: 7, code: "M1", name: "Access", practices: [
+      { id: 10, name: "Policy", questions: [{ id: 1001, type: "boolean", text: "Policy?", weight: 1, help: "" }] },
+    ] },
+    { id: 8, code: "M2", name: "Recovery", practices: [
+      { id: 20, name: "Backups", questions: [{ id: 2001, type: "boolean", text: "Backups?", weight: 1, help: "" }] },
+    ] },
+  ] }],
+};
+const activityLog = (id: number, patch: Partial<AssessmentLog> = {}): AssessmentLog => ({
+  ...log, id, occurredAt: `2026-12-06T16:00:0${id}Z`, ...patch,
+});
+
+test("team activity combines answer and evidence edits within the same module, keeping the latest time", () => {
+  const newest = activityLog(3);
+  const items = summarizeTeamActivity(ta, [newest,
+    activityLog(2, { action: "EVIDENCE_ADDED", targetType: "EVIDENCE", targetId: 77, afterValue: { practiceId: 10 } }),
+    activityLog(1, { action: "EVIDENCE_REMOVED", targetType: "EVIDENCE", targetId: 78, afterValue: null, beforeValue: { practiceId: 10 } }),
+  ], activityModel);
+  assert.deepEqual(items, [{ id: newest.id, actorUserId: 7, text: "Maria worked on Access.", occurredAt: newest.occurredAt }]);
+});
+
+test("team activity retains evidence changes from another module", () => {
+  const items = summarizeTeamActivity(ta, [activityLog(3),
+    activityLog(2, { action: "EVIDENCE_ADDED", targetType: "EVIDENCE", targetId: 77, afterValue: { practiceId: 20 } }),
+    activityLog(1, { action: "ASSESSMENT_CREATED", targetType: "ASSESSMENT", targetId: 23 }),
+  ], activityModel);
+  assert.deepEqual(items.map(item => item.text), [
+    "Maria worked on Access.", "Maria worked on Recovery.", "Maria created the assessment.",
+  ]);
+});
+
+test("team activity groups by module identity even when two modules share a name", () => {
+  const sameNames: MaturityModel = { ...activityModel, dimensions: activityModel.dimensions.map(dimension => ({
+    ...dimension, modules: dimension.modules.map(module => ({ ...module, name: "Controls" })),
+  })) };
+  const items = summarizeTeamActivity(ta, [activityLog(2), activityLog(1, { targetId: 2001 })], sameNames);
+  assert.deepEqual(items.map(item => item.id), [2, 1]);
+});
+
+test("unresolved activity stays separate instead of disappearing into a known module", () => {
+  for (const patch of [
+    { action: "EVIDENCE_ADDED", targetType: "EVIDENCE", targetId: 77, afterValue: { practiceId: 9999 } },
+    { targetId: 9999 },
+  ]) {
+    const unresolved = activityLog(1, patch);
+    const items = summarizeTeamActivity(ta, [activityLog(2), unresolved], activityModel);
+    assert.equal(items.length, 2);
+    assert.equal(items[1].text, describeAssessmentLog(ta, unresolved));
+  }
+});
+
+test("evidence activity uses the last known practice for deletions or unrecognized current metadata", () => {
+  for (const afterValue of [null, "legacy metadata", { practiceId: 9999 }]) {
+    const items = summarizeTeamActivity(ta, [activityLog(1, {
+      action: "EVIDENCE_REMOVED", targetType: "EVIDENCE", targetId: 77,
+      afterValue, beforeValue: { practiceId: 20 },
+    })], activityModel);
+    assert.equal(items[0].text, "Maria worked on Recovery.");
+  }
+});
+
+test("team activity preserves different actors and lifecycle boundaries, and limits the resulting items", () => {
+  const logs = [activityLog(4), activityLog(3, { actorUserId: 8, actorName: "Rui" }),
+    activityLog(2, { action: "ASSESSMENT_SUBMITTED", targetType: "ASSESSMENT", targetId: 23 }), activityLog(1)];
+  assert.deepEqual(summarizeTeamActivity(ta, logs, activityModel, 10).map(item => item.id), [4, 3, 2, 1]);
+  assert.deepEqual(summarizeTeamActivity(ta, logs, activityModel).map(item => item.id), [4, 3, 2]);
+  assert.deepEqual(summarizeTeamActivity(ta, logs, activityModel, 0), []);
+  assert.deepEqual(summarizeTeamActivity(ta, [], activityModel), []);
+});
+
+test("repeated administrative actions collapse only for the same actor and target", () => {
+  const patch = { action: "MODULE_ASSIGNEES_CHANGED", targetType: "MODULE", targetId: 7 };
+  const items = summarizeTeamActivity(ta, [activityLog(4, patch), activityLog(3, patch),
+    activityLog(2, { ...patch, targetId: 8 }), activityLog(1, { ...patch, actorUserId: 8 }),
+  ], activityModel);
+  assert.deepEqual(items.map(item => item.id), [4, 2, 1]);
 });

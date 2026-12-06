@@ -448,7 +448,7 @@ function InviteDialog({ assessment, onClose, onInvited }: { assessment: Assessme
   </Modal>;
 }
 
-function DetailsDialog({ assessment, onClose, onSaved }: { assessment: AssessmentResponse; onClose: () => void; onSaved: (assessment: AssessmentResponse) => void }) {
+export function DetailsDialog({ assessment, onClose, onSaved }: { assessment: AssessmentResponse; onClose: () => void; onSaved: (assessment: AssessmentResponse) => void }) {
   const ta = useTranslations("assessment");
   const errors = useTranslations("errors");
   const [name, setName] = useState(assessment.name || ""); const [context, setContext] = useState(assessment.context || "");

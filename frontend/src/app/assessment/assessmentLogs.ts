@@ -1,4 +1,4 @@
-import type { AssessmentLog, Question } from "@/api/types";
+import type { AssessmentLog, MaturityModel, Module, Question } from "@/api/types";
 import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
 import type { useFormatter } from "next-intl";
 import { formatCalendarDate } from "./assessmentDates.ts";
@@ -205,4 +205,55 @@ export function logStatusTransition(ta: AssessmentTranslator, log: AssessmentLog
   const before = status(log.beforeValue), after = status(log.afterValue);
   if (log.action === "ASSESSMENT_CREATED") return after ? ta("logCreatedStatus", { status: after }) : ta("created");
   return before && after && before !== after ? `${before} → ${after}` : after || before || ta("lifecycle");
+}
+
+export type TeamActivityItem = { id: number; actorUserId: number; text: string; occurredAt: string };
+const workActions = new Set(["ANSWER_ADDED", "ANSWER_CHANGED", "ANSWER_REMOVED", "JUSTIFICATION_CHANGED",
+  "REVIEW_UPDATE_CONFIRMED", "EVIDENCE_ADDED", "EVIDENCE_CHANGED", "EVIDENCE_REMOVED"]);
+
+/**
+ * Latest activity in plain words, newest first. A person's run of answer and evidence changes
+ * collapses into one "worked on <module>" line, so the list shows who did what, not every keystroke.
+ */
+export function summarizeTeamActivity(ta: AssessmentTranslator, logs: AssessmentLog[],
+  model: MaturityModel, limit = 3): TeamActivityItem[] {
+  const moduleByQuestion = new Map<number, Module>();
+  const moduleByPractice = new Map<number, Module>();
+  for (const dimension of model.dimensions) {
+    for (const maturityModule of dimension.modules) {
+      for (const practice of maturityModule.practices) {
+        if (practice.id != null) moduleByPractice.set(practice.id, maturityModule);
+        for (const question of practice.questions) {
+          if (question.id != null) moduleByQuestion.set(question.id, maturityModule);
+        }
+      }
+    }
+  }
+  const findModule = (log: AssessmentLog) => {
+    if (log.targetType === "QUESTION") return moduleByQuestion.get(log.targetId);
+    if (log.targetType !== "EVIDENCE") return undefined;
+    // Removed evidence has only its previous metadata; prefer the current practice when present.
+    for (const value of [log.afterValue, log.beforeValue]) {
+      if (!value || typeof value !== "object" || !("practiceId" in value)) continue;
+      const maturityModule = moduleByPractice.get(Number(value.practiceId));
+      if (maturityModule) return maturityModule;
+    }
+    return undefined;
+  };
+  const items: (TeamActivityItem & { module?: Module; action: string; target: string })[] = [];
+  for (const log of logs) {
+    const actor = log.actorName?.trim() || log.actorEmail || (log.actorRole === "EVALUATOR" ? ta("evaluator") : ta("respondent"));
+    const maturityModule = findModule(log);
+    const target = `${log.targetType}:${log.targetId}`;
+    const last = items.at(-1);
+    const sameActor = last?.actorUserId === log.actorUserId;
+    if (sameActor && workActions.has(log.action) && maturityModule && last?.module === maturityModule) continue;
+    // Repeated changes to the same thing, such as reassigning a module twice, read as one.
+    if (sameActor && last?.action === log.action && last.target === target) continue;
+    if (items.length === limit) break;
+    items.push(workActions.has(log.action) && maturityModule
+      ? { id: log.id, actorUserId: log.actorUserId, text: ta("activityWorkedOn", { actor, module: maturityModule.name }), occurredAt: log.occurredAt, module: maturityModule, action: log.action, target }
+      : { id: log.id, actorUserId: log.actorUserId, text: describeAssessmentLog(ta, log), occurredAt: log.occurredAt, action: log.action, target });
+  }
+  return items.map(({ id, actorUserId, text, occurredAt }) => ({ id, actorUserId, text, occurredAt }));
 }

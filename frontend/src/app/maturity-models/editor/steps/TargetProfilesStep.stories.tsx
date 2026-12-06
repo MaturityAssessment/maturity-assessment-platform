@@ -45,9 +45,9 @@ function RespondentExample() {
   return <>
     <AssessmentDashboard model={model} practiceSteps={buildPracticeSteps(model)} formData={{}} evidenceFiles={new Map()} activeTab="overview"
       assessment={{ id: 41, status: "DRAFT", profiling: selected, createdAt: "2026-11-22", overallAverage: 0, overallMaturityLevel: "", isCompleted: false }}
-      onEditProfiling={() => setOpen(true)} isLeaving={false} isPreparingReview={false} canReview={false} error={null} saveStatus="saved" saveError={null}
+      onEditProfiling={() => setOpen(true)} isPreparingReview={false} canReview={false} error={null} saveStatus="saved" saveError={null}
       changesRequested={false} completed={false} respondentUpdatedResponseKeys={new Set()} tourInvitation={null}
-      onStartTour={noOp} onDismissTourInvitation={noOp} onTabChange={noOp} onDimensionSelect={noOp} onLeave={noOp} onReview={noOp}
+      onStartTour={noOp} onDismissTourInvitation={noOp} onTabChange={noOp} onReview={noOp}
       onRetrySave={noOp} onInputChange={noOp} onClearAnswer={noOp} onEvidenceItemsChange={noOp} />
     <AssessmentProfilingDialog open={open} config={config} answers={answers} saving={false} error={null} onChange={setAnswers} onSave={() => setOpen(false)} onDismiss={() => setOpen(false)} />
   </>;

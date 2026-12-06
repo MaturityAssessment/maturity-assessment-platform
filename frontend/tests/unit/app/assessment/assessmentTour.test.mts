@@ -59,7 +59,7 @@ test("builds the complete five-step assessment dashboard tour", () => {
   assert.match(steps[3].description, /required/i);
   assert.match(steps[3].description, /review/i);
   assert.match(steps[3].description, /submitting/i);
-  assert.match(steps[4].description, /Continue Later/i);
+  assert.match(steps[4].description, /My assessments/i);
   assertTourContent(steps);
 });
 
@@ -84,7 +84,7 @@ test("uses safe leave instructions for campaign respondents", () => {
   assert.match(leaveStep.description, /all changes are saved/i);
   assert.match(leaveStep.description, /close this tab/i);
   assert.match(leaveStep.description, /invitation link/i);
-  assert.doesNotMatch(leaveStep.description, /Continue Later/i);
+  assert.doesNotMatch(leaveStep.description, /My assessments/i);
 });
 
 test("matches leave guidance to completed and changes-requested dashboards", () => {
@@ -111,14 +111,14 @@ test("matches leave guidance to completed and changes-requested dashboards", () 
     showAutosave: false,
   }).at(-1)!;
 
-  assert.match(completedUserLeave.description, /Back to assessments/i);
+  assert.match(completedUserLeave.description, /My assessments/i);
   assert.doesNotMatch(completedUserLeave.description, /saving/i);
-  assert.match(changesRequestedLeave.description, /Back to assessments/i);
+  assert.match(changesRequestedLeave.description, /My assessments/i);
   assert.match(changesRequestedLeave.description, /saves/i);
   assert.match(completedCampaignLeave.description, /complete/i);
   assert.match(completedCampaignLeave.description, /close this tab/i);
   assert.doesNotMatch(completedCampaignLeave.description, /save indicator/i);
-  assert.match(submittedUserLeave.description, /Continue Later/i);
+  assert.match(submittedUserLeave.description, /My assessments/i);
   assert.match(submittedUserLeave.description, /no unsaved answers/i);
 });
 
@@ -356,7 +356,7 @@ test("blocks invitations until every shared readiness gate is clear", () => {
 test("provides concise contextual invitation copy for each assessment view", () => {
   assert.match(
     getAssessmentTourInvitationContent(ta, "dashboard").description,
-    /autosave/i
+    /what needs you/i
   );
   assert.match(
     getAssessmentTourInvitationContent(ta, "module").description,
