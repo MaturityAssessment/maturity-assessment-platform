@@ -29,7 +29,7 @@ export default function ModelRepositoryHeader({
       >
         <Link
           href="/maturity-models"
-          className="rounded px-1 py-0.5 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          className="rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
         >
           {t("models.title")}
         </Link>
@@ -38,7 +38,7 @@ export default function ModelRepositoryHeader({
           <>
             <Link
               href={`/maturity-models/${modelRootId}`}
-              className="max-w-[22rem] truncate rounded px-1 py-0.5 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+              className="max-w-[22rem] truncate rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
             >
               {model.name}
             </Link>
@@ -46,13 +46,13 @@ export default function ModelRepositoryHeader({
               className="h-3.5 w-3.5 shrink-0"
               aria-hidden="true"
             />
-            <span className="text-indigo-600" aria-current="page">
+            <span className="text-portal-action" aria-current="page">
               v{version}
             </span>
           </>
         ) : (
           <span
-            className="truncate text-indigo-600"
+            className="truncate text-portal-action"
             aria-current="page"
             title={model.name}
           >

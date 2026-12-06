@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/context";
+import { PortalProvider } from "@/components/navigation/PortalProvider";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 
@@ -28,9 +29,11 @@ export default async function RootLayout({
         </a>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <AuthProvider>
-            <main id="main-content" tabIndex={-1} className="outline-none">
-              {children}
-            </main>
+            <PortalProvider>
+              <main id="main-content" tabIndex={-1} className="outline-none">
+                {children}
+              </main>
+            </PortalProvider>
           </AuthProvider>
         </NextIntlClientProvider>
       </body>

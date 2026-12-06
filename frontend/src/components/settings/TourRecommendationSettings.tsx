@@ -59,9 +59,9 @@ export default function TourRecommendationSettings({ onPendingChange }: {
           aria-describedby={`${id}-description`}
           onClick={() => void toggle()}
           disabled={pending || !user}
-          className="-my-2 inline-flex h-11 w-11 shrink-0 items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
+          className="-my-2 inline-flex h-11 w-11 shrink-0 items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
         >
-          <span className={cn("inline-flex h-6 w-11 items-center rounded-full p-0.5 transition-colors motion-reduce:transition-none", enabled ? "bg-indigo-600" : "bg-slate-300")}>
+          <span className={cn("inline-flex h-6 w-11 items-center rounded-full p-0.5 transition-colors motion-reduce:transition-none", enabled ? "bg-portal-action" : "bg-slate-300")}>
             <span className={cn("h-5 w-5 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none", enabled ? "translate-x-5" : "translate-x-0")} />
           </span>
         </button>

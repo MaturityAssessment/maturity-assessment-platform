@@ -13,11 +13,14 @@ import useModelAssessmentStart from "./useModelAssessmentStart";
 import useMaturityModelCatalog from "./useMaturityModelCatalog";
 import { AlertNotification, PageLoading, SideNavbar } from "@/components";
 import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
+import { useNavigationPortal } from "@/components/navigation/PortalProvider";
 
 export default function MaturityModelsPage() {
   const t = useTranslations();
   const router = useRouter();
   const catalog = useMaturityModelCatalog();
+  const { portal } = useNavigationPortal();
+  const canCreateInView = catalog.canManage && portal.id === "studio";
   const assessmentStart = useModelAssessmentStart();
 
   const handleModelClick = (modelId: number) => {
@@ -55,7 +58,7 @@ export default function MaturityModelsPage() {
               <>
                 <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
+                    <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-portal-action">
                       {t("navigation.modelLibrary")}
                     </p>
                     <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
@@ -65,7 +68,7 @@ export default function MaturityModelsPage() {
                       {t("models.catalogDescription")}
                     </p>
                   </div>
-                  {catalog.canManage && (
+                  {canCreateInView && (
                     <ModelCatalogActions
                       canCreate={catalog.canCreate}
                       onCreate={() => router.push("/maturity-models/new")}
@@ -74,7 +77,7 @@ export default function MaturityModelsPage() {
                 </header>
                 <ModelLibraryTabs current="/maturity-models" />
 
-                {catalog.canManage &&
+                {canCreateInView &&
                   !catalog.domainsLoadFailed &&
                   catalog.domains.length === 0 && (
                     <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
@@ -98,6 +101,7 @@ export default function MaturityModelsPage() {
                     groups={catalog.modelGroups}
                     domains={catalog.domains}
                     canManage={catalog.canManage}
+                    canCreate={canCreateInView && catalog.canCreate}
                     checkingModelId={assessmentStart.checkingModelId}
                     onOpen={handleModelClick}
                     onStart={assessmentStart.startAssessment}

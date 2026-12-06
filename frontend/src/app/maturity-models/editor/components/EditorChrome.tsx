@@ -79,9 +79,9 @@ export default function EditorChrome({
               aria-selected={active}
               title={t(`${item.id}StepDescription`)}
               onClick={() => onStepChange(item.id)}
-              className={`relative shrink-0 rounded-t-md px-1.5 pb-3 pt-1 text-sm font-semibold transition focus:outline-none focus-visible:bg-indigo-50 focus-visible:text-indigo-700 ${
+              className={`relative shrink-0 rounded-t-md px-1.5 pb-3 pt-1 text-sm font-semibold transition focus:outline-none focus-visible:bg-portal-50 focus-visible:text-portal-700 ${
                 active
-                  ? "text-indigo-700 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-indigo-600"
+                  ? "text-portal-700 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-portal-action"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >

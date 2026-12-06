@@ -45,7 +45,7 @@ export default function TopNavbar({
               href={backButton.href}
               aria-label={backButton.label ?? t("goBack")}
               title={backButton.label ?? t("goBack")}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Link>

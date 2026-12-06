@@ -74,7 +74,7 @@ export function AssessmentIcon({
   }
   return (
     <span
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-portal-50 text-portal-action"
       aria-hidden="true"
     >
       <ClipboardList className="h-5 w-5" strokeWidth={1.9} />
@@ -156,7 +156,7 @@ export function ProgressResult({
     >
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
         <div
-          className="h-full rounded-full bg-indigo-600"
+          className="h-full rounded-full bg-portal-action"
           style={{ width: `${assessment.progress}%` }}
         />
       </div>
@@ -188,7 +188,7 @@ export function EmptyState({
       {href && action && (
         <Link
           href={href}
-          className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-800"
+          className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-portal-action hover:text-portal-800"
         >
           {action}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

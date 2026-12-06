@@ -142,16 +142,16 @@ export default function AssessmentsPanel({
           role="tab"
           aria-selected={activeMode === "NORMAL"}
           onClick={() => setActiveMode("NORMAL")}
-          className={`relative pb-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
+          className={`relative pb-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300 ${
             activeMode === "NORMAL"
-              ? "text-indigo-700 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-indigo-600"
+              ? "text-portal-700 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-portal-action"
               : "text-slate-500 hover:text-slate-800"
           }`}
         >
           {t("admin.normalAssessments")}
           <span
             className={`ml-2 tabular-nums ${
-              activeMode === "NORMAL" ? "text-indigo-500" : "text-slate-400"
+              activeMode === "NORMAL" ? "text-portal-500" : "text-slate-400"
             }`}
           >
             {format.number(normalItems.length)}
@@ -162,9 +162,9 @@ export default function AssessmentsPanel({
           role="tab"
           aria-selected={activeMode === "CAMPAIGN"}
           onClick={() => setActiveMode("CAMPAIGN")}
-          className={`relative pb-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
+          className={`relative pb-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300 ${
             activeMode === "CAMPAIGN"
-              ? "text-indigo-700 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-indigo-600"
+              ? "text-portal-700 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-portal-action"
               : "text-slate-500 hover:text-slate-800"
           }`}
         >
@@ -172,7 +172,7 @@ export default function AssessmentsPanel({
           <span
             className={`ml-2 tabular-nums ${
               activeMode === "CAMPAIGN"
-                ? "text-indigo-500"
+                ? "text-portal-500"
                 : "text-slate-400"
             }`}
           >
@@ -194,13 +194,13 @@ export default function AssessmentsPanel({
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={t("admin.searchAssessmentsPlaceholder")}
-            className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-portal-400 focus:ring-2 focus:ring-portal-100"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
               aria-label={t("common.actions.clearSearch")}
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -214,7 +214,7 @@ export default function AssessmentsPanel({
             aria-label={t("admin.filterStatus")}
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
-            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-portal-400 focus:ring-2 focus:ring-portal-100"
           >
             <option value="all">{t("common.allStatuses")}</option>
             <option value="draft">{t("assessment.draft")}</option>
@@ -233,7 +233,7 @@ export default function AssessmentsPanel({
           <button
             type="button"
             onClick={clearFilters}
-            className="font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="font-semibold text-portal-action hover:text-portal-800 focus:outline-none focus:ring-2 focus:ring-portal-300"
           >
             {t("common.actions.clearFilters")}
           </button>
@@ -260,7 +260,7 @@ export default function AssessmentsPanel({
             <button
               type="button"
               onClick={clearFilters}
-              className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+              className="mt-4 text-sm font-semibold text-portal-action hover:text-portal-800 focus:outline-none focus:ring-2 focus:ring-portal-300"
             >
               {t("common.actions.clearFilters")}
             </button>
@@ -375,7 +375,7 @@ export default function AssessmentsPanel({
                             type="button"
                             onClick={() => onReview(assessment.id)}
                             disabled={deleting}
-                            className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:opacity-50"
+                            className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-portal-action transition hover:bg-portal-50 focus:outline-none focus:ring-2 focus:ring-portal-300 disabled:opacity-50"
                           >
                             {t("admin.review")}
                           </button>
@@ -385,7 +385,7 @@ export default function AssessmentsPanel({
                             type="button"
                             onClick={() => onOpen(assessment.id)}
                             disabled={deleting}
-                            className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:opacity-50"
+                            className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-portal-action transition hover:bg-portal-50 focus:outline-none focus:ring-2 focus:ring-portal-300 disabled:opacity-50"
                           >
                             {t("admin.viewResults")}
                           </button>

@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { createFormatter, createTranslator } from "next-intl";
 import en from "../../../../messages/en.json" with { type: "json" };
+import { currentPortal, navigationPortals } from "../../../../src/components/navigation/sidebarNavigation.ts";
 
 const require = createRequire(import.meta.url);
 const sourceRoot = fileURLToPath(new URL("../../../../src/", import.meta.url));
@@ -46,6 +47,11 @@ function harness(role: "USER" | "CURATOR" | "ADMIN" = "USER") {
       if (id === "next/image") return ({ src, priority, ...props }: any) => React.createElement("img", { ...props, src: src.src });
       if (id === "next/navigation") return { useRouter: () => ({ push: (href: string) => pushes.push(href) }), usePathname: () => "/dashboard" };
       if (id === "@/context") return { useAuth: () => ({ user: { role, organizationName: "IST-MEIC" } }) };
+      if (id === "./PortalProvider") return { useNavigationPortal: () => {
+        const t = createTranslator({ locale: "en", messages: en, namespace: "navigation" });
+        const portals = navigationPortals({ role, organizationName: "IST-MEIC" }, t);
+        return { portals, portal: currentPortal(portals, "/dashboard") };
+      } };
       if (id === "./UserMenu") return () => null;
       if (id === "@/api/axios") return { default: { get: async () => ({ data: [] }) } };
       if (/\.(png|svg)$/.test(id)) return { src: id };

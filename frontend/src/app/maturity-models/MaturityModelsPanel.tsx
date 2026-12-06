@@ -58,13 +58,13 @@ function SortableHeader({
       <button
         type="button"
         onClick={() => onSort(sortKey)}
-        className="group/sort inline-flex items-center gap-1.5 rounded py-1 text-left transition hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+        className="group/sort inline-flex items-center gap-1.5 rounded py-1 text-left transition hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-portal-300"
       >
         {label}
         <SortIcon
           className={`h-3.5 w-3.5 ${
             isActive
-              ? "text-indigo-600"
+              ? "text-portal-action"
               : "text-slate-300 group-hover/sort:text-slate-500"
           }`}
           aria-hidden="true"
@@ -78,6 +78,7 @@ export default function MaturityModelsPanel({
   groups,
   domains,
   canManage,
+  canCreate,
   checkingModelId,
   onOpen,
   onStart,
@@ -85,6 +86,7 @@ export default function MaturityModelsPanel({
   groups: MaturityModelGroup[];
   domains: Domain[];
   canManage: boolean;
+  canCreate: boolean;
   checkingModelId: number | null;
   onOpen: (modelId: number) => void;
   onStart: (model: MaturityModelSummary) => void;
@@ -192,12 +194,12 @@ export default function MaturityModelsPanel({
         <EmptyState
           title={canManage ? t("models.empty") : t("models.noActiveModels")}
           description={
-            canManage
+            canCreate
               ? t("models.createStructure")
               : t("models.noModelsForAssessment")
           }
-          href={canManage ? "/maturity-models/new" : undefined}
-          action={canManage ? t("models.create") : undefined}
+          href={canCreate ? "/maturity-models/new" : undefined}
+          action={canCreate ? t("models.create") : undefined}
         />
       ) : (
         <>
@@ -213,13 +215,13 @@ export default function MaturityModelsPanel({
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={t("models.search")}
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-portal-400 focus:ring-2 focus:ring-portal-100"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
                   aria-label={t("common.actions.clearSearch")}
                 >
                   <X className="h-4 w-4" />
@@ -240,7 +242,7 @@ export default function MaturityModelsPanel({
                     onChange={(event) =>
                       setStatusFilter(event.target.value as StatusFilter)
                     }
-                    className="h-10 w-full min-w-40 rounded-lg border border-slate-200 bg-white pl-9 pr-8 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-auto"
+                    className="h-10 w-full min-w-40 rounded-lg border border-slate-200 bg-white pl-9 pr-8 text-sm text-slate-700 outline-none transition focus:border-portal-400 focus:ring-2 focus:ring-portal-100 sm:w-auto"
                   >
                     <option value="all">{t("common.anyStatus")}</option>
                     <option value="active">{t("models.active")}</option>
@@ -254,7 +256,7 @@ export default function MaturityModelsPanel({
                 <select
                   value={domainFilter}
                   onChange={(event) => setDomainFilter(event.target.value)}
-                  className="h-10 w-full min-w-40 rounded-lg border border-slate-200 bg-white px-3 pr-8 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-auto"
+                  className="h-10 w-full min-w-40 rounded-lg border border-slate-200 bg-white px-3 pr-8 text-sm text-slate-700 outline-none transition focus:border-portal-400 focus:ring-2 focus:ring-portal-100 sm:w-auto"
                 >
                   <option value="all">{t("common.anyDomain")}</option>
                   {domains.map((domain) => (
@@ -275,7 +277,7 @@ export default function MaturityModelsPanel({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                className="font-semibold text-portal-action hover:text-portal-800 focus:outline-none focus:ring-2 focus:ring-portal-300"
               >
                 {t("common.actions.clearFilters")}
               </button>
@@ -291,7 +293,7 @@ export default function MaturityModelsPanel({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                className="mt-4 text-sm font-semibold text-portal-action hover:text-portal-800 focus:outline-none focus:ring-2 focus:ring-portal-300"
               >
                 {t("common.actions.clearFilters")}
               </button>
@@ -357,7 +359,7 @@ export default function MaturityModelsPanel({
                           <button
                             type="button"
                             onClick={() => onOpen(group.baseModelId)}
-                            className="flex max-w-sm items-center gap-3 text-left focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                            className="flex max-w-sm items-center gap-3 text-left focus:outline-none focus:ring-2 focus:ring-portal-300"
                           >
                             <AssessmentIcon
                               iconKey={model.domainIconKey}
@@ -365,7 +367,7 @@ export default function MaturityModelsPanel({
                               domainName={model.domainName}
                             />
                             <span className="min-w-0">
-                              <span className="block truncate text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
+                              <span className="block truncate text-sm font-semibold text-slate-900 group-hover:text-portal-700">
                                 {model.name}
                               </span>
                               <span className="mt-0.5 block truncate text-xs text-slate-500">
@@ -408,7 +410,7 @@ export default function MaturityModelsPanel({
                                 type="button"
                                 onClick={() => onStart(startModel)}
                                 disabled={checkingModelId !== null}
-                                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-wait disabled:opacity-60"
+                                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-portal-action transition hover:bg-portal-50 focus:outline-none focus:ring-2 focus:ring-portal-300 disabled:cursor-wait disabled:opacity-60"
                               >
                                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
                                 {checkingModelId === startModel.id

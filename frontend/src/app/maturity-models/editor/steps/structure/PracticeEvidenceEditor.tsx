@@ -90,7 +90,7 @@ export default function PracticeEvidenceEditor({ requirements, questions = [], o
             <p className="text-sm font-medium text-slate-800">{age == null ? t("noExpiry") : age === 0 ? t("outdatedNextDay") : t("outdatedAfter", { days: age })}</p>
             <p className="mt-0.5 text-xs text-slate-500">{custom ? t("customAge") : t("frequencyDefault")} · {t("freshnessWarningHelp")}</p>
           </div>
-          {custom && <button type="button" className="rounded px-1 py-1 text-xs font-medium text-indigo-700 hover:underline focus-visible:outline-indigo-600"
+          {custom && <button type="button" className="rounded px-1 py-1 text-xs font-medium text-portal-700 hover:underline focus-visible:outline-portal-600"
             onClick={() => update(index, { maxAgeDays: null })}>{defaultAge == null ? t("removeAge") : t("useDefaultAge", { days: defaultAge })}</button>}
         </div>
       </section>

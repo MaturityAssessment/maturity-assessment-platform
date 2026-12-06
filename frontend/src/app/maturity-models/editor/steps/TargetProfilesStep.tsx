@@ -51,7 +51,7 @@ export default function TargetProfilesStep({ document, onChange }: {
       <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="space-y-2">
           <div className="space-y-2" aria-label={t("profilesStep")}>
-            {config.profiles.map(profile => <button key={profile.id} type="button" aria-pressed={activeProfile?.id === profile.id} onClick={() => setSelectedId(profile.id)} className={"w-full rounded-lg border px-3 py-3 text-left text-sm " + (activeProfile?.id === profile.id ? "border-indigo-300 bg-indigo-50 font-semibold text-indigo-950" : "border-slate-200 text-slate-700")}>{profile.name || t("unnamedProfile")}</button>)}
+            {config.profiles.map(profile => <button key={profile.id} type="button" aria-pressed={activeProfile?.id === profile.id} onClick={() => setSelectedId(profile.id)} className={"w-full rounded-lg border px-3 py-3 text-left text-sm " + (activeProfile?.id === profile.id ? "border-portal-300 bg-portal-50 font-semibold text-portal-950" : "border-slate-200 text-slate-700")}>{profile.name || t("unnamedProfile")}</button>)}
           </div>
           <button type="button" className={button + " w-full"} disabled={config.profiles.length >= 128} onClick={() => {
             const profile: TargetProfile = { id: crypto.randomUUID(), name: "", description: "", requirements: [], expectedLevel: null };
@@ -108,7 +108,7 @@ export default function TargetProfilesStep({ document, onChange }: {
         {!config.questions.some(item => item.id === config.rootQuestionId) && <option value={config.rootQuestionId}>{t("selectFirstQuestion")}</option>}
         {config.questions.map((item, index) => <option key={item.id} value={item.id}>{index + 1}. {item.text || t("untitledQuestion")}</option>)}
       </select></label>
-      <div className="mt-5 overflow-x-auto rounded-xl border border-indigo-100 bg-indigo-50/40 p-4" aria-label={t("profilingTreeOverview")}>
+      <div className="mt-5 overflow-x-auto rounded-xl border border-portal-100 bg-portal-50/40 p-4" aria-label={t("profilingTreeOverview")}>
         <ProfilingTree config={config} questionId={config.rootQuestionId} visited={[]} />
       </div>
       <div className="mt-5 space-y-4">
@@ -145,7 +145,7 @@ export default function TargetProfilesStep({ document, onChange }: {
     <Panel title={t("tryProfiling")} description={t("tryProfilingHelp")}>
       <div className="space-y-4">
         {profilingPath(config, previewAnswers).questions.map(item => <fieldset key={item.id} className="rounded-lg border border-slate-200 p-4"><legend className="px-1 text-sm font-semibold text-slate-900">{item.text || t("untitledQuestion")}</legend><div className="flex flex-wrap gap-3">{item.options.map(answer => <label key={answer.id} className="inline-flex items-center gap-2 text-sm text-slate-700"><input type="radio" name={"preview-" + item.id} checked={previewAnswers[item.id] === answer.id} onChange={() => setPreviewAnswers(profilingPath(config, { ...previewAnswers, [item.id]: answer.id }).selection.answers)} />{answer.label || t("unnamedAnswer")}</label>)}</div></fieldset>)}
-        {profilingPath(config, previewAnswers).selection.complete && <p role="status" className="rounded-lg bg-indigo-50 p-4 text-sm font-semibold text-indigo-950">{profilingPath(config, previewAnswers).selection.profileName || t("noProfileApplies")}</p>}
+        {profilingPath(config, previewAnswers).selection.complete && <p role="status" className="rounded-lg bg-portal-50 p-4 text-sm font-semibold text-portal-950">{profilingPath(config, previewAnswers).selection.profileName || t("noProfileApplies")}</p>}
         <button type="button" className={button} onClick={() => setPreviewAnswers({})}>{t("resetProfilingPreview")}</button>
       </div>
     </Panel>
@@ -156,10 +156,10 @@ function ProfilingTree({ config, questionId, visited }: { config: TargetProfileC
   const t = useTranslations("editor");
   const current = config.questions.find(item => item.id === questionId);
   if (!current || visited.includes(questionId)) return <p className="text-sm text-rose-700">{t("profilingTreeBroken")}</p>;
-  if (visited.length > 16) return <a className="text-sm text-indigo-700 underline" href={"#profiling-question-" + questionId}>{t("continueProfiling", { text: current.text || t("untitledQuestion") })}</a>;
+  if (visited.length > 16) return <a className="text-sm text-portal-700 underline" href={"#profiling-question-" + questionId}>{t("continueProfiling", { text: current.text || t("untitledQuestion") })}</a>;
   return <div className="min-w-0 text-sm">
-    <a className="inline-block max-w-lg rounded-lg border border-indigo-200 bg-white px-3 py-2 font-semibold text-indigo-950 hover:underline" href={"#profiling-question-" + current.id}>{current.text || t("untitledQuestion")}</a>
-    <ul className="ml-3 mt-2 space-y-3 border-l-2 border-indigo-200 pl-4">
+    <a className="inline-block max-w-lg rounded-lg border border-portal-200 bg-white px-3 py-2 font-semibold text-portal-950 hover:underline" href={"#profiling-question-" + current.id}>{current.text || t("untitledQuestion")}</a>
+    <ul className="ml-3 mt-2 space-y-3 border-l-2 border-portal-200 pl-4">
       {current.options.map(answer => <li key={answer.id}>
         <p className="mb-1 text-xs font-medium text-slate-600">{answer.label || t("unnamedAnswer")} →</p>
         {answer.destination.type === "question" ? <ProfilingTree config={config} questionId={answer.destination.id ?? ""} visited={[...visited, questionId]} /> : <span className={"inline-block rounded-lg border px-3 py-2 " + (answer.destination.type === "profile" ? "border-emerald-200 bg-emerald-50 text-emerald-950" : "border-slate-200 bg-white text-slate-600")}>{answer.destination.type === "profile" ? config.profiles.find(profile => profile.id === answer.destination.id)?.name || t("missingProfile") : t("noTargetProfile")}</span>}

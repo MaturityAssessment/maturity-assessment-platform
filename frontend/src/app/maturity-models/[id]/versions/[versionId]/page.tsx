@@ -286,7 +286,7 @@ export default function MaturityModelVersionPage() {
                           )}`
                         );
                       }}
-                      className="bg-indigo-600 text-white hover:bg-indigo-700"
+                      className="bg-portal-action text-white hover:bg-portal-action-hover"
                     >
                       <Pencil aria-hidden="true" />
                       {t("models.editVersion")}
@@ -318,7 +318,7 @@ export default function MaturityModelVersionPage() {
                     )}
                     <Menu as="div" className="relative">
                       <MenuButton
-                        className="inline-flex h-8 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                        className="inline-flex h-8 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-portal-300"
                         aria-label={t("models.moreVersionActions")}
                       >
                         <Ellipsis className="h-4 w-4" aria-hidden="true" />
@@ -337,7 +337,7 @@ export default function MaturityModelVersionPage() {
                             className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 data-[focus]:bg-slate-100 disabled:opacity-50"
                           >
                             <Download
-                              className="h-4 w-4 text-slate-400 group-data-[focus]:text-indigo-600"
+                              className="h-4 w-4 text-slate-400 group-data-[focus]:text-portal-action"
                               aria-hidden="true"
                             />
                             {isDownloading

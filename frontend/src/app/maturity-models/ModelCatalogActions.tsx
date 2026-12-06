@@ -68,7 +68,7 @@ export default function ModelCatalogActions({
             ? t("models.createTitle")
             : t("models.createDomainFirst")
         }
-        className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600"
+        className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-portal-action px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-action-hover focus:outline-none focus:ring-2 focus:ring-portal-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600"
       >
         <PlusIcon className="h-5 w-5" aria-hidden="true" />
         {t("models.create")}

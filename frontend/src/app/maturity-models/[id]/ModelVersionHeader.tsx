@@ -43,19 +43,19 @@ export default function ModelVersionHeader({
       >
         <Link
           href="/maturity-models"
-          className="rounded px-1 py-0.5 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          className="rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
         >
           {t("models.title")}
         </Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <Link
           href={`/maturity-models/${modelRootId}`}
-          className="max-w-[22rem] truncate rounded px-1 py-0.5 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          className="max-w-[22rem] truncate rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
         >
           {model.name}
         </Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span className="text-indigo-600" aria-current="page">
+        <span className="text-portal-action" aria-current="page">
           {t("models.versionDetails")}
         </span>
       </nav>
@@ -80,7 +80,7 @@ export default function ModelVersionHeader({
                 <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
                   {model.name}
                 </h1>
-                <span className="inline-flex items-center rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-bold tabular-nums text-white shadow-sm ring-1 ring-inset ring-indigo-500">
+                <span className="inline-flex items-center rounded-md bg-portal-action px-2.5 py-1 text-xs font-bold tabular-nums text-white shadow-sm ring-1 ring-inset ring-portal-500">
                   v{version ?? "?"}
                 </span>
                 {isActive ? (
@@ -117,9 +117,9 @@ export default function ModelVersionHeader({
           <Link
             href={`/maturity-models/${modelRootId}/versions/${versionId}`}
             aria-current={activeTab === "overview" ? "page" : undefined}
-            className={`inline-flex items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
+            className={`inline-flex items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300 ${
               activeTab === "overview"
-                ? "border-indigo-600 text-indigo-700"
+                ? "border-portal-600 text-portal-700"
                 : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
             }`}
           >
@@ -129,9 +129,9 @@ export default function ModelVersionHeader({
           <Link
             href={`/maturity-models/${modelRootId}/versions/${versionId}?tab=structure`}
             aria-current={activeTab === "structure" ? "page" : undefined}
-            className={`inline-flex items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
+            className={`inline-flex items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300 ${
               activeTab === "structure"
-                ? "border-indigo-600 text-indigo-700"
+                ? "border-portal-600 text-portal-700"
                 : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
             }`}
           >

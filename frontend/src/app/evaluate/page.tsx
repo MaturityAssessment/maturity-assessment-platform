@@ -88,7 +88,7 @@ export default function Evaluate() {
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
             <header className="mb-8">
-              <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
+              <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-portal-action">
                 {t("workspace")}
               </p>
               <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">

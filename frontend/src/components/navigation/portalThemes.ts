@@ -13,7 +13,8 @@ export interface UserMenuAppearance {
 
 /**
  * Colour of each portal's navigation. The rail uses the 950 shade and the sidebar the 900
- * shade of the portal colour. Page content keeps indigo.
+ * shade of the portal colour. Existing brand accents in page content use the
+ * matching portal palette defined in globals.css.
  */
 export interface PortalTheme {
   /** Rail background. */

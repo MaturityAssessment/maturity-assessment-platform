@@ -12,12 +12,12 @@ export default function AdminBreadcrumb({ current }: { current: string }) {
     >
       <Link
         href="/admin"
-        className="rounded px-1 py-0.5 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+        className="rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
       >
         {t("admin.title")}
       </Link>
       <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span className="truncate text-indigo-600" aria-current="page">
+      <span className="truncate text-portal-action" aria-current="page">
         {current}
       </span>
     </nav>

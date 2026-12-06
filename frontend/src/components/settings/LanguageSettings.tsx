@@ -86,7 +86,7 @@ export default function LanguageSettings({
           }}
           disabled={pending}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="w-full rounded-md border-slate-300 text-sm text-slate-900 focus:border-indigo-500 focus:ring-indigo-500 disabled:opacity-50"
+          className="w-full rounded-md border-slate-300 text-sm text-slate-900 focus:border-portal-500 focus:ring-portal-500 disabled:opacity-50"
         >
           {SUPPORTED_LOCALES.map((value) => <option key={value} value={value} lang={value}>{LANGUAGE_NAMES[value]}</option>)}
         </select>

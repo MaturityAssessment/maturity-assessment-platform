@@ -20,7 +20,7 @@ interface UserMenuProps {
 const RESOURCES_HREF: string | null = null;
 
 const menuItemClass =
-  "flex min-h-10 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm text-slate-900 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-300";
+  "flex min-h-10 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm text-slate-900 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-portal-300";
 
 export default function UserMenu({ variant = "top", appearance = portalThemes.workspace.user, beforeLogout }: UserMenuProps) {
   const { user, handleLogout } = useAuth();
@@ -104,8 +104,8 @@ export default function UserMenu({ variant = "top", appearance = portalThemes.wo
               ? `flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 text-left transition-colors focus:outline-none focus-visible:ring-2 ${appearance.focus} ${
                   isOpen ? appearance.triggerOpen : appearance.trigger
                 }`
-              : `flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 ${
-                  isOpen ? "ring-2 ring-indigo-300 ring-offset-2" : "hover:bg-indigo-700"
+              : `flex h-10 w-10 items-center justify-center rounded-full bg-portal-action text-sm font-semibold text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300 focus-visible:ring-offset-2 ${
+                  isOpen ? "ring-2 ring-portal-300 ring-offset-2" : "hover:bg-portal-action-hover"
                 }`
           }
         >

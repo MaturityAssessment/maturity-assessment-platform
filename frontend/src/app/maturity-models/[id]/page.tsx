@@ -120,7 +120,7 @@ export default function MaturityModelPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <GitBranch
-                      className="h-4 w-4 text-indigo-600"
+                      className="h-4 w-4 text-portal-action"
                       aria-hidden="true"
                     />
                     <h2
@@ -176,19 +176,19 @@ export default function MaturityModelPage() {
                       return (
                         <tr
                           key={version.id}
-                          className="group relative transition-colors hover:bg-indigo-50/40"
+                          className="group relative transition-colors hover:bg-portal-50/40"
                         >
                           <td className="px-4 py-2.5 sm:px-5">
                             <Link
                               href={href}
-                              className="flex min-w-0 items-center gap-2.5 rounded-sm outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-indigo-400"
+                              className="flex min-w-0 items-center gap-2.5 rounded-sm outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-portal-400"
                               aria-label={t("models.openVersionLabel", { version: version.version ?? "?" })}
                             >
-                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-[11px] font-bold tabular-nums text-slate-600 shadow-sm group-hover:border-indigo-200 group-hover:text-indigo-700">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-[11px] font-bold tabular-nums text-slate-600 shadow-sm group-hover:border-portal-200 group-hover:text-portal-700">
                                 v{version.version ?? "?"}
                               </span>
                               <span className="min-w-0">
-                                <span className="block text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
+                                <span className="block text-sm font-semibold text-slate-900 group-hover:text-portal-700">
                                   {t("models.version", { version: version.version ?? "?" })}
                                 </span>
                                 <span
@@ -215,7 +215,7 @@ export default function MaturityModelPage() {
                                 </span>
                               )}
                               {isLatest && (
-                                <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/10">
+                                <span className="rounded-md bg-portal-50 px-1.5 py-0.5 text-[11px] font-semibold text-portal-700 ring-1 ring-inset ring-portal-600/10">
                                   {t("models.latest")}
                                 </span>
                               )}
@@ -238,7 +238,7 @@ export default function MaturityModelPage() {
                           </td>
                           <td className="px-4 py-2.5 text-right">
                             <ChevronRight
-                              className="ml-auto h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600"
+                              className="ml-auto h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-portal-action"
                               aria-hidden="true"
                             />
                           </td>

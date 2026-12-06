@@ -17,30 +17,24 @@ import { PLATFORM_TOUR_EVENT, PLATFORM_TOUR_BEFORE_NAVIGATE_EVENT, platformTourP
 import LogoHomeLink from "./LogoHomeLink";
 import {
   activeNavigationItem,
-  currentPortal,
   isNavigationItemActive,
-  navigationPortals,
   portalCount,
   type NavigationCounts,
   type NavigationPortal,
-  type PortalId,
 } from "./sidebarNavigation";
 import { portalThemes, type PortalTheme } from "./portalThemes";
+import { useNavigationPortal } from "./PortalProvider";
 import { useNavigationCounts } from "./useNavigationCounts";
 
 const railMarks = { workspace: markOnIndigo, studio: markOnTeal, admin: markOnOrange };
-
-// Models and domains belong to two portals: keep the one the person was in across page changes.
-let previousPortal: PortalId | null = null;
 
 export default function SideNavbar() {
   const pathname = usePathname();
   const { user } = useAuth();
   const t = useTranslations("navigation");
-  const portals = navigationPortals(user, t);
+  const { portals, portal } = useNavigationPortal();
   // People with one portal get the Workspace sidebar alone, without the rail.
   const withRail = portals.length > 1;
-  const portal = currentPortal(portals, pathname, previousPortal);
   const theme = portalThemes[portal.id];
   const counts = useNavigationCounts(user);
   // The phone menu belongs to the page it was opened on, so navigating closes it.
@@ -60,10 +54,6 @@ export default function SideNavbar() {
     if (staysOnPage) window.dispatchEvent(new Event(PLATFORM_TOUR_EVENT));
     else router.push(platformTourHref(pathname));
   } : undefined;
-
-  useEffect(() => {
-    previousPortal = portal.id;
-  }, [portal.id]);
 
   useEffect(() => {
     if (openedOnPath !== null && openedOnPath !== pathname) setOpenedOnPath(null);

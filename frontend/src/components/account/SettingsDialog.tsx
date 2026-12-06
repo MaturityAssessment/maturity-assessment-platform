@@ -96,7 +96,7 @@ export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps)
               <button
                 type="button"
                 onClick={() => setChangingPassword(false)}
-                className="mt-3 w-full rounded-md py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+                className="mt-3 w-full rounded-md py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
               >
                 {common("actions.cancel")}
               </button>
@@ -109,7 +109,7 @@ export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps)
               <button
                 type="button"
                 onClick={() => setChangingPassword(true)}
-                className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+                className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
               >
                 <KeyRound className="h-4 w-4 text-slate-500" aria-hidden="true" />
                 {t("changePassword")}

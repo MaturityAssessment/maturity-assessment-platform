@@ -39,7 +39,7 @@ export default function LogoHomeLink({
       href="/dashboard"
       aria-label={t("home")}
       title={t("home")}
-      className={`shrink-0 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${className}`}
+      className={`shrink-0 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-500 focus-visible:ring-offset-2 ${className}`}
       // Page-owned saving takes precedence over document-level link guards.
       data-navigation-guard={beforeNavigateHome ? "page" : undefined}
       onClick={handleClick}

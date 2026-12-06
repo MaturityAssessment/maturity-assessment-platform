@@ -24,9 +24,9 @@ export default function ModelLibraryTabs({ current }: ModelLibraryTabsProps) {
             key={tab.href}
             href={tab.href}
             aria-current={active ? "page" : undefined}
-            className={`-mb-px inline-flex min-h-11 items-center border-b-2 px-1 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
+            className={`-mb-px inline-flex min-h-11 items-center border-b-2 px-1 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300 ${
               active
-                ? "border-indigo-600 text-indigo-700"
+                ? "border-portal-600 text-portal-700"
                 : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900"
             }`}
           >

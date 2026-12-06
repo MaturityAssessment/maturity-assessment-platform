@@ -204,7 +204,7 @@ function QuestionRow({
     <li
       className={cn(
         "relative grid grid-cols-[2rem_minmax(0,1fr)] gap-3 px-4 py-4 sm:px-5",
-        isDependent && "bg-indigo-50/50"
+        isDependent && "bg-portal-50/50"
       )}
     >
       <span className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-[11px] font-bold tabular-nums text-slate-500">
@@ -212,7 +212,7 @@ function QuestionRow({
       </span>
       <div className="min-w-0">
         {isDependent && (
-          <p className="mb-1.5 flex items-start gap-1.5 text-xs font-medium leading-5 text-indigo-700">
+          <p className="mb-1.5 flex items-start gap-1.5 text-xs font-medium leading-5 text-portal-700">
             <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               {t("models.follows", { question: parentText ?? question.dependsOnQuestionCode ?? t("models.linkedQuestion") })}
@@ -284,7 +284,7 @@ function PracticeDisclosure({
         aria-labelledby={headingId}
         aria-expanded={expanded}
         aria-controls={contentId}
-        className="group flex w-full items-start gap-3 px-4 py-4 text-left transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-300 sm:px-5"
+        className="group flex w-full items-start gap-3 px-4 py-4 text-left transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-portal-300 sm:px-5"
       >
         <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-amber-50 text-amber-700">
           <CircleDot className="h-3.5 w-3.5" aria-hidden="true" />
@@ -391,7 +391,7 @@ function ModuleDisclosure({
           aria-labelledby={headingId}
           aria-expanded={expanded}
           aria-controls={contentId}
-          className="group flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-violet-50/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-300 sm:px-5"
+          className="group flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-violet-50/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-portal-300 sm:px-5"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700">
             <Layers3 className="h-4 w-4" aria-hidden="true" />
@@ -510,13 +510,13 @@ function DimensionDisclosure({
           aria-labelledby={headingId}
           aria-expanded={expanded}
           aria-controls={contentId}
-          className="group flex w-full items-start gap-4 px-5 py-4 text-left transition hover:bg-slate-100/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-300 sm:px-6"
+          className="group flex w-full items-start gap-4 px-5 py-4 text-left transition hover:bg-slate-100/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-portal-300 sm:px-6"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-indigo-600">
+            <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-portal-action">
               {t("models.dimensionNumber", { number: String(dimensionIndex + 1).padStart(2, "0") })}
             </span>
-            <span className="mt-1 block text-xl font-bold tracking-tight text-slate-950 group-hover:text-indigo-950">
+            <span className="mt-1 block text-xl font-bold tracking-tight text-slate-950 group-hover:text-portal-950">
               {dimension.name}
             </span>
             {dimension.description?.trim() && (
@@ -678,7 +678,7 @@ export default function ModelStructureExplorer({ model }: { model: MaturityModel
                   allExpanded ? new Set() : new Set(allPracticeKeys)
                 );
               }}
-              className="rounded-md px-2 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+              className="rounded-md px-2 py-1.5 text-xs font-semibold text-portal-action transition hover:bg-portal-50 hover:text-portal-800 focus:outline-none focus:ring-2 focus:ring-portal-300"
             >
               {allExpanded ? t("models.collapseAll") : t("models.expandAll")}
             </button>

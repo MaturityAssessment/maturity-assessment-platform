@@ -65,7 +65,7 @@ export default function MaturityModelEditorEntryChoice({
             disabled={importing}
             className="rounded-xl border-2 border-gray-200 bg-white p-8 text-left shadow-sm transition hover:border-blue-400 hover:shadow-md disabled:opacity-60"
           >
-            <DocumentArrowUpIcon className="h-9 w-9 text-indigo-600" />
+            <DocumentArrowUpIcon className="h-9 w-9 text-portal-action" />
             <h2 className="mt-5 text-xl font-semibold text-gray-950">
               {t("excelStart")}
             </h2>

@@ -230,7 +230,7 @@ export default function UserManagementPage() {
               <button
                 type="button"
                 onClick={() => { setSuccess(null); setIsCreateModalOpen(true); }}
-                className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-portal-action px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-action-hover focus:outline-none focus:ring-2 focus:ring-portal-300"
               >
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
                 {t("admin.createUser")}
@@ -266,7 +266,7 @@ export default function UserManagementPage() {
                   role="tab"
                   aria-selected={activeMode === "PENDING"}
                   onClick={() => setActiveMode("PENDING")}
-                  className={`rounded-md px-4 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-indigo-300 ${
+                  className={`rounded-md px-4 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-portal-300 ${
                     activeMode === "PENDING"
                       ? "bg-white text-slate-900 shadow-sm"
                       : "text-slate-500 hover:text-slate-900"
@@ -282,7 +282,7 @@ export default function UserManagementPage() {
                   role="tab"
                   aria-selected={activeMode === "APPROVED"}
                   onClick={() => setActiveMode("APPROVED")}
-                  className={`rounded-md px-4 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-indigo-300 ${
+                  className={`rounded-md px-4 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-portal-300 ${
                     activeMode === "APPROVED"
                       ? "bg-white text-slate-900 shadow-sm"
                       : "text-slate-500 hover:text-slate-900"
@@ -319,13 +319,13 @@ export default function UserManagementPage() {
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder={t("admin.searchUsersPlaceholder")}
-                    className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-portal-400 focus:ring-2 focus:ring-portal-100"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
                       aria-label={t("common.actions.clearSearch")}
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
@@ -340,7 +340,7 @@ export default function UserManagementPage() {
                       aria-label={t("admin.filterRole")}
                       value={roleFilter}
                       onChange={(event) => setRoleFilter(event.target.value)}
-                      className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                      className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-portal-400 focus:ring-2 focus:ring-portal-100"
                     >
                       <option value="ALL">{t("admin.allRoles")}</option>
                       <option value="ADMIN">{t("common.roles.admin")}</option>
@@ -359,7 +359,7 @@ export default function UserManagementPage() {
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                    className="font-semibold text-portal-action hover:text-portal-800 focus:outline-none focus:ring-2 focus:ring-portal-300"
                   >
                     {t("common.actions.clearFilters")}
                   </button>
@@ -386,7 +386,7 @@ export default function UserManagementPage() {
                     <button
                       type="button"
                       onClick={clearFilters}
-                      className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                      className="mt-4 text-sm font-semibold text-portal-action hover:text-portal-800 focus:outline-none focus:ring-2 focus:ring-portal-300"
                     >
                       {t("common.actions.clearFilters")}
                     </button>
@@ -415,7 +415,7 @@ export default function UserManagementPage() {
                           <td className="py-4 pr-5">
                             <div className="flex max-w-sm items-center gap-3">
                               <span
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-sm font-bold text-indigo-600"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-portal-50 text-sm font-bold text-portal-action"
                                 aria-hidden="true"
                               >
                                 {userInitial(user)}
@@ -471,7 +471,7 @@ export default function UserManagementPage() {
                                       setEditingUser(user);
                                       setIsEditModalOpen(true);
                                     }}
-                                    className="rounded-md p-2 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                                    className="rounded-md p-2 text-slate-400 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
                                     aria-label={t("admin.editUser", { email: user.email })}
                                     title={t("admin.editRole")}
                                   >
@@ -587,7 +587,7 @@ function CreateUserModal({ onClose, onSubmit }: {
         <button type="button" onClick={onClose} disabled={submitting}
           className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">{t("common.actions.cancel")}</button>
         <button type="submit" form="create-user-form" disabled={submitting}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
+          className="rounded-lg bg-portal-action px-4 py-2 text-sm font-semibold text-white hover:bg-portal-action-hover disabled:opacity-60">
           {submitting ? t("admin.creatingSending") : t("admin.createEmailPassword")}
         </button>
       </div>
@@ -642,7 +642,7 @@ function ResetPasswordModal({ user, onClose, onConfirm }: {
         <button type="button" onClick={onClose} disabled={submitting}
           className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">{t("common.actions.cancel")}</button>
         <button type="button" onClick={() => void reset()} disabled={submitting}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
+          className="rounded-lg bg-portal-action px-4 py-2 text-sm font-semibold text-white hover:bg-portal-action-hover disabled:opacity-60">
           {submitting ? t("admin.sending") : t("admin.resetEmailPassword")}
         </button>
       </div>
@@ -710,7 +710,7 @@ function EditUserModal({
             type="submit"
             form="edit-user-form"
             disabled={submitting}
-            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-portal-action px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-action-hover focus:outline-none focus:ring-2 focus:ring-portal-300 disabled:cursor-wait disabled:opacity-60"
           >
             {submitting ? t("common.actions.saving") : t("admin.saveChanges")}
           </button>
@@ -752,7 +752,7 @@ function EditUserModal({
             onChange={(event) =>
               setRole(event.target.value as UserDTO["role"])
             }
-            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-portal-400 focus:ring-2 focus:ring-portal-100"
           >
             <option value="USER">{t("common.roles.user")}</option>
             <option value="CURATOR">{t("common.roles.curator")}</option>

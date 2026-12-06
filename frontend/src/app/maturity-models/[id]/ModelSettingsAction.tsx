@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { TEXT_LIMITS } from "@/config/textLimits";
 import { useAuth } from "@/context";
 
-const fieldClass = "mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50 disabled:text-slate-500";
+const fieldClass = "mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-portal-500 focus:outline-none focus:ring-2 focus:ring-portal-100 disabled:bg-slate-50 disabled:text-slate-500";
 
 export default function ModelSettingsAction({ model, onSaved }: {
   model: MaturityModelSummary;
@@ -65,12 +65,12 @@ export default function ModelSettingsAction({ model, onSaved }: {
           <div className="flex min-h-full items-center justify-center">
             <DialogPanel transition className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-950/5 transition duration-200 data-[closed]:translate-y-2 data-[closed]:opacity-0 motion-reduce:transition-none">
               <div className="flex items-start gap-4 border-b border-slate-100 px-5 py-5 sm:px-7 sm:py-6">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100"><Settings2 className="h-5 w-5" aria-hidden="true" /></div>
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-portal-50 text-portal-action ring-1 ring-inset ring-portal-100"><Settings2 className="h-5 w-5" aria-hidden="true" /></div>
                 <div className="min-w-0 flex-1">
                   <DialogTitle className="text-lg font-semibold tracking-tight text-slate-950">{t("models.settingsTitle")}</DialogTitle>
                   <Description className="mt-1 text-sm leading-5 text-slate-500">{t("models.settingsDescription")}</Description>
                 </div>
-                <button type="button" onClick={close} disabled={saving} aria-label={t("models.closeSettings")} className="-mr-1 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:opacity-50"><X className="h-5 w-5" aria-hidden="true" /></button>
+                <button type="button" onClick={close} disabled={saving} aria-label={t("models.closeSettings")} className="-mr-1 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 disabled:opacity-50"><X className="h-5 w-5" aria-hidden="true" /></button>
               </div>
 
               <form onSubmit={async (event) => {
@@ -95,16 +95,16 @@ export default function ModelSettingsAction({ model, onSaved }: {
               }}>
                 <div className="space-y-5 px-5 py-6 sm:px-7">
                   <div>
-                    <label htmlFor="settings-model-name" className="text-sm font-medium text-slate-700">{t("models.modelName")} <span className="text-indigo-500" aria-hidden="true">*</span></label>
+                    <label htmlFor="settings-model-name" className="text-sm font-medium text-slate-700">{t("models.modelName")} <span className="text-portal-500" aria-hidden="true">*</span></label>
                     <input id="settings-model-name" data-autofocus required maxLength={TEXT_LIMITS.name} disabled={saving} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} className={fieldClass} />
                   </div>
                   <div>
-                    <label htmlFor="settings-model-description" className="text-sm font-medium text-slate-700">{t("domains.description")} <span className="text-indigo-500" aria-hidden="true">*</span></label>
+                    <label htmlFor="settings-model-description" className="text-sm font-medium text-slate-700">{t("domains.description")} <span className="text-portal-500" aria-hidden="true">*</span></label>
                     <textarea id="settings-model-description" required rows={4} maxLength={TEXT_LIMITS.description} disabled={saving} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} aria-describedby="settings-description-count" className={`${fieldClass} resize-y leading-6`} placeholder={t("models.descriptionPlaceholder")} />
                     <p id="settings-description-count" className="mt-1.5 text-right text-xs tabular-nums text-slate-400">{format.number(draft.description.length)} / {format.number(TEXT_LIMITS.description)}</p>
                   </div>
                   <div>
-                    <label htmlFor="settings-model-domain" className="text-sm font-medium text-slate-700">{t("models.domain")} <span className="text-indigo-500" aria-hidden="true">*</span></label>
+                    <label htmlFor="settings-model-domain" className="text-sm font-medium text-slate-700">{t("models.domain")} <span className="text-portal-500" aria-hidden="true">*</span></label>
                     <select id="settings-model-domain" required disabled={saving || loadingDomains || Boolean(domainError)} value={draft.domainId} onChange={(event) => setDraft({ ...draft, domainId: event.target.value })} className={fieldClass} aria-describedby="settings-domain-help">
                       <option value="">{loadingDomains ? t("domains.loading") : t("models.selectDomain")}</option>
                       {domains.map((domain) => <option key={domain.id} value={domain.id}>{domain.name}</option>)}
@@ -117,7 +117,7 @@ export default function ModelSettingsAction({ model, onSaved }: {
                 </div>
                 <div className="flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-7">
                   <Button type="button" variant="outline" disabled={saving} onClick={close} className="border-slate-200 bg-white text-slate-700">{t("common.actions.cancel")}</Button>
-                  <Button type="submit" disabled={saving || loadingDomains || Boolean(domainError) || !valid} className="min-w-32 bg-indigo-600 text-white shadow-sm hover:bg-indigo-700">{saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{saving ? t("common.actions.saving") : t("models.saveChanges")}</Button>
+                  <Button type="submit" disabled={saving || loadingDomains || Boolean(domainError) || !valid} className="min-w-32 bg-portal-action text-white shadow-sm hover:bg-portal-action-hover">{saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{saving ? t("common.actions.saving") : t("models.saveChanges")}</Button>
                 </div>
               </form>
             </DialogPanel>

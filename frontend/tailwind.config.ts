@@ -23,6 +23,21 @@ const config: Config = {
         sm: "calc(var(--radius) - 4px)",
       },
       colors: {
+        portal: {
+          action: "rgb(var(--portal-action) / <alpha-value>)",
+          "action-hover": "rgb(var(--portal-action-hover) / <alpha-value>)",
+          50: "rgb(var(--portal-50) / <alpha-value>)",
+          100: "rgb(var(--portal-100) / <alpha-value>)",
+          200: "rgb(var(--portal-200) / <alpha-value>)",
+          300: "rgb(var(--portal-300) / <alpha-value>)",
+          400: "rgb(var(--portal-400) / <alpha-value>)",
+          500: "rgb(var(--portal-500) / <alpha-value>)",
+          600: "rgb(var(--portal-600) / <alpha-value>)",
+          700: "rgb(var(--portal-700) / <alpha-value>)",
+          800: "rgb(var(--portal-800) / <alpha-value>)",
+          900: "rgb(var(--portal-900) / <alpha-value>)",
+          950: "rgb(var(--portal-950) / <alpha-value>)",
+        },
         background: "var(--background)",
         foreground: "var(--foreground)",
         card: {

@@ -26,7 +26,7 @@ export default function ModelPageState({
             <Button
               type="button"
               onClick={onRetry}
-              className="bg-indigo-600 text-white hover:bg-indigo-700"
+              className="bg-portal-action text-white hover:bg-portal-action-hover"
             >
               {t("common.actions.retry")}
             </Button>

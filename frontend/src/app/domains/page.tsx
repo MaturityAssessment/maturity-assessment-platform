@@ -18,6 +18,7 @@ import {
 import { DomainIcon } from "@/components/visualization/DomainIcon";
 import DomainsPanel from "./DomainsPanel";
 import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
+import { useNavigationPortal } from "@/components/navigation/PortalProvider";
 import {
   DOMAIN_COLOR_KEYS,
   DOMAIN_ICON_KEYS,
@@ -29,6 +30,7 @@ const DomainsPage = () => {
   const t = useTranslations();
   const router = useRouter();
   const { isAuthenticated, user: currentUser } = useAuth();
+  const { portal } = useNavigationPortal();
   const [domains, setDomains] = useState<Domain[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<RequestErrorKey | null>(null);
@@ -39,6 +41,7 @@ const DomainsPage = () => {
   const [domainToEdit, setDomainToEdit] = useState<Domain | null>(null);
   const canManage =
     currentUser?.role === "CURATOR" || currentUser?.role === "ADMIN";
+  const canCreate = canManage && portal.id === "studio";
 
   useEffect(() => {
     if (isAuthenticated === null) return;
@@ -135,7 +138,7 @@ const DomainsPage = () => {
               <>
                 <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
+                    <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-portal-action">
                       {t("navigation.modelLibrary")}
                     </p>
                     <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
@@ -147,11 +150,11 @@ const DomainsPage = () => {
                         : t("domains.exploreDescription")}
                     </p>
                   </div>
-                  {canManage && (
+                  {canCreate && (
                     <button
                       type="button"
                       onClick={() => setIsCreateModalOpen(true)}
-                      className="inline-flex min-h-11 w-fit items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2"
+                      className="inline-flex min-h-11 w-fit items-center justify-center gap-2 rounded-lg bg-portal-action px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-action-hover focus:outline-none focus:ring-2 focus:ring-portal-300 focus:ring-offset-2"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                       {t("domains.create")}
@@ -187,7 +190,7 @@ const DomainsPage = () => {
         </main>
       </div>
 
-      {canManage && (
+      {canCreate && (
         <CreateDomainModal
           isOpen={isCreateModalOpen}
           onClose={() => {
@@ -299,7 +302,7 @@ const CreateDomainModal = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-portal-500"
           >
             {t("common.actions.cancel")}
           </button>
@@ -307,7 +310,7 @@ const CreateDomainModal = ({
             type="submit"
             form="create-domain-form"
             disabled={submitting}
-            className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-portal-action hover:bg-portal-action-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-portal-500 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {submitting ? t("domains.creating") : t("domains.create")}
           </button>
@@ -345,7 +348,7 @@ const CreateDomainModal = ({
                   : deterministicDomainColor(name),
               });
             }}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-portal-500 focus:border-portal-500"
             placeholder={t("domains.namePlaceholder")}
           />
         </div>
@@ -377,7 +380,7 @@ const CreateDomainModal = ({
               setFormData({ ...formData, description: e.target.value })
             }
             rows={3}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-portal-500 focus:border-portal-500"
             placeholder={t("domains.descriptionPlaceholder")}
           />
         </div>

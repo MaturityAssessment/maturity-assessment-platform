@@ -10,6 +10,20 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
   --radius: 0.625rem;
+  /* Workspace is also the default outside the role-based menus. */
+  --portal-50: 238 242 255;
+  --portal-100: 224 231 255;
+  --portal-200: 199 210 254;
+  --portal-300: 165 180 252;
+  --portal-400: 129 140 248;
+  --portal-500: 99 102 241;
+  --portal-600: 79 70 229;
+  --portal-700: 67 56 202;
+  --portal-800: 55 48 163;
+  --portal-900: 49 46 129;
+  --portal-950: 30 27 75;
+  --portal-action: var(--portal-600);
+  --portal-action-hover: var(--portal-700);
   --background: oklch(1 0 0);
   --foreground: oklch(0.13 0.028 261.692);
   --card: oklch(1 0 0);
@@ -42,6 +56,39 @@
   --sidebar-accent-foreground: oklch(0.21 0.034 264.665);
   --sidebar-border: oklch(0.928 0.006 264.531);
   --sidebar-ring: oklch(0.707 0.022 261.325);
+}
+
+/* Only portal-* utilities follow the active menu; status and data colours stay fixed. */
+:root[data-portal="studio"] {
+  --portal-50: 240 253 250;
+  --portal-100: 204 251 241;
+  --portal-200: 153 246 228;
+  --portal-300: 94 234 212;
+  --portal-400: 45 212 191;
+  --portal-500: 20 184 166;
+  --portal-600: 13 148 136;
+  --portal-700: 15 118 110;
+  --portal-800: 17 94 89;
+  --portal-900: 19 78 74;
+  --portal-950: 4 47 46;
+  --portal-action: var(--portal-700);
+  --portal-action-hover: var(--portal-800);
+}
+
+:root[data-portal="admin"] {
+  --portal-50: 255 247 237;
+  --portal-100: 255 237 213;
+  --portal-200: 254 215 170;
+  --portal-300: 253 186 116;
+  --portal-400: 251 146 60;
+  --portal-500: 249 115 22;
+  --portal-600: 234 88 12;
+  --portal-700: 194 65 12;
+  --portal-800: 154 52 18;
+  --portal-900: 124 45 18;
+  --portal-950: 67 20 7;
+  --portal-action: var(--portal-700);
+  --portal-action-hover: var(--portal-800);
 }
 
 .dark {
@@ -143,11 +190,11 @@ html {
   }
 
   .model-changelog a {
-    @apply font-medium text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:decoration-indigo-600;
+    @apply font-medium text-portal-700 underline decoration-portal-200 underline-offset-2 hover:decoration-portal-600;
   }
 
   .model-changelog blockquote {
-    @apply border-l-4 border-indigo-200 bg-indigo-50/60 py-2 pl-4 pr-3 text-slate-600;
+    @apply border-l-4 border-portal-200 bg-portal-50/60 py-2 pl-4 pr-3 text-slate-600;
   }
 
   .model-changelog code {

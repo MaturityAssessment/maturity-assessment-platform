@@ -60,7 +60,7 @@ export default function ModelVersionOverview({
         className="min-h-[34rem] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       >
         <header className="flex items-start gap-3 border-b border-slate-200 px-5 py-5 sm:px-7 sm:py-6">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-100">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-portal-50 text-portal-700 ring-1 ring-inset ring-portal-100">
             <ScrollText className="h-4.5 w-4.5" aria-hidden="true" />
           </span>
           <div>
@@ -152,7 +152,7 @@ export default function ModelVersionOverview({
         >
           <header className="border-b border-slate-200 px-5 py-4">
             <div className="flex items-center gap-2">
-              <Scale className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+              <Scale className="h-4 w-4 text-portal-action" aria-hidden="true" />
               <h2
                 id="maturity-scale-heading"
                 className="text-sm font-bold text-slate-950"
@@ -165,7 +165,7 @@ export default function ModelVersionOverview({
             <ol className="divide-y divide-slate-100 px-5">
               {model.levels.map((level) => (
                 <li key={level.number} className="flex gap-3 py-3.5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-portal-50 text-xs font-bold text-portal-700">
                     {format.number(level.number)}
                   </span>
                   <div className="min-w-0">
