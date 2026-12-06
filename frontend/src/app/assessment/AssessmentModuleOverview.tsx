@@ -2,359 +2,304 @@
 import { useTranslations } from "next-intl";
 
 import type { Dimension, Module } from "@/api/types";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import {
-  ArrowRight,
-  Check,
-  ChevronRight,
-  CircleDot,
-  ClipboardList,
-  FileQuestion,
-  Flag,
-  Layers3,
-  LockKeyhole,
-} from "lucide-react";
+import { Check, ChevronRight, ClipboardList, Flag, List, LockKeyhole } from "lucide-react";
 import AssessmentCompletionNotice from "./AssessmentCompletionNotice";
-import AssessmentNavigationMenu,{
-type AssessmentNavigationModule,
-} from "./AssessmentNavigationMenu";
+import type { AssessmentNavigationModule, AssessmentNavigationPractice } from "./AssessmentNavigationMenu";
+import AssessmentNextBar, { type AssessmentNextAction } from "./AssessmentNextBar";
+import { initials } from "./assessmentTeam";
+import type { ModuleAnswerers } from "./assessmentWorkspace";
+
+type NextTarget = { name: string; detail?: string; onOpen: () => void };
 
 interface AssessmentModuleOverviewProps {
-  modelName: string;
-  dimension: Dimension;
-  module: Module;
+  dimension: Pick<Dimension, "name">;
+  module: Pick<Module, "name" | "description">;
   moduleNumber: number;
   moduleCount: number;
   navigationModules: AssessmentNavigationModule[];
   activeModuleKey: string;
+  /** Shared assessments: who answers this module. */
+  answerers?: ModuleAnswerers | null;
+  viewerName?: string;
+  evidenceCount?: number;
+  /** The next module, offered once this one is complete. */
+  nextModule?: NextTarget | null;
+  /** The viewer's next practice elsewhere, offered when this module is locked or someone else's. */
+  yourNext?: NextTarget | null;
+  /** Reviewers keep their own bar. */
+  showNextBar?: boolean;
   onOverview: () => void;
-  onModuleSelect: (moduleKey: string) => void;
   onPracticeSelect: (practiceKey: string) => void;
+  /** Small screens: opens the contents drawer. */
+  onOpenContents?: () => void;
 }
 
+/**
+ * A module's landing page: a cover that only modules have, then its practices as a path.
+ * Continue in the bar skips straight to the practice to work on.
+ */
 export default function AssessmentModuleOverview({
-  modelName,
   dimension,
   module,
   moduleNumber,
   moduleCount,
   navigationModules,
   activeModuleKey,
+  answerers,
+  viewerName,
+  evidenceCount,
+  nextModule,
+  yourNext,
+  showNextBar = true,
   onOverview,
-  onModuleSelect,
   onPracticeSelect,
+  onOpenContents,
 }: AssessmentModuleOverviewProps) {
   const ta = useTranslations("assessment");
-  const navigationModule = navigationModules.find(
-    (item) => item.key === activeModuleKey
-  );
+  const navigationModule = navigationModules.find(item => item.key === activeModuleKey);
   const locked = navigationModule?.locked ?? false;
   const practices = navigationModule?.practices ?? [];
-  const firstIncomplete =
-    practices.find((practice) => practice.outstandingFlaggedCount > 0) ??
-    practices.find((practice) => !practice.isRequiredComplete) ??
-    practices[0];
-  const progressPercentage =
-    navigationModule && navigationModule.totalQuestions > 0
-      ? Math.round(
-          (navigationModule.answeredCount /
-            navigationModule.totalQuestions) *
-            100
-        )
-      : 0;
-  const hasProgress = (navigationModule?.answeredCount ?? 0) > 0;
+  const evaluating = Boolean(navigationModule?.reviewProgress);
+  const reading = Boolean(answerers && !answerers.mine);
+  const complete = practices.length > 0 && practices.every(practice => practice.isRequiredComplete && practice.outstandingFlaggedCount === 0);
+  const target = locked ? undefined
+    : practices.find(practice => practice.outstandingFlaggedCount > 0)
+      ?? practices.find(practice => !practice.isRequiredComplete);
+  const done = navigationModule?.completedPracticeCount ?? 0;
+  const total = navigationModule?.totalPractices ?? practices.length;
+
+  const facts = [
+    answerers && <AnswerersFact key="who" answerers={answerers} viewerName={viewerName} />,
+    navigationModule && <span key="questions">{ta("workspace.questionCount", { count: navigationModule.totalQuestions })}</span>,
+    evidenceCount !== undefined && <span key="evidence">{ta("workspace.evidenceCount", { count: evidenceCount })}</span>,
+  ].filter(Boolean);
+
+  const bar = !showNextBar ? null : nextBarFor();
+
+  function nextBarFor() {
+    const next = (target: NextTarget, label: string): { label: string; title: string; detail?: string; action: AssessmentNextAction } => ({
+      label, title: target.name, detail: target.detail, action: { label: ta("workspace.continue"), onClick: target.onOpen },
+    });
+    const overview: AssessmentNextAction = { label: ta("backOverviewShort"), onClick: onOverview, icon: "overview" };
+    if (locked || reading) {
+      return yourNext ? next(yourNext, ta("workspace.yourNextPractice"))
+        : { label: locked ? ta("workspace.lockedLabel") : ta("workspace.reading"), title: module.name, action: overview };
+    }
+    if (target) {
+      const started = target.answeredCount > 0;
+      return {
+        label: started ? ta("workspace.continueWhereLeft") : ta("workspace.startWith"),
+        title: target.name,
+        detail: target.outstandingFlaggedCount > 0 ? ta("changesLeft", { count: target.outstandingFlaggedCount })
+          : ta("workspace.answeredOf", { answered: target.answeredCount, total: target.totalEnabledQuestions }),
+        action: { label: started ? ta("workspace.continue") : ta("workspace.start"), onClick: () => onPracticeSelect(target.key) } as AssessmentNextAction,
+      };
+    }
+    return {
+      label: ta("workspace.moduleComplete"),
+      title: ta("workspace.moduleCompleteTitle"),
+      action: nextModule ? { label: ta("workspace.nextModule"), hint: nextModule.name, onClick: nextModule.onOpen } as AssessmentNextAction : overview,
+    };
+  }
 
   return (
-    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:grid-rows-1 lg:gap-8">
-      <aside className="min-w-0 lg:min-h-0">
-        <AssessmentNavigationMenu
-          dimensionName={dimension.name}
-          modules={navigationModules}
-          activeModuleKey={activeModuleKey}
-          activePracticeKey={null}
-          onModuleSelect={onModuleSelect}
-          onPracticeSelect={onPracticeSelect}
-        />
-      </aside>
-
-      <main className="min-h-0 min-w-0 overflow-y-auto overscroll-y-contain px-1 pb-8 pt-1 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400 sm:px-2 sm:pb-10 sm:pr-3">
-        <div className="mx-auto w-full max-w-5xl">
-          <nav
-            data-help-tour="assessment-module-path"
-            className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500"
-            aria-label={ta("assessmentLocation")}
-          >
-            <button
-              type="button"
-              onClick={onOverview}
-              className="rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
-            >
-              {modelName}
-            </button>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{dimension.name}</span>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="text-portal-action">{module.name}</span>
-          </nav>
-
-          <section
-            data-help-tour="assessment-module-overview"
-            className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-          >
-            <div className="relative overflow-hidden border-b border-slate-100 px-5 py-7 sm:px-8 sm:py-9">
-              <div
-                className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-portal-50"
-                aria-hidden="true"
-              />
-              <div
-                className="pointer-events-none absolute right-12 top-8 h-24 w-24 rounded-full border border-portal-100"
-                aria-hidden="true"
-              />
-
-              <div className="relative max-w-3xl">
-                <Badge color="indigo" className="gap-2 border border-portal-100 px-3 py-1 text-xs">
-                  <Layers3 className="h-3.5 w-3.5" aria-hidden="true" /> {ta("modulePosition", { number: String(moduleNumber).padStart(2, "0"), total: String(moduleCount).padStart(2, "0") })}
-                </Badge>
-
-                <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                  {module.name}
-                </h1>
-                <p className="mt-3 max-w-2xl whitespace-pre-wrap break-words text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-                  {module.description?.trim() ||
-                    ta("moduleDescription", { name: module.name })}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400">
+        <section aria-labelledby="module-heading" data-help-tour="assessment-module-overview" className="border-b border-portal-100 bg-portal-50">
+          <div className="mx-auto flex max-w-[980px] items-center gap-7 px-4 pb-5 pt-5 sm:px-10 sm:pb-[30px] sm:pt-8">
+            <ModuleTile number={moduleNumber} className="hidden sm:flex" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-3">
+                <ModuleTile number={moduleNumber} className="sm:hidden" small />
+                <p className="text-[13px] font-semibold text-portal-700">
+                  {dimension.name}<span className="hidden sm:inline"> · </span><br className="sm:hidden" />
+                  <span className="font-normal text-slate-600 sm:font-semibold sm:text-portal-700">{ta("workspace.modulePosition", { number: moduleNumber, total: moduleCount })}</span>
                 </p>
               </div>
-            </div>
-
-            <div className="grid divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <ModuleStat
-                icon={ClipboardList}
-                value={navigationModule?.totalPractices ?? 0}
-                label={
-                  navigationModule?.totalPractices === 1
-                    ? ta("practice")
-                    : ta("practices")
-                }
-              />
-              <ModuleStat
-                icon={FileQuestion}
-                value={navigationModule?.totalQuestions ?? 0}
-                label={
-                  navigationModule?.totalQuestions === 1
-                    ? ta("question")
-                    : ta("questions")
-                }
-              />
-              <ModuleStat
-                icon={Check}
-                value={`${navigationModule?.completedPracticeCount ?? 0}/${
-                  navigationModule?.totalPractices ?? 0
-                }`}
-                label={ta("practicesComplete")}
-              />
-            </div>
-          </section>
-
-          {locked && <div role="status" className="mt-5 rounded-xl border border-slate-200 bg-slate-100 p-5 text-slate-600">
-            <p className="flex items-center gap-2 font-semibold"><LockKeyhole className="h-4 w-4" aria-hidden="true" /> {ta("moduleLocked")}</p>
-            <p className="mt-2 text-sm">{ta("prerequisitesHelp")}</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{navigationModule?.missingPrerequisites?.map((name, index) => <li key={`${index}-${name}`}>{name}</li>)}</ul>
-            <p className="mt-3 text-sm">{ta("moduleRetained")}</p>
-          </div>}
-          <section
-            className="mt-6"
-            aria-labelledby="module-structure-heading"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400"> {ta("moduleStructure")} </p>
-                <h2
-                  id="module-structure-heading"
-                  className="mt-1 text-xl font-bold tracking-tight text-slate-950"
-                > {ta("moduleContents")} </h2>
-              </div>
-
-              {navigationModule && navigationModule.totalQuestions > 0 && (
-                <div className="w-full max-w-xs">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-500"> {ta("moduleProgress")} </span>
-                    <span className="font-semibold tabular-nums text-slate-700">
-                      {navigationModule.reviewProgress || ta("answered", { answered: navigationModule.answeredCount, total: navigationModule.totalQuestions })}
+              <h1 id="module-heading" className="mt-3.5 text-[23px] font-extrabold leading-tight tracking-tight text-slate-950 sm:mt-1 sm:text-[30px]">
+                {module.name}
+              </h1>
+              <p className="mt-2 max-w-[620px] whitespace-pre-wrap break-words text-sm leading-6 text-slate-600 sm:text-[15px]">
+                {module.description?.trim() || ta("moduleDescription", { name: module.name })}
+              </p>
+              {facts.length > 0 && (
+                <p className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-slate-600">
+                  {facts.map((fact, index) => (
+                    <span key={index} className="inline-flex items-center gap-2.5">
+                      {index > 0 && <span aria-hidden="true" className="text-portal-300">·</span>}{fact}
                     </span>
-                  </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
-                    <div
-                      className="h-full rounded-full bg-portal-action transition-[width]"
-                      style={{ width: `${progressPercentage}%` }}
-                    />
-                  </div>
-                  {!navigationModule.reviewProgress && navigationModule.warningIssues && (
-                    <AssessmentCompletionNotice issues={navigationModule.warningIssues} className="mt-2" />
-                  )}
-                </div>
+                  ))}
+                </p>
               )}
+              <div className="mt-3.5 flex items-center gap-2.5 sm:hidden">
+                <span className="h-2 flex-1 overflow-hidden rounded-full bg-portal-100" aria-hidden="true">
+                  <span className={cn("block h-full rounded-full", complete ? "bg-emerald-600" : "bg-portal-600")} style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+                </span>
+                <span className="whitespace-nowrap text-[13px] font-semibold text-slate-900">{evaluating ? navigationModule?.reviewProgress : ta("workspace.practicesDone", { done, total })}</span>
+              </div>
             </div>
+            <ProgressRing done={done} total={total} complete={complete} caption={evaluating ? navigationModule?.reviewProgress : undefined} />
+          </div>
+        </section>
 
+        <div className="mx-auto max-w-[980px] px-4 pb-8 pt-5 sm:px-10 sm:pt-6">
+          {onOpenContents && (
+            <button type="button" onClick={onOpenContents}
+              data-help-tour="assessment-navigation"
+              className="mb-4 inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 lg:hidden">
+              <List className="size-4" aria-hidden="true" />{ta("workspace.allPractices")}
+            </button>
+          )}
+          {locked && (
+            <div role="status" className="mb-5 flex items-start gap-3.5 rounded-xl border border-slate-200 bg-white px-4 py-4 sm:px-5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600" aria-hidden="true"><LockKeyhole className="size-4" /></span>
+              <div className="min-w-0 text-sm leading-6 text-slate-600">
+                <p className="text-[15px] font-bold text-slate-900">{ta("moduleLocked")}</p>
+                <p className="mt-0.5">{ta("prerequisitesHelp")}</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">{navigationModule?.missingPrerequisites?.map((name, index) => <li key={`${index}-${name}`}>{name}</li>)}</ul>
+                <p className="mt-2">{ta("moduleRetained")}</p>
+              </div>
+            </div>
+          )}
+          {complete && !locked && !reading && !evaluating && (
+            <div role="status" className="mb-5 flex items-center gap-3.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 sm:px-5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white" aria-hidden="true"><Check className="size-[18px] stroke-[3]" /></span>
+              <div>
+                <p className="text-[15px] font-bold text-emerald-950">{ta("workspace.moduleCompleteTitle")}</p>
+                <p className="mt-0.5 text-[13px] text-emerald-800">{ta("workspace.moduleCompleteHelp")}</p>
+              </div>
+            </div>
+          )}
+
+          <section aria-labelledby="module-practices-heading" data-help-tour="assessment-module-path">
+            <h2 id="module-practices-heading" className="mb-3.5 text-[15px] font-bold text-slate-900">{ta("workspace.practicesInOrder")}</h2>
             {practices.length > 0 ? (
-              <ol className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <ol className="list-none">
                 {practices.map((practice, index) => (
-                  <li
-                    key={practice.key}
-                    className="border-b border-slate-100 last:border-b-0"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onPracticeSelect(practice.key)}
-                      disabled={locked}
-                      className="group flex w-full min-w-0 items-center gap-4 px-4 py-4 text-left transition hover:bg-portal-50/50 focus:outline-none focus-visible:bg-portal-50 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-50 sm:px-5"
-                    >
-                      <span
-                        className={cn(
-                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-xs font-bold tabular-nums",
-                          practice.isRequiredComplete
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                            : "border-slate-200 bg-slate-50 text-slate-500"
-                        )}
-                        aria-hidden="true"
-                      >
-                        {practice.isRequiredComplete ? (
-                          <Check className="h-4 w-4 stroke-[2.5]" />
-                        ) : (
-                          String(index + 1).padStart(2, "0")
-                        )}
-                      </span>
-
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold text-slate-900 transition group-hover:text-portal-800">
-                          {practice.name}
-                        </span>
-                        {practice.description?.trim() && (
-                          <span title={practice.description} className="mt-0.5 block truncate text-xs leading-5 text-slate-500">
-                            {practice.description}
-                          </span>
-                        )}
-                        <span
-                          className={cn(
-                            "block text-xs text-slate-400",
-                            practice.description?.trim() ? "mt-1" : "mt-0.5"
-                          )}
-                        >
-                          {practice.totalEnabledQuestions}{" "}
-                          {practice.totalEnabledQuestions === 1
-                            ? "question"
-                            : "questions"}
-                          {practice.reviewProgress ? ` · ${practice.reviewProgress}` : (practice.answeredCount > 0 &&
-                            ` · ${ta("answeredCount", { count: practice.answeredCount })}`)}
-                        </span>
-                        {!practice.reviewProgress && practice.warningIssues && (
-                          <AssessmentCompletionNotice issues={practice.warningIssues} className="mt-1" />
-                        )}
-                      </span>
-
-                      <PracticeStatus
-                        requiredComplete={practice.isRequiredComplete}
-                        answeredCount={practice.answeredCount}
-                        outstandingFlaggedCount={
-                          practice.outstandingFlaggedCount
-                        }
-                      />
-                      <ChevronRight
-                        className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-portal-action"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </li>
+                  <PathStep key={practice.key} practice={practice} index={index} last={index === practices.length - 1}
+                    current={practice.key === target?.key} locked={locked} onSelect={() => onPracticeSelect(practice.key)} />
                 ))}
               </ol>
             ) : (
-              <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
-                <ClipboardList className="mx-auto h-6 w-6 text-slate-400" />
-                <p className="mt-2 text-sm font-semibold text-slate-700"> {ta("noPractices")} </p>
-                <p className="mt-1 text-xs text-slate-500"> {ta("noPracticesHelp")} </p>
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+                <ClipboardList className="mx-auto h-6 w-6 text-slate-400" aria-hidden="true" />
+                <p className="mt-2 text-sm font-semibold text-slate-700">{ta("noPractices")}</p>
+                <p className="mt-1 text-xs text-slate-500">{ta("noPracticesHelp")}</p>
               </div>
             )}
           </section>
-
-          {firstIncomplete && !locked && (
-            <div className="flex justify-center pb-2 pt-8 sm:pt-10">
-              <button
-                type="button"
-                onClick={() => onPracticeSelect(firstIncomplete.key)}
-                className="group inline-flex items-center gap-2 rounded-xl bg-portal-action px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-action-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 focus-visible:ring-offset-2"
-              >
-                {hasProgress ? ta("continueModule") : ta("startModule")}
-                <ArrowRight
-                  className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          )}
         </div>
       </main>
+      {bar && <AssessmentNextBar {...bar} />}
     </div>
   );
 }
 
-function ModuleStat({
-  icon: Icon,
-  value,
-  label,
-}: {
-  icon: typeof ClipboardList;
-  value: number | string;
-  label: string;
-}) {
-  return (
-    <div className="flex items-center gap-3 px-5 py-4 sm:px-6">
-      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-50 text-slate-500">
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </span>
-      <span>
-        <span className="block text-lg font-bold leading-5 tabular-nums text-slate-900">
-          {value}
-        </span>
-        <span className="mt-0.5 block text-xs text-slate-500">{label}</span>
-      </span>
-    </div>
-  );
-}
-
-function PracticeStatus({
-  requiredComplete,
-  answeredCount,
-  outstandingFlaggedCount,
-}: {
-  requiredComplete: boolean;
-  answeredCount: number;
-  outstandingFlaggedCount: number;
+function PathStep({ practice, index, last, current, locked, onSelect }: {
+  practice: AssessmentNavigationPractice;
+  index: number;
+  last: boolean;
+  current: boolean;
+  locked: boolean;
+  onSelect: () => void;
 }) {
   const ta = useTranslations("assessment");
-  if (outstandingFlaggedCount > 0) {
-    return (
-      <Badge color="orange" className="hidden gap-1 px-2.5 py-1 text-[11px] sm:inline-flex">
-        <Flag className="h-3 w-3" aria-hidden="true" />
-        {ta("remaining", { count: outstandingFlaggedCount })}
-      </Badge>
-    );
-  }
-
-  if (requiredComplete) {
-    return (
-      <Badge color="emerald" className="hidden gap-1 px-2.5 py-1 text-[11px] sm:inline-flex">
-        <Check className="h-3 w-3" aria-hidden="true" /> {ta("complete")} </Badge>
-    );
-  }
-
-  if (answeredCount > 0) {
-    return (
-      <Badge color="amber" className="hidden gap-1 px-2.5 py-1 text-[11px] sm:inline-flex">
-        <CircleDot className="h-3 w-3" aria-hidden="true" /> {ta("inProgress")} </Badge>
-    );
-  }
+  const flagged = practice.outstandingFlaggedCount > 0;
+  const done = practice.isRequiredComplete && !flagged;
+  const status = practice.reviewProgress
+    ? <span className="whitespace-nowrap text-[13px] text-slate-500">{practice.reviewProgress}</span>
+    : flagged
+      ? <span className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-orange-700"><Flag className="size-3.5" aria-hidden="true" />{ta("changesLeft", { count: practice.outstandingFlaggedCount })}</span>
+      : done
+        ? <span className="whitespace-nowrap text-[13px] font-semibold text-emerald-800">{ta("workspace.practiceDone")}</span>
+        : practice.answeredCount > 0
+          ? <span className="whitespace-nowrap rounded-full bg-portal-50 px-2.5 py-0.5 text-xs font-semibold text-portal-800">{ta("workspace.answeredOf", { answered: practice.answeredCount, total: practice.totalEnabledQuestions })}</span>
+          : <span className="whitespace-nowrap text-[13px] text-slate-500">{ta("workspace.questionCount", { count: practice.totalEnabledQuestions })}</span>;
 
   return (
-    <Badge color="slate" className="hidden px-2.5 py-1 text-[11px] text-slate-500 sm:inline-flex"> {ta("notStarted")} </Badge>
+    <li className="flex gap-3 sm:gap-[18px]">
+      <div aria-hidden="true" className="flex flex-col items-center pt-3.5">
+        <span className={cn("flex size-[30px] shrink-0 items-center justify-center rounded-full text-[13px] font-bold tabular-nums",
+          locked ? "border-2 border-slate-200 bg-white text-slate-400"
+            : done ? "bg-emerald-600 text-white"
+              : flagged ? "border-2 border-orange-400 bg-orange-50 text-orange-700"
+                : current ? "bg-portal-600 text-white shadow-[0_0_0_5px_rgb(var(--portal-100))]"
+                  : "border-2 border-slate-300 bg-white text-slate-600")}>
+          {done && !locked ? <Check className="size-[15px] stroke-[3]" /> : index + 1}
+        </span>
+        {!last && <span className={cn("-mb-1.5 mt-1.5 w-0.5 flex-1", done ? "bg-emerald-300" : "bg-slate-200")} />}
+      </div>
+      <button type="button" onClick={onSelect} disabled={locked}
+        className={cn("group mb-3 flex min-w-0 flex-1 items-center gap-3.5 rounded-xl border bg-white px-3.5 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 disabled:cursor-not-allowed disabled:opacity-60 sm:px-[18px] sm:py-3.5",
+          current ? "border-portal-200 shadow-[0_4px_14px_rgba(49,46,129,0.10)]" : "border-slate-200 hover:border-slate-300 hover:shadow-sm")}>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold leading-snug text-slate-900 group-hover:text-portal-800 sm:text-[15px]">{practice.name}</span>
+          {practice.description?.trim() && (
+            <span title={practice.description} className="mt-0.5 hidden truncate text-[13px] leading-5 text-slate-500 sm:block">{practice.description}</span>
+          )}
+          {!practice.reviewProgress && practice.warningIssues && <AssessmentCompletionNotice issues={practice.warningIssues} className="mt-1" />}
+          <span className="mt-1.5 block sm:hidden">{status}</span>
+        </span>
+        <span className="hidden shrink-0 items-center gap-2 sm:flex">
+          {status}
+          <ChevronRight className="size-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-portal-600" aria-hidden="true" />
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function ModuleTile({ number, small = false, className }: { number: number; small?: boolean; className?: string }) {
+  const ta = useTranslations("assessment");
+  return (
+    <div aria-hidden="true" className={cn("shrink-0 flex-col items-center justify-center bg-portal-900 text-center text-white",
+      small ? "flex size-[52px] rounded-xl" : "size-16 rounded-[14px]", className)}>
+      <span className="block text-[11px] font-semibold text-portal-200">{ta("workspace.moduleTile")}</span>
+      <span className={cn("block font-extrabold leading-none", small ? "text-xl" : "text-[26px]")}>{number}</span>
+    </div>
+  );
+}
+
+function ProgressRing({ done, total, complete, caption }: { done: number; total: number; complete: boolean; caption?: string }) {
+  const ta = useTranslations("assessment");
+  const size = 104;
+  const stroke = 9;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const arc = total > 0 ? (circumference * done) / total : 0;
+  return (
+    <div role="img" aria-label={caption ?? ta("workspace.ringLabel", { done, total })} className="relative hidden size-[104px] shrink-0 sm:block">
+      <svg aria-hidden="true" width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-portal-100" />
+        {arc > 0 && (
+          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} strokeLinecap="round"
+            strokeDasharray={`${arc} ${circumference}`} className={complete ? "stroke-emerald-600" : "stroke-portal-600"} />
+        )}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className="text-2xl font-extrabold leading-none tabular-nums text-slate-950">{done}/{total}</span>
+        <span className="mt-1 text-xs text-slate-500">{ta("workspace.ringUnit")}</span>
+      </div>
+    </div>
+  );
+}
+
+function AnswerersFact({ answerers, viewerName }: { answerers: ModuleAnswerers; viewerName?: string }) {
+  const ta = useTranslations("assessment");
+  const names = answerers.others.join(", ");
+  const label = answerers.mine
+    ? answerers.others.length ? ta("workspace.youAndOthersAnswer", { names }) : ta("workspace.youAnswer")
+    : answerers.others.length ? ta("workspace.othersAnswer", { names, count: answerers.others.length }) : ta("workspace.noOneAnswers");
+  const person = answerers.mine ? viewerName : answerers.others[0];
+  return (
+    <span className="inline-flex items-center gap-2">
+      {person && (
+        <span aria-hidden="true" className="inline-flex size-[26px] items-center justify-center rounded-full bg-portal-100 text-[11px] font-bold text-portal-900 ring-2 ring-portal-50">
+          {initials({ name: person, email: "" })}
+        </span>
+      )}
+      {label}
+    </span>
   );
 }

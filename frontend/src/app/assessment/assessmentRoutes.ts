@@ -67,8 +67,10 @@ export function getModuleKey(
   moduleIndex: number,
   moduleCode?: string
 ) {
+  // Module codes are only unique within a dimension. The contents menu spans
+  // every dimension, so include the location even when a code is available.
   return moduleCode?.trim()
-    ? `module-${moduleCode.trim().toLocaleLowerCase()}`
+    ? `module-${dimensionIndex}-${moduleIndex}-${moduleCode.trim().toLocaleLowerCase()}`
     : `module-${dimensionIndex}-${moduleIndex}`;
 }
 

@@ -7,6 +7,7 @@ import {
   buildAssessmentParentHref,
   buildAssessmentPracticeHref,
   buildPracticeSteps,
+  getModuleKey,
   getModulePracticeSteps,
   getNextPracticeInModule,
   isAssessmentModulePath,
@@ -61,6 +62,26 @@ const model: MaturityModel = {
     },
   ],
 };
+
+test("module identities remain distinct when dimensions reuse a module code", () => {
+  const repeatedCodes: MaturityModel = {
+    ...model,
+    dimensions: [model.dimensions[0], {
+      ...model.dimensions[0], id: "OPS", name: "Operations",
+    }],
+  };
+  const governance = resolveAssessmentModuleLocation(repeatedCodes, "/assessment/GOV/PROTECT")!;
+  const operations = resolveAssessmentModuleLocation(repeatedCodes, "/assessment/OPS/PROTECT")!;
+
+  assert.notEqual(governance.key, operations.key);
+  assert.equal(operations.key, getModuleKey(1, 0, "PROTECT"));
+  assert.equal(buildAssessmentModuleHref(operations.dimension, operations.module, { draftId: 41 }),
+    "/assessment/OPS/PROTECT?draftId=41");
+  assert.equal(getModuleKey(1, 0, " protect "), operations.key);
+  assert.notEqual(getModuleKey(0, 0), getModuleKey(1, 0));
+  assert.notEqual(getModuleKey(0, 0), getModuleKey(0, 1, " "));
+  assert.notEqual(getModuleKey(0, 1), getModuleKey(0, 0, "1"));
+});
 
 test("builds canonical practice and overview locations with a draft ID", () => {
   const steps = buildPracticeSteps(model);

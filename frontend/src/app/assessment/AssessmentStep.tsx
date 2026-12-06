@@ -16,26 +16,19 @@ import { AgentChatModal } from "@/components";
 import PracticeEvidence from "@/components/assessment/PracticeEvidence";
 import QuestionEvidence from "@/components/assessment/QuestionEvidence";
 import { cn } from "@/lib/utils";
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronRight,
-  Flag,
-  LayoutDashboard,
-} from "lucide-react";
+import { Flag, List } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buildAssessmentAssistantContext } from "./assessmentAssistantContext";
 import type { AssessmentEvidenceByField } from "./assessmentEvidence";
 import { getPracticeEvidenceField, hydrateEvidenceByField } from "./assessmentEvidence";
 import {
+  getAssessmentPracticeProgress,
   getAssessmentPracticeRouteChangeAction,
   getFieldName,
   isDependentQuestionDisabled,
 } from "./assessmentFlowUtils";
-import AssessmentNavigationMenu,{
-type AssessmentNavigationModule,
-} from "./AssessmentNavigationMenu";
+import AssessmentNextBar, { type AssessmentNextAction } from "./AssessmentNextBar";
 import AssessmentQuestionCard from "./AssessmentQuestionCard";
 import type { AssessmentQuestionTourTargetIndexes } from "./assessmentTour";
 import QuestionEvaluationControls from "./evaluation/QuestionEvaluationControls";
@@ -56,9 +49,7 @@ interface AssessmentStepProps {
   maturityLevels?: MaturityLevel[];
   modelName: string;
   modelMaxLevel: number;
-  dimensionName: string;
-  navigationModules: AssessmentNavigationModule[];
-  activeModuleKey: string;
+  /** The module's practices, in order. */
   practiceSteps: AssessmentPracticeStep[];
   activePracticeKey: string;
   formData: AssessmentData;
@@ -69,7 +60,12 @@ interface AssessmentStepProps {
   assistantEnabled: boolean;
   questionTourTargetIndexes: AssessmentQuestionTourTargetIndexes;
   nextModuleName: string | null;
-  onModuleSelect: (moduleKey: string) => void;
+  /** Someone reading a practice they do not answer: their own next practice, offered in the bar. */
+  yourNext?: { name: string; detail?: string; onOpen: () => void } | null;
+  /** Reviewers keep their own bar. */
+  showNextBar?: boolean;
+  /** Small screens: opens the contents drawer. */
+  onOpenContents?: () => void;
   onModuleOverview: () => void;
   onNextModule: (() => void) | null;
   onPracticeSelect: (practiceKey: string) => void;
@@ -90,9 +86,6 @@ export default function AssessmentStep({
   maturityLevels = [],
   modelName,
   modelMaxLevel,
-  dimensionName,
-  navigationModules,
-  activeModuleKey,
   practiceSteps,
   activePracticeKey,
   formData,
@@ -103,7 +96,9 @@ export default function AssessmentStep({
   assistantEnabled,
   questionTourTargetIndexes,
   nextModuleName,
-  onModuleSelect,
+  yourNext,
+  showNextBar = true,
+  onOpenContents,
   onModuleOverview,
   onNextModule,
   onPracticeSelect,
@@ -214,34 +209,56 @@ export default function AssessmentStep({
     );
   };
 
-  return (
-    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:grid-rows-1 lg:gap-8">
-      <aside className="min-w-0 lg:min-h-0">
-        <AssessmentNavigationMenu
-          dimensionName={dimensionName}
-          modules={navigationModules}
-          activeModuleKey={activeModuleKey}
-          activePracticeKey={visiblePracticeKey}
-          onModuleSelect={onModuleSelect}
-          onPracticeSelect={selectPractice}
-        />
-      </aside>
+  const visibleStep = practiceSteps[visiblePracticeIndex];
+  const nextBar = showNextBar && visibleStep ? buildNextBar(visibleStep, visiblePracticeIndex) : null;
 
+  function buildNextBar(step: AssessmentPracticeStep, index: number) {
+    if (readOnly && yourNext) {
+      return {
+        label: ta("workspace.yourNextPractice"), title: yourNext.name, detail: yourNext.detail,
+        action: { label: ta("workspace.continue"), onClick: yourNext.onOpen } as AssessmentNextAction,
+      };
+    }
+    const progress = getAssessmentPracticeProgress(step, formData, displayedEvidence);
+    const issues = [
+      progress.missingRequiredAnswerCount > 0 && ta("workspace.requiredLeft", { count: progress.missingRequiredAnswerCount }),
+      progress.invalidAnswerCount > 0 && ta("invalidAnswers", { count: progress.invalidAnswerCount }),
+      progress.missingEvidenceCount > 0 && ta("missingEvidence", { count: progress.missingEvidenceCount }),
+    ].filter(Boolean).join(" · ");
+    const nextPractice = practiceSteps[index + 1];
+    const action: AssessmentNextAction = nextPractice
+      ? { label: ta("workspace.nextPractice"), hint: nextPractice.practice.name, onClick: () => selectPractice(nextPractice.key) }
+      : nextModuleName && onNextModule
+        ? { label: ta("workspace.nextModule"), hint: nextModuleName, onClick: onNextModule }
+        : { label: ta("backOverviewShort"), icon: "overview", onClick: onOverview };
+    return {
+      label: ta("workspace.thisPractice"),
+      title: ta("workspace.answeredOf", { answered: progress.answeredCount, total: progress.totalEnabledQuestions }),
+      detail: outstandingFlaggedCount > 0
+        ? <span className="font-semibold text-orange-700">{ta("flaggedRemaining", { count: outstandingFlaggedCount })}</span>
+        : !readOnly && issues
+          ? <span className="font-semibold text-amber-700">{issues}</span>
+          : undefined,
+      action,
+    };
+  }
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div
         data-practice-pager
-        className="relative min-h-0 min-w-0 overflow-clip"
+        className="relative min-h-0 min-w-0 flex-1 overflow-clip"
         aria-label={ta("modulePractices", { name: moduleName })}
       >
         {practiceSteps.map((step, practiceIndex) => {
           const headingId = `practice-${practiceIndex}-heading`;
-          const previousPractice = practiceSteps[practiceIndex - 1];
-          const nextPractice = practiceSteps[practiceIndex + 1];
           const isVisible = step.key === visiblePracticeKey;
           const evidenceRequired = Boolean(step.practice.requiresEvidence || step.practice.evidenceRequirements?.some(item => item.required)) &&
             step.practice.questions.some((question) => !isDependentQuestionDisabled(step, question, formData));
           const inactiveQuestionIds = new Set(step.practice.questions
             .filter(question => isDependentQuestionDisabled(step, question, formData)).map(question => question.id!));
           const practiceEvidence = displayedEvidence.get(getPracticeEvidenceField(step.practice.id)) || [];
+          const stepProgress = getAssessmentPracticeProgress(step, formData, displayedEvidence);
 
           return (
             <section
@@ -258,7 +275,7 @@ export default function AssessmentStep({
               data-practice-key={step.key}
               data-practice-scroll
               className={cn(
-                "absolute inset-0 h-full min-h-0 overflow-y-auto overscroll-y-contain bg-gray-50 px-1 pb-8 pt-1 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400 sm:px-2 sm:pb-10 sm:pr-3",
+                "absolute inset-0 h-full min-h-0 overflow-y-auto overscroll-y-contain px-4 pb-10 pt-4 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400 sm:px-10 sm:pt-7",
                 animatePracticeTransition &&
                   "transform-gpu transition-transform duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                 practiceIndex < visiblePracticeIndex && "-translate-y-full",
@@ -268,55 +285,43 @@ export default function AssessmentStep({
               aria-labelledby={headingId}
               aria-hidden={!isVisible}
             >
-              <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col">
-                <header className="pb-4 sm:pb-5">
-                  <nav
-                    className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500"
-                    aria-label={ta("assessmentLocation")}
-                  >
-                    <button
-                      type="button"
-                      onClick={onOverview}
-                      className="rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
-                    >
-                      {modelName}
+              <div className="mx-auto flex min-h-full w-full max-w-[800px] flex-col">
+                <header className="pb-5 sm:pb-6">
+                  {onOpenContents && (
+                    <button type="button" onClick={onOpenContents}
+                      className="mb-3 inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 lg:hidden">
+                      <List className="size-4" aria-hidden="true" />{ta("workspace.allPractices")}
                     </button>
-                    <ChevronRight
-                      className="h-3.5 w-3.5"
-                      aria-hidden="true"
-                    />
-                    <span>{step.dimension.name}</span>
-                    <ChevronRight
-                      className="h-3.5 w-3.5"
-                      aria-hidden="true"
-                    />
-                    <button
-                      type="button"
-                      onClick={onModuleOverview}
-                      className="rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
-                    >
+                  )}
+                  <p className="hidden text-[13px] font-semibold text-portal-700 lg:block">
+                    {ta("workspace.practicePosition", { number: practiceIndex + 1, total: practiceSteps.length })}
+                    {" · "}
+                    <button type="button" onClick={onModuleOverview}
+                      className="rounded font-semibold hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300">
                       {step.module.name}
                     </button>
-                    <ChevronRight
-                      className="h-3.5 w-3.5"
-                      aria-hidden="true"
-                    />
-                    <span className="text-portal-action">
-                      {step.practice.name}
-                    </span>
-                  </nav>
-
+                  </p>
                   <h2
                     id={headingId}
-                    className="mt-3 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl"
+                    className="mt-1 text-[22px] font-bold leading-tight tracking-tight text-slate-950 sm:text-[26px]"
                   >
                     {step.practice.name}
                   </h2>
-
                   {step.practice.description && (
-                    <p className="mt-1 max-w-3xl whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">
+                    <p className="mt-1.5 max-w-[680px] whitespace-pre-wrap break-words text-sm leading-6 text-slate-600 sm:text-[15px]">
                       {step.practice.description}
                     </p>
+                  )}
+                  {stepProgress.totalEnabledQuestions > 0 && (
+                    <div className="mt-3.5 flex max-w-[320px] items-center gap-2.5">
+                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-portal-100" aria-hidden="true">
+                        <span className="block h-full rounded-full bg-portal-600 transition-[width]"
+                          style={{ width: `${(stepProgress.answeredCount / stepProgress.totalEnabledQuestions) * 100}%` }} />
+                      </span>
+                      <span className="whitespace-nowrap text-[13px] text-slate-500">
+                        {ta("workspace.answeredOf", { answered: stepProgress.answeredCount, total: stepProgress.totalEnabledQuestions })}
+                      </span>
+                    </div>
                   )}
                   {outstandingFlaggedCount > 0 && (
                     <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-800">
@@ -325,26 +330,6 @@ export default function AssessmentStep({
                     </p>
                   )}
                 </header>
-
-                <div className="mb-3 flex">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      previousPractice
-                        ? selectPractice(previousPractice.key)
-                        : onModuleOverview()
-                    }
-                    className="group inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-xs font-medium text-slate-500 transition hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
-                  >
-                    <ArrowUp
-                      className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5"
-                      aria-hidden="true"
-                    />
-                    {previousPractice
-                      ? ta("previousPractice")
-                      : ta("moduleOverview")}
-                  </button>
-                </div>
 
                 <div className="space-y-4">
                   {step.practice.questions.length === 0 ? (
@@ -392,13 +377,18 @@ export default function AssessmentStep({
                           headerActions={reviewControls("actions")}
                           responseDetails={<>
                             {reviewControls("score")}
-                            {step.practice.id != null && question.id != null && <QuestionEvidence
+                            {step.practice.id != null && question.id != null && <QuestionEvidence part="links"
                               questionId={question.id} practiceId={step.practice.id} items={practiceEvidence} evidenceRequirements={step.practice.evidenceRequirements}
                               questions={step.practice.questions} inactiveQuestionIds={inactiveQuestionIds}
                               inactive={disabled} readOnly={readOnly || Boolean(evaluationController)}
                               onDownload={evaluationController?.download}
                               onItemsChange={items => onEvidenceItemsChange(getPracticeEvidenceField(step.practice.id), items)} />}
                           </>}
+                          actions={step.practice.id != null && question.id != null && !readOnly && !evaluationController ? <QuestionEvidence part="add"
+                            questionId={question.id} practiceId={step.practice.id} items={practiceEvidence} evidenceRequirements={step.practice.evidenceRequirements}
+                            questions={step.practice.questions} inactiveQuestionIds={inactiveQuestionIds} inactive={disabled}
+                            onItemsChange={items => onEvidenceItemsChange(getPracticeEvidenceField(step.practice.id), items)} /> : undefined}
+                          number={questionIndex + 1}
                           footer={reviewControls("note")}
                           question={question}
                           practiceQuestions={step.practice.questions}
@@ -427,58 +417,26 @@ export default function AssessmentStep({
                 </div>
 
                 {step.practice.id != null && (
-                  <div className="mt-4 rounded-xl border bg-white p-5">
-                    <h3 className="font-semibold">{ta("practiceEvidence")} {evidenceRequired ? ta("requiredParenthetical") : ta("optionalParenthetical")}</h3>
-                    <p className="mb-3 mt-1 text-xs leading-5 text-slate-500">{ta("practiceEvidenceHelp")}</p>
+                  <section aria-label={ta("practiceEvidence")} className="mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-[15px] font-bold text-slate-900">{ta("practiceEvidence")}</h3>
+                      {evidenceRequired
+                        ? <span className="rounded-full bg-portal-50 px-2 py-px text-xs font-semibold text-portal-800">{ta("required")}</span>
+                        : <span className="rounded-full border border-slate-200 px-2 py-px text-xs font-semibold text-slate-600">{ta("workspace.optional")}</span>}
+                    </div>
+                    <p className="mb-3 mt-1 text-[13px] leading-5 text-slate-500">{ta("practiceEvidenceHelp")}</p>
                     <PracticeEvidence currentEvidenceFreshness={currentEvidenceFreshness} historicalEvidenceValidity={historicalEvidenceValidity} practice={step.practice} readOnly={readOnly || Boolean(evaluationController)}
                       questions={step.practice.questions} inactiveQuestionIds={inactiveQuestionIds}
                       items={practiceEvidence} required={evidenceRequired} onDownload={evaluationController?.download}
                       onItemsChange={items => onEvidenceItemsChange(getPracticeEvidenceField(step.practice.id), items)} />
-                  </div>
+                  </section>
                 )}
-                <div className="mt-auto flex justify-center pb-1 pt-8 sm:pt-10">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      nextPractice
-                        ? selectPractice(nextPractice.key)
-                        : onNextModule
-                          ? onNextModule()
-                          : onOverview()
-                    }
-                    className="group inline-flex flex-col items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-slate-500 transition hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
-                  >
-                    {nextPractice ? (
-                      <> {ta("nextPractice")} <ArrowDown
-                          className="h-4 w-4 transition-transform group-hover:translate-y-1"
-                          aria-hidden="true"
-                        />
-                      </>
-                    ) : (
-                      <>
-                        {nextModuleName
-                          ? ta("continueModuleName", { name: nextModuleName ?? "" })
-                          : ta("backOverview")}
-                        {nextModuleName ? (
-                          <ArrowDown
-                            className="h-4 w-4 transition-transform group-hover:translate-y-1"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <LayoutDashboard
-                            className="h-4 w-4"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </>
-                    )}
-                  </button>
-                </div>
               </div>
             </section>
           );
         })}
       </div>
+      {nextBar && <AssessmentNextBar {...nextBar} />}
 
       {assistantEnabled && (
         <AgentChatModal

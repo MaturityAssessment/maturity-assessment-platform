@@ -1,18 +1,19 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import Tippy from "@tippyjs/react";
 import { cva } from "class-variance-authority";
 import {
-  AlertCircle,
   Bot,
   Check,
   Flag,
+  Lightbulb,
   LockKeyhole,
   PencilLine,
   RotateCcw,
+  type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useId, useState, type ReactNode } from "react";
 import type {
   QuestionCardFeedbackModel,
   QuestionCardFeedbackTone,
@@ -21,13 +22,12 @@ import type {
 } from "./types";
 
 const cardVariants = cva(
-  "group overflow-hidden rounded-2xl border bg-white shadow-sm transition-all duration-200",
+  "group overflow-hidden rounded-xl border bg-white shadow-sm transition-[border-color,box-shadow] duration-200 focus-within:border-portal-200 focus-within:shadow-[0_0_0_3px_rgb(var(--portal-50))]",
   {
     variants: {
       status: {
-        unanswered:
-          "border-slate-200 hover:border-slate-300 hover:shadow-md",
-        complete: "border-emerald-200/80 shadow-emerald-950/[0.03]",
+        unanswered: "border-slate-200",
+        complete: "border-slate-200",
         disabled: "border-slate-200 bg-slate-50/80 opacity-70",
         accepted:
           "border-emerald-300 bg-emerald-50/20 shadow-emerald-950/[0.04]",
@@ -44,12 +44,12 @@ const cardVariants = cva(
 );
 
 const indicatorVariants = cva(
-  "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors",
+  "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[13px] font-bold tabular-nums transition-colors",
   {
     variants: {
       status: {
-        unanswered: "border-slate-200 bg-slate-50 text-slate-400",
-        complete: "border-emerald-200 bg-emerald-50 text-emerald-600",
+        unanswered: "border-[1.5px] border-slate-300 bg-white text-slate-600",
+        complete: "border-transparent bg-emerald-100 text-emerald-600",
         disabled: "border-slate-200 bg-slate-50 text-slate-400",
         accepted: "border-emerald-300 bg-emerald-100 text-emerald-700",
         flagged: "border-orange-300 bg-orange-100 text-orange-700",
@@ -88,6 +88,7 @@ export function QuestionCard({
   title,
   instruction,
   status,
+  number,
   required = false,
   complete = status === "complete",
   interactionDisabled = false,
@@ -97,6 +98,7 @@ export function QuestionCard({
   headerActions,
   responseDetails,
   footer,
+  actions,
   onAskAssistant,
   onClear,
   anchors,
@@ -104,6 +106,8 @@ export function QuestionCard({
 }: QuestionCardProps) {
   const ta = useTranslations("assessment");
   const assistant = useTranslations("assistant");
+  const guidanceId = useId();
+  const [guidanceOpen, setGuidanceOpen] = useState(false);
   const disabled = status === "disabled";
   // Review markers remain visible when a dependency disables the answer.
   const indicatorStatus = disabled && feedback
@@ -115,112 +119,117 @@ export function QuestionCard({
       } as const)[feedback.tone]
     : status;
 
+  const answered = complete && !disabled;
+  const showNumber = number !== undefined && !answered && (indicatorStatus === "unanswered" || indicatorStatus === "complete");
+  const hasActions = Boolean(guidance || actions || onAskAssistant || onClear);
+
   return (
     <article
       data-help-tour={anchors?.root || undefined}
       className={cardVariants({ status })}
     >
-      <div className="p-5 sm:p-6">
-        <div className="flex items-start gap-3.5">
-          <div className={indicatorVariants({ status: indicatorStatus })} aria-hidden="true">
-            <StatusIcon status={indicatorStatus} complete={complete && !disabled} />
+      <div className="px-4 pb-2 pt-4 sm:px-[22px] sm:pb-3 sm:pt-5">
+        <div className="flex items-start gap-3 sm:gap-3.5">
+          <div className={indicatorVariants({ status: indicatorStatus })}
+            role={answered || showNumber ? "img" : undefined}
+            aria-label={answered ? ta("workspace.answeredMarker") : showNumber ? ta("workspace.questionMarker", { number }) : undefined}
+            aria-hidden={answered || showNumber ? undefined : true}>
+            {showNumber ? number : <StatusIcon status={indicatorStatus} complete={answered} />}
           </div>
-
           <div className="min-w-0 flex-1">
-            <div
-              data-help-tour={anchors?.actions || undefined}
-              className="flex flex-col items-start justify-between gap-3 sm:flex-row"
-            >
-              <div>
-                <p
-                  data-help-tour={anchors?.requirements || undefined}
-                  className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500"
-                >
-                  {instruction}
-                  {required && !disabled && (
-                    <span className="ml-2 normal-case tracking-normal text-portal-action"> {ta("required")} </span>
-                  )}
-                </p>
+            <div data-help-tour={anchors?.requirements || undefined}>
+              <div className="flex items-start gap-2.5">
                 <h3
                   className={cn(
-                    "mt-1.5 whitespace-pre-wrap text-[15px] font-semibold leading-6 sm:text-base",
+                    "mt-0.5 min-w-0 flex-1 whitespace-pre-wrap text-[15px] font-semibold leading-snug sm:text-base",
                     disabled ? "text-slate-500" : "text-slate-950"
                   )}
                 >
                   {title}
                 </h3>
-              </div>
-
-              <div className="flex shrink-0 flex-wrap items-center gap-1 self-end sm:self-start">
-                {headerActions}
-                {onAskAssistant && (
-                  <Tippy content={assistant("askAboutItem")}>
-                    <button
-                      type="button"
-                      onClick={onAskAssistant}
-                      className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-portal-action transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400"
-                      aria-label={assistant("askAboutItem")}
-                    >
-                      <Bot className="h-4 w-4" aria-hidden="true" />
-                      <span className="hidden sm:inline">{assistant("ask")}</span>
-                    </button>
-                  </Tippy>
+                {!required && !disabled && (
+                  <span className="mt-0.5 shrink-0 whitespace-nowrap rounded-full border border-slate-200 px-2 py-px text-xs font-semibold text-slate-600">
+                    {ta("workspace.optional")}
+                  </span>
                 )}
-
-                {onClear && (
-                  <Tippy content={ta("clearAnswer")}>
-                    <button
-                      type="button"
-                      onClick={onClear}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400"
-                      aria-label={ta("clearAnswer")}
-                    >
-                      <RotateCcw className="h-4 w-4" />
-                    </button>
-                  </Tippy>
-                )}
-
-                {guidance && (
-                  <Tippy
-                    content={
-                      <div className="max-w-sm p-2 text-sm leading-5">
-                        {guidance}
-                      </div>
-                    }
-                  >
-                    <button
-                      type="button"
-                      data-help-tour={anchors?.guidance || undefined}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400"
-                      aria-label={ta("questionGuidance")}
-                    >
-                      <AlertCircle className="h-4 w-4" />
-                    </button>
-                  </Tippy>
+                {headerActions && (
+                  <div className="flex shrink-0 flex-wrap items-center gap-1">{headerActions}</div>
                 )}
               </div>
+              {instruction && <p className="mt-1 text-[13px] text-slate-500">{instruction}</p>}
             </div>
-
             {disabledMessage && (
               <p className="mt-2 text-xs leading-5 text-slate-500">
                 {disabledMessage}
               </p>
             )}
-
             {feedback && <QuestionCardFeedback feedback={feedback} />}
-
+            {guidance && guidanceOpen && (
+              <div id={guidanceId} className="mt-3.5 flex gap-2.5 rounded-[10px] border border-amber-200 bg-amber-50 px-3.5 py-3">
+                <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-[13px] font-bold text-amber-900">{ta("workspace.howToAnswer")}</p>
+                  <div className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-6 text-amber-950">{guidance}</div>
+                </div>
+              </div>
+            )}
             <fieldset
               disabled={interactionDisabled}
-              className="mt-5 disabled:pointer-events-none"
+              className="mt-3.5 disabled:pointer-events-none"
             >
               {children}
             </fieldset>
             {responseDetails}
+            {hasActions && (
+              <div data-help-tour={anchors?.actions || undefined} className="-ml-2 mt-3 flex flex-wrap items-center gap-0.5">
+                {guidance && (
+                  <QuietAction icon={Lightbulb} onClick={() => setGuidanceOpen(open => !open)} anchor={anchors?.guidance}
+                    expanded={guidanceOpen} controls={guidanceOpen ? guidanceId : undefined}>
+                    {ta("workspace.howToAnswer")}
+                  </QuietAction>
+                )}
+                {actions}
+                {onAskAssistant && (
+                  <QuietAction icon={Bot} onClick={onAskAssistant} label={assistant("askAboutItem")}>
+                    {assistant("ask")}
+                  </QuietAction>
+                )}
+                <span className="flex-1" />
+                {onClear && (
+                  <QuietAction icon={RotateCcw} onClick={onClear} muted>
+                    {ta("clearAnswer")}
+                  </QuietAction>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
       {footer}
     </article>
+  );
+}
+
+/** A low-key text action under a question, such as How to answer or Add evidence. */
+export function QuietAction({ icon: Icon, onClick, label, muted = false, expanded, controls, anchor, children }: {
+  icon: LucideIcon;
+  onClick: () => void;
+  label?: string;
+  muted?: boolean;
+  expanded?: boolean;
+  controls?: string;
+  anchor?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} aria-expanded={expanded} aria-controls={controls}
+      data-help-tour={anchor || undefined}
+      className={cn("inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[13px] font-semibold transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400",
+        muted ? "text-slate-500 hover:text-slate-700" : "text-slate-600 hover:text-slate-900",
+        expanded && "bg-amber-50 text-amber-900 hover:bg-amber-100")}>
+      <Icon className="size-[15px]" aria-hidden="true" />
+      {children}
+    </button>
   );
 }
 

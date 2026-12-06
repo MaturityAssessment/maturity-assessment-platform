@@ -217,8 +217,8 @@ test("groups the question tour into four concise concepts", () => {
   assert.match(model.steps[1].description, /evidence/i);
   assert.match(model.steps[2].description, /assistant/i);
   assert.match(model.steps[2].description, /clear/i);
-  assert.match(model.steps[3].description, /hover/i);
-  assert.match(model.steps[3].description, /keyboard/i);
+  assert.match(model.steps[3].description, /How to answer/);
+  assert.doesNotMatch(model.steps[3].description, /hover/i);
   assertTourContent(model.steps);
 });
 
@@ -226,7 +226,7 @@ test("does not promise an assistant to campaign respondents", () => {
   const steps = buildAssessmentQuestionTourSteps(ta, { isCampaign: true });
   const actions = steps.find((step) => step.id === "actions")!;
 
-  assert.match(actions.description, /reset control/i);
+  assert.match(actions.description, /evidence/i);
   assert.match(actions.description, /clear/i);
   assert.doesNotMatch(actions.title, /assistant/i);
   assert.doesNotMatch(actions.description, /assistant/i);

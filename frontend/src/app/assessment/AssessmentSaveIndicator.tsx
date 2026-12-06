@@ -14,6 +14,8 @@ type AssessmentSaveIndicatorProps = {
   error?: string | null;
   onRetry: () => void;
   className?: string;
+  /** "bar": quiet white text for the assessment bar. */
+  variant?: "light" | "bar";
 };
 
 export default function AssessmentSaveIndicator({
@@ -21,6 +23,7 @@ export default function AssessmentSaveIndicator({
   error,
   onRetry,
   className,
+  variant = "light",
 }: AssessmentSaveIndicatorProps) {
   const ta = useTranslations("assessment");
   const errors = useTranslations("errors");
@@ -42,6 +45,19 @@ export default function AssessmentSaveIndicator({
           onClick={onRetry}
           className="rounded-sm underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
         > {ta("retry")} </button>
+      </div>
+    );
+  }
+
+  if (variant === "bar") {
+    const label = status === "saving" ? ta("savingEllipsis") : ta("allSaved");
+    return (
+      <div role="status" aria-live="polite" title={label}
+        className={cn("inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-[13px] text-white/80", className)}>
+        {status === "saving"
+          ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+          : <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />}
+        <span className="sr-only sm:not-sr-only">{label}</span>
       </div>
     );
   }

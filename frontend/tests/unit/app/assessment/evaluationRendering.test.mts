@@ -241,53 +241,56 @@ const ModuleOverview = load(resolve(sourceRoot, "app/assessment/AssessmentModule
 const completionPractice = { warningIssues: { missingRequiredAnswerCount: 0, invalidAnswerCount: 0, missingEvidenceCount: 1 }, key: "practice-1", name: "Control practice", order: 0, answeredCount: 6, totalEnabledQuestions: 6, isRequiredComplete: false, isFullyAnswered: false, outstandingFlaggedCount: 0, missingRequiredAnswerCount: 0, invalidAnswerCount: 0, missingEvidenceCount: 1 };
 const completionModule = { warningIssues: completionPractice.warningIssues, key: "module-1", name: "Control module", number: 1, answeredCount: 6, totalQuestions: 6, completedPracticeCount: 0, totalPractices: 1, isRequiredComplete: false, isFullyAnswered: false, outstandingFlaggedCount: 0, missingRequiredAnswerCount: 0, invalidAnswerCount: 0, missingEvidenceCount: 1, practices: [completionPractice] };
 const navigationProps = { dimensionName: "Governance", modules: [completionModule], activeModuleKey: "module-1", activePracticeKey: "practice-1", onModuleSelect: noOp, onPracticeSelect: noOp };
+const navigationTree = ({ dimensionName, modules, ...props }: any) =>
+  createElement(NavigationMenu, { ...props, groups: [{ key: "dimension", name: dimensionName, modules }] });
 
 test("respondent navigation names evidence blockers when warning issues are supplied", () => {
-  const html = renderToStaticMarkup(createElement(NavigationMenu, navigationProps));
+  const html = renderToStaticMarkup(navigationTree(navigationProps));
   assert.match(html, /aria-label="Module 1, Control module, Required evidence missing"/);
   assert.match(html, /aria-label="Control practice, Current · Required evidence missing"/);
   assert.doesNotMatch(html, /Incomplete · 6\/6 answered|All questions answered|<span className=&quot;/);
-  const visited = renderToStaticMarkup(createElement(NavigationMenu, { ...navigationProps, activePracticeKey: "next", modules: [{ ...completionModule, practices: [completionPractice, { ...completionPractice, key: "next", name: "Next practice" }] }] }));
+  const visited = renderToStaticMarkup(navigationTree({ ...navigationProps, activePracticeKey: "next", modules: [{ ...completionModule, practices: [completionPractice, { ...completionPractice, key: "next", name: "Next practice" }] }] }));
   assert.match(visited, /aria-label="Control practice, Required evidence missing"/);
 });
 
 test("module overview keeps answer progress while explaining the evidence blocker", () => {
-  const html = renderToStaticMarkup(createElement(ModuleOverview, { modelName: "Model", dimension: { name: "Governance" }, module: { name: "Control module" }, moduleNumber: 1, moduleCount: 1, navigationModules: [completionModule], activeModuleKey: "module-1", onOverview: noOp, onModuleSelect: noOp, onPracticeSelect: noOp }));
-  assert.match(html, /6\/6 answered/);
+  const html = renderToStaticMarkup(createElement(ModuleOverview, { dimension: { name: "Governance" }, module: { name: "Control module" }, moduleNumber: 1, moduleCount: 1, navigationModules: [completionModule], activeModuleKey: "module-1", onOverview: noOp, onPracticeSelect: noOp }));
+  assert.match(html, /6 of 6 answered/);
   assert.match(html, /Required evidence missing/);
   assert.match(html, /text-amber-700/);
-  assert.match(html, /Continue module/);
+  assert.match(html, /Continue where you left off/);
+  assert.match(html, />Continue<svg/);
 });
 
 test("navigation clears evidence warnings once supplied and preserves evaluator progress", () => {
   const readyPractice = { ...completionPractice, warningIssues: undefined, missingEvidenceCount: 0, isRequiredComplete: true, isFullyAnswered: true };
   const readyModule = { ...completionModule, warningIssues: undefined, missingEvidenceCount: 0, isRequiredComplete: true, isFullyAnswered: true, practices: [readyPractice] };
-  const html = renderToStaticMarkup(createElement(NavigationMenu, { ...navigationProps, modules: [readyModule] }));
+  const html = renderToStaticMarkup(navigationTree({ ...navigationProps, modules: [readyModule] }));
   assert.doesNotMatch(html, /Required evidence missing/);
   assert.match(html, /All questions answered/);
-  const evaluator = renderToStaticMarkup(createElement(NavigationMenu, { ...navigationProps, modules: [{ ...completionModule, reviewProgress: "5/6 ready", practices: [{ ...completionPractice, reviewProgress: "5/6 ready" }] }] }));
+  const evaluator = renderToStaticMarkup(navigationTree({ ...navigationProps, modules: [{ ...completionModule, reviewProgress: "5/6 ready", practices: [{ ...completionPractice, reviewProgress: "5/6 ready" }] }] }));
   assert.match(evaluator, /5\/6 ready/);
   assert.doesNotMatch(evaluator, /Required evidence missing/);
 });
 
-test("locked modules render grey disabled navigation with unmet prerequisite names", () => {
+test("locked modules render grey navigation with a lock and unmet prerequisite names", () => {
   const Navigation = load(resolve(sourceRoot, "app/assessment/AssessmentNavigationMenu.tsx")).default;
   const locked = { key: "module-B", name: "Advanced", number: 2, locked: true, missingPrerequisites: ["Foundation", "Planning"], practices: [], totalPractices: 1, totalQuestions: 2, answeredCount: 0, completedPracticeCount: 0, isRequiredComplete: false, isFullyAnswered: false, outstandingFlaggedCount: 0, missingRequiredAnswerCount: 2, invalidAnswerCount: 0, missingEvidenceCount: 0 };
-  const html = renderToStaticMarkup(createElement(Navigation, { dimensionName: "Dimension", modules: [locked], activeModuleKey: "", activePracticeKey: null, onModuleSelect: noOp, onPracticeSelect: noOp }));
+  const html = renderToStaticMarkup(createElement(Navigation, { groups: [{ key: "dimension", name: "Dimension", modules: [locked] }], activeModuleKey: "", activePracticeKey: null, onModuleSelect: noOp, onPracticeSelect: noOp }));
   assert.match(html, /Complete first: Foundation, Planning/);
-  assert.match(html, /disabled=""/);
-  assert.match(html, /disabled:bg-slate-100/);
+  assert.match(html, />Locked</);
+  assert.doesNotMatch(html, /aria-expanded/);
 });
 
 test("a locked module landing page explains the lock and disables its practice links", () => {
   const Overview = load(resolve(sourceRoot, "app/assessment/AssessmentModuleOverview.tsx")).default;
   const practice = { key: "practice-B", name: "Advanced practice", order: 1, answeredCount: 1, totalEnabledQuestions: 1, isRequiredComplete: true, isFullyAnswered: true, outstandingFlaggedCount: 0, missingRequiredAnswerCount: 0, invalidAnswerCount: 0, missingEvidenceCount: 0 };
   const module = { key: "module-B", name: "Advanced", number: 2, locked: true, missingPrerequisites: ["Foundation"], practices: [practice], totalPractices: 1, totalQuestions: 1, answeredCount: 1, completedPracticeCount: 1, isRequiredComplete: true, isFullyAnswered: true, outstandingFlaggedCount: 0, missingRequiredAnswerCount: 0, invalidAnswerCount: 0, missingEvidenceCount: 0 };
-  const html = renderToStaticMarkup(createElement(Overview, { modelName: "Model", dimension: { name: "Dimension" }, module: { name: "Advanced" }, moduleNumber: 2, moduleCount: 2, navigationModules: [module], activeModuleKey: "module-B", onOverview: noOp, onModuleSelect: noOp, onPracticeSelect: noOp }));
+  const html = renderToStaticMarkup(createElement(Overview, { dimension: { name: "Dimension" }, module: { name: "Advanced" }, moduleNumber: 2, moduleCount: 2, navigationModules: [module], activeModuleKey: "module-B", onOverview: noOp, onPracticeSelect: noOp }));
   assert.match(html, /Module locked/);
   assert.match(html, /<li[^>]*>Foundation<\/li>/);
   assert.match(html, /existing answers and evidence are retained/);
-  assert.doesNotMatch(html, /Start module|Continue module/);
+  assert.doesNotMatch(html, /Start with|Continue where you left off/);
   assert.match(html, /disabled=""/);
 });
 
@@ -498,11 +501,11 @@ test("fresh module and upcoming practices show neutral progress instead of missi
   const fresh = { ...completionPractice, warningIssues: undefined, answeredCount: 0, missingRequiredAnswerCount: 3, missingEvidenceCount: 0 };
   const started = { ...fresh, key: "started", answeredCount: 1 };
   const module = { ...completionModule, warningIssues: undefined, answeredCount: 1, missingRequiredAnswerCount: 5, practices: [fresh, started] };
-  const props = { modelName: "Model", dimension: { name: "Governance" }, module: { name: "Control module" }, moduleNumber: 1, moduleCount: 1, navigationModules: [module], activeModuleKey: "module-1", onOverview: noOp, onModuleSelect: noOp, onPracticeSelect: noOp };
+  const props = { dimension: { name: "Governance" }, module: { name: "Control module" }, moduleNumber: 1, moduleCount: 1, navigationModules: [module], activeModuleKey: "module-1", onOverview: noOp, onPracticeSelect: noOp };
   const overview = renderToStaticMarkup(createElement(ModuleOverview, props));
   assert.doesNotMatch(overview, /required answers? missing|Required evidence missing/);
-  assert.match(overview, /Not started/);
-  const navigation = renderToStaticMarkup(createElement(NavigationMenu, { ...navigationProps, modules: [module], activePracticeKey: "started" }));
+  assert.match(overview, /6 questions/);
+  const navigation = renderToStaticMarkup(navigationTree({ ...navigationProps, modules: [module], activePracticeKey: "started" }));
   assert.doesNotMatch(navigation, /required answers? missing|Incomplete ·|Required evidence missing/);
   assert.match(navigation, /Current · 1\/6 answered/);
   const warnings = { missingRequiredAnswerCount: 3, invalidAnswerCount: 0, missingEvidenceCount: 0 };

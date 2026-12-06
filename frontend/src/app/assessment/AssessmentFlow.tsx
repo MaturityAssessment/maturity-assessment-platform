@@ -32,17 +32,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AssessmentDashboardTab } from "./AssessmentDashboard";
 import AssessmentDashboard from "./AssessmentDashboard";
 import AssessmentModuleOverview from "./AssessmentModuleOverview";
+import AssessmentContents from "./AssessmentContents";
 import {
   AssessmentNavigationModule,
   AssessmentNavigationPractice,
+  type AssessmentNavigationGroup,
 } from "./AssessmentNavigationMenu";
 import AssessmentProfilingDialog from "./AssessmentProfilingDialog";
 import AssessmentSaveIndicator from "./AssessmentSaveIndicator";
 import AssessmentStep,{ AssessmentPracticeStep } from "./AssessmentStep";
 import AssessmentTeamTab from "./AssessmentTeamTab";
+import AssessmentTopBar, { AssessmentBarButton, AssessmentReadingBadge } from "./AssessmentTopBar";
 import ReviewStep from "./ReviewStep";
 import SharedAssessmentPanel from "./SharedAssessmentPanel";
-import { findContinuePractice } from "./assessmentDashboard";
+import { findContinuePractice, formatAssessmentTitle } from "./assessmentDashboard";
 import {
   AssessmentEvidenceByField,
   buildEvidencePayload,
@@ -89,6 +92,7 @@ import {
   resolveAssessmentPracticeLocation,
 } from "./assessmentRoutes";
 import { canConvertToShared } from "./assessmentTeam";
+import { buildAssessmentPresence, buildLiveEditors, getModuleAnswerers } from "./assessmentWorkspace";
 import {
   ASSESSMENT_TOUR_IDENTITIES,
   buildAssessmentDashboardTourSteps,
@@ -118,6 +122,7 @@ type ActiveAssessmentTour = {
 export default function AssessmentFlow() {
   const format = useFormatter();
   const ta = useTranslations("assessment");
+  const nav = useTranslations("navigation");
   const errors = useTranslations("errors");
   const router = useRouter();
   const pathname = usePathname();
@@ -160,6 +165,7 @@ export default function AssessmentFlow() {
   const [reviewErrorIssue, setReviewError] = useState<RequestIssue | null>(null);
   const reviewError = reviewErrorIssue ? errors(reviewErrorIssue.key, reviewErrorIssue.values) : null;
   const [isSavingAndLeaving, setIsSavingAndLeaving] = useState(false);
+  const [contentsOpen, setContentsOpen] = useState(false);
   const [isLoadingDraft, setIsLoadingDraft] = useState(true);
   const [draftLoadErrorIssue, setDraftLoadError] = useState<RequestIssue | null>(null);
   const draftLoadError = draftLoadErrorIssue ? errors(draftLoadErrorIssue.key, draftLoadErrorIssue.values) : null;
@@ -233,6 +239,7 @@ export default function AssessmentFlow() {
     [maturityModel, pathname]
   );
   const activePracticeStep = activePracticeLocation?.step ?? null;
+  useEffect(() => setContentsOpen(false), [pathname]);
   const sharedFlushRef = useRef<() => Promise<boolean>>(async () => true);
   const sharedDirtyRef = useRef(false);
   const sharedCleanRef = useRef<() => void>(() => {});
@@ -325,21 +332,24 @@ export default function AssessmentFlow() {
         : [],
     [activeDimension, activeModule, practiceSteps]
   );
-  const responseNavigationModules = useMemo(
+  const responseNavigationGroups = useMemo(
     () =>
-      buildDimensionNavigationModules(
-        activeDimension,
-        activeDimensionIndex,
-        practiceSteps,
-        formData,
-        evidenceFiles,
-        loadedAssessment?.questionEvaluations,
-        respondentUpdatedResponseKeys,
-        warningPracticeKeys
-      ),
+      (maturityModel?.dimensions ?? []).map((dimension, dimensionIndex) => ({
+        dimension,
+        dimensionIndex,
+        modules: buildDimensionNavigationModules(
+          dimension,
+          dimensionIndex,
+          practiceSteps,
+          formData,
+          evidenceFiles,
+          loadedAssessment?.questionEvaluations,
+          respondentUpdatedResponseKeys,
+          warningPracticeKeys
+        ),
+      })),
     [
-      activeDimension,
-      activeDimensionIndex,
+      maturityModel,
       evidenceFiles,
       formData,
       practiceSteps,
@@ -353,10 +363,12 @@ export default function AssessmentFlow() {
       ? activeDimension.modules[activeModuleIndex + 1] ?? null
       : null;
 
-  const navigationModules = responseNavigationModules.map((module, index) => {
+  const assignedModuleIds = loadedAssessment?.shared ? new Set(loadedAssessment.permissions?.assignedModuleIds ?? []) : null;
+  const decorateNavigationModule = (module: AssessmentNavigationModule, maturityModule: Module): AssessmentNavigationModule => {
+    const mine = assignedModuleIds ? maturityModule.id != null && assignedModuleIds.has(maturityModule.id) : undefined;
     if (!capabilities.canEvaluate) {
-      const state = activeDimension ? modulePrerequisiteStates.get(activeDimension.modules[index]) : undefined;
-      return { ...module, locked: enforceNavigationPrerequisites && (state?.locked ?? false), missingPrerequisites: state?.missingPrerequisites.map((item) => item.name) ?? [] };
+      const state = modulePrerequisiteStates.get(maturityModule);
+      return { ...module, mine, locked: enforceNavigationPrerequisites && (state?.locked ?? false), missingPrerequisites: state?.missingPrerequisites.map((item) => item.name) ?? [] };
     }
     const practices = module.practices.map(practice => {
       const step = practiceSteps.find(step => step.key === practice.key);
@@ -377,7 +389,15 @@ export default function AssessmentFlow() {
       isRequiredComplete: ready === questions.length, isFullyAnswered: ready === questions.length,
       completedPracticeCount: practices.filter(p => p.isRequiredComplete).length,
       outstandingFlaggedCount: practices.reduce((sum, p) => sum + p.outstandingFlaggedCount, 0) };
-  });
+  };
+  // The whole assessment, for the contents menu; hidden modules are left out.
+  const navigationGroups: AssessmentNavigationGroup[] = responseNavigationGroups.map(({ dimension, dimensionIndex, modules }) => ({
+    key: `dimension-${dimensionIndex}`,
+    name: dimension.name,
+    modules: modules.flatMap((module, index) =>
+      dimension.modules[index]?.visible === false ? [] : [decorateNavigationModule(module, dimension.modules[index])]),
+  }));
+  const navigationModules = navigationGroups[activeDimensionIndex]?.modules ?? [];
 
   const isPracticeWorkspace =
     !isLoadingDraft &&
@@ -936,15 +956,22 @@ export default function AssessmentFlow() {
     );
   };
 
-  const openModuleByKey = (moduleKey: string) => {
-    if (!activeDimension) return;
+  // The contents menu reaches every module and practice, not just the open module's.
+  const openAnyPracticeByKey = (practiceKey: string) => {
+    const step = practiceSteps.find((item) => item.key === practiceKey);
+    if (step) openPractice(step);
+  };
 
-    const moduleIndex = activeDimension.modules.findIndex(
-      (module, index) =>
-        getModuleKey(activeDimensionIndex, index, module.code) === moduleKey
-    );
-    const maturityModule = activeDimension.modules[moduleIndex];
-    if (maturityModule) openModule(activeDimension, maturityModule);
+  const openAnyModuleByKey = (moduleKey: string) => {
+    for (const [dimensionIndex, dimension] of (maturityModel?.dimensions ?? []).entries()) {
+      const maturityModule = dimension.modules.find(
+        (module, index) => getModuleKey(dimensionIndex, index, module.code) === moduleKey
+      );
+      if (maturityModule) {
+        openModule(dimension, maturityModule);
+        return;
+      }
+    }
   };
 
   const openOverview = () => {
@@ -1429,15 +1456,87 @@ export default function AssessmentFlow() {
       ? ta("backOverview")
       : ta("backDashboard");
 
+  const workspaceContext = capabilities.canEvaluate ? { ...routeContext, tab: "evaluation" as const } : routeContext;
+  const overviewHref = buildAssessmentOverviewHref({ ...routeContext, tab: capabilities.canEvaluate ? "evaluation" : "overview" });
+  const moduleHref = activeDimension && activeModule ? buildAssessmentModuleHref(activeDimension, activeModule, workspaceContext) : overviewHref;
+  const assessmentTitle = loadedAssessment?.name?.trim() || (maturityModel ? formatAssessmentTitle(ta, maturityModel.name) : ta("assessment"));
+  const showModulePage = isAssessmentModulePath(pathname) || (isAssessmentPracticePath(pathname) && activeModuleLocked);
+  const activeModuleMine = Boolean(activeModule?.id != null && assignedModuleIds?.has(activeModule.id));
+  const reading = !capabilities.canEvaluate && (showModulePage
+    ? Boolean(loadedAssessment?.shared ? !activeModuleMine : !capabilities.canEditResponses)
+    : !canChangeResponses);
+  const modulePracticeIndex = activePracticeStep ? modulePracticeSteps.findIndex((step) => step.key === activePracticeStep.key) : -1;
+  const yourNext = continueStep && continueStep.key !== activePracticeStep?.key
+    ? { name: continueStep.practice.name, detail: continueStep.module.name, onOpen: () => openPractice(continueStep) }
+    : null;
+  const back = capabilities.canEvaluate
+    ? { href: "/curator/evaluate", label: nav("evaluations") }
+    : { href: "/assessments", label: nav("myAssessments") };
+  const tourView: AssessmentTourView = isPracticeWorkspace && !showModulePage ? "questions" : "module";
+  const workspaceBar = isAssessmentWorkspace && maturityModel ? (
+    <AssessmentTopBar
+      title={activeModule?.name ?? assessmentTitle}
+      titleHref={showModulePage ? undefined : moduleHref}
+      backHref={back.href}
+      backLabel={back.label}
+      beforeNavigate={isSubmitting ? undefined : prepareToGoHome}
+      crumbs={[{ label: assessmentTitle, href: overviewHref }]}
+      subtitle={showModulePage || modulePracticeIndex < 0
+        ? ta("workspace.modulePosition", { number: activeModuleIndex + 1, total: activeDimension?.modules.length ?? 0 })
+        : ta("workspace.practicePosition", { number: modulePracticeIndex + 1, total: modulePracticeSteps.length })}
+      mobileBack={showModulePage ? { href: overviewHref, label: ta("backOverviewShort") } : { href: moduleHref, label: ta("backModule", { name: activeModule?.name ?? ta("module") }) }}
+      badge={reading ? <AssessmentReadingBadge label={ta("workspace.reading")} title={ta("workspace.readingHelp")} /> : undefined}
+      presence={buildAssessmentPresence(shared.state?.practices, practiceSteps, user?.id)}
+      actions={
+        <>
+          {/* Reading another practice must not hide work still being saved or retried. */}
+          {(!reading || autosave.isDirty || autosave.status !== "saved") && (
+            <AssessmentSaveIndicator variant="bar"
+              status={capabilities.canEditEvaluation ? evaluation.status : autosave.status}
+              error={capabilities.canEditEvaluation ? evaluation.error : autosave.error}
+              onRetry={() => {
+                void (capabilities.canEditEvaluation ? evaluation.flush() : autosave.retry());
+              }}
+            />
+          )}
+          {!capabilities.canEvaluate && (
+            <AssessmentBarButton label={tourView === "questions" ? ta("questionsTour") : ta("moduleTour")}
+              onClick={() => startAssessmentTour(tourView)}>
+              <CircleHelp className="size-5" aria-hidden="true" />
+            </AssessmentBarButton>
+          )}
+        </>
+      }
+    />
+  ) : null;
+  const contents = isAssessmentWorkspace && maturityModel ? (
+    <AssessmentContents
+      title={assessmentTitle}
+      overview={{
+        done: practiceSteps.filter((step) => isPracticeRequiredComplete(step, formData, evidenceFiles)).length,
+        total: practiceSteps.length,
+        onOpen: openOverview,
+      }}
+      groups={navigationGroups}
+      activeModuleKey={activeModuleKey}
+      activePracticeKey={showModulePage ? null : activePracticeStep?.key ?? null}
+      liveEditors={buildLiveEditors(shared.state?.practices, practiceSteps, user?.id)}
+      open={contentsOpen}
+      onOpenChange={setContentsOpen}
+      onModuleSelect={openAnyModuleByKey}
+      onPracticeSelect={openAnyPracticeByKey}
+    />
+  ) : null;
+
   return (
     <div
       className={
         isAssessmentWorkspace
-          ? "flex h-dvh flex-col overflow-hidden bg-gray-50"
+          ? "flex h-dvh flex-col overflow-hidden bg-slate-100"
           : "min-h-screen bg-gray-50"
       }
     >
-      <TopNavbar
+      {workspaceBar ?? <TopNavbar
         beforeNavigateHome={prepareToGoHome}
         title={maturityModel?.name || ta("platformName")}
         subtitle={
@@ -1505,7 +1604,7 @@ export default function AssessmentFlow() {
           isAssessmentPracticePath(pathname) ||
           isAssessmentModulePath(pathname)
         }
-      />
+      />}
       {collaborationPanel}
 
       {user?.helpBalloonsEnabled !== false && tourInvitationView &&
@@ -1558,31 +1657,34 @@ export default function AssessmentFlow() {
         </div>
       )}
 
-      {!isLoadingDraft &&
-        (isAssessmentModulePath(pathname) || (isAssessmentPracticePath(pathname) && activeModuleLocked)) &&
-        activeDimension &&
-        activeModule && (
-          <div className="min-h-0 w-full flex-1 overflow-hidden px-4 pb-4 pt-4 sm:px-6 lg:px-6 lg:pb-5 lg:pt-5 xl:px-8">
+      {isAssessmentWorkspace && (
+        <div className="flex min-h-0 flex-1">
+          {contents}
+          {showModulePage && activeDimension && activeModule && (
             <AssessmentModuleOverview
-              modelName={maturityModel?.name || ta("assessment")}
               dimension={activeDimension}
               module={activeModule}
               moduleNumber={activeModuleIndex + 1}
               moduleCount={activeDimension.modules.length}
               navigationModules={navigationModules}
               activeModuleKey={activeModuleKey}
+              answerers={loadedAssessment?.shared
+                ? getModuleAnswerers(shared.state?.assignments, activeModule.id, user?.id, activeModuleMine)
+                : null}
+              viewerName={user?.name ?? undefined}
+              evidenceCount={modulePracticeSteps.reduce(
+                (count, step) => count + (evidenceFiles.get(getPracticeEvidenceField(step.practice.id))?.length ?? 0), 0)}
+              nextModule={nextModule && activeDimension && (capabilities.canEvaluate || !modulePrerequisiteStates.get(nextModule)?.locked)
+                ? { name: nextModule.name, onOpen: () => openModule(activeDimension, nextModule) }
+                : null}
+              yourNext={yourNext}
+              showNextBar={!capabilities.canEvaluate}
               onOverview={openOverview}
-              onModuleSelect={openModuleByKey}
               onPracticeSelect={openPracticeByKey}
+              onOpenContents={() => setContentsOpen(true)}
             />
-          </div>
-        )}
-
-      {!isLoadingDraft &&
-        isAssessmentPracticePath(pathname) &&
-        !activeModuleLocked &&
-        activePracticeStep && (
-          <div className="min-h-0 w-full flex-1 overflow-hidden px-4 pb-4 pt-4 sm:px-6 lg:px-6 lg:pb-5 lg:pt-5 xl:px-8">
+          )}
+          {!showModulePage && activePracticeStep && (
             <AssessmentStep
               currentEvidenceFreshness={loadedAssessment?.currentEvidenceFreshness}
               historicalEvidenceValidity={loadedAssessment?.historicalEvidenceValidity}
@@ -1591,14 +1693,13 @@ export default function AssessmentFlow() {
               maturityLevels={maturityModel?.levels}
               modelName={maturityModel?.name || ta("assessment")}
               modelMaxLevel={Math.max(2, maturityModel?.levels?.length || 5)}
-              dimensionName={activePracticeStep.dimension.name}
-              navigationModules={navigationModules}
-              activeModuleKey={activeModuleKey}
               practiceSteps={modulePracticeSteps}
               activePracticeKey={activePracticeStep.key}
               formData={formData}
               nextModuleName={nextModule && (capabilities.canEvaluate || !modulePrerequisiteStates.get(nextModule)?.locked) ? nextModule.name : null}
-              onModuleSelect={openModuleByKey}
+              yourNext={reading ? yourNext : null}
+              showNextBar={!capabilities.canEvaluate}
+              onOpenContents={() => setContentsOpen(true)}
               onModuleOverview={() =>
                 openModule(
                   activePracticeStep.dimension,
@@ -1628,8 +1729,9 @@ export default function AssessmentFlow() {
               }
               onOverview={openOverview}
             />
-          </div>
-        )}
+          )}
+        </div>
+      )}
 
       {capabilities.canEvaluate && isAssessmentWorkspace && !isLoadingDraft && (
         <EvaluationNavigation evaluation={evaluation} onSummary={openOverview} onNext={() => {

@@ -53,6 +53,10 @@ interface AssessmentQuestionCardProps {
   headerActions?: React.ReactNode;
   responseDetails?: React.ReactNode;
   footer?: React.ReactNode;
+  /** Position in the practice. */
+  number?: number;
+  /** More quiet actions for the card, such as Add evidence. */
+  actions?: React.ReactNode;
   onAskAssistant?: () => void;
   onInputChange: (
     field: string,
@@ -74,6 +78,8 @@ export default function AssessmentQuestionCard({
   headerActions,
   responseDetails,
   footer,
+  number,
+  actions,
   onAskAssistant,
   onInputChange,
   onClearAnswer,
@@ -222,6 +228,8 @@ export default function AssessmentQuestionCard({
         {responseDetails}
       </> : responseDetails}
       footer={footer}
+      number={number}
+      actions={actions}
       onAskAssistant={onAskAssistant}
       onClear={
         hasContent && !interactionDisabled

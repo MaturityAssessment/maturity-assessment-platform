@@ -1,4 +1,4 @@
-export { QuestionCard } from "./QuestionCard";
+export { QuestionCard, QuietAction } from "./QuestionCard";
 export { BooleanQuestionInput } from "./BooleanQuestionInput";
 export type { BooleanQuestionInputProps } from "./BooleanQuestionInput";
 export { ScaleQuestionInput } from "./ScaleQuestionInput";

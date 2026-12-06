@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useRef, type MouseEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Eye } from "lucide-react";
 import LogoHomeLink from "@/components/navigation/LogoHomeLink";
 import { portalForPath } from "@/components/navigation/portalRoutes";
 import UserMenu from "@/components/navigation/UserMenu";
@@ -31,7 +31,8 @@ export type AssessmentPresence = { id: number; name: string; where?: string };
 /**
  * The bar over every assessment screen: a way back, the assessment's name and status,
  * its sections, who is working now, help and the account. Below the large breakpoint the
- * sections move to a second row.
+ * sections move to a second row. Module and practice screens pass no sections: their
+ * breadcrumb continues to the module instead.
  */
 export default function AssessmentTopBar({
   title,
@@ -41,6 +42,11 @@ export default function AssessmentTopBar({
   beforeNavigate,
   tabs,
   tabsLabel,
+  crumbs = [],
+  titleHref,
+  subtitle,
+  badge,
+  mobileBack,
   presence = [],
   actions,
 }: {
@@ -50,8 +56,18 @@ export default function AssessmentTopBar({
   backLabel: string;
   /** Saves or releases work before leaving; navigation stops when it resolves false. */
   beforeNavigate?: () => Promise<boolean>;
-  tabs: ReactNode;
-  tabsLabel: string;
+  tabs?: ReactNode;
+  tabsLabel?: string;
+  /** Links between the way back and the title, such as the assessment on a practice screen. */
+  crumbs?: { label: string; href: string }[];
+  /** Makes the title a link: it names where the page belongs, not the page itself. */
+  titleHref?: string;
+  /** Second line under the title on small screens. */
+  subtitle?: string;
+  /** A short tag after the breadcrumb, such as Reading. */
+  badge?: ReactNode;
+  /** On small screens, the arrow goes here instead of leaving the assessment. */
+  mobileBack?: { href: string; label: string };
   presence?: AssessmentPresence[];
   actions?: ReactNode;
 }) {
@@ -62,12 +78,19 @@ export default function AssessmentTopBar({
 
   return (
     <header className="sticky top-0 z-30 bg-portal-900 text-white">
-      <div className="flex flex-wrap items-center gap-x-2 px-2 lg:h-[60px] lg:flex-nowrap lg:gap-x-4 lg:px-6">
-        <GuardedLink href={backHref} beforeNavigate={beforeNavigate} aria-label={backLabel} title={backLabel}
-          data-help-tour="assessment-dashboard-leave"
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden">
-          <ArrowLeft className="size-5" aria-hidden="true" />
-        </GuardedLink>
+      <div className={cn("flex flex-wrap items-center gap-x-2 px-2 lg:h-[60px] lg:flex-nowrap lg:gap-x-4 lg:px-6", !tabs && "h-[60px] flex-nowrap gap-x-1")}>
+        {mobileBack ? (
+          <GuardedLink href={mobileBack.href} aria-label={mobileBack.label} title={mobileBack.label}
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden">
+            <ArrowLeft className="size-5" aria-hidden="true" />
+          </GuardedLink>
+        ) : (
+          <GuardedLink href={backHref} beforeNavigate={beforeNavigate} aria-label={backLabel} title={backLabel}
+            data-help-tour="assessment-dashboard-leave"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden">
+            <ArrowLeft className="size-5" aria-hidden="true" />
+          </GuardedLink>
+        )}
         <LogoHomeLink beforeNavigateHome={beforeNavigate} className="hidden focus-visible:ring-white/70 focus-visible:ring-offset-portal-900 lg:block">
           <Image src={marks[portalForPath(pathname)]} alt={nav("platformName")} className="size-8" priority />
         </LogoHomeLink>
@@ -79,21 +102,44 @@ export default function AssessmentTopBar({
                 {backLabel}
               </GuardedLink>
             </li>
+            {crumbs.map(crumb => (
+              <Fragment key={crumb.href}>
+                <li aria-hidden="true" className="text-white/40">/</li>
+                <li className="min-w-0 shrink-[2]" title={crumb.label}>
+                  <GuardedLink href={crumb.href} className="block truncate rounded text-white/75 hover:text-white hover:underline">{crumb.label}</GuardedLink>
+                </li>
+              </Fragment>
+            ))}
             <li aria-hidden="true" className="text-white/40">/</li>
-            <li aria-current="page" title={title} className="min-w-0 truncate font-semibold">{title}</li>
+            {titleHref ? (
+              <li title={title} className="min-w-0 max-w-[26rem]">
+                <GuardedLink href={titleHref} className="block truncate rounded font-semibold text-white hover:underline">{title}</GuardedLink>
+              </li>
+            ) : (
+              <li aria-current="page" title={title} className="min-w-0 truncate font-semibold">{title}</li>
+            )}
           </ol>
         </nav>
-        <p className="min-w-0 flex-1 truncate py-3 text-[15px] font-semibold lg:hidden">{title}</p>
+        {badge && <span className="hidden lg:contents">{badge}</span>}
+        <div className={cn("min-w-0 flex-1 lg:hidden", tabs && "py-3")}>
+          <p className="truncate text-[15px] font-semibold">{title}</p>
+          {subtitle && <p className="truncate text-xs text-white/70">{subtitle}</p>}
+        </div>
+        {badge && <span className="contents lg:hidden">{badge}</span>}
         {stageLabel && stage && (
           <span className={cn("hidden shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold sm:inline-flex", stageChip[stage])}>
             {stageLabel}
           </span>
         )}
-        <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-white/20 lg:block" />
-        <div role="tablist" aria-label={tabsLabel}
-          className="order-last -mx-2 flex w-[calc(100%+1rem)] overflow-x-auto px-2 lg:order-none lg:mx-0 lg:w-auto lg:shrink-0 lg:px-0">
-          {tabs}
-        </div>
+        {tabs && (
+          <>
+            <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-white/20 lg:block" />
+            <div role="tablist" aria-label={tabsLabel}
+              className="order-last -mx-2 flex w-[calc(100%+1rem)] overflow-x-auto px-2 lg:order-none lg:mx-0 lg:w-auto lg:shrink-0 lg:px-0">
+              {tabs}
+            </div>
+          </>
+        )}
         <span className="hidden flex-1 lg:block" />
         {presence.length > 0 && <PresenceAvatars people={presence} />}
         {actions}
@@ -130,6 +176,15 @@ export function AssessmentBarTab({ id, label, count, active, onSelect }: {
         </span>
       )}
     </button>
+  );
+}
+
+/** Tag for the bar when the person can read but not change what is open. */
+export function AssessmentReadingBadge({ label, title }: { label: string; title?: string }) {
+  return (
+    <span title={title} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white">
+      <Eye className="size-3.5" aria-hidden="true" />{label}
+    </span>
   );
 }
 

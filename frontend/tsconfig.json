@@ -23,6 +23,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts", ".next/types/**/*.ts", "src/app/subjects/[subjectId]", "src/app/subjects/tests/testSession"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts", ".next/types/**/*.ts", ".next-playwright/types/**/*.ts", "src/app/subjects/[subjectId]", "src/app/subjects/tests/testSession"],
   "exclude": ["node_modules", "**/*.bak.ts", "**/*.bak.tsx"]
 }

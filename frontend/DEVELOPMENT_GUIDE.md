@@ -972,6 +972,7 @@ type UserMap = Record<number, User>;
 
 Frontend unit tests use Node's built-in test runner and TypeScript type stripping,
 so they do not require a separate test framework. Use Node.js 22.6 or newer.
+Interactive assessment workspace tests use Playwright with Chromium.
 
 ### Commands
 
@@ -984,6 +985,7 @@ yarn test:assessment  # Assessment feature tests
 yarn test:dashboard   # Dashboard tests
 yarn test:campaigns   # Campaign tests
 yarn test:lib         # Shared-library tests
+yarn test:browser     # Assessment workspace interactions in Chromium
 yarn typecheck        # Type-check application and test TypeScript
 yarn storybook        # Run the component workbench
 yarn build-storybook  # Build the Storybook static bundle
@@ -995,7 +997,18 @@ incrementally as the shared component refactor continues.
 `yarn test:coverage` fails if aggregate line coverage drops below 90%, branch
 coverage below 75%, or function coverage below 90%. Treat those values as a
 regression floor, not a substitute for testing important behavior and failure
-paths.
+paths. The report measures modules imported by the unit runner; it does not
+measure TSX components compiled in memory by the existing static-render tests.
+Report browser test results separately instead of treating the unit coverage
+percentage as coverage of interactive React behavior.
+
+Install Chromium once with `yarn playwright install chromium` (or
+`yarn playwright install --with-deps chromium` in a Linux CI image).
+`yarn test:browser` starts its own server on port 3187, with build output in
+`.next-playwright/`. Every backend request is intercepted by
+`tests/browser/assessment.fixture.ts`; the tests need no backend, credentials,
+or database. Each test has its own browser context and assessment state.
+Failed runs retain screenshots and traces under `test-results/`.
 
 ### Location and Naming
 
@@ -1008,8 +1021,9 @@ paths.
 - Prefer testing pure feature logic, boundary values, invalid input, and state
   transitions. Avoid assertions that merely repeat an implementation detail.
 - A test that reads component source is appropriate only for a structural
-  regression that the current non-DOM runner cannot observe. Interactive React
-  behavior should use a DOM-capable test setup when one is introduced.
+  regression that the unit runner cannot observe. Test interactive React behavior
+  in `tests/browser/` using accessible controls and observable outcomes. Use the
+  assessment fixture for transport failures, permissions, and collaboration state.
 
 Example mapping:
 
@@ -1018,8 +1032,8 @@ src/app/assessment/assessmentAutosave.ts
 tests/unit/app/assessment/assessmentAutosave.test.mts
 ```
 
-Before opening a pull request, run `yarn test:coverage` and `yarn typecheck`
-alongside linting and the production build.
+Before opening a pull request, run `yarn test:coverage`, `yarn test:browser`, and
+`yarn typecheck` alongside linting and the production build.
 
 ---
 

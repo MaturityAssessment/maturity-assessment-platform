@@ -7,6 +7,8 @@ const withNextIntl = createNextIntlPlugin();
 const nextConfig = {
   reactStrictMode: false,
   output: 'standalone',
+  // Browser tests must not overwrite a running developer server's build files.
+  distDir: process.env.ASSESSMENT_BROWSER_TESTS === '1' ? '.next-playwright' : '.next',
 
   basePath: APP_BASE_PATH,
 

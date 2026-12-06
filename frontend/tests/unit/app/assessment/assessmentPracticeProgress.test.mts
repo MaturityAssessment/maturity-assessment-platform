@@ -317,7 +317,7 @@ test("practice pages isolate question scrolling from animated practice navigatio
   assert.match(source, /practiceSteps\.map/);
   assert.match(source, /data-practice-pager/);
   assert.match(source, /data-practice-scroll/);
-  assert.match(source, /className="relative min-h-0 min-w-0 overflow-clip"/);
+  assert.match(source, /className="relative min-h-0 min-w-0 flex-1 overflow-clip"/);
   assert.match(source, /absolute inset-0 h-full min-h-0 overflow-y-auto/);
   assert.match(source, /overflow-y-auto overscroll-y-contain/);
   assert.match(source, /transition-transform duration-500/);
@@ -326,12 +326,7 @@ test("practice pages isolate question scrolling from animated practice navigatio
   assert.doesNotMatch(source, /pager\.(scrollTop|scrollTo)/);
   assert.match(source, /node\.inert = !isVisible/);
   assert.doesNotMatch(source, /\bsnap-(start|always|end|proximity|mandatory)\b/);
-  assert.match(source, /ta\("previousPractice"\)/);
-  assert.ok(
-    source.indexOf("Previous Practice") <
-      source.indexOf('className="space-y-4"')
-  );
-  assert.match(source, /inline-flex flex-col items-center/);
+  assert.match(source, /<AssessmentNextBar \{\.\.\.nextBar\} \/>/);
   assert.doesNotMatch(source, /border border-indigo-200 bg-white/);
 });
 

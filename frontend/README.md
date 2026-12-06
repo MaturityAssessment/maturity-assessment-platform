@@ -140,6 +140,10 @@ yarn test
 
 # Run the suite and enforce the coverage baseline
 yarn test:coverage
+
+# Install Chromium once, then run workspace interaction tests (mocked backend)
+yarn playwright install chromium
+yarn test:browser
 ```
 
 Tests live under `tests/unit/`, not beside application components. The test tree

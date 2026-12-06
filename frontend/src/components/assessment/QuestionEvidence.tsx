@@ -14,11 +14,16 @@ import EvidenceItemDetails from "./EvidenceItemDetails";
 import EvidenceItemEditor from "./EvidenceItemEditor";
 import type { EvidenceReferenceProps } from "./EvidenceQuestionReferences";
 
-export default function QuestionEvidence({ questionId, practiceId, items, onItemsChange,
+/**
+ * Evidence linked to one question. `part` splits it for the question card: the links sit under
+ * the answer and the add action joins the card's row of quiet actions.
+ */
+export default function QuestionEvidence({ questionId, practiceId, items, onItemsChange, part,
   readOnly = false, inactive = false, questions, inactiveQuestionIds, onDownload, evidenceRequirements = [] }: EvidenceReferenceProps & {
   questionId: number; practiceId: number; items: AssessmentEvidenceInputItem[];
   onItemsChange?: (items: AssessmentEvidenceInputItem[]) => void; readOnly?: boolean; inactive?: boolean;
   onDownload?: (evidenceId: number, fileName?: string | null) => void;
+  part?: "links" | "add";
 }) {
   const te = useTranslations("evidence");
   const errors = useTranslations("errors");
@@ -34,17 +39,23 @@ export default function QuestionEvidence({ questionId, practiceId, items, onItem
   const viewedItem = items.find(item => item.id === dialog);
   const close = () => { setDialog(null); setError(null); };
 
-  return <div className="mt-3 space-y-2">
-    {linked.length > 0 && <ul aria-label={te("linkedToQuestion")} className="flex flex-wrap gap-1.5">
+  const showLinks = part !== "add";
+  const showAdd = part !== "links" && canEdit && !inactive;
+  if ((!showLinks || linked.length === 0) && !showAdd && !viewedItem && dialog !== "add") return null;
+
+  const content = <>
+    {showLinks && linked.length > 0 && <ul aria-label={te("linkedToQuestion")} className="flex flex-wrap gap-1.5">
       {linked.map(item => <li key={item.id} className="min-w-0 max-w-full">
         <button type="button" title={evidenceItemLabel(te, item)} onClick={() => setDialog(item.id)}
-          className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-indigo-50 px-2.5 py-1.5 text-xs text-indigo-800 hover:bg-indigo-100 focus-visible:outline-indigo-600">
+          className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-slate-100 px-2.5 text-[13px] font-medium text-slate-700 hover:bg-slate-200 focus-visible:outline-portal-600">
           <Paperclip className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">{evidenceItemLabel(te, item)}</span>{inactive && <span>{te("inactiveBullet")}</span>}
         </button>
       </li>)}
     </ul>}
-    {canEdit && !inactive && <button type="button" className="inline-flex items-center gap-1.5 rounded-md py-1 text-xs font-medium text-indigo-700 hover:underline focus-visible:outline-indigo-600"
+    {showAdd && <button type="button" className={part === "add"
+      ? "inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400"
+      : "inline-flex items-center gap-1.5 rounded-md py-1 text-xs font-medium text-indigo-700 hover:underline focus-visible:outline-indigo-600"}
       onClick={() => {
         setMode(canAdd ? "new" : "existing");
         setSelected(new Set(linked.map(item => item.id)));
@@ -53,8 +64,8 @@ export default function QuestionEvidence({ questionId, practiceId, items, onItem
         setNewItem({ id: createEvidenceClientId(), practiceId, type: defaultRequirement?.format === "URL" ? "link" : "file", description: "", file: null, url: "", referencedQuestionIds: [questionId],
           requirementCode: defaultRequirement?.code });
         setDialog("add");
-      }}><Paperclip className="h-3.5 w-3.5" aria-hidden="true" /> {te("add")}</button>}
-    {dialog === "add" && canEdit && !inactive && <EvidenceDialog title={te("forQuestion")} onClose={close}>
+      }}><Paperclip className={part === "add" ? "size-[15px]" : "h-3.5 w-3.5"} aria-hidden="true" /> {te("add")}</button>}
+    {showAdd && dialog === "add" && <EvidenceDialog title={te("forQuestion")} onClose={close}>
       <div className="mb-5 flex gap-2" role="group" aria-label={te("source")}>
         <Button type="button" variant={mode === "new" ? "default" : "outline"} aria-pressed={mode === "new"} disabled={!canAdd} onClick={() => setMode("new")}>{te("addNew")}</Button>
         <Button type="button" variant={mode === "existing" ? "default" : "outline"} aria-pressed={mode === "existing"} onClick={() => setMode("existing")}>{te("useExisting")}</Button>
@@ -92,7 +103,7 @@ export default function QuestionEvidence({ questionId, practiceId, items, onItem
         </form>}
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{errors(error.key, error.values)}</p>}
     </EvidenceDialog>}
-    {viewedItem && <EvidenceDialog title={te("linkedPractice")} onClose={close}>
+    {showLinks && viewedItem && <EvidenceDialog title={te("linkedPractice")} onClose={close}>
       <EvidenceItemDetails item={viewedItem} questions={questions} inactiveQuestionIds={inactiveQuestionIds}
         evidenceRequirements={evidenceRequirements}
         onDownload={onDownload && viewedItem.evidenceId ? () => onDownload(viewedItem.evidenceId!, viewedItem.fileName) : undefined} />
@@ -100,5 +111,6 @@ export default function QuestionEvidence({ questionId, practiceId, items, onItem
         onItemsChange?.(setEvidenceQuestionReference(items, viewedItem.id, questionId, false)); close();
       }}>{te("removeReference")}</Button>}
     </EvidenceDialog>}
-  </div>;
+  </>;
+  return part === "add" ? content : <div className="mt-3 space-y-2">{content}</div>;
 }

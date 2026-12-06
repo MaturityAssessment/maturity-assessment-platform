@@ -43,6 +43,8 @@ export interface QuestionCardProps {
   title: string;
   instruction: string;
   status: QuestionCardStatus;
+  /** Position in the practice, shown until the question is answered. */
+  number?: number;
   required?: boolean;
   complete?: boolean;
   interactionDisabled?: boolean;
@@ -52,6 +54,8 @@ export interface QuestionCardProps {
   headerActions?: React.ReactNode;
   responseDetails?: React.ReactNode;
   footer?: React.ReactNode;
+  /** More quiet actions for the row under the answer, such as Add evidence. */
+  actions?: ReactNode;
   onAskAssistant?: () => void;
   onClear?: () => void;
   anchors?: QuestionCardAnchors;
