@@ -29,6 +29,8 @@ import { hasPortalRail } from "@/components/navigation/sidebarNavigation";
 import { useAuth } from "@/context";
 import ModelVersionHeader from "../../ModelVersionHeader";
 import ModelVersionOverview from "../../ModelVersionOverview";
+import { useNavigationPortal } from "@/components/navigation/PortalProvider";
+import { canManageLibrary, modelLibraryPaths } from "@/components/navigation/portalRoutes";
 import { selectModelIdentity } from "../../modelRepository";
 
 type VersionTab = "overview" | "structure";
@@ -36,7 +38,10 @@ type ConfirmationAction = "deactivate" | "delete" | null;
 
 export default function MaturityModelVersionPage() {
   const t = useTranslations();
+  const { portal } = useNavigationPortal();
+  const modelsHref = modelLibraryPaths(portal.id).models;
   const { user } = useAuth();
+  const canManage = canManageLibrary(user?.role, portal.id);
   const format = useFormatter();
   const formatCreatedAt = (value?: string) => {
     const date = value ? new Date(value) : null;
@@ -105,12 +110,13 @@ export default function MaturityModelVersionPage() {
     if (modelRootId != null && String(modelRootId) !== requestedRootId) {
       const tabSuffix = activeTab === "structure" ? "?tab=structure" : "";
       router.replace(
-        `/maturity-models/${modelRootId}/versions/${versionId}${tabSuffix}`
+        `${modelsHref}/${modelRootId}/versions/${versionId}${tabSuffix}`
       );
     }
-  }, [activeTab, modelRootId, requestedRootId, router, versionId]);
+  }, [activeTab, modelRootId, requestedRootId, router, versionId, modelsHref]);
 
   const handleActivate = async () => {
+    if (!canManage) return;
     try {
       setIsLifecycleUpdating(true);
       await apiClient.put(`/api/v1/maturity-model/${versionId}/activate`);
@@ -132,6 +138,7 @@ export default function MaturityModelVersionPage() {
   };
 
   const handleDeactivate = async () => {
+    if (!canManage) return;
     try {
       setIsLifecycleUpdating(true);
       await apiClient.put(`/api/v1/maturity-model/${versionId}/deactivate`);
@@ -155,15 +162,15 @@ export default function MaturityModelVersionPage() {
   };
 
   const handleDelete = async () => {
-    if (modelRootId == null) return;
+    if (!canManage || modelRootId == null) return;
     try {
       setIsDeleting(true);
       await apiClient.delete(`/api/v1/maturity-model/${versionId}`);
       setConfirmationAction(null);
       router.push(
         versions.length > 1
-          ? `/maturity-models/${modelRootId}`
-          : "/maturity-models"
+          ? `${modelsHref}/${modelRootId}`
+          : modelsHref
       );
     } catch (error) {
       setConfirmationAction(null);
@@ -252,18 +259,21 @@ export default function MaturityModelVersionPage() {
             <PageLoading message={t("models.loadingVersion")} />
           ) : loadError ? (
             <ModelPageState
+              modelsHref={modelsHref}
               title={t("models.versionLoadTitle")}
               message={t(`errors.${loadError}`)}
               onRetry={() => void fetchVersion()}
             />
           ) : !model || !identity || modelRootId == null ? (
             <ModelPageState
+              modelsHref={modelsHref}
               title={t("models.versionNotFound")}
               message={t("models.versionNotFoundDescription")}
             />
           ) : (
             <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
               <ModelVersionHeader
+                modelsHref={modelsHref}
                 model={currentSummary ?? identity}
                 modelRootId={modelRootId}
                 versionId={versionId}
@@ -273,48 +283,52 @@ export default function MaturityModelVersionPage() {
                 activeTab={activeTab}
                 actions={
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => {
-                        const returnHref = `/maturity-models/${modelRootId}/versions/${versionId}${
-                          activeTab === "structure" ? "?tab=structure" : ""
-                        }`;
-                        router.push(
-                          `/maturity-models/${versionId}/edit?returnTo=${encodeURIComponent(
-                            returnHref
-                          )}`
-                        );
-                      }}
-                      className="bg-portal-action text-white hover:bg-portal-action-hover"
-                    >
-                      <Pencil aria-hidden="true" />
-                      {t("models.editVersion")}
-                    </Button>
-                    {model.isActive ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setConfirmationAction("deactivate")}
-                        disabled={isLifecycleUpdating}
-                        className="border-amber-200 text-amber-800 hover:bg-amber-50 hover:text-amber-900"
-                      >
-                        <PowerOff aria-hidden="true" />
-                        {t("models.deactivate")}
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void handleActivate()}
-                        disabled={isLifecycleUpdating}
-                        className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-                      >
-                        <Power aria-hidden="true" />
-                        {isLifecycleUpdating ? t("models.activating") : t("models.activate")}
-                      </Button>
+                    {canManage && (
+                      <>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => {
+                            const returnHref = `${modelsHref}/${modelRootId}/versions/${versionId}${
+                              activeTab === "structure" ? "?tab=structure" : ""
+                            }`;
+                            router.push(
+                              `${modelsHref}/${versionId}/edit?returnTo=${encodeURIComponent(
+                                returnHref
+                              )}`
+                            );
+                          }}
+                          className="bg-portal-action text-white hover:bg-portal-action-hover"
+                        >
+                          <Pencil aria-hidden="true" />
+                          {t("models.editVersion")}
+                        </Button>
+                        {model.isActive ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setConfirmationAction("deactivate")}
+                            disabled={isLifecycleUpdating}
+                            className="border-amber-200 text-amber-800 hover:bg-amber-50 hover:text-amber-900"
+                          >
+                            <PowerOff aria-hidden="true" />
+                            {t("models.deactivate")}
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void handleActivate()}
+                            disabled={isLifecycleUpdating}
+                            className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                          >
+                            <Power aria-hidden="true" />
+                            {isLifecycleUpdating ? t("models.activating") : t("models.activate")}
+                          </Button>
+                        )}
+                      </>
                     )}
                     <Menu as="div" className="relative">
                       <MenuButton
@@ -345,20 +359,24 @@ export default function MaturityModelVersionPage() {
                               : t("models.exportExcel")}
                           </button>
                         </MenuItem>
-                        <div className="my-1 border-t border-slate-100" />
-                        <MenuItem>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmationAction("delete")}
-                            className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-rose-700 data-[focus]:bg-rose-50"
-                          >
-                            <Trash2
-                              className="h-4 w-4 text-rose-500"
-                              aria-hidden="true"
-                            />
-                            {t("models.deleteThisVersion")}
-                          </button>
-                        </MenuItem>
+                        {canManage && (
+                          <>
+                            <div className="my-1 border-t border-slate-100" />
+                            <MenuItem>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmationAction("delete")}
+                                className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-rose-700 data-[focus]:bg-rose-50"
+                              >
+                                <Trash2
+                                  className="h-4 w-4 text-rose-500"
+                                  aria-hidden="true"
+                                />
+                                {t("models.deleteThisVersion")}
+                              </button>
+                            </MenuItem>
+                          </>
+                        )}
                       </MenuItems>
                     </Menu>
                   </div>
@@ -380,7 +398,7 @@ export default function MaturityModelVersionPage() {
       </div>
 
       <Modal
-        isOpen={confirmationAction !== null}
+        isOpen={canManage && confirmationAction !== null}
         onClose={() => setConfirmationAction(null)}
         title={
           confirmationIsDelete

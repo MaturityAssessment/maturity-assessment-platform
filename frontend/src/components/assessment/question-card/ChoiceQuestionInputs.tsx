@@ -137,8 +137,8 @@ function ChoiceOptionRow({
       className={cn(
         "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition",
         selected
-          ? "border-indigo-400 bg-indigo-50 text-slate-950 ring-1 ring-indigo-400"
-          : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-slate-50",
+          ? "border-portal-400 bg-portal-50 text-slate-950 ring-1 ring-portal-400"
+          : "border-slate-200 bg-white text-slate-700 hover:border-portal-300 hover:bg-slate-50",
         disabled && "cursor-not-allowed bg-slate-100 text-slate-400"
       )}
     >
@@ -154,7 +154,7 @@ function SelectionIndicator({ selected }: { selected: boolean }) {
       className={cn(
         "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
         selected
-          ? "border-indigo-600 bg-indigo-600 text-white"
+          ? "border-portal-600 bg-portal-action text-white"
           : "border-slate-300 bg-white"
       )}
     >

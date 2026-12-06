@@ -1,10 +1,10 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/context";
-import { currentPortal, navigationPortals, type NavigationPortal, type PortalId } from "./sidebarNavigation";
+import { currentPortal, navigationPortals, type NavigationPortal } from "./sidebarNavigation";
 
 const PortalContext = createContext<{
   portals: NavigationPortal[];
@@ -16,16 +16,13 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
   const t = useTranslations("navigation");
-  const previousPortal = useRef<PortalId | null>(null);
   const portals = navigationPortals(user, t);
-  const portal = currentPortal(portals, pathname, previousPortal.current);
+  const portal = currentPortal(portals, pathname);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.portal = portal.id;
     return () => { delete document.documentElement.dataset.portal; };
   }, [portal.id]);
-
-  useEffect(() => { previousPortal.current = portal.id; }, [portal.id]);
 
   return <PortalContext.Provider value={{ portals, portal }}>{children}</PortalContext.Provider>;
 }

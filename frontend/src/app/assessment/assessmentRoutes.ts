@@ -1,3 +1,4 @@
+import { APP_BASE_PATH } from "../../config/app.mjs";
 import type { Dimension, MaturityModel, Module } from "@/api/types";
 import type { AssessmentPracticeStep } from "./AssessmentStep";
 
@@ -158,6 +159,8 @@ export function replaceAssessmentPathContext(
   pathname: string,
   context: AssessmentRouteContext | null
 ) {
+  pathname = assessmentPathname(pathname);
+  if (context?.mode === "evaluation" && !pathname.startsWith("/curator/")) pathname = `/curator${pathname}`;
   const search = new URLSearchParams();
   if (context?.draftId && Number.isSafeInteger(context.draftId) && context.draftId > 0) {
     search.set("draftId", String(context.draftId));
@@ -174,14 +177,18 @@ export function replaceAssessmentPathContext(
 }
 
 export function readAssessmentRouteContext(
-  search: string
+  search: string,
+  pathname?: string
 ): AssessmentRouteContext | null {
   const params = new URLSearchParams(search);
   if (params.has("modelId")) return null;
 
   const tabValue = params.get("tab");
   const tab = ["overview", "team", "review", "results", "discussion", "logs", "evaluation"].includes(tabValue || "") ? tabValue as AssessmentRouteContext["tab"] : undefined;
-  const tabContext = { ...(tab ? { tab } : {}), ...(params.get("mode") === "evaluation" ? { mode: "evaluation" as const } : {}) };
+  const evaluationMode = pathname
+    ? /^\/curator\/assessment(?:\/|$)/.test(assessmentPathname(pathname))
+    : params.get("mode") === "evaluation";
+  const tabContext = { ...(tab ? { tab } : {}), ...(evaluationMode ? { mode: "evaluation" as const } : {}) };
   const campaignId = params.get("campaignId")?.trim();
   const exactDraftId = readPositiveInteger(params.get("draftId"));
   if (campaignId && /^[1-9][0-9]*$/.test(campaignId)) {
@@ -226,7 +233,7 @@ export function resolveAssessmentModuleLocation(
     module: maturityModule,
     dimensionIndex,
     moduleIndex,
-    canonicalPath: buildAssessmentModuleHref(
+    canonicalPath: (assessmentPathname(pathname).startsWith("/curator/") ? "/curator" : "") + buildAssessmentModuleHref(
       dimension,
       maturityModule,
       null
@@ -276,12 +283,12 @@ export function resolveAssessmentPracticeLocation(
     dimensionIndex,
     moduleIndex,
     practiceIndex,
-    canonicalPath: buildAssessmentPracticeHref(step, null),
+    canonicalPath: (assessmentPathname(pathname).startsWith("/curator/") ? "/curator" : "") + buildAssessmentPracticeHref(step, null),
   };
 }
 
 function parsePracticeSegments(pathname: string) {
-  const segments = pathname.split("/").filter(Boolean);
+  const segments = assessmentPathname(pathname).replace(/^\/curator(?=\/)/, "").split("/").filter(Boolean);
   if (
     segments.length !== 4 ||
     segments[0].toLocaleLowerCase() !== "assessment"
@@ -297,7 +304,7 @@ function parsePracticeSegments(pathname: string) {
 }
 
 function parseModuleSegments(pathname: string) {
-  const segments = pathname.split("/").filter(Boolean);
+  const segments = assessmentPathname(pathname).replace(/^\/curator(?=\/)/, "").split("/").filter(Boolean);
   if (
     segments.length !== 3 ||
     segments[0].toLocaleLowerCase() !== "assessment"
@@ -328,4 +335,11 @@ function readPositiveInteger(value: string | null) {
   if (!value) return null;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+/** Browser history carries the deployment base path; Next navigation does not. */
+export function assessmentPathname(pathname: string) {
+  return pathname === APP_BASE_PATH || pathname.startsWith(`${APP_BASE_PATH}/`)
+    ? pathname.slice(APP_BASE_PATH.length) || "/"
+    : pathname;
 }

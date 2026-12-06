@@ -34,8 +34,8 @@ export function BooleanQuestionInput({
             className={cn(
               "flex min-h-14 cursor-pointer items-center justify-center gap-2.5 rounded-xl border px-4 text-sm font-semibold transition",
               selected
-                ? "border-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm ring-1 ring-indigo-500"
-                : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40",
+                ? "border-portal-500 bg-portal-50 text-portal-700 shadow-sm ring-1 ring-portal-500"
+                : "border-slate-200 bg-white text-slate-700 hover:border-portal-300 hover:bg-portal-50/40",
               disabled && "cursor-not-allowed bg-slate-100 text-slate-400"
             )}
           >

@@ -30,11 +30,17 @@ function AssessmentSession() {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
   const campaignId = search.get("campaignId");
+  const pathname = usePathname();
+  const legacyEvaluation = !pathname.startsWith("/curator/") && search.get("mode") === "evaluation";
+  useEffect(() => {
+    if (legacyEvaluation) router.replace(`/curator${pathname}?${search.toString()}${window.location.hash}`);
+  }, [legacyEvaluation, pathname, router, search]);
   useEffect(() => {
     if (isAuthenticated === false) {
       router.replace(`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     }
   }, [campaignId, isAuthenticated, router]);
+  if (legacyEvaluation) return <p className="p-8">{ta("loadingAssessment")}</p>;
   if (search.has("campaignToken")) return <p className="p-8">{ta("invalidInvitation")}</p>;
   if (!isAuthenticated) return <p className="p-8">{ta("signInAssessment")}</p>;
   return <AssessmentFlow key={search.get("draftId") ? `assessment-${search.get("draftId")}` : `campaign-${campaignId || "none"}`} />;

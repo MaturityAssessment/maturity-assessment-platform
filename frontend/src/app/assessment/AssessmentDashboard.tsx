@@ -404,9 +404,9 @@ function DashboardTab({
       aria-selected={isActive}
       onClick={() => onSelect(tab)}
       className={cn(
-        "relative shrink-0 rounded-t-md px-1.5 pb-3 pt-1 text-sm font-semibold transition focus:outline-none focus-visible:bg-indigo-50 focus-visible:text-indigo-700 focus-visible:outline-none",
+        "relative shrink-0 rounded-t-md px-1.5 pb-3 pt-1 text-sm font-semibold transition focus:outline-none focus-visible:bg-portal-50 focus-visible:text-portal-700 focus-visible:outline-none",
         isActive
-          ? "text-indigo-700 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-indigo-600"
+          ? "text-portal-700 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-portal-action"
           : "text-slate-500 hover:text-slate-800"
       )}
     >
@@ -417,7 +417,7 @@ function DashboardTab({
             className={cn(
               "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
               isActive
-                ? "bg-indigo-100 text-indigo-700"
+                ? "bg-portal-100 text-portal-700"
                 : "bg-slate-100 text-slate-600"
             )}
           >
@@ -504,7 +504,7 @@ function OverviewTab({
                     className={cn(
                       "grid overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:grid-cols-[minmax(0,1fr)_auto]",
                       canOpen &&
-                        "group transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md focus-within:border-indigo-300 focus-within:ring-2 focus-within:ring-indigo-100"
+                        "group transition hover:-translate-y-0.5 hover:border-portal-200 hover:shadow-md focus-within:border-portal-300 focus-within:ring-2 focus-within:ring-portal-100"
                     )}
                   >
                     <button
@@ -514,7 +514,7 @@ function OverviewTab({
                       aria-label={ta("openDimension", { name: dimension.dimension.name })}
                       className="grid min-w-0 gap-4 px-4 py-4 text-left focus:outline-none disabled:cursor-default sm:grid-cols-[auto_minmax(0,1fr)_140px] sm:items-center sm:px-5"
                     >
-                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 transition group-hover:bg-indigo-100">
+                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-portal-50 text-portal-action transition group-hover:bg-portal-100">
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
 
@@ -596,7 +596,7 @@ function OverviewTab({
                           /> {ta("review")} </Button>
                       ) : canOpen ? (
                         <ChevronRight
-                          className="hidden h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600 sm:block"
+                          className="hidden h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-portal-action sm:block"
                           aria-hidden="true"
                         />
                       ) : null}
@@ -774,7 +774,7 @@ function JourneyStep({
           status === "completed" &&
             "border-emerald-200 bg-emerald-50 text-emerald-700",
           status === "current" &&
-            "border-indigo-200 bg-indigo-50 text-indigo-700",
+            "border-portal-200 bg-portal-50 text-portal-700",
           status === "upcoming" &&
             "border-slate-300 text-slate-400"
         )}
@@ -789,7 +789,7 @@ function JourneyStep({
         <span
           className={cn(
             "block text-sm font-semibold",
-            status === "current" && "text-indigo-900",
+            status === "current" && "text-portal-900",
             status === "completed" && "text-slate-800",
             status === "upcoming" && "text-slate-500"
           )}
@@ -810,7 +810,7 @@ function JourneyStep({
         onClick={onClick}
         disabled={disabled}
         aria-current={status === "current" ? "step" : undefined}
-        className="flex min-w-0 items-center gap-3 rounded-md px-1 py-1 transition hover:text-indigo-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 disabled:cursor-wait disabled:opacity-60"
+        className="flex min-w-0 items-center gap-3 rounded-md px-1 py-1 transition hover:text-portal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300 disabled:cursor-wait disabled:opacity-60"
       >
         {content}
       </button>
@@ -902,7 +902,7 @@ function ProgressCard({
 
       <dl className="mt-3 space-y-2">
         <ProgressLegendRow
-          color="bg-indigo-500"
+          color="bg-portal-500"
           label={ta("answeredLabel")}
           value={regularAnsweredCount}
         />
@@ -1013,14 +1013,14 @@ function ReviewReadyCard({
   return (
     <section
       aria-labelledby="assessment-ready-to-review-title"
-      className="rounded-xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white p-4 shadow-sm"
+      className="rounded-xl border border-portal-200 bg-gradient-to-br from-portal-50 to-white p-4 shadow-sm"
     >
       <div className="flex items-start gap-3">
         <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
           <Check className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-600"> {ta("nextStep")} </p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-portal-action"> {ta("nextStep")} </p>
           <h2
             id="assessment-ready-to-review-title"
             className="mt-1 text-base font-bold text-slate-950"
@@ -1044,7 +1044,7 @@ function ReviewReadyCard({
         onClick={onReview}
         disabled={isPreparingReview}
         aria-describedby="assessment-ready-to-review-description"
-        className="mt-4 w-full bg-indigo-600 text-white hover:bg-indigo-700"
+        className="mt-4 w-full bg-portal-action text-white hover:bg-portal-action-hover"
       >
         {isPreparingReview ? (
           <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1242,7 +1242,7 @@ function PlaceholderTab({
     >
       <section className="flex min-h-[420px] items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 text-center">
         <div className="max-w-md">
-          <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-portal-50 text-portal-action">
             <Icon className="h-6 w-6" aria-hidden="true" />
           </span>
           <h1 className="mt-4 text-xl font-bold text-slate-950">{title}</h1>

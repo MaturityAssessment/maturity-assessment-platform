@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import type { UserDTO } from "@/api/types";
+import { portalForPath } from "./portalRoutes.ts";
 
 import type { useTranslations } from "next-intl";
 
@@ -96,18 +97,19 @@ export function navigationPortals(user: NavigationUser, t: NavigationTranslator)
       name: t("studio"),
       shortName: t("studioShort"),
       description: t("studioDescription"),
-      href: "/evaluate",
+      href: "/curator/evaluate",
       icon: PenLine,
-      paths: [],
+      paths: ["/curator"],
       items: [
         {
-          href: "/evaluate",
+          href: "/curator/evaluate",
+          activePaths: ["/curator/evaluate", "/curator/assessment"],
           label: t("evaluations"),
           icon: ClipboardCheck,
           countKey: "pendingEvaluations",
         },
-        { href: "/maturity-models", label: t("models"), icon: Layers },
-        { href: "/domains", label: t("domains"), icon: Tag },
+        { href: "/curator/maturity-models", label: t("models"), icon: Layers },
+        { href: "/curator/domains", label: t("domains"), icon: Tag },
       ],
     });
   }
@@ -147,23 +149,12 @@ export function activeNavigationItem(portal: NavigationPortal, pathname: string)
   return portal.items.find((item) => isNavigationItemActive(item, pathname));
 }
 
-const ownsPath = (portal: NavigationPortal, pathname: string) =>
-  [...portal.paths, ...portal.items.flatMap((item) => item.activePaths ?? [item.href])]
-    .some((path) => matchesPath(pathname, path));
-
-/**
- * The portal a page belongs to. Pages shared by several portals (models and domains)
- * stay in the portal the person came from; pages no portal owns use it too.
- */
+/** Resolve the area from the URL; inaccessible areas fall back to Workspace. */
 export function currentPortal(
   portals: NavigationPortal[],
   pathname: string,
-  previous?: PortalId | null,
 ): NavigationPortal {
-  const owners = portals.filter((portal) => ownsPath(portal, pathname));
-  return owners.find((portal) => portal.id === previous)
-    ?? owners[0]
-    ?? portals.find((portal) => portal.id === previous)
+  return portals.find((portal) => portal.id === portalForPath(pathname))
     ?? portals[0];
 }
 

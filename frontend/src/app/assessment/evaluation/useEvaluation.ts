@@ -151,14 +151,14 @@ export default function useEvaluation(assessment: AssessmentResponse | null, mod
     try {
       if (!await flush()) return;
       await apiClient.put(`/api/v1/assessments/${assessment?.id}/evaluation/${action}`, { evaluatorInsight: latest.current.finalRemarks });
-      router.push("/evaluate");
+      router.push("/curator/evaluate");
     } catch (err) { setError({ key: requestErrorKey(err, "evaluationTransition") }); }
     finally { locked.current = false; setBusy(false); }
   };
   const remove = async () => {
     if (locked.current || !enabled || !window.confirm(t("deleteReviewConfirmation"))) return;
     locked.current = true; setBusy(true);
-    try { if (!await flush()) return; await apiClient.delete(`/api/v1/assessments/${assessment?.id}`); router.push("/evaluate"); }
+    try { if (!await flush()) return; await apiClient.delete(`/api/v1/assessments/${assessment?.id}`); router.push("/curator/evaluate"); }
     catch (err) { setError({ key: requestErrorKey(err, "evaluationDelete") }); }
     finally { locked.current = false; setBusy(false); }
   };

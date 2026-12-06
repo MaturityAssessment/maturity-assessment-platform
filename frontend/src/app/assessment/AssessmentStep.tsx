@@ -277,7 +277,7 @@ export default function AssessmentStep({
                     <button
                       type="button"
                       onClick={onOverview}
-                      className="rounded px-1 py-0.5 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+                      className="rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
                     >
                       {modelName}
                     </button>
@@ -293,7 +293,7 @@ export default function AssessmentStep({
                     <button
                       type="button"
                       onClick={onModuleOverview}
-                      className="rounded px-1 py-0.5 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+                      className="rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
                     >
                       {step.module.name}
                     </button>
@@ -301,7 +301,7 @@ export default function AssessmentStep({
                       className="h-3.5 w-3.5"
                       aria-hidden="true"
                     />
-                    <span className="text-indigo-600">
+                    <span className="text-portal-action">
                       {step.practice.name}
                     </span>
                   </nav>
@@ -334,7 +334,7 @@ export default function AssessmentStep({
                         ? selectPractice(previousPractice.key)
                         : onModuleOverview()
                     }
-                    className="group inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-xs font-medium text-slate-500 transition hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+                    className="group inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-xs font-medium text-slate-500 transition hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
                   >
                     <ArrowUp
                       className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5"
@@ -446,7 +446,7 @@ export default function AssessmentStep({
                           ? onNextModule()
                           : onOverview()
                     }
-                    className="group inline-flex flex-col items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-slate-500 transition hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+                    className="group inline-flex flex-col items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-slate-500 transition hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
                   >
                     {nextPractice ? (
                       <> {ta("nextPractice")} <ArrowDown

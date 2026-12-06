@@ -52,7 +52,7 @@ export default function EvaluationPanel({
           type="button"
           disabled={evaluation.busy || evaluation.agentLoading}
           onClick={() => void evaluation.remove()}
-          className="rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-red-50 hover:text-red-700 focus-visible:outline-indigo-600 disabled:opacity-50"
+          className="rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-red-50 hover:text-red-700 focus-visible:outline-portal-600 disabled:opacity-50"
         >
           {t("deleteTitle")}
         </button>
@@ -99,7 +99,7 @@ export default function EvaluationPanel({
           maxLength={TEXT_LIMITS.description}
           rows={5}
           placeholder={t("finalRemarksPlaceholder")}
-          className="mt-4 w-full rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          className="mt-4 w-full rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-sm focus:border-portal-500 focus:outline-none focus:ring-2 focus:ring-portal-100"
         />
       </section>
       {evaluation.editable && (
@@ -108,7 +108,7 @@ export default function EvaluationPanel({
             type="button"
             disabled={!evaluation.canFinish || evaluation.busy || evaluation.agentLoading}
             onClick={() => void evaluation.transition("finish")}
-            className="rounded bg-indigo-600 px-4 py-2 font-semibold text-white disabled:opacity-50"
+            className="rounded bg-portal-action px-4 py-2 font-semibold text-white disabled:opacity-50"
           >
             {t("finish")}
           </button>

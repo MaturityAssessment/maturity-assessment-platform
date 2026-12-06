@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 const sourceRoot = fileURLToPath(new URL("../../../../src/", import.meta.url));
 const cache = new Map<string, any>();
 function load(path: string): any {
-  const filename = [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`].find(p => existsSync(p) && /\.(ts|tsx)$/.test(p));
+  const filename = [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`].find(p => existsSync(p) && /\.(ts|tsx|mjs)$/.test(p));
   assert.ok(filename, path);
   if (cache.has(filename)) return cache.get(filename);
   const exports = {}; cache.set(filename, exports);
@@ -81,7 +81,7 @@ test("Evaluation panel exposes review actions only while editable, keeping remar
 });
 test("legacy evaluator page redirects into the shared Evaluation tab", () => {
   const Page = load(resolve(sourceRoot, "app/evaluate/[id]/page.tsx")).default;
-  assert.throws(() => Page({ params: { id: "41" } }), /redirect:\/assessment\?draftId=41&mode=evaluation&tab=evaluation/);
+  assert.throws(() => Page({ params: { id: "41" } }), /redirect:\/curator\/assessment\?draftId=41&mode=evaluation&tab=evaluation/);
 });
 
 test("review queue prioritizes outstanding questions and explains missing requirements", () => {

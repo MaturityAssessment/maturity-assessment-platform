@@ -92,7 +92,7 @@ test("completion flushes pending edits and never completes after a failed save",
     h.setPut(async () => ({}));
     await h.render().transition("finish");
     assert.deepEqual(h.requests.slice(1).map(r => r.url.split("/").at(-1)), ["reviews", "finish"]);
-    assert.deepEqual(h.pushes, ["/evaluate"]);
+    assert.deepEqual(h.pushes, ["/curator/evaluate"]);
   } finally { h.dispose(); }
 });
 test("request changes validates notes and flushes before returning to the queue", async () => {

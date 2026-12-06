@@ -68,7 +68,7 @@ function harness(pathname: string, locale: "en" | "pt-PT" = "en") {
   const stubs = new Map<string, any>();
   const actual = new Set([
     navbarFile, "components/guided-tour/useTourNavigationGuard.ts", "components/guided-tour/platformTour.ts",
-    "components/navigation/sidebarNavigation.ts", "components/navigation/portalThemes.ts",
+    "components/navigation/sidebarNavigation.ts", "components/navigation/portalThemes.ts", "components/navigation/portalRoutes.ts",
     "app/campaigns/campaignForm.ts", "app/campaigns/[id]/campaignFormat.ts",
   ].map(file => resolve(sourceRoot, file)));
   const stub = (id: string) => {
@@ -95,6 +95,11 @@ function harness(pathname: string, locale: "en" | "pt-PT" = "en") {
         useLocale: () => locale,
       };
       if (id === "next/navigation") return { useRouter: () => router, usePathname: () => pathname };
+      if (id.endsWith("/PortalProvider") || id === "./PortalProvider") return { useNavigationPortal: () => {
+        const navigation = load(resolve(sourceRoot, "components/navigation/sidebarNavigation.ts"));
+        const portals = navigation.navigationPortals(user, createTranslator({ locale, messages, namespace: "navigation" }));
+        return { portals, portal: navigation.currentPortal(portals, pathname) };
+      } };
       if (id === "@/context") return { useAuth: () => ({ user, isAuthenticated: true }) };
       if (id === "@/api/axios") return api;
       if (id === "@/i18n/requestError") return { requestErrorKey: (_error: any, fallback: string) => fallback };

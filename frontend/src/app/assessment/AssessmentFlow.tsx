@@ -86,6 +86,7 @@ import {
   isAssessmentModulePath,
   isAssessmentPracticePath,
   readAssessmentRouteContext,
+  assessmentPathname,
   replaceAssessmentPathContext,
   resolveAssessmentModuleLocation,
   resolveAssessmentPracticeLocation,
@@ -123,6 +124,7 @@ export default function AssessmentFlow() {
   const errors = useTranslations("errors");
   const router = useRouter();
   const pathname = usePathname();
+  const isAssessmentRoot = pathname === "/assessment" || pathname === "/curator/assessment";
   const searchParams = useSearchParams();
   const { user, handleLogout, completeHelpTour, dismissHelpTourPrompt } = useAuth();
   const [assessmentStep, setAssessmentStep] = useState<
@@ -184,7 +186,7 @@ export default function AssessmentFlow() {
   const completedAssessment =
     loadedAssessment?.status === "COMPLETED" ||
     Boolean(loadedAssessment?.isCompleted);
-  const capabilities = assessmentCapabilities(loadedAssessment, user, campaignId, searchParams.get("mode") === "evaluation");
+  const capabilities = assessmentCapabilities(loadedAssessment, user, campaignId, pathname.startsWith("/curator/assessment"));
   useEffect(() => {
     if (!loadedAssessment?.campaignEndsAt || loadedAssessment.status !== "DRAFT") return;
     const endsAt = Date.parse(loadedAssessment.campaignEndsAt);
@@ -199,12 +201,12 @@ export default function AssessmentFlow() {
   const hasTeamTab = Boolean(loadedAssessment && !capabilities.canEvaluate && (loadedAssessment.shared || canConvertToShared(loadedAssessment, user)));
   const visibleDashboardTab = dashboardTab === "evaluation" && !capabilities.canEvaluate || dashboardTab === "team" && !hasTeamTab ? "overview" : dashboardTab;
   useEffect(() => {
-    const context = readAssessmentRouteContext(searchParams.toString());
+    const context = readAssessmentRouteContext(searchParams.toString(), pathname);
     if (context) {
       setRouteContext(current => ({ ...context, draftId: context.draftId ?? current?.draftId }));
       setDashboardTab(context.tab || (loadedAssessment?.isCompleted ? "results" : "overview"));
     }
-  }, [searchParams, loadedAssessment?.isCompleted]);
+  }, [searchParams, pathname, loadedAssessment?.isCompleted]);
 
   const reviewCounts = useMemo(
     () =>
@@ -390,7 +392,7 @@ export default function AssessmentFlow() {
     Boolean(activeModuleLocation);
   const isAssessmentWorkspace = isPracticeWorkspace || isModuleWorkspace;
   const isDashboardWorkspace =
-    pathname === "/assessment" &&
+    isAssessmentRoot &&
     assessmentStep === "dashboard" &&
     Boolean(maturityModel && loadedAssessment) &&
     !isLoadingDraft;
@@ -587,7 +589,7 @@ export default function AssessmentFlow() {
       setDraftLoadError(null);
       setReviewError(null);
       setDashboardTab(
-        readAssessmentRouteContext(window.location.search)?.tab || (draft.status === "COMPLETED" || draft.isCompleted
+        readAssessmentRouteContext(window.location.search, window.location.pathname)?.tab || (draft.status === "COMPLETED" || draft.isCompleted
           ? "results"
           : "overview")
       );
@@ -595,10 +597,10 @@ export default function AssessmentFlow() {
     };
 
     const initialContext = readAssessmentRouteContext(
-      window.location.search
+      window.location.search, window.location.pathname
     );
     if (!initialContext?.draftId && !initialContext?.campaignId) {
-      router.replace("/assessment/setup");
+      router.replace(assessmentPathname(window.location.pathname).startsWith("/curator/") ? "/curator/evaluate" : "/assessment/setup");
       return;
     }
     setRouteContext(initialContext);
@@ -660,7 +662,7 @@ export default function AssessmentFlow() {
   }, [router]);
 
   useEffect(() => {
-    if (isLoadingDraft || !maturityModel || pathname === "/assessment") return;
+    if (isLoadingDraft || !maturityModel || isAssessmentRoot) return;
 
     if (completedAssessment && !capabilities.canEvaluate && (user || campaignId)) {
       router.replace(buildAssessmentOverviewHref(routeContext), {
@@ -707,6 +709,7 @@ export default function AssessmentFlow() {
     isLoadingDraft,
     maturityModel,
     pathname,
+    isAssessmentRoot,
     routeContext,
     router,
   ]);
@@ -716,17 +719,17 @@ export default function AssessmentFlow() {
 
     const handleHistoryNavigation = () => {
       setEvaluationFocus(null);
-      const nextPathname = window.location.pathname;
+      const nextPathname = assessmentPathname(window.location.pathname);
       const nextContext = readAssessmentRouteContext(
-        window.location.search
+        window.location.search, window.location.pathname
       );
       if (
-        (nextPathname === "/assessment" ||
+        ((nextPathname === "/assessment" || nextPathname === "/curator/assessment") ||
           isAssessmentModulePath(nextPathname) ||
           isAssessmentPracticePath(nextPathname))
       ) {
         if (!nextContext) {
-          window.location.replace("/assessment/setup");
+          router.replace(nextPathname.startsWith("/curator/") ? "/curator/evaluate" : "/assessment/setup");
           return;
         }
         if (
@@ -989,7 +992,7 @@ export default function AssessmentFlow() {
 
     if (capabilities.canEvaluate) {
       if (capabilities.canEditResponses && !await autosave.flush()) return;
-      if (await evaluation.flush()) router.push("/evaluate");
+      if (await evaluation.flush()) router.push("/curator/evaluate");
       return;
     }
     if (completedAssessment) {
@@ -1360,7 +1363,7 @@ export default function AssessmentFlow() {
   /> : undefined;
 
   if (
-    pathname === "/assessment" &&
+    isAssessmentRoot &&
     assessmentStep === "dashboard" &&
     maturityModel &&
     loadedAssessment &&
@@ -1680,7 +1683,7 @@ export default function AssessmentFlow() {
         }} />
       )}
 
-      {pathname === "/assessment" &&
+      {isAssessmentRoot &&
         assessmentStep === "review" &&
         maturityModel && (
           <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">

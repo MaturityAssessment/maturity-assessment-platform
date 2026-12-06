@@ -21,7 +21,7 @@ export default function AssessmentTargetProfileSummary({ profiling, onEdit, camp
       <p className="mt-1 text-xs leading-5 text-slate-500">{complete ? profiling?.profileId ? ta("profileExpectations") : ta("noProfileComparison") : onEdit ? ta("profileOptional") : ta("profileIncomplete")}</p>
       {campaignOwned && <p className="mt-1 text-xs text-slate-500">{ta("campaignProfile")}</p>}
       {onEdit && (
-        <button type="button" onClick={onEdit} className="mt-2 inline-flex items-center gap-1 rounded text-xs font-medium text-indigo-600 transition hover:text-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+        <button type="button" onClick={onEdit} className="mt-2 inline-flex items-center gap-1 rounded text-xs font-medium text-portal-action transition hover:text-portal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portal-500 focus-visible:ring-offset-2">
           {complete ? ta("reviewAnswers") : hasAnswers ? ta("continueSetup") : ta("setupProfile")}
           <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
         </button>

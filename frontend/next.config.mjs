@@ -10,6 +10,14 @@ const nextConfig = {
 
   basePath: APP_BASE_PATH,
 
+  async redirects() {
+    return [
+      { source: '/maturity-models/new', destination: '/curator/maturity-models/new', permanent: false },
+      { source: '/maturity-models/:id/edit', destination: '/curator/maturity-models/:id/edit', permanent: false },
+      { source: '/evaluate/:path*', destination: '/curator/evaluate/:path*', permanent: false },
+    ];
+  },
+
   async rewrites() {
     return [
       {

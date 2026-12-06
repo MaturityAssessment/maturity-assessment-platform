@@ -2,6 +2,7 @@
 
 import { useTranslations, useFormatter, useLocale } from "next-intl";
 
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   ArrowDown,
@@ -77,7 +78,7 @@ function SortableHeader({
 export default function MaturityModelsPanel({
   groups,
   domains,
-  canManage,
+  modelsHref,
   canCreate,
   checkingModelId,
   onOpen,
@@ -85,7 +86,7 @@ export default function MaturityModelsPanel({
 }: {
   groups: MaturityModelGroup[];
   domains: Domain[];
-  canManage: boolean;
+  modelsHref: string;
   canCreate: boolean;
   checkingModelId: number | null;
   onOpen: (modelId: number) => void;
@@ -95,7 +96,16 @@ export default function MaturityModelsPanel({
   const format = useFormatter();
   const locale = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
-  const [domainFilter, setDomainFilter] = useState("all");
+  const pathname = usePathname();
+  const router = useRouter();
+  const search = useSearchParams();
+  const domainFilter = search.get("domainId") || "all";
+  const setDomainFilter = (value: string) => {
+    const next = new URLSearchParams(search.toString());
+    if (value === "all") next.delete("domainId");
+    else next.set("domainId", value);
+    router.push(next.size ? `${pathname}?${next}` : pathname, { scroll: false });
+  };
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -112,7 +122,6 @@ export default function MaturityModelsPanel({
       const matchesDomain =
         domainFilter === "all" || String(model.domainId) === domainFilter;
       const matchesStatus =
-        !canManage ||
         statusFilter === "all" ||
         (statusFilter === "active"
           ? Boolean(group.activeVersion)
@@ -153,7 +162,6 @@ export default function MaturityModelsPanel({
       return sortDirection === "asc" ? comparison : -comparison;
     });
   }, [
-    canManage,
     domainFilter,
     groups,
     searchQuery,
@@ -166,7 +174,7 @@ export default function MaturityModelsPanel({
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
     domainFilter !== "all" ||
-    (canManage && statusFilter !== "all");
+    statusFilter !== "all";
 
   const handleSort = (nextSortKey: SortKey) => {
     if (nextSortKey === sortKey) {
@@ -192,13 +200,13 @@ export default function MaturityModelsPanel({
     >
       {groups.length === 0 ? (
         <EmptyState
-          title={canManage ? t("models.empty") : t("models.noActiveModels")}
+          title={t("models.empty")}
           description={
             canCreate
               ? t("models.createStructure")
               : t("models.noModelsForAssessment")
           }
-          href={canCreate ? "/maturity-models/new" : undefined}
+          href={canCreate ? `${modelsHref}/new` : undefined}
           action={canCreate ? t("models.create") : undefined}
         />
       ) : (
@@ -230,26 +238,24 @@ export default function MaturityModelsPanel({
             </label>
 
             <div className="flex flex-col gap-3 sm:flex-row">
-              {canManage && (
-                <label className="relative">
-                  <span className="sr-only">{t("models.filterStatus")}</span>
-                  <SlidersHorizontal
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                    aria-hidden="true"
-                  />
-                  <select
-                    value={statusFilter}
-                    onChange={(event) =>
-                      setStatusFilter(event.target.value as StatusFilter)
-                    }
-                    className="h-10 w-full min-w-40 rounded-lg border border-slate-200 bg-white pl-9 pr-8 text-sm text-slate-700 outline-none transition focus:border-portal-400 focus:ring-2 focus:ring-portal-100 sm:w-auto"
-                  >
-                    <option value="all">{t("common.anyStatus")}</option>
-                    <option value="active">{t("models.active")}</option>
-                    <option value="inactive">{t("models.withoutActiveVersion")}</option>
-                  </select>
-                </label>
-              )}
+              <label className="relative">
+                <span className="sr-only">{t("models.filterStatus")}</span>
+                <SlidersHorizontal
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <select
+                  value={statusFilter}
+                  onChange={(event) =>
+                    setStatusFilter(event.target.value as StatusFilter)
+                  }
+                  className="h-10 w-full min-w-40 rounded-lg border border-slate-200 bg-white pl-9 pr-8 text-sm text-slate-700 outline-none transition focus:border-portal-400 focus:ring-2 focus:ring-portal-100 sm:w-auto"
+                >
+                  <option value="all">{t("common.anyStatus")}</option>
+                  <option value="active">{t("models.active")}</option>
+                  <option value="inactive">{t("models.withoutActiveVersion")}</option>
+                </select>
+              </label>
 
               <label>
                 <span className="sr-only">{t("common.filterDomain")}</span>
@@ -335,16 +341,14 @@ export default function MaturityModelsPanel({
                       onSort={handleSort}
                       className="px-5 pb-2"
                     />
-                    {canManage && (
-                      <SortableHeader
-                        label={t("common.statusLabel")}
-                        sortKey="status"
-                        activeSortKey={sortKey}
-                        direction={sortDirection}
-                        onSort={handleSort}
-                        className="px-5 pb-2"
-                      />
-                    )}
+                    <SortableHeader
+                      label={t("common.statusLabel")}
+                      sortKey="status"
+                      activeSortKey={sortKey}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                      className="px-5 pb-2"
+                    />
                     <th className="pb-3 pl-5 text-right">{t("common.actionsLabel")}</th>
                   </tr>
                 </thead>
@@ -371,11 +375,7 @@ export default function MaturityModelsPanel({
                                 {model.name}
                               </span>
                               <span className="mt-0.5 block truncate text-xs text-slate-500">
-                                {canManage
-                                  ? getVersionSummary(group, t)
-                                  : model.version != null
-                                    ? t("models.version", { version: model.version })
-                                    : t("models.currentVersion")}
+                                {getVersionSummary(group, t)}
                               </span>
                             </span>
                           </button>
@@ -389,11 +389,9 @@ export default function MaturityModelsPanel({
                         <td className="px-5 py-4 text-sm text-slate-600">
                           {format.number(group.versions.length)}
                         </td>
-                        {canManage && (
-                          <td className="px-5 py-4">
-                            <ModelStatus group={group} />
-                          </td>
-                        )}
+                        <td className="px-5 py-4">
+                          <ModelStatus group={group} />
+                        </td>
                         <td className="py-4 pl-5">
                           <div className="flex items-center justify-end gap-1">
                             <button

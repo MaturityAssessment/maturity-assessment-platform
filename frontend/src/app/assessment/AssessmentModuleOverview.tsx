@@ -88,14 +88,14 @@ export default function AssessmentModuleOverview({
             <button
               type="button"
               onClick={onOverview}
-              className="rounded px-1 py-0.5 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+              className="rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300"
             >
               {modelName}
             </button>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{dimension.name}</span>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="text-indigo-600">{module.name}</span>
+            <span className="text-portal-action">{module.name}</span>
           </nav>
 
           <section
@@ -104,16 +104,16 @@ export default function AssessmentModuleOverview({
           >
             <div className="relative overflow-hidden border-b border-slate-100 px-5 py-7 sm:px-8 sm:py-9">
               <div
-                className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-indigo-50"
+                className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-portal-50"
                 aria-hidden="true"
               />
               <div
-                className="pointer-events-none absolute right-12 top-8 h-24 w-24 rounded-full border border-indigo-100"
+                className="pointer-events-none absolute right-12 top-8 h-24 w-24 rounded-full border border-portal-100"
                 aria-hidden="true"
               />
 
               <div className="relative max-w-3xl">
-                <Badge color="indigo" className="gap-2 border border-indigo-100 px-3 py-1 text-xs">
+                <Badge color="indigo" className="gap-2 border border-portal-100 px-3 py-1 text-xs">
                   <Layers3 className="h-3.5 w-3.5" aria-hidden="true" /> {ta("modulePosition", { number: String(moduleNumber).padStart(2, "0"), total: String(moduleCount).padStart(2, "0") })}
                 </Badge>
 
@@ -185,7 +185,7 @@ export default function AssessmentModuleOverview({
                   </div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
                     <div
-                      className="h-full rounded-full bg-indigo-600 transition-[width]"
+                      className="h-full rounded-full bg-portal-action transition-[width]"
                       style={{ width: `${progressPercentage}%` }}
                     />
                   </div>
@@ -207,7 +207,7 @@ export default function AssessmentModuleOverview({
                       type="button"
                       onClick={() => onPracticeSelect(practice.key)}
                       disabled={locked}
-                      className="group flex w-full min-w-0 items-center gap-4 px-4 py-4 text-left transition hover:bg-indigo-50/50 focus:outline-none focus-visible:bg-indigo-50 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-50 sm:px-5"
+                      className="group flex w-full min-w-0 items-center gap-4 px-4 py-4 text-left transition hover:bg-portal-50/50 focus:outline-none focus-visible:bg-portal-50 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-50 sm:px-5"
                     >
                       <span
                         className={cn(
@@ -226,7 +226,7 @@ export default function AssessmentModuleOverview({
                       </span>
 
                       <span className="min-w-0 flex-1">
-                        <span className="block font-semibold text-slate-900 transition group-hover:text-indigo-800">
+                        <span className="block font-semibold text-slate-900 transition group-hover:text-portal-800">
                           {practice.name}
                         </span>
                         {practice.description?.trim() && (
@@ -260,7 +260,7 @@ export default function AssessmentModuleOverview({
                         }
                       />
                       <ChevronRight
-                        className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-600"
+                        className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-portal-action"
                         aria-hidden="true"
                       />
                     </button>
@@ -281,7 +281,7 @@ export default function AssessmentModuleOverview({
               <button
                 type="button"
                 onClick={() => onPracticeSelect(firstIncomplete.key)}
-                className="group inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2"
+                className="group inline-flex items-center gap-2 rounded-xl bg-portal-action px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-action-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 focus-visible:ring-offset-2"
               >
                 {hasProgress ? ta("continueModule") : ta("startModule")}
                 <ArrowRight

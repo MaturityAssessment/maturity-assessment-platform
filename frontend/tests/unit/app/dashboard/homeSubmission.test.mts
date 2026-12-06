@@ -20,7 +20,7 @@ const cache = new Map<string, any>();
 
 // Render the destination's production content, leaving out unrelated navigation and exports.
 function load(path: string): any {
-  const filename = [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`].find(p => existsSync(p) && /\.(ts|tsx)$/.test(p));
+  const filename = [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`].find(p => existsSync(p) && /\.(ts|tsx|mjs)$/.test(p));
   assert.ok(filename, path);
   if (cache.has(filename)) return cache.get(filename);
   const exports = {}; cache.set(filename, exports);

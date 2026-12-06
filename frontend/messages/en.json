@@ -1118,6 +1118,8 @@
     "availableCount": "{count, plural, one {# model available} other {# models available}}"
   },
   "domains": {
+    "viewModels": "View models for {name}",
+    "modelCount": "{count, plural, one {# model} other {# models}}",
     "loading": "Loading domains...",
     "title": "Domains",
     "manageDescription": "Create and manage the domains used to organize maturity models.",

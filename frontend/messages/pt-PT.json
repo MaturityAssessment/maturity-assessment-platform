@@ -1118,6 +1118,8 @@
     "availableCount": "{count, plural, one {# modelo disponível} other {# modelos disponíveis}}"
   },
   "domains": {
+    "viewModels": "Ver modelos de {name}",
+    "modelCount": "{count, plural, one {# modelo} other {# modelos}}",
     "loading": "A carregar domínios...",
     "title": "Domínios",
     "manageDescription": "Crie e gira os domínios que organizam os modelos de maturidade.",

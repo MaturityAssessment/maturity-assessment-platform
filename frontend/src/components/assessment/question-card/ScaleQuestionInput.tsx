@@ -37,7 +37,7 @@ export function ScaleQuestionInput({
             className={cn(
               "rounded-full px-2.5 py-1 text-xs font-semibold",
               value !== undefined
-                ? "bg-indigo-50 text-indigo-700"
+                ? "bg-portal-50 text-portal-700"
                 : "bg-slate-100 text-slate-500"
             )}
           >
@@ -51,7 +51,7 @@ export function ScaleQuestionInput({
         <div className="relative mt-5 h-12 rounded-lg px-2">
           <div className="absolute left-4 right-4 top-3 h-1 rounded-full bg-slate-200">
             <div
-              className="h-full rounded-full bg-indigo-500 transition-[width]"
+              className="h-full rounded-full bg-portal-500 transition-[width]"
               style={{
                 width: value !== undefined
                   ? `${((Number(value) - 1) / (pointCount - 1)) * 100}%`
@@ -67,12 +67,12 @@ export function ScaleQuestionInput({
                   className={cn(
                     "flex h-4 w-4 items-center justify-center rounded-full border-2 bg-white transition",
                     Number(value) >= level
-                      ? "border-indigo-500"
+                      ? "border-portal-500"
                       : "border-slate-300"
                   )}
                 >
                   {Number(value) === level && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-portal-action" />
                   )}
                 </span>
               )

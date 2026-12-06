@@ -14,8 +14,9 @@ import { useAuth } from "@/context";
 
 const fieldClass = "mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-portal-500 focus:outline-none focus:ring-2 focus:ring-portal-100 disabled:bg-slate-50 disabled:text-slate-500";
 
-export default function ModelSettingsAction({ model, onSaved }: {
+export default function ModelSettingsAction({ model, onSaved, enabled }: {
   model: MaturityModelSummary;
+  enabled: boolean;
   onSaved: (versions: MaturityModelSummary[]) => void;
 }) {
   const t = useTranslations();
@@ -46,7 +47,7 @@ export default function ModelSettingsAction({ model, onSaved }: {
   const close = () => { if (!savingRef.current) setOpen(false); };
   const valid = Boolean(draft.name.trim() && draft.description.trim() && domains.some((domain) => String(domain.id) === draft.domainId));
 
-  if (user?.role !== "CURATOR" && user?.role !== "ADMIN") return null;
+  if (!enabled || (user?.role !== "CURATOR" && user?.role !== "ADMIN")) return null;
 
   return (
     <>

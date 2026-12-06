@@ -17,6 +17,7 @@ type VersionTab = "overview" | "structure";
 
 export default function ModelVersionHeader({
   model,
+  modelsHref = "/maturity-models",
   modelRootId,
   versionId,
   version,
@@ -26,6 +27,7 @@ export default function ModelVersionHeader({
   actions,
 }: {
   model: MaturityModelSummary;
+  modelsHref?: string;
   modelRootId: number;
   versionId: string;
   version?: number;
@@ -42,14 +44,14 @@ export default function ModelVersionHeader({
         className="mb-6 flex min-w-0 items-center gap-2 text-xs font-medium text-slate-500"
       >
         <Link
-          href="/maturity-models"
+          href={modelsHref}
           className="rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
         >
           {t("models.title")}
         </Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <Link
-          href={`/maturity-models/${modelRootId}`}
+          href={`${modelsHref}/${modelRootId}`}
           className="max-w-[22rem] truncate rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
         >
           {model.name}
@@ -115,7 +117,7 @@ export default function ModelVersionHeader({
           className="flex gap-1 border-t border-slate-200 bg-slate-50/60 px-3 sm:px-5"
         >
           <Link
-            href={`/maturity-models/${modelRootId}/versions/${versionId}`}
+            href={`${modelsHref}/${modelRootId}/versions/${versionId}`}
             aria-current={activeTab === "overview" ? "page" : undefined}
             className={`inline-flex items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300 ${
               activeTab === "overview"
@@ -127,7 +129,7 @@ export default function ModelVersionHeader({
             {t("models.overview")}
           </Link>
           <Link
-            href={`/maturity-models/${modelRootId}/versions/${versionId}?tab=structure`}
+            href={`${modelsHref}/${modelRootId}/versions/${versionId}?tab=structure`}
             aria-current={activeTab === "structure" ? "page" : undefined}
             className={`inline-flex items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300 ${
               activeTab === "structure"

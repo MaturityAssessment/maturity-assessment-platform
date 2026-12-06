@@ -18,6 +18,7 @@ import {
 import { DomainIcon } from "@/components/visualization/DomainIcon";
 import DomainsPanel from "./DomainsPanel";
 import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
+import { canManageLibrary, modelLibraryPaths } from "@/components/navigation/portalRoutes";
 import { useNavigationPortal } from "@/components/navigation/PortalProvider";
 import {
   DOMAIN_COLOR_KEYS,
@@ -39,8 +40,8 @@ const DomainsPage = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [domainToDelete, setDomainToDelete] = useState<Domain | null>(null);
   const [domainToEdit, setDomainToEdit] = useState<Domain | null>(null);
-  const canManage =
-    currentUser?.role === "CURATOR" || currentUser?.role === "ADMIN";
+  const canManage = canManageLibrary(currentUser?.role, portal.id);
+  const paths = modelLibraryPaths(portal.id);
   const canCreate = canManage && portal.id === "studio";
 
   useEffect(() => {
@@ -178,6 +179,7 @@ const DomainsPage = () => {
                 <DomainsPanel
                   domains={domains}
                   canManage={canManage}
+                  modelsHref={paths.models}
                   onEditAppearance={setDomainToEdit}
                   onDelete={(domain) => {
                     setDomainToDelete(domain);

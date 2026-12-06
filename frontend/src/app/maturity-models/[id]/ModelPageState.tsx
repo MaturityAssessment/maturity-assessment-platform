@@ -7,10 +7,12 @@ import { Button } from "@/components";
 
 export default function ModelPageState({
   title,
+  modelsHref = "/maturity-models",
   message,
   onRetry,
 }: {
   title: string;
+  modelsHref?: string;
   message: string;
   onRetry?: () => void;
 }) {
@@ -32,7 +34,7 @@ export default function ModelPageState({
             </Button>
           )}
           <Button variant="outline" asChild>
-            <Link href="/maturity-models">{t("models.back")}</Link>
+            <Link href={modelsHref}>{t("models.back")}</Link>
           </Button>
         </div>
       </section>

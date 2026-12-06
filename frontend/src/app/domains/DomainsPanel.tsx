@@ -2,6 +2,7 @@
 
 import { useTranslations, useFormatter, useLocale } from "next-intl";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   ArrowDown,
@@ -74,11 +75,13 @@ function SortableHeader({
 export default function DomainsPanel({
   domains,
   canManage,
+  modelsHref,
   onEditAppearance,
   onDelete,
 }: {
   domains: Domain[];
   canManage: boolean;
+  modelsHref: string;
   onEditAppearance: (domain: Domain) => void;
   onDelete: (domain: Domain) => void;
 }) {
@@ -267,7 +270,9 @@ export default function DomainsPanel({
                         </span>
                       </td>
                       <td className="px-5 py-4 text-sm font-medium tabular-nums text-slate-700">
-                        {format.number(domain.maturityModelCount ?? 0)}
+                        <Link href={`${modelsHref}?domainId=${domain.id}`} className="rounded font-semibold text-portal-action hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portal-300" aria-label={t("domains.viewModels", { name: domain.name })}>
+                          {t("domains.modelCount", { count: domain.maturityModelCount ?? 0 })}
+                        </Link>
                       </td>
                       <td data-help-tour="domains-availability" className="px-5 py-4">
                         <Badge color={domain.hasActiveMaturityModel ? "emerald" : "slate"}>

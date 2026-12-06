@@ -13,14 +13,21 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import apiClient from "@/api/axios";
 import type { MaturityModelSummary } from "@/api/types";
+import { useAuth } from "@/context";
 import { PageLoading, SideNavbar } from "@/components";
 import ModelPageState from "./ModelPageState";
 import ModelRepositoryHeader from "./ModelRepositoryHeader";
 import ModelSettingsAction from "./ModelSettingsAction";
+import { useNavigationPortal } from "@/components/navigation/PortalProvider";
+import { canManageLibrary, modelLibraryPaths } from "@/components/navigation/portalRoutes";
 import { selectModelIdentity } from "./modelRepository";
 
 export default function MaturityModelPage() {
   const t = useTranslations();
+  const { portal } = useNavigationPortal();
+  const modelsHref = modelLibraryPaths(portal.id).models;
+  const { user } = useAuth();
+  const canManage = canManageLibrary(user?.role, portal.id);
   const format = useFormatter();
   const formatCreatedAt = (value?: string) => {
     const date = value ? new Date(value) : null;
@@ -83,9 +90,9 @@ export default function MaturityModelPage() {
 
   useEffect(() => {
     if (modelRootId != null && String(modelRootId) !== requestedId) {
-      router.replace(`/maturity-models/${modelRootId}`);
+      router.replace(`${modelsHref}/${modelRootId}`);
     }
-  }, [modelRootId, requestedId, router]);
+  }, [modelRootId, requestedId, router, modelsHref]);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
@@ -109,7 +116,8 @@ export default function MaturityModelPage() {
             <ModelRepositoryHeader
               model={identity}
               modelRootId={modelRootId}
-              actions={<ModelSettingsAction model={identity} onSaved={setVersions} />}
+              modelsHref={modelsHref}
+              actions={canManage ? <ModelSettingsAction enabled={canManage} model={identity} onSaved={setVersions} /> : undefined}
             />
 
             <section
@@ -172,7 +180,7 @@ export default function MaturityModelPage() {
                   <tbody className="divide-y divide-slate-100">
                     {orderedVersions.map((version, versionIndex) => {
                       const isLatest = versionIndex === 0;
-                      const href = `/maturity-models/${modelRootId}/versions/${version.id}`;
+                      const href = `${modelsHref}/${modelRootId}/versions/${version.id}`;
                       return (
                         <tr
                           key={version.id}

@@ -605,7 +605,7 @@ export function useMaturityModelEditor(
       dispatch({ type: "clean" });
       const modelRootId = response.data.baseModelId ?? response.data.id;
       router.push(
-        `/maturity-models/${modelRootId}/versions/${response.data.id}`
+        `/curator/maturity-models/${modelRootId}/versions/${response.data.id}`
       );
     } catch (error) {
       dispatch({
@@ -635,8 +635,8 @@ export function useMaturityModelEditor(
       editing && returnHref
         ? returnHref
         : editing && sourceModelId
-        ? `/maturity-models/${sourceModelId}`
-        : "/maturity-models"
+        ? `/curator/maturity-models/${sourceModelId}`
+        : "/curator/maturity-models"
     );
   }, [editing, returnHref, router, sourceModelId, state.dirty, t]);
 

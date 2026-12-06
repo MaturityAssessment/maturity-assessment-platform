@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import ts from "typescript";
 const require = createRequire(import.meta.url);
 
-function harness(role = "CURATOR") {
+function harness(role = "CURATOR", enabled = true) {
   const state: any[] = [];
   let cursor = 0;
   let failure = false;
@@ -50,7 +50,7 @@ function harness(role = "CURATOR") {
     return exports.default;
   }
   const Action = load("[id]/ModelSettingsAction.tsx");
-  const render = () => { cursor = 0; return Action({ model: { id: 20, name: "Original", description: "Description", domainId: 1 }, onSaved: (data: any) => saved.push(data) }); };
+  const render = () => { cursor = 0; return Action({ enabled, model: { id: 20, name: "Original", description: "Description", domainId: 1 }, onSaved: (data: any) => saved.push(data) }); };
   return { load, render, requests, saved, versions,
     fail: () => { failure = true; }, failDomains: (value: boolean) => { domainFailure = value; },
     delay: () => { delayed = true; }, resolveSave: () => resolveSave!(),
@@ -153,4 +153,8 @@ test("saving blocks duplicate submissions and closing until completion", async (
   h.resolveSave();
   await saving;
   assert.equal(find(h.render(), byType("dialog")).props.open, false);
+});
+
+ test("Workspace never exposes settings to a curator or admin", () => {
+  for (const role of ["CURATOR", "ADMIN"]) assert.equal(harness(role, false).render(), null);
 });

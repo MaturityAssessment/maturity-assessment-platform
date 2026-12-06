@@ -8,7 +8,7 @@ import { Domain, MaturityModelSummary } from "@/api/types";
 import { useAuth } from "@/context";
 import { groupMaturityModels } from "./catalog";
 
-export default function useMaturityModelCatalog() {
+export default function useMaturityModelCatalog(managementView = false) {
   const t = useTranslations();
   const { user } = useAuth();
   const [maturityModels, setMaturityModels] = useState<MaturityModelSummary[]>(
@@ -58,13 +58,8 @@ export default function useMaturityModelCatalog() {
     fetchCatalog();
   }, [fetchCatalog]);
 
-  const canManage = user?.role === "CURATOR" || user?.role === "ADMIN";
-  const modelGroups = useMemo(() => {
-    const groups = groupMaturityModels(maturityModels);
-    return canManage
-      ? groups
-      : groups.filter((group) => Boolean(group.activeVersion));
-  }, [canManage, maturityModels]);
+  const canManage = managementView && (user?.role === "CURATOR" || user?.role === "ADMIN");
+  const modelGroups = useMemo(() => groupMaturityModels(maturityModels), [maturityModels]);
 
   const canCreate = canManage && !domainsLoadFailed && domains.length > 0;
 

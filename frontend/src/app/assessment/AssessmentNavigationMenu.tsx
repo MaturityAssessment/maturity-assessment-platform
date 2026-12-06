@@ -126,7 +126,7 @@ export default function AssessmentNavigationMenu({
                 />
 
                 {active && !module.locked && (
-                  <div className="ml-[18px] border-l border-indigo-200 pb-2 pl-3 pt-1">
+                  <div className="ml-[18px] border-l border-portal-200 pb-2 pl-3 pt-1">
                     {module.practices.length > 0 ? (
                       <PracticeList
                         practices={module.practices}
@@ -183,12 +183,12 @@ function ModuleButton({
       aria-expanded={active}
       aria-label={ta("moduleNavigationLabel", { number: module.number, name: module.name, progress: module.reviewProgress ? `${module.reviewProgress}, ` : "", status: supportingLabel })}
       className={cn(
-        "group flex min-w-0 items-center text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-70",
+        "group flex min-w-0 items-center text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-70",
         compact
           ? "min-w-[10rem] gap-2.5 rounded-xl border px-3 py-2"
           : "w-full gap-3 rounded-xl px-2.5 py-2.5",
         active
-          ? "border-indigo-200 bg-indigo-50 text-indigo-900 shadow-sm"
+          ? "border-portal-200 bg-portal-50 text-portal-900 shadow-sm"
           : compact
             ? "border-slate-200 bg-white text-slate-700"
             : "text-slate-600 hover:bg-white hover:text-slate-900"
@@ -198,12 +198,12 @@ function ModuleButton({
         className={cn(
           "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-bold tabular-nums transition",
           active
-            ? "border-indigo-200 bg-white text-indigo-700"
+            ? "border-portal-200 bg-white text-portal-700"
             : module.outstandingFlaggedCount > 0
               ? "border-orange-200 bg-orange-50 text-orange-700"
             : module.isRequiredComplete
               ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-slate-200 bg-white text-slate-500 group-hover:border-indigo-200 group-hover:text-indigo-600"
+              : "border-slate-200 bg-white text-slate-500 group-hover:border-portal-200 group-hover:text-portal-action"
         )}
         aria-hidden="true"
       >
@@ -223,7 +223,7 @@ function ModuleButton({
             active ? "font-bold" : "font-semibold"
           )}
         >
-          {module.name}{module.reviewProgress && <span className="block text-xs font-normal text-indigo-600">{module.reviewProgress}</span>}
+          {module.name}{module.reviewProgress && <span className="block text-xs font-normal text-portal-action">{module.reviewProgress}</span>}
         </span>
         <span
           className={cn(
@@ -231,7 +231,7 @@ function ModuleButton({
             completionIssue && module.outstandingFlaggedCount === 0
               ? "font-medium text-amber-700"
             : active
-              ? "font-medium text-indigo-600"
+              ? "font-medium text-portal-action"
               : module.isRequiredComplete
                 ? "text-emerald-600"
                 : module.outstandingFlaggedCount > 0
@@ -247,7 +247,7 @@ function ModuleButton({
         <ChevronDown
           className={cn(
             "h-4 w-4 shrink-0 text-slate-400 transition-transform",
-            active && "rotate-180 text-indigo-500"
+            active && "rotate-180 text-portal-500"
           )}
           aria-hidden="true"
         />
@@ -322,7 +322,7 @@ function PracticeList({
                 className={cn(
                   "pointer-events-none absolute left-1/2 right-[-50%] top-[19px] h-px",
                   activeIndex >= 0 && index < activeIndex
-                    ? "bg-indigo-400"
+                    ? "bg-portal-400"
                     : "bg-slate-300"
                 )}
                 aria-hidden="true"
@@ -335,19 +335,19 @@ function PracticeList({
               aria-current={active ? "step" : undefined}
               aria-label={`${practice.name}, ${supportingLabel}`}
               className={cn(
-                "group relative z-10 flex min-w-0 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400",
+                "group relative z-10 flex min-w-0 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400",
                 horizontal
                   ? "w-full flex-col items-center gap-1.5 rounded-xl px-1 py-2 text-center"
                   : "w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left",
-                active && "bg-white shadow-sm ring-1 ring-inset ring-indigo-200"
+                active && "bg-white shadow-sm ring-1 ring-inset ring-portal-200"
               )}
             >
               <span
                 className={cn(
                   "relative flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 bg-gray-50 transition",
                   active &&
-                    "border-indigo-600 bg-indigo-600 shadow-sm ring-4 ring-indigo-100",
-                  complete && "border-indigo-600 bg-indigo-600",
+                    "border-portal-600 bg-portal-action shadow-sm ring-4 ring-portal-100",
+                  complete && "border-portal-600 bg-portal-action",
                   behindIncomplete && "border-amber-500 bg-amber-50",
                   practice.outstandingFlaggedCount > 0 &&
                     "border-orange-500 bg-orange-50",
@@ -376,8 +376,8 @@ function PracticeList({
                   className={cn(
                     "block truncate font-medium leading-4 transition",
                     horizontal ? "max-w-[6.5rem] text-[11px]" : "text-xs",
-                    active && "font-bold text-indigo-800",
-                    complete && "font-semibold text-indigo-700",
+                    active && "font-bold text-portal-800",
+                    complete && "font-semibold text-portal-700",
                     behindIncomplete && "font-semibold text-slate-700",
                     state === "following" && "text-slate-500"
                   )}
@@ -387,8 +387,8 @@ function PracticeList({
                 <span
                   className={cn(
                     "mt-0.5 block text-[10px] leading-3",
-                    active && "font-semibold text-indigo-600",
-                    complete && "text-indigo-500",
+                    active && "font-semibold text-portal-action",
+                    complete && "text-portal-500",
                     behindIncomplete && "font-medium text-amber-700",
                     practice.outstandingFlaggedCount > 0 &&
                       "font-semibold text-orange-700",

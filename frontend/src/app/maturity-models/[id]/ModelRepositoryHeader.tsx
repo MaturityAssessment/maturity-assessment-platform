@@ -9,12 +9,14 @@ import { DomainIcon } from "@/components/visualization/DomainIcon";
 
 export default function ModelRepositoryHeader({
   model,
+  modelsHref = "/maturity-models",
   modelRootId,
   version,
   actions,
   footer,
 }: {
   model: MaturityModelSummary;
+  modelsHref?: string;
   modelRootId: number;
   version?: number;
   actions?: ReactNode;
@@ -28,7 +30,7 @@ export default function ModelRepositoryHeader({
         className="mb-6 flex min-w-0 items-center gap-2 text-xs font-medium text-slate-500"
       >
         <Link
-          href="/maturity-models"
+          href={modelsHref}
           className="rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
         >
           {t("models.title")}
@@ -37,7 +39,7 @@ export default function ModelRepositoryHeader({
         {version != null ? (
           <>
             <Link
-              href={`/maturity-models/${modelRootId}`}
+              href={`${modelsHref}/${modelRootId}`}
               className="max-w-[22rem] truncate rounded px-1 py-0.5 transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus:ring-2 focus:ring-portal-300"
             >
               {model.name}

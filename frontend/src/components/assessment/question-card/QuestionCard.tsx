@@ -138,7 +138,7 @@ export function QuestionCard({
                 >
                   {instruction}
                   {required && !disabled && (
-                    <span className="ml-2 normal-case tracking-normal text-indigo-600"> {ta("required")} </span>
+                    <span className="ml-2 normal-case tracking-normal text-portal-action"> {ta("required")} </span>
                   )}
                 </p>
                 <h3
@@ -158,7 +158,7 @@ export function QuestionCard({
                     <button
                       type="button"
                       onClick={onAskAssistant}
-                      className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                      className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-portal-action transition hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400"
                       aria-label={assistant("askAboutItem")}
                     >
                       <Bot className="h-4 w-4" aria-hidden="true" />
@@ -172,7 +172,7 @@ export function QuestionCard({
                     <button
                       type="button"
                       onClick={onClear}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400"
                       aria-label={ta("clearAnswer")}
                     >
                       <RotateCcw className="h-4 w-4" />
@@ -191,7 +191,7 @@ export function QuestionCard({
                     <button
                       type="button"
                       data-help-tour={anchors?.guidance || undefined}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400"
                       aria-label={ta("questionGuidance")}
                     >
                       <AlertCircle className="h-4 w-4" />

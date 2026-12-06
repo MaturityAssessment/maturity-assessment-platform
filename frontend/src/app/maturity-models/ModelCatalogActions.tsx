@@ -1,5 +1,6 @@
 "use client";
 
+import { APP_BASE_PATH } from "@/config/app.mjs";
 import { useTranslations } from "next-intl";
 
 import { useEffect, useRef, useState } from "react";
@@ -46,8 +47,7 @@ export default function ModelCatalogActions({
   }, [menuOpen]);
 
   const downloadTemplate = () => {
-    const basePath =
-      window.location.pathname.split("/maturity-models")[0] || "";
+    const basePath = APP_BASE_PATH;
     const link = document.createElement("a");
     link.href = `${basePath}/templates/maturity-model-template.xlsx`;
     link.download = "maturity-model-template.xlsx";

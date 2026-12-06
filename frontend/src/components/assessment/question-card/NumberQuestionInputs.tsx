@@ -56,7 +56,7 @@ function BoundedNumberQuestionInput({
             "flex h-14 items-center overflow-hidden rounded-xl border bg-white transition focus-within:ring-2",
             invalid
               ? "border-red-400 focus-within:border-red-500 focus-within:ring-red-100"
-              : "border-slate-300 focus-within:border-indigo-500 focus-within:ring-indigo-100"
+              : "border-slate-300 focus-within:border-portal-500 focus-within:ring-portal-100"
           )}
         >
           <input
@@ -110,7 +110,7 @@ function BoundedNumberQuestionInput({
               }}
               onChange={(event) => onChange(Number(event.target.value))}
               aria-label={ariaLabel}
-              className="h-2 w-full cursor-pointer accent-indigo-600 disabled:cursor-not-allowed"
+              className="h-2 w-full cursor-pointer accent-portal-600 disabled:cursor-not-allowed"
             />
             <div className="mt-1 flex justify-between text-[11px] font-medium text-slate-500">
               <span>

@@ -29,18 +29,18 @@ export default function AssessmentLogsTab({ assessmentId, campaignId, model }: P
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-4 py-4 sm:px-6">
           <div>
-            <h1 className="flex items-center gap-2 text-lg font-bold text-slate-950"><FileClock className="h-5 w-5 text-indigo-600" aria-hidden="true" /> {ta("activityLog")}</h1>
+            <h1 className="flex items-center gap-2 text-lg font-bold text-slate-950"><FileClock className="h-5 w-5 text-portal-action" aria-hidden="true" /> {ta("activityLog")}</h1>
             <p className="mt-1 text-xs text-slate-500">{ta("activityLogHelp")}</p>
           </div>
         </div>
         <nav aria-label={ta("activityType")} className="flex flex-wrap gap-1 border-b border-slate-200 px-4 py-2 sm:px-6">
           {logActivityViews.map(view => <button key={view.value} type="button" aria-pressed={category === view.value}
             onClick={() => setCategory(view.value)}
-            className={`rounded-lg px-3 py-2 text-xs font-semibold ${category === view.value ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50"}`}>
+            className={`rounded-lg px-3 py-2 text-xs font-semibold ${category === view.value ? "bg-portal-50 text-portal-700" : "text-slate-600 hover:bg-slate-50"}`}>
             {ta(view.label)}
           </button>)}
         </nav>
-        {category === "LIFECYCLE" ? <p className="border-b border-slate-200 bg-indigo-50/40 px-4 py-3 text-xs text-slate-600 sm:px-6"> {ta("lifecycleFilterHelp")} </p> : (
+        {category === "LIFECYCLE" ? <p className="border-b border-slate-200 bg-portal-50/40 px-4 py-3 text-xs text-slate-600 sm:px-6"> {ta("lifecycleFilterHelp")} </p> : (
         <div className="grid gap-3 border-b border-slate-200 bg-slate-50/60 px-4 py-3 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
           {filterFields.map(field => <div key={field.key} className="min-w-0">
             <label htmlFor={`log-filter-${field.key}`} className="mb-1 block text-xs font-medium text-slate-600">{field.label}</label>
@@ -51,7 +51,7 @@ export default function AssessmentLogsTab({ assessmentId, campaignId, model }: P
               {field.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </div>)}
-          {filters.dimensionId && <button type="button" onClick={() => setFilters(emptyLogFilters)} className="w-fit text-xs font-semibold text-indigo-700 hover:underline">{ta("clearFilters")}</button>}
+          {filters.dimensionId && <button type="button" onClick={() => setFilters(emptyLogFilters)} className="w-fit text-xs font-semibold text-portal-700 hover:underline">{ta("clearFilters")}</button>}
         </div>
         )}
         <LogEntries key={`${assessmentId}-${campaignId}-${category}-${JSON.stringify(filters)}`} assessmentId={assessmentId} campaignId={campaignId}
@@ -109,21 +109,21 @@ function LogEntries({ assessmentId, campaignId, filters, questions, model, onFil
         const fullTime = format.dateTime(new Date(entry.occurredAt), { dateStyle: "medium", timeStyle: "long", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
         const shortcut = logEntryFilters(entry, model);
         const filterLabel = entry.targetType === "QUESTION" ? ta("filterQuestion") : ta("filterPractice");
-        return <li key={entry.id} className={`relative ${milestone ? "border-l-2 border-indigo-400 bg-indigo-50/40" : ""}`}>
+        return <li key={entry.id} className={`relative ${milestone ? "border-l-2 border-portal-400 bg-portal-50/40" : ""}`}>
           <details className="group">
-            <summary className={`grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-x-3 gap-y-1 pl-4 pr-14 py-2.5 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 sm:pl-6 sm:pr-16 [&::-webkit-details-marker]:hidden ${milestone
+            <summary className={`grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-x-3 gap-y-1 pl-4 pr-14 py-2.5 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-portal-600 sm:pl-6 sm:pr-16 [&::-webkit-details-marker]:hidden ${milestone
               ? "lg:grid-cols-[150px_minmax(220px,1.5fr)_minmax(120px,1fr)_minmax(80px,0.7fr)_16px] xl:pr-6"
               : "lg:grid-cols-[150px_minmax(130px,1fr)_minmax(180px,1.5fr)_minmax(80px,0.7fr)_16px] xl:pr-52"}`}>
               <time dateTime={entry.occurredAt} title={fullTime} className="text-xs tabular-nums text-slate-500 lg:col-start-1 lg:row-start-1">
                 {format.dateTime(new Date(entry.occurredAt), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}
               </time>
-              <span title={target} className={`col-start-1 row-start-2 text-xs font-medium text-indigo-700 lg:col-start-2 lg:row-start-1 ${milestone ? "w-fit max-w-full rounded bg-indigo-100 px-1.5 py-0.5" : "truncate font-mono"}`}>{target}</span>
+              <span title={target} className={`col-start-1 row-start-2 text-xs font-medium text-portal-700 lg:col-start-2 lg:row-start-1 ${milestone ? "w-fit max-w-full rounded bg-portal-100 px-1.5 py-0.5" : "truncate font-mono"}`}>{target}</span>
               <span title={assessmentLogAction(ta, entry.action)} className="col-start-2 row-start-2 max-w-36 lg:max-w-none truncate text-xs font-medium text-slate-800 lg:col-start-3 lg:row-start-1">{assessmentLogAction(ta, entry.action)}</span>
               <span title={`${actor} · ${role}`} className="col-start-2 row-start-1 max-w-32 truncate text-xs text-slate-500 lg:col-start-4 lg:row-start-1 lg:max-w-none">{actor}</span>
               <ChevronRight className="col-start-3 row-start-1 h-4 w-4 justify-self-end text-slate-400 transition-transform group-open:rotate-90 lg:col-start-5" aria-hidden="true" />
             </summary>
             <div className="border-t border-slate-100 bg-slate-50 px-4 py-4 sm:px-6">
-              <p className="mb-1 break-words font-mono text-xs font-medium text-indigo-700">{target}</p>
+              <p className="mb-1 break-words font-mono text-xs font-medium text-portal-700">{target}</p>
               <p className="break-words text-sm leading-6 text-slate-800">{describeAssessmentLog(ta, entry)}</p>
               <p className="mt-1 text-xs text-slate-500">{fullTime} · {role}{entry.actorEmail ? ` · ${entry.actorEmail}` : ""}</p>
               <dl className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -138,7 +138,7 @@ function LogEntries({ assessmentId, campaignId, filters, questions, model, onFil
           </details>
           {shortcut && <button type="button" title={filterLabel} aria-label={filterLabel}
             onClick={() => onFilter(shortcut)}
-            className="absolute right-3 top-1.5 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 sm:right-4">
+            className="absolute right-3 top-1.5 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-portal-700 hover:bg-portal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-portal-600 sm:right-4">
             <Filter className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden xl:inline">{filterLabel}</span>
           </button>}
         </li>;
@@ -151,7 +151,7 @@ function LogEntries({ assessmentId, campaignId, filters, questions, model, onFil
     {loading && <p role="status" className="flex items-center justify-center gap-2 py-5 text-sm text-slate-500">
       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {ta("loadingActivity")} </p>}
     {!loading && !error && hasMore && <div className="border-t border-slate-100 px-6 py-3">
-      <button type="button" onClick={() => setPage(value => value + 1)} className="text-xs font-semibold text-indigo-700 hover:underline">{ta("loadOlder")}</button>
+      <button type="button" onClick={() => setPage(value => value + 1)} className="text-xs font-semibold text-portal-700 hover:underline">{ta("loadOlder")}</button>
     </div>}
   </div>;
 }

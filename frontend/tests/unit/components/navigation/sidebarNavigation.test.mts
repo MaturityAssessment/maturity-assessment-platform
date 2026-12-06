@@ -42,17 +42,17 @@ test("each role sees only the portals it can use; members get no portal rail", (
 
 test("the current page picks its portal and marks exactly one item", () => {
   const portals = navigationPortals({ ...member, role: "ADMIN" }, t);
-  const at = (pathname: string, previous?: "workspace" | "studio" | "admin") => {
-    const portal = currentPortal(portals, pathname, previous);
+  const at = (pathname: string) => {
+    const portal = currentPortal(portals, pathname);
     return [portal.id, activeNavigationItem(portal, pathname)?.label];
   };
   assert.deepEqual(at("/dashboard"), ["workspace", "Home"]);
-  assert.deepEqual(at("/assessments", "studio"), ["workspace", "My assessments"]);
+  assert.deepEqual(at("/assessments"), ["workspace", "My assessments"]);
   assert.deepEqual(at("/assessment/D1/M1/P1"), ["workspace", undefined]);
   assert.deepEqual(at("/organization/people"), ["workspace", "Organization"]);
-  assert.deepEqual(at("/organization/history", "studio"), ["workspace", "Organization"]);
-  assert.deepEqual(at("/evaluate/12"), ["studio", "Evaluations"]);
-  assert.deepEqual(at("/admin/users", "workspace"), ["admin", "Users & approvals"]);
+  assert.deepEqual(at("/organization/history"), ["workspace", "Organization"]);
+  assert.deepEqual(at("/curator/evaluate/12"), ["studio", "Evaluations"]);
+  assert.deepEqual(at("/admin/users"), ["admin", "Users & approvals"]);
   assert.deepEqual(at("/admin"), ["admin", undefined]);
   assert.deepEqual(at("/campaignsx"), ["workspace", undefined]);
 
@@ -60,19 +60,19 @@ test("the current page picks its portal and marks exactly one item", () => {
   assert.equal(isNavigationItemActive(campaigns, "/campaigns/new"), true);
 });
 
-test("models and domains stay in the portal the person came from", () => {
+test("model and domain URLs select their portal independently of navigation history", () => {
   const portals = navigationPortals({ ...member, role: "CURATOR" }, t);
-  const at = (pathname: string, previous?: "workspace" | "studio" | "admin" | null) => {
-    const portal = currentPortal(portals, pathname, previous);
+  const at = (pathname: string) => {
+    const portal = currentPortal(portals, pathname);
     return [portal.id, activeNavigationItem(portal, pathname)?.label];
   };
   assert.deepEqual(at("/maturity-models"), ["workspace", "Model library"]);
-  assert.deepEqual(at("/domains", "workspace"), ["workspace", "Model library"]);
-  assert.deepEqual(at("/maturity-models/4/versions/2", "studio"), ["studio", "Models"]);
-  assert.deepEqual(at("/domains", "studio"), ["studio", "Domains"]);
+  assert.deepEqual(at("/domains"), ["workspace", "Model library"]);
+  assert.deepEqual(at("/curator/maturity-models/4/versions/2"), ["studio", "Models"]);
+  assert.deepEqual(at("/curator/domains"), ["studio", "Domains"]);
   // A portal the person cannot use, such as a previous account's, is ignored.
-  assert.deepEqual(at("/maturity-models", "admin"), ["workspace", "Model library"]);
-  assert.equal(currentPortal(navigationPortals(member, t), "/evaluate", "studio").id, "workspace");
+  assert.deepEqual(at("/maturity-models"), ["workspace", "Model library"]);
+  assert.equal(currentPortal(navigationPortals(member, t), "/curator/evaluate").id, "workspace");
 });
 
 test("rail counts add up the waiting work of each portal", () => {

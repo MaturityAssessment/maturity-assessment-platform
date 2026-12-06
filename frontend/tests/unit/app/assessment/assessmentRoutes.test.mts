@@ -240,3 +240,18 @@ test("explicit evaluator mode survives tab and practice navigation", () => {
  assert.deepEqual(readAssessmentRouteContext("?draftId=41&mode=evaluation&tab=logs"), context);
  assert.match(buildAssessmentPracticeHref(buildPracticeSteps(model)[0], context), /mode=evaluation/);
 });
+
+
+test("evaluation links and direct bookmarks stay in the curator area", () => {
+  const context = { draftId: 41, mode: "evaluation" as const, tab: "evaluation" as const };
+  const practice = buildPracticeSteps(model)[0];
+  const href = buildAssessmentPracticeHref(practice, context);
+  assert.ok(href.startsWith("/curator/assessment/"));
+  const path = href.split("?")[0];
+  assert.equal(resolveAssessmentPracticeLocation(model, path)?.canonicalPath, path);
+  assert.equal(resolveAssessmentPracticeLocation(model, "/filipevm" + path)?.canonicalPath, path);
+  assert.ok(buildAssessmentParentHref(model, path, context)?.startsWith("/curator/assessment/"));
+  assert.deepEqual(readAssessmentRouteContext("?draftId=41", "/curator/assessment"), { draftId: 41, mode: "evaluation" });
+  assert.deepEqual(readAssessmentRouteContext("?draftId=41", "/filipevm/curator/assessment"), { draftId: 41, mode: "evaluation" });
+  assert.deepEqual(readAssessmentRouteContext("?draftId=41&mode=evaluation", "/assessment"), { draftId: 41 });
+});

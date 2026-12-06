@@ -13,18 +13,20 @@ import useModelAssessmentStart from "./useModelAssessmentStart";
 import useMaturityModelCatalog from "./useMaturityModelCatalog";
 import { AlertNotification, PageLoading, SideNavbar } from "@/components";
 import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
+import { modelLibraryPaths } from "@/components/navigation/portalRoutes";
 import { useNavigationPortal } from "@/components/navigation/PortalProvider";
 
 export default function MaturityModelsPage() {
   const t = useTranslations();
   const router = useRouter();
-  const catalog = useMaturityModelCatalog();
   const { portal } = useNavigationPortal();
+  const paths = modelLibraryPaths(portal.id);
+  const catalog = useMaturityModelCatalog(portal.id === "studio");
   const canCreateInView = catalog.canManage && portal.id === "studio";
   const assessmentStart = useModelAssessmentStart();
 
   const handleModelClick = (modelId: number) => {
-    router.push(`/maturity-models/${modelId}`);
+    router.push(`${paths.models}/${modelId}`);
   };
 
   return (
@@ -71,7 +73,7 @@ export default function MaturityModelsPage() {
                   {canCreateInView && (
                     <ModelCatalogActions
                       canCreate={catalog.canCreate}
-                      onCreate={() => router.push("/maturity-models/new")}
+                      onCreate={() => router.push(`${paths.models}/new`)}
                     />
                   )}
                 </header>
@@ -85,7 +87,7 @@ export default function MaturityModelsPage() {
                       <p className="mt-1 text-sm text-amber-800">
                         {t("models.domainRequiredDescription")}{" "}
                         <Link
-                          href="/domains"
+                          href={paths.domains}
                           className="font-medium underline underline-offset-2 hover:text-amber-950"
                         >
                           {t("models.domainManagement")}
@@ -100,7 +102,7 @@ export default function MaturityModelsPage() {
                   <MaturityModelsPanel
                     groups={catalog.modelGroups}
                     domains={catalog.domains}
-                    canManage={catalog.canManage}
+                    modelsHref={paths.models}
                     canCreate={canCreateInView && catalog.canCreate}
                     checkingModelId={assessmentStart.checkingModelId}
                     onOpen={handleModelClick}

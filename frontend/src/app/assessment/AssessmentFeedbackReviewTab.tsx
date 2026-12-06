@@ -151,7 +151,7 @@ export default function AssessmentFeedbackReviewTab({
     >
       <header>
         <div className="flex items-start gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-portal-50 text-portal-action">
             <MapPinned className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
@@ -197,13 +197,13 @@ export default function AssessmentFeedbackReviewTab({
                   className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500"
                   aria-label={ta("reviewedItemLocation", { number: index + 1 })}
                 >
-                  <Link href={`${buildAssessmentOverviewHref({ ...routeContext, tab: "overview" })}#assessment-dimension-${encodeURIComponent(item.step.dimension.id ?? "")}`} className="rounded font-semibold text-slate-700 hover:text-indigo-700 hover:underline focus-visible:outline-indigo-600">
+                  <Link href={`${buildAssessmentOverviewHref({ ...routeContext, tab: "overview" })}#assessment-dimension-${encodeURIComponent(item.step.dimension.id ?? "")}`} className="rounded font-semibold text-slate-700 hover:text-portal-700 hover:underline focus-visible:outline-portal-600">
                     {item.step.dimension.name}
                   </Link>
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  <Link href={buildAssessmentModuleHref(item.step.dimension, item.step.module, routeContext)} className="rounded hover:text-indigo-700 hover:underline focus-visible:outline-indigo-600">{item.step.module.name}</Link>
+                  <Link href={buildAssessmentModuleHref(item.step.dimension, item.step.module, routeContext)} className="rounded hover:text-portal-700 hover:underline focus-visible:outline-portal-600">{item.step.module.name}</Link>
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  <Link href={buildAssessmentPracticeHref(item.step, routeContext)} className="rounded text-slate-700 hover:text-indigo-700 hover:underline focus-visible:outline-indigo-600">
+                  <Link href={buildAssessmentPracticeHref(item.step, routeContext)} className="rounded text-slate-700 hover:text-portal-700 hover:underline focus-visible:outline-portal-600">
                     {item.step.practice.name}
                   </Link>
                 </nav>
@@ -367,14 +367,14 @@ function ReviewProgressMap({
               aria-current={index === activeIndex ? "step" : undefined}
               title={ta("reviewedItemStatus", { number: index + 1, status: statusLabel })}
               className={cn(
-                "flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md border px-1.5 text-[11px] font-bold tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2",
+                "flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md border px-1.5 text-[11px] font-bold tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 focus-visible:ring-offset-2",
                 adjusted
                   ? "border-cyan-200 bg-cyan-50 text-cyan-700 hover:bg-cyan-100"
                   : updated
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                     : "border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100",
                 index === activeIndex &&
-                  "ring-2 ring-indigo-500 ring-offset-2"
+                  "ring-2 ring-portal-500 ring-offset-2"
               )}
             >
               {adjusted ? (
