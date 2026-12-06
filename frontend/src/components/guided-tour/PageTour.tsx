@@ -77,6 +77,7 @@ export default function PageTour({
   }, [active, blocked, pathname, ready, requested, router, start, user]);
 
   useEffect(() => {
+    if (user?.helpBalloonsEnabled === false) setInvitation(null);
     if (!user || active || requested || isPlatformTourRequest(window.location.search)) return;
     if (shouldOfferPageTour({
       enabled: offerAutomatically && user.helpBalloonsEnabled !== false,
@@ -113,7 +114,7 @@ export default function PageTour({
 
   return (
     <>
-      {invitation === identity && ready && !blocked && !active && (
+      {invitation === identity && user?.helpBalloonsEnabled !== false && ready && !blocked && !active && (
         <TourInvitation
           title={title}
           description={description}
@@ -121,8 +122,6 @@ export default function PageTour({
           note={note ?? t("pageNote")}
           onAccept={start}
           onDismiss={dismiss}
-          compact
-          className="mb-6"
         />
       )}
       <GuidedTour open={active !== null} steps={active?.steps ?? []} onExit={exit} />

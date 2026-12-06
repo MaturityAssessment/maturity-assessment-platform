@@ -6,4 +6,4 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-export const Compact: Story = { args: { compact: true } };
+export const Portuguese: Story = { globals: { locale: "pt-PT" }, args: { title: "Conheça esta página", description: "Uma breve visita para encontrar o seu trabalho e compreender a próxima ação." } };

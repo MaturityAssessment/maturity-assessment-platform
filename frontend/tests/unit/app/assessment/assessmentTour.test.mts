@@ -22,6 +22,15 @@ const l06Messages: Messages = JSON.parse(readMessages(new URL("../../../../messa
 const ta = createTranslator({ locale: "en", messages: l06Messages, namespace: "assessment" });
 const ASSESSMENT_MODULE_TOUR_STEPS = buildAssessmentModuleTourSteps(ta);
 
+test("signed-in campaign respondents can disable recommendations while guests keep optional guidance", () => {
+  const input: AssessmentTourInvitationInput = {
+    view: "dashboard", viewer: { kind: "campaign" }, loading: false,
+    viewReady: true, tourAvailable: true, obstructionOpen: false, alreadyOffered: false,
+  };
+  assert.equal(shouldOfferAssessmentTour(input), true);
+  assert.equal(shouldOfferAssessmentTour({ ...input, viewer: { kind: "campaign", enabled: false } }), false);
+});
+
 test("defines stable versioned identities for the three assessment views", () => {
   assert.equal(ASSESSMENT_TOUR_VERSION, 1);
   assert.deepEqual(ASSESSMENT_TOUR_KEYS, {

@@ -43,6 +43,16 @@ test("Home offers the latest result only when no ongoing work is shown", () => {
   assert.ok(!dashboardTourSteps(t, { hasResults: true, ongoingCount: 1 }).some(step => step.id === "latest-results"));
 });
 
+test("Home finishes by pointing to the control that launches page tours", () => {
+  const t = createTranslator<Messages>({ locale: "en", messages: catalogs.en });
+  for (const context of [{}, { ongoingCount: 1 }, { ongoingCount: 3, includeNavigation: false }, { hasResults: true }]) {
+    const last = dashboardTourSteps(t, context).at(-1)!;
+    assert.equal(last.target, "guided-tour-launcher");
+    assert.match(last.description, /Open another page/);
+    assert.match(last.description, /Settings/);
+  }
+});
+
 test("uses each preferred placement when its main axis has room", () => {
   const targetRect = { top: 300, left: 400, width: 100, height: 80 };
   const cardSize = { width: 200, height: 100 };

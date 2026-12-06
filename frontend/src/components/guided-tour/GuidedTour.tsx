@@ -195,8 +195,8 @@ export default function GuidedTour({
 
     const card = dialogRef.current;
     const updateCardSize = () => {
-      const rect = card.getBoundingClientRect();
-      setCardSize({ width: rect.width, height: rect.height });
+      // Entry animations scale the painted rectangle; place the card using its final layout size.
+      setCardSize({ width: card.offsetWidth, height: card.offsetHeight });
     };
 
     updateCardSize();

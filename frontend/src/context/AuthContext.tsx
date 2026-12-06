@@ -31,6 +31,7 @@ export interface AuthContextType {
   refreshUserData: () => Promise<void>;
   completeHelpTour: (tourKey: string, version: number) => Promise<void>;
   dismissHelpTourPrompt: (tourKey: string, version: number) => Promise<void>;
+  setTourRecommendationsEnabled: (enabled: boolean) => Promise<void>;
 }
 
 // Create the context
@@ -65,10 +66,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         `/api/v1/user/me/help-tours/${encodeURIComponent(tourKey)}/complete`,
         { version }
       );
-      setUser(response.data);
+      setUser(current => current ? {
+        ...current,
+        completedHelpTours: response.data.completedHelpTours,
+        dismissedHelpTourPrompts: response.data.dismissedHelpTourPrompts,
+      } : current);
     },
     []
   );
+
+  const setTourRecommendationsEnabled = useCallback(async (enabled: boolean) => {
+    const response = await apiClient.put<UserDTO>("/api/v1/user/me/help-tour-preferences", {
+      recommendationsEnabled: enabled,
+    });
+    setUser(current => current ? { ...current, helpBalloonsEnabled: response.data.helpBalloonsEnabled } : current);
+  }, []);
 
   const dismissHelpTourPrompt = useCallback(
     async (tourKey: string, version: number) => {
@@ -76,7 +88,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         `/api/v1/user/me/help-tours/${encodeURIComponent(tourKey)}/dismiss-prompt`,
         { version }
       );
-      setUser(response.data);
+      setUser(current => current ? {
+        ...current,
+        completedHelpTours: response.data.completedHelpTours,
+        dismissedHelpTourPrompts: response.data.dismissedHelpTourPrompts,
+      } : current);
     },
     []
   );
@@ -117,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refreshUserData,
         completeHelpTour,
         dismissHelpTourPrompt,
+        setTourRecommendationsEnabled,
       }}
     >
       {user?.passwordChangeRequired ? (

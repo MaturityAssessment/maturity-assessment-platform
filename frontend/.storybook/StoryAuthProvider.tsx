@@ -17,6 +17,7 @@ const storyAuth: AuthContextType = {
   refreshUserData: async () => undefined,
   completeHelpTour: async () => undefined,
   dismissHelpTourPrompt: async () => undefined,
+  setTourRecommendationsEnabled: async () => undefined,
 };
 
 export function StoryAuthProvider({ children }: { children: ReactNode }) {

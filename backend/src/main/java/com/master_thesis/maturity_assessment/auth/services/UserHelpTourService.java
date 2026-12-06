@@ -35,6 +35,13 @@ public class UserHelpTourService {
     private final UserRepository userRepository;
 
     @Transactional
+    public User setRecommendationsEnabled(User authenticatedUser, boolean enabled) {
+        User lockedUser = lockAuthenticatedUser(authenticatedUser);
+        lockedUser.setHelpBalloonsEnabled(enabled);
+        return lockedUser;
+    }
+
+    @Transactional
     public User completeTour(User authenticatedUser, String tourKey, Integer version) {
         validateTourVersion(tourKey, version);
         User lockedUser = lockAuthenticatedUser(authenticatedUser);

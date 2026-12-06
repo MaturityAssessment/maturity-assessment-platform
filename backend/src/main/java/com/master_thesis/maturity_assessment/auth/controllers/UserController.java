@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import com.master_thesis.maturity_assessment.auth.dto.CompleteHelpTourRequest;
+import com.master_thesis.maturity_assessment.auth.dto.UpdateHelpTourPreferencesRequest;
 import com.master_thesis.maturity_assessment.auth.dto.ChangePasswordRequest;
 import com.master_thesis.maturity_assessment.auth.services.PasswordService;
 import com.master_thesis.maturity_assessment.auth.dto.UserDTO;
@@ -80,6 +81,26 @@ public class UserController {
         }
 
         return ResponseEntity.ok(toUserDTO(user));
+    }
+
+    @PutMapping("/me/help-tour-preferences")
+    public ResponseEntity<UserDTO> updateHelpTourPreferences(
+            @Valid @RequestBody UpdateHelpTourPreferencesRequest request
+    ) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(401).build();
+        }
+
+        User user = authentication.getPrincipal() instanceof User authenticatedUser
+                ? authenticatedUser
+                : userRepository.findByEmail(authentication.getName());
+        if (user == null) {
+            return ResponseEntity.status(404).build();
+        }
+
+        return ResponseEntity.ok(toUserDTO(userHelpTourService.setRecommendationsEnabled(
+                user, request.recommendationsEnabled())));
     }
 
     @PutMapping("/me/help-tours/{tourKey}/complete")

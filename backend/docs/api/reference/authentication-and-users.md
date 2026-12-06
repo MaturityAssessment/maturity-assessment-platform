@@ -113,13 +113,34 @@ Clears `passwordChangeRequired` and any temporary-password expiry.
 body validation. Expired credentials cannot authenticate. No account identifier
 from the request body is used to select the target user.
 
+## PUT /api/v1/user/me/help-tour-preferences
+
+Enable or disable guided-tour recommendations for the signed-in account. This is
+the preference exposed in Settings under Guided tours.
+
+**Access:** Authenticated; changes the current user only.
+**Request:** JSON with a required, non-null Boolean `recommendationsEnabled`.
+
+```json
+{"recommendationsEnabled":false}
+```
+
+**Response:** `200` [UserDTO](#user-response). The saved value is returned in the
+existing `helpBalloonsEnabled` field. Repeated updates with the same value are
+idempotent. Tour completion and dismissal history is preserved, and manually
+starting or completing a tour remains available when recommendations are disabled.
+**Errors:** `400 BAD_REQUEST` for invalid body validation, `401` without
+authentication, or `404` if the account cannot be found.
+
 ## PUT /api/v1/user/me/help-tours/{tourKey}/complete
 
 Record completion of a supported help-tour version.
 
 **Access:** Authenticated; changes the current user only.
 **Request:** String `tourKey` path parameter; JSON `{"version":1}`.
-Supported keys: `dashboard`, `assessment-dashboard`, `assessment-module`, and
+Supported keys: `dashboard`, `dashboard-activity`, `my-assessments`, `organization`,
+`organization-people`, `organization-history`, `organization-details`, `campaigns`,
+`model-library`, `domains`, `assessment-dashboard`, `assessment-module`, and
 `assessment-questions`. Each currently supports version `1`.
 
 **Response:** `200` [UserDTO](#user-response). Repeated completion is idempotent;
@@ -160,6 +181,8 @@ accounts registered without optional profile details.
 
 `role` is `USER`, `CURATOR`, or `ADMIN`; `approvalStatus` is `PENDING`,
 `APPROVED` or `REJECTED`. Tour maps associate string keys with integer versions.
+`helpBalloonsEnabled` controls automatic guided-tour recommendations; it does not
+disable manual replay or remove ordinary contextual help.
 
 `passwordChangeRequired` is true after account creation by an admin or an admin
 reset. The frontend displays the change-password form immediately after sign-in.

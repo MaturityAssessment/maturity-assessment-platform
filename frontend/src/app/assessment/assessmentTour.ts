@@ -356,7 +356,7 @@ export type AssessmentTourViewer =
       completedTours: Readonly<Record<string, number>>;
       dismissedPrompts: Readonly<Record<string, number>>;
     }
-  | { kind: "campaign" }
+  | { kind: "campaign"; enabled?: boolean }
   | null;
 
 export interface AssessmentTourInvitationInput {
@@ -393,7 +393,7 @@ export function shouldOfferAssessmentTour({
     return false;
   }
 
-  if (viewer.kind === "campaign") return true;
+  if (viewer.kind === "campaign") return viewer.enabled !== false;
 
   const identity = ASSESSMENT_TOUR_IDENTITIES[view];
   return (

@@ -313,7 +313,8 @@
     "adminResetEmailUnavailable": "O envio de palavras-passe temporárias por email está indisponível. A palavra-passe não foi alterada. Peça a um administrador da plataforma para verificar o envio de email e tente novamente.",
     "adminResetEmailFailed": "Não foi possível enviar o email com a palavra-passe temporária. A palavra-passe não foi alterada. Tente novamente.",
     "adminApproveEmailUnavailable": "O envio de palavras-passe temporárias por email está indisponível. A conta continua a aguardar aprovação. Peça a um administrador da plataforma para verificar o envio de email e tente novamente.",
-    "adminApproveEmailFailed": "Não foi possível enviar o email com a palavra-passe temporária. A conta continua a aguardar aprovação. Tente novamente."
+    "adminApproveEmailFailed": "Não foi possível enviar o email com a palavra-passe temporária. A conta continua a aguardar aprovação. Tente novamente.",
+    "tourPreferencesSaveFailed": "Não foi possível guardar a preferência de visitas. Tente novamente."
   },
   "settings": {
     "title": "Definições",
@@ -331,6 +332,13 @@
       "title": "Idioma",
       "label": "Idioma da interface",
       "saved": "Idioma guardado."
+    },
+    "tours": {
+      "title": "Visitas guiadas",
+      "label": "Recomendar visitas guiadas",
+      "description": "Sugerir visitas opcionais enquanto explora a plataforma.",
+      "manual": "Pode continuar a iniciar visitas em Visita guiada ou no botão de ajuda de cada página.",
+      "saved": "Preferência de visitas guardada."
     }
   },
   "navigation": {
@@ -564,7 +572,7 @@
     "dashboardAssessmentsDescription": "Cada cartão mostra a fase da avaliação e a próxima ação disponível. Use a ação para continuar ou rever trabalho. As minhas avaliações também inclui as avaliações concluídas.",
     "dashboardAssistantTitle": "Pergunte ao assistente de avaliação",
     "dashboardAssistantDescription": "Converse com o assistente sobre a plataforma ou o seu trabalho de avaliação. Pode responder a perguntas, mas não pode alterar nem submeter avaliações por si.",
-    "pageNote": "Visita guiada, no menu lateral, explica a página atual. Pode repeti-la a qualquer momento.",
+    "pageNote": "Escolha Visita guiada no menu, ou o botão da bússola no telemóvel, para conhecer esta página a qualquer momento.",
     "leavePageConfirm": "Abrir a visita guiada desta secção? Vai sair desta página e perder as alterações não guardadas.",
     "dashboardNextTitle": "Retome a próxima ação",
     "dashboardNextDescription": "Este cartão destaca o próximo passo da avaliação. A ação muda com a fase e o seu acesso: continuar respostas, rever trabalho ou consultar uma avaliação submetida. Verifique o estado antes de a abrir.",
@@ -793,7 +801,13 @@
           "description": "Mude para Modelos e filtre pelo domínio escolhido para consultar um modelo e iniciar uma avaliação. Não precisa de criar ou editar um domínio para realizar uma avaliação."
         }
       }
-    }
+    },
+    "dashboardMoreToursTitle": "Encontre ajuda em qualquer página",
+    "dashboardMoreToursDescription": "Abra outra página e escolha Visita guiada para a conhecer. Pode repetir uma visita sempre que precisar, mesmo com as recomendações desativadas nas Definições.",
+    "recommendationLabel": "Uma pequena orientação",
+    "recommendationAnnouncement": "{title}. Está disponível uma visita guiada opcional.",
+    "dismissRecommendation": "Dispensar recomendação de visita guiada",
+    "later": "Agora não"
   },
   "assistant": {
     "title": "Assistente de avaliação",

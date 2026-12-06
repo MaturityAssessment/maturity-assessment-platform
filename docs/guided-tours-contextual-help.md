@@ -30,7 +30,7 @@ The implementation choices are specific to this platform.
 | Principle | Application in the platform |
 | --- | --- |
 | Make help easy to dismiss and find again. | Invitations can be declined. Open tours have Skip, Close, and Escape controls. Completion and dismissal are stored separately per user, tour, and version. Guided tour remains available in the Workspace menu for explicit replay, including when help invitations are disabled. |
-| Reveal detail when requested. | Eligible users receive an inline invitation; opening a page alone does not start the overlay. Accepting the invitation or choosing Guided tour reveals the instructions one step at a time. |
+| Reveal detail when requested. | Eligible users receive a nonmodal recommendation card at the bottom of the screen; it does not move page content or take keyboard focus. Opening a page alone does not start the overlay. Accepting the recommendation or choosing Guided tour reveals the instructions one step at a time. |
 | Keep guidance close to the relevant work. | On supported menu pages, replay stays on the current page and highlights its visible controls. Steps with missing or hidden targets are excluded at launch. Tours wait for page readiness and declared dialog blockers. |
 | Concentrate on decisions that need explanation. | Copy addresses assessment stages and available actions, membership access versus administrator permissions and job titles, campaign prerequisites, and starting from an active model version. General menu orientation belongs to the Home introduction. |
 | Account for the user's journey. | Page, organization permissions, available models, and empty or populated data determine the guidance. For example, members receive team-participation instructions while organization administrators also receive people-management guidance. These signals approximate relevance; they do not establish the user's actual goal. |
@@ -40,6 +40,20 @@ Campaigns can learn to coordinate requests without first visiting every other me
 page. The section tour is also available from detail views, but launching it there
 returns to the section's menu page; this is an exception to staying on the current
 screen.
+
+Home finishes by highlighting Guided tour itself and explaining how to launch the
+tour for another page. On mobile, a compass button in the top bar provides the
+same action without opening the drawer. This makes rediscovery a demonstrated
+action instead of relying solely on a note in the invitation.
+
+Settings includes a **Recommend guided tours** switch. Its value is saved to the
+account using the existing `helpBalloonsEnabled` field and applies to Workspace
+and assessment recommendations, including signed-in campaign respondents.
+Turning it off removes an already displayed recommendation and suppresses future
+recommendations while preserving manual replay and tour history. Failed saves
+restore the previous switch value and show an error. The bottom card provides a
+start action, Not now, and a close control; it remains until acted on and yields
+to modal dialogs. On mobile it sits above the assistant launcher.
 
 Campaign creation and settings forms ask before discarding unsaved changes for a
 section tour, and defer that navigation while a save is in progress. Declining

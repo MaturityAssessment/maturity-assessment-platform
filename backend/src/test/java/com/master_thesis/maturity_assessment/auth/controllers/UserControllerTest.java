@@ -2,6 +2,7 @@ package com.master_thesis.maturity_assessment.auth.controllers;
 
 import com.master_thesis.maturity_assessment.assessments.repository.AssessmentRepository;
 import com.master_thesis.maturity_assessment.auth.dto.CompleteHelpTourRequest;
+import com.master_thesis.maturity_assessment.auth.dto.UpdateHelpTourPreferencesRequest;
 import com.master_thesis.maturity_assessment.auth.dto.UserDTO;
 import com.master_thesis.maturity_assessment.auth.models.User;
 import com.master_thesis.maturity_assessment.auth.models.UserApprovalStatus;
@@ -12,6 +13,8 @@ import com.master_thesis.maturity_assessment.auth.services.PasswordService;
 import com.master_thesis.maturity_assessment.auth.services.AdminUserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -28,6 +31,62 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class UserControllerTest {
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void savesRecommendationsForAuthenticatedUserAndReturnsPreference(boolean enabled) {
+        UserRepository userRepository = mock(UserRepository.class);
+        UserHelpTourService helpTourService = mock(UserHelpTourService.class);
+        UserController controller = new UserController(userRepository, helpTourService, mock(PasswordService.class));
+        User user = userWithHelpState();
+        authenticate(user);
+        User updated = userWithHelpState();
+        updated.setHelpBalloonsEnabled(enabled);
+        when(helpTourService.setRecommendationsEnabled(user, enabled)).thenReturn(updated);
+
+        ResponseEntity<UserDTO> response = controller.updateHelpTourPreferences(new UpdateHelpTourPreferencesRequest(enabled));
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(enabled, response.getBody().isHelpBalloonsEnabled());
+        assertEquals(user.getCompletedHelpTours(), response.getBody().getCompletedHelpTours());
+        verify(helpTourService).setRecommendationsEnabled(user, enabled);
+    }
+
+    @Test
+    void preferenceUpdateRejectsUnauthenticatedRequest() {
+        UserController controller = new UserController(mock(UserRepository.class), mock(UserHelpTourService.class), mock(PasswordService.class));
+        assertEquals(HttpStatus.UNAUTHORIZED,
+                controller.updateHelpTourPreferences(new UpdateHelpTourPreferencesRequest(false)).getStatusCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"recommendationsEnabled\":null}"})
+    void preferenceUpdateRequiresExplicitBoolean(String body) throws Exception {
+        UserController controller = new UserController(mock(UserRepository.class), mock(UserHelpTourService.class), mock(PasswordService.class));
+        org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller).build()
+                .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/user/me/help-tour-preferences")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
+    }
+
+    @Test
+    void preferenceEndpointPersistsFalseAndSerializesTheUpdatedAccount() throws Exception {
+        UserRepository userRepository = mock(UserRepository.class);
+        User user = userWithHelpState();
+        authenticate(user);
+        when(userRepository.findByIdForUpdate(user.getId())).thenReturn(java.util.Optional.of(user));
+        UserController controller = new UserController(userRepository, new UserHelpTourService(userRepository), mock(PasswordService.class));
+
+        org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller).build()
+                .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/user/me/help-tour-preferences")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"recommendationsEnabled\":false}"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.helpBalloonsEnabled").value(false))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.completedHelpTours.dashboard").value(1));
+        assertEquals(false, user.isHelpBalloonsEnabled());
+    }
 
     @AfterEach
     void clearSecurityContext() {

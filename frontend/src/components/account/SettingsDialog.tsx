@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import LanguageSettings from "@/components/settings/LanguageSettings";
+import TourRecommendationSettings from "@/components/settings/TourRecommendationSettings";
 import { KeyRound } from "lucide-react";
 import { useAuth } from "@/context";
 import { Modal } from "@/components/ui/modal";
@@ -19,6 +20,7 @@ export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps)
   const t = useTranslations("settings");
   const common = useTranslations("common");
   const [languagePending, setLanguagePending] = useState(false);
+  const [tourPreferencesPending, setTourPreferencesPending] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
 
   const close = () => {
@@ -48,7 +50,7 @@ export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps)
       isOpen={isOpen}
       onClose={close}
       title={t("title")}
-      closeButtonDisabled={languagePending}
+      closeButtonDisabled={languagePending || tourPreferencesPending}
       maxWidth="lg"
       className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
     >
@@ -74,6 +76,11 @@ export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps)
         <section aria-labelledby="settings-language">
           <h3 id="settings-language" className="mb-3 text-sm font-semibold text-slate-900">{t("language.title")}</h3>
           <LanguageSettings onPendingChange={setLanguagePending} />
+        </section>
+
+        <section aria-labelledby="settings-tours">
+          <h3 id="settings-tours" className="text-sm font-semibold text-slate-900">{t("tours.title")}</h3>
+          <TourRecommendationSettings onPendingChange={setTourPreferencesPending} />
         </section>
 
         <section aria-labelledby="settings-password">

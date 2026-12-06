@@ -110,6 +110,18 @@ export default function SideNavbar() {
             {portal.shortName}
           </span>
         )}
+        {startTour && (
+          <button
+            data-help-tour="guided-tour-launcher"
+            type="button"
+            aria-label={t("guidedTour")}
+            title={t("guidedTour")}
+            onClick={startTour}
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 ${theme.focus} ${theme.barButton}`}
+          >
+            <Compass className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       <Dialog
@@ -307,6 +319,7 @@ function SidebarContent({ portal, withRail, counts, pathname, closeButton, onSta
 
       {onStartTour && (
         <button
+          data-help-tour="guided-tour-launcher"
           type="button"
           onClick={onStartTour}
           className={`mt-2 flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 lg:min-h-10 ${theme.focus} ${theme.item}`}

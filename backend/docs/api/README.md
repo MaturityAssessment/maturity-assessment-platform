@@ -50,6 +50,7 @@ these are one method/path with two controller mappings.
 | `POST` | [`/api/v1/auth/refresh`](reference/authentication-and-users.md#post-apiv1authrefresh) |
 | `GET` | [`/api/v1/user/me`](reference/authentication-and-users.md#get-apiv1userme) |
 | `PUT` | [`/api/v1/user/me/password`](reference/authentication-and-users.md#put-apiv1usermepassword) |
+| `PUT` | [`/api/v1/user/me/help-tour-preferences`](reference/authentication-and-users.md#put-apiv1usermehelp-tour-preferences) |
 | `PUT` | [`/api/v1/user/me/help-tours/{tourKey}/complete`](reference/authentication-and-users.md#put-apiv1usermehelp-tourstourkeycomplete) |
 | `PUT` | [`/api/v1/user/me/help-tours/{tourKey}/dismiss-prompt`](reference/authentication-and-users.md#put-apiv1usermehelp-tourstourkeydismiss-prompt) |
 

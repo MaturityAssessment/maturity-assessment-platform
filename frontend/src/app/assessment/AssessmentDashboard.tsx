@@ -310,14 +310,12 @@ export default function AssessmentDashboard({
       />
 
       {tourInvitation && (
-        <div className="mx-auto w-full max-w-[1440px] px-4 pt-5 sm:px-6 lg:px-10">
-          <TourInvitation
-            title={tourInvitation.title}
-            description={tourInvitation.description}
-            onAccept={onStartTour}
-            onDismiss={onDismissTourInvitation}
-          />
-        </div>
+        <TourInvitation
+          title={tourInvitation.title}
+          description={tourInvitation.description}
+          onAccept={onStartTour}
+          onDismiss={onDismissTourInvitation}
+        />
       )}
 
       {error && (

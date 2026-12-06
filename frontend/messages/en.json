@@ -313,7 +313,8 @@
     "adminResetEmailUnavailable": "Temporary password email is unavailable. The password has not been changed. Ask a platform administrator to check email delivery and try again.",
     "adminResetEmailFailed": "The temporary password email could not be sent. The password has not been changed. Please try again.",
     "adminApproveEmailUnavailable": "Temporary password email is unavailable. The account is still awaiting approval. Ask a platform administrator to check email delivery and try again.",
-    "adminApproveEmailFailed": "The temporary password email could not be sent. The account is still awaiting approval. Please try again."
+    "adminApproveEmailFailed": "The temporary password email could not be sent. The account is still awaiting approval. Please try again.",
+    "tourPreferencesSaveFailed": "Your tour preference could not be saved. Please try again."
   },
   "settings": {
     "title": "Settings",
@@ -331,6 +332,13 @@
       "title": "Language",
       "label": "Interface language",
       "saved": "Language saved."
+    },
+    "tours": {
+      "title": "Guided tours",
+      "label": "Recommend guided tours",
+      "description": "Suggest optional tours as you explore the platform.",
+      "manual": "You can still start tours yourself from Guided tour or a page’s help button.",
+      "saved": "Tour preference saved."
     }
   },
   "navigation": {
@@ -564,7 +572,7 @@
     "dashboardAssessmentsDescription": "Each card shows an assessment’s stage and the next action available to you. Use its action to continue or review work. My assessments also includes finished assessments.",
     "dashboardAssistantTitle": "Ask the assessment assistant",
     "dashboardAssistantDescription": "Chat with the assistant about the platform or your assessment work. It can answer questions, but it cannot change or submit an assessment for you.",
-    "pageNote": "Guided tour in the side menu explains the page you are on. You can replay it anytime.",
+    "pageNote": "Choose Guided tour in the menu, or the compass button on mobile, to explore this page anytime.",
     "leavePageConfirm": "Open this section’s guided tour? You will leave this page and discard your unsaved changes.",
     "dashboardNextTitle": "Pick up your next action",
     "dashboardNextDescription": "This card highlights the next step for your assessment. Its action changes with the stage and your access: continuing answers, reviewing work, or reading a submitted assessment. Check the status before opening it.",
@@ -793,7 +801,13 @@
           "description": "Switch to Models and filter by your chosen domain to inspect a model and start an assessment. There is no need to create or edit a domain to take an assessment."
         }
       }
-    }
+    },
+    "dashboardMoreToursTitle": "Get help on any page",
+    "dashboardMoreToursDescription": "Open another page, then choose Guided tour to learn about it. You can replay a tour whenever you need it, even with recommendations turned off in Settings.",
+    "recommendationLabel": "A little guidance",
+    "recommendationAnnouncement": "{title}. An optional guided tour is available.",
+    "dismissRecommendation": "Dismiss tour recommendation",
+    "later": "Not now"
   },
   "assistant": {
     "title": "Assessment assistant",

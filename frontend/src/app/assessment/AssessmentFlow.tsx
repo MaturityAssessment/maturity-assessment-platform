@@ -480,7 +480,7 @@ export default function AssessmentFlow() {
     loadedAssessment?.questionEvaluations,
   ]);
   const tourViewer = useMemo<AssessmentTourViewer>(() => {
-    if (campaignId) return { kind: "campaign" };
+    if (campaignId) return { kind: "campaign", enabled: user?.helpBalloonsEnabled !== false };
     if (!user) return null;
 
     return {
@@ -1165,6 +1165,7 @@ export default function AssessmentFlow() {
   }, []);
 
   useEffect(() => {
+    if (user?.helpBalloonsEnabled === false) setTourInvitationView(null);
     if (
       !currentTourView ||
       activeTour ||
@@ -1210,6 +1211,7 @@ export default function AssessmentFlow() {
     requestedTour,
     tourInvitationView,
     tourViewer,
+    user?.helpBalloonsEnabled,
   ]);
 
   useEffect(() => {
@@ -1402,7 +1404,7 @@ export default function AssessmentFlow() {
           questionEvaluations={loadedAssessment?.questionEvaluations}
           respondentUpdatedResponseKeys={respondentUpdatedResponseKeys}
           tourInvitation={
-            tourInvitationView === "dashboard"
+            user?.helpBalloonsEnabled !== false && tourInvitationView === "dashboard"
               ? tourInvitationContent
               : null
           }
@@ -1547,18 +1549,15 @@ export default function AssessmentFlow() {
       />
       {collaborationPanel}
 
-      {tourInvitationView &&
+      {user?.helpBalloonsEnabled !== false && tourInvitationView &&
         tourInvitationView !== "dashboard" &&
         tourInvitationContent && (
-          <div className="mx-auto w-full max-w-[1440px] shrink-0 px-4 pt-4 sm:px-6 xl:px-8">
-            <TourInvitation
-              title={tourInvitationContent.title}
-              description={tourInvitationContent.description}
-              onAccept={() => startAssessmentTour(tourInvitationView)}
-              onDismiss={dismissAssessmentTourInvitation}
-              compact
-            />
-          </div>
+          <TourInvitation
+            title={tourInvitationContent.title}
+            description={tourInvitationContent.description}
+            onAccept={() => startAssessmentTour(tourInvitationView)}
+            onDismiss={dismissAssessmentTourInvitation}
+          />
         )}
 
       {isLoadingDraft && (

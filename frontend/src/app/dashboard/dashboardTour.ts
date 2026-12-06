@@ -71,5 +71,12 @@ export function dashboardTourSteps(t: ReturnType<typeof useTranslations<never>>,
         t("tours.dashboardAssistantDescription"),
       placement: "left",
     },
+    {
+      id: "more-tours",
+      target: "guided-tour-launcher",
+      title: t("tours.dashboardMoreToursTitle"),
+      description: t("tours.dashboardMoreToursDescription"),
+      placement: "right",
+    },
   ] satisfies DashboardTourStep[];
 }

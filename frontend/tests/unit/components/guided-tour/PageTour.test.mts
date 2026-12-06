@@ -101,6 +101,7 @@ function harness(initialUser: any = {}) {
   return {
     render, writes, replacements, visible, listeners,
     setProps: (next: any) => { props = { ...props, ...next }; },
+    setUser: (next: any) => { user = { ...user, ...next }; },
     setUrl: (url: string) => { currentUrl = new URL(url); },
     request: () => listeners.get(requests.PLATFORM_TOUR_EVENT)?.(),
     settle: async () => { await setImmediate(); return render(); },
@@ -188,4 +189,17 @@ test("removed page content closes guidance without claiming completion", () => {
   h.setProps({ ready: false });
   assert.equal(h.render().tour.open, false);
   assert.deepEqual(h.writes, []);
+});
+
+test("turning recommendations off removes an existing invitation and preserves manual replay", () => {
+  const h = harness();
+  assert.ok(h.render().invitation);
+  h.setUser({ helpBalloonsEnabled: false });
+  assert.equal(h.render().invitation, undefined);
+  h.setProps({ tourKey: "campaigns" });
+  assert.equal(h.render().invitation, undefined);
+  h.request();
+  assert.equal(h.render().tour.open, true);
+  assert.deepEqual(h.writes, [], "changing the preference must not complete or dismiss an individual tour");
+  h.dispose();
 });

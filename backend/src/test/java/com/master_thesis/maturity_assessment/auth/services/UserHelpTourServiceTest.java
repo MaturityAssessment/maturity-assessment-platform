@@ -55,6 +55,32 @@ class UserHelpTourServiceTest {
     }
 
     @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void savesRecommendationPreferenceWithoutChangingTourHistory(boolean enabled) {
+        user.setCompletedHelpTours(Map.of("dashboard", 1));
+        user.setDismissedHelpTourPrompts(Map.of("campaigns", 1));
+        when(userRepository.findByIdForUpdate(17L)).thenReturn(Optional.of(user));
+
+        User result = service.setRecommendationsEnabled(user, enabled);
+
+        assertEquals(enabled, result.isHelpBalloonsEnabled());
+        assertEquals(Map.of("dashboard", 1), result.getCompletedHelpTours());
+        assertEquals(Map.of("campaigns", 1), result.getDismissedHelpTourPrompts());
+        verify(userRepository).findByIdForUpdate(17L);
+    }
+
+    @Test
+    void disablingRecommendationsStillAllowsManualTourCompletion() {
+        when(userRepository.findByIdForUpdate(17L)).thenReturn(Optional.of(user));
+        service.setRecommendationsEnabled(user, false);
+
+        User result = service.completeTour(user, "campaigns", 1);
+
+        assertEquals(false, result.isHelpBalloonsEnabled());
+        assertEquals(Map.of("campaigns", 1), result.getCompletedHelpTours());
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {
             "assessment-dashboard",
             "assessment-module",

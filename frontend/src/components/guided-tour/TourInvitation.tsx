@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect, useId, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { CircleHelp, Compass } from "lucide-react";
+import { ArrowRight, Compass, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface TourInvitationProps {
   title: string;
@@ -13,10 +14,9 @@ interface TourInvitationProps {
   acceptLabel?: string;
   dismissLabel?: string;
   note?: string;
-  compact?: boolean;
-  className?: string;
 }
 
+/** A nonmodal recommendation: stays available at the bottom without moving page content. */
 export default function TourInvitation({
   title,
   description,
@@ -25,67 +25,55 @@ export default function TourInvitation({
   acceptLabel,
   dismissLabel,
   note,
-  compact = false,
-  className,
 }: TourInvitationProps) {
   const t = useTranslations("tours");
-  return (
-    <section
-      aria-label={t("optional")}
-      className={cn(
-        "relative overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-r from-white via-white to-indigo-50/80 shadow-sm",
-        compact ? "px-4 py-3.5 sm:px-5" : "p-5 sm:p-6",
-        className
-      )}
-    >
-      <div
-        className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-indigo-100/50"
-        aria-hidden="true"
-      />
-      <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-start gap-3.5">
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700",
-              compact ? "h-9 w-9" : "h-11 w-11"
-            )}
-            aria-hidden="true"
-          >
-            <Compass className={compact ? "h-4 w-4" : "h-5 w-5"} />
-          </span>
-          <div className="min-w-0">
-            <h2
-              className={cn(
-                "font-bold tracking-tight text-slate-950",
-                compact ? "text-base" : "text-lg sm:text-xl"
-              )}
-            >
-              {title}
-            </h2>
-            <p
-              className={cn(
-                "mt-1 max-w-3xl leading-6 text-slate-600",
-                compact ? "text-sm" : "text-sm sm:text-[15px]"
-              )}
-            >
-              {description}
-            </p>
-            <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
-              <CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />
-              {note ?? t("note")}
-            </p>
-          </div>
-        </div>
+  const id = useId();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:pl-[3.25rem] lg:pl-0">
-          <Button type="button" onClick={onAccept}>
-            {acceptLabel ?? t("accept")}
-          </Button>
-          <Button type="button" variant="outline" onClick={onDismiss}>
-            {dismissLabel ?? t("dismiss")}
-          </Button>
+  return createPortal(
+    <section
+      data-tour-recommendation=""
+      aria-label={t("optional")}
+      aria-describedby={`${id}-description`}
+      className="fixed inset-x-4 bottom-[max(6.5rem,calc(env(safe-area-inset-bottom)+5.5rem))] z-40 mx-auto max-w-lg motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-300 sm:bottom-6"
+    >
+      <p role="status" className="sr-only">{t("recommendationAnnouncement", { title })}</p>
+      <div className="relative max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-2xl border border-indigo-100 bg-white shadow-[0_16px_48px_-16px_rgba(15,23,42,0.35)] ring-1 ring-slate-950/5 sm:max-h-[calc(100dvh-3rem)]">
+        <div className="h-1 bg-gradient-to-r from-indigo-600 via-violet-500 to-indigo-300" aria-hidden="true" />
+        <div className="p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100" aria-hidden="true">
+              <Compass className="h-5 w-5" strokeWidth={1.7} />
+            </span>
+            <div className="min-w-0 flex-1 pt-0.5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">{t("recommendationLabel")}</p>
+              <h2 className="mt-1 text-lg font-bold leading-6 tracking-tight text-slate-950">{title}</h2>
+            </div>
+            <button
+              type="button"
+              onClick={onDismiss}
+              aria-label={t("dismissRecommendation")}
+              className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+          <p id={`${id}-description`} className="mt-3 text-sm leading-6 text-slate-600">{description}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button type="button" onClick={onAccept} className="min-h-11 gap-2 rounded-xl bg-indigo-600 px-4 font-semibold hover:bg-indigo-700">
+              {acceptLabel ?? t("accept")}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <button type="button" onClick={onDismiss} className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+              {dismissLabel ?? t("later")}
+            </button>
+          </div>
+          <p className="mt-4 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">{note ?? t("note")}</p>
         </div>
       </div>
-    </section>
+    </section>,
+    document.body,
   );
 }
