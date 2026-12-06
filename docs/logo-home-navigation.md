@@ -8,7 +8,7 @@ and keyboard focus styling. The logo assets have no other UI consumers.
 
 | Navigation component | Logo | Pages and states covered |
 | --- | --- | --- |
-| `SideNavbar` | `images/brand/logo-lockup.svg` | `/dashboard`, `/evaluate`, `/domains`, `/campaigns`, `/maturity-models`, `/maturity-models/[id]`, `/maturity-models/[id]/versions/[versionId]`, `/admin`, `/admin/users`, `/admin/assessments`; includes loading/error branches that render the sidebar. |
+| `SideNavbar` | `images/brand/logo-lockup-on-indigo.svg` for members; `logo-mark-on-indigo/teal/orange.svg` at the top of the portal rail for curators and admins | `/dashboard`, `/evaluate`, `/domains`, `/campaigns`, `/maturity-models`, `/maturity-models/[id]`, `/maturity-models/[id]/versions/[versionId]`, `/admin`, `/admin/users`, `/admin/assessments`; includes loading/error branches that render the sidebar. |
 | `TopNavbar` | `images/brand/logo-mark.svg` | `/campaigns/[id]` including errors; `/assessment/setup` including errors; assessment module, practice, review, and fallback views in `AssessmentFlow`; model editor entry choice and load errors for `/maturity-models/new` and `/maturity-models/[id]/edit`. |
 | `TopNavbarWithTabs` | `images/brand/logo-mark.svg` | Assessment overview/evaluation/review/results tabs in `AssessmentDashboard`; all model editor steps in `EditorChrome`. |
 
@@ -24,8 +24,8 @@ vector and live in `frontend/images/brand/`:
 | File | Use |
 | --- | --- |
 | `logo-lockup.svg`, `logo-mark.svg` | White or light backgrounds. |
-| `logo-lockup-on-indigo.svg`, `-on-teal.svg`, `-on-orange.svg` | Dark sidebars in those colours (indigo 900, teal 900, orange 900). |
-| `logo-mark-on-indigo.svg`, `-on-teal.svg`, `-on-orange.svg` | Icon-only places on the same dark colours. |
+| `logo-lockup-on-indigo.svg`, `-on-teal.svg`, `-on-orange.svg` | Dark sidebars in those colours (indigo 900, teal 900, orange 900); the indigo one is the members' sidebar logo. |
+| `logo-mark-on-indigo.svg`, `-on-teal.svg`, `-on-orange.svg` | The portal rail (indigo 950, teal 950, orange 950) and other icon-only places on those colours. |
 | `app-icon.svg` | Solid shield on an indigo tile, for small sizes. |
 
 `src/app/favicon.ico` (16, 32, 48 px), `src/app/icon.svg` and `src/app/apple-icon.png`

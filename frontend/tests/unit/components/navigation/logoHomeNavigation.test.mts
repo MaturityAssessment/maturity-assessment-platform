@@ -13,7 +13,7 @@ import en from "../../../../messages/en.json" with { type: "json" };
 const require = createRequire(import.meta.url);
 const sourceRoot = fileURLToPath(new URL("../../../../src/", import.meta.url));
 
-function harness() {
+function harness(role: "USER" | "CURATOR" | "ADMIN" = "USER") {
   const pushes: string[] = [];
   const listeners = new Map<string, Function>();
   const cleanups: Function[] = [];
@@ -45,7 +45,7 @@ function harness() {
       if (id === "next/link") return ({ children, ...props }: any) => React.createElement("a", props, children);
       if (id === "next/image") return ({ src, priority, ...props }: any) => React.createElement("img", { ...props, src: src.src });
       if (id === "next/navigation") return { useRouter: () => ({ push: (href: string) => pushes.push(href) }), usePathname: () => "/dashboard" };
-      if (id === "@/context") return { useAuth: () => ({ user: { role: "USER" } }) };
+      if (id === "@/context") return { useAuth: () => ({ user: { role, organizationName: "IST-MEIC" } }) };
       if (id === "./UserMenu") return () => null;
       if (id === "@/api/axios") return { default: { get: async () => ({ data: [] }) } };
       if (/\.(png|svg)$/.test(id)) return { src: id };
@@ -82,6 +82,24 @@ test("every shared navigation logo is an accessible home link, including tabbed 
     const html = renderToStaticMarkup(React.createElement(Component, props));
     assert.match(html, /<a[^>]*href="\/dashboard"[^>]*aria-label="Go to home"[^>]*title="Go to home"[^>]*><img[^>]*alt="Maturity Assessment Platform"/);
     assert.match(html, /focus-visible:ring-2/);
+  }
+});
+
+test("only people with a second portal get the portal rail, which carries the home logo", () => {
+  const render = (role: "USER" | "CURATOR" | "ADMIN") => {
+    const SideNavbar = harness(role).load("components/navigation/SideNavbar.tsx").default;
+    return renderToStaticMarkup(React.createElement(SideNavbar));
+  };
+  const member = render("USER");
+  assert.doesNotMatch(member, /aria-label="Portals"/);
+  assert.match(member, /<img[^>]*alt="Maturity Assessment Platform"[^>]*src="[^"]*logo-lockup-on-indigo\.svg"/);
+  for (const [role, portals] of [["CURATOR", 2], ["ADMIN", 3]] as const) {
+    const html = render(role);
+    const rail = html.match(/<nav aria-label="Portals".*?<\/nav>/)?.[0] ?? "";
+    assert.match(rail, /<a[^>]*href="\/dashboard"[^>]*aria-label="Go to home"[^>]*><img[^>]*alt="Maturity Assessment Platform"[^>]*logo-mark-on-indigo\.svg/);
+    assert.equal(rail.match(/aria-current="true"/g)?.length, 1);
+    assert.equal(rail.match(/<a /g)?.length, portals + 1);
+    assert.match(html, /<p[^>]*>Workspace<\/p><p[^>]*>IST-MEIC<\/p>/);
   }
 });
 

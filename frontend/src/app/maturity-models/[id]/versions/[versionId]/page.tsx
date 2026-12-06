@@ -25,6 +25,8 @@ import {
 } from "@/components";
 import ModelPageState from "../../ModelPageState";
 import ModelStructureExplorer from "@/components/maturity-models/ModelStructureExplorer";
+import { hasPortalRail } from "@/components/navigation/sidebarNavigation";
+import { useAuth } from "@/context";
 import ModelVersionHeader from "../../ModelVersionHeader";
 import ModelVersionOverview from "../../ModelVersionOverview";
 import { selectModelIdentity } from "../../modelRepository";
@@ -34,6 +36,7 @@ type ConfirmationAction = "deactivate" | "delete" | null;
 
 export default function MaturityModelVersionPage() {
   const t = useTranslations();
+  const { user } = useAuth();
   const format = useFormatter();
   const formatCreatedAt = (value?: string) => {
     const date = value ? new Date(value) : null;
@@ -243,7 +246,8 @@ export default function MaturityModelVersionPage() {
       />
       <div className="relative isolate flex min-h-screen flex-col bg-slate-50 lg:flex-row before:pointer-events-none before:fixed before:inset-0 before:-z-10 before:bg-slate-50 before:content-[''] [&>aside]:fixed [&>aside]:inset-y-0 [&>aside]:left-0 [&>aside]:z-20">
         <SideNavbar />
-        <main className="min-w-0 flex-1 lg:ml-64">
+        {/* The sidebar is fixed here, so the content clears its width: wider with the portal rail. */}
+        <main className={`min-w-0 flex-1 ${hasPortalRail(user) ? "lg:ml-[19.5rem]" : "lg:ml-64"}`}>
           {loading ? (
             <PageLoading message={t("models.loadingVersion")} />
           ) : loadError ? (

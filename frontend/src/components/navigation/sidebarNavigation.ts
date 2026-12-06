@@ -1,11 +1,15 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Briefcase,
   Building2,
   ClipboardCheck,
   Home,
   Layers,
   LayoutGrid,
+  PenLine,
   Send,
+  Shield,
+  Tag,
   Users,
 } from "lucide-react";
 import type { UserDTO } from "@/api/types";
@@ -33,9 +37,21 @@ export interface NavigationItem {
   countKey?: NavigationCountKey;
 }
 
-export interface NavigationGroup {
-  id: "workspace" | "reviewing" | "platform-admin";
-  label: string;
+export type PortalId = "workspace" | "studio" | "admin";
+
+/** A role's area of the platform: its own menu, colour and landing page. */
+export interface NavigationPortal {
+  id: PortalId;
+  name: string;
+  /** Label under the icon in the portal rail. */
+  shortName: string;
+  /** Second line under the portal name; the organization for the workspace. */
+  description?: string;
+  /** Where switching to this portal lands. */
+  href: string;
+  icon: LucideIcon;
+  /** Path prefixes that belong to the portal without a menu item of their own. */
+  paths: string[];
   items: NavigationItem[];
 }
 
@@ -44,12 +60,20 @@ const roleLevel: Record<Role, number> = { USER: 1, CURATOR: 2, ADMIN: 3 };
 const hasRole = (user: NavigationUser, minimumRole: Role) =>
   roleLevel[user?.role ?? "USER"] >= roleLevel[minimumRole];
 
-/** Sidebar groups for the signed-in user; groups the role cannot use are left out. */
-export function navigationGroups(user: NavigationUser, t: NavigationTranslator): NavigationGroup[] {
-  const groups: NavigationGroup[] = [
+/** Only people with a second portal see the portal rail; members keep a single sidebar. */
+export const hasPortalRail = (user: NavigationUser) => hasRole(user, "CURATOR");
+
+/** Portals for the signed-in user; portals the role cannot use are left out. */
+export function navigationPortals(user: NavigationUser, t: NavigationTranslator): NavigationPortal[] {
+  const portals: NavigationPortal[] = [
     {
       id: "workspace",
-      label: user?.organizationName?.trim() || t("workspace"),
+      name: t("workspace"),
+      shortName: t("workspaceShort"),
+      description: user?.organizationName?.trim() || undefined,
+      href: "/dashboard",
+      icon: Briefcase,
+      paths: [],
       items: [
         { href: "/dashboard", label: t("home"), icon: Home },
         { href: "/organization", label: t("organization"), icon: Building2 },
@@ -65,9 +89,14 @@ export function navigationGroups(user: NavigationUser, t: NavigationTranslator):
   ];
 
   if (hasRole(user, "CURATOR")) {
-    groups.push({
-      id: "reviewing",
-      label: t("reviewing"),
+    portals.push({
+      id: "studio",
+      name: t("studio"),
+      shortName: t("studioShort"),
+      description: t("studioDescription"),
+      href: "/evaluate",
+      icon: PenLine,
+      paths: [],
       items: [
         {
           href: "/evaluate",
@@ -75,14 +104,21 @@ export function navigationGroups(user: NavigationUser, t: NavigationTranslator):
           icon: ClipboardCheck,
           countKey: "pendingEvaluations",
         },
+        { href: "/maturity-models", label: t("models"), icon: Layers },
+        { href: "/domains", label: t("domains"), icon: Tag },
       ],
     });
   }
 
   if (hasRole(user, "ADMIN")) {
-    groups.push({
-      id: "platform-admin",
-      label: t("platformAdmin"),
+    portals.push({
+      id: "admin",
+      name: t("adminConsole"),
+      shortName: t("adminShort"),
+      description: t("adminDescription"),
+      href: "/admin/users",
+      icon: Shield,
+      paths: ["/admin"],
       items: [
         {
           href: "/admin/users",
@@ -95,7 +131,7 @@ export function navigationGroups(user: NavigationUser, t: NavigationTranslator):
     });
   }
 
-  return groups;
+  return portals;
 }
 
 const matchesPath = (pathname: string, path: string) =>
@@ -105,12 +141,33 @@ export function isNavigationItemActive(item: NavigationItem, pathname: string) {
   return (item.activePaths ?? [item.href]).some((path) => matchesPath(pathname, path));
 }
 
-export function activeNavigationItem(groups: NavigationGroup[], pathname: string) {
-  for (const group of groups) {
-    const item = group.items.find((candidate) => isNavigationItemActive(candidate, pathname));
-    if (item) return item;
-  }
-  return undefined;
+export function activeNavigationItem(portal: NavigationPortal, pathname: string) {
+  return portal.items.find((item) => isNavigationItemActive(item, pathname));
+}
+
+const ownsPath = (portal: NavigationPortal, pathname: string) =>
+  [...portal.paths, ...portal.items.flatMap((item) => item.activePaths ?? [item.href])]
+    .some((path) => matchesPath(pathname, path));
+
+/**
+ * The portal a page belongs to. Pages shared by several portals (models and domains)
+ * stay in the portal the person came from; pages no portal owns use it too.
+ */
+export function currentPortal(
+  portals: NavigationPortal[],
+  pathname: string,
+  previous?: PortalId | null,
+): NavigationPortal {
+  const owners = portals.filter((portal) => ownsPath(portal, pathname));
+  return owners.find((portal) => portal.id === previous)
+    ?? owners[0]
+    ?? portals.find((portal) => portal.id === previous)
+    ?? portals[0];
+}
+
+/** Work waiting in a portal, shown on its rail button. */
+export function portalCount(portal: NavigationPortal, counts: NavigationCounts) {
+  return portal.items.reduce((total, item) => total + (item.countKey ? counts[item.countKey] ?? 0 : 0), 0);
 }
 
 /** Short role shown under the name in the account button. */

@@ -7,9 +7,12 @@ import Link from "next/link";
 import { useAuth } from "@/context";
 import SettingsDialog from "@/components/account/SettingsDialog";
 import { accountRoleDetails, accountRoleLabel } from "./sidebarNavigation";
+import { portalThemes, roleDotClasses, type UserMenuAppearance } from "./portalThemes";
 
 interface UserMenuProps {
   variant?: "top" | "sidebar";
+  /** Sidebar account button colours; defaults to the Workspace sidebar. */
+  appearance?: UserMenuAppearance;
   beforeLogout?: () => boolean | Promise<boolean>;
 }
 
@@ -19,7 +22,7 @@ const RESOURCES_HREF: string | null = null;
 const menuItemClass =
   "flex min-h-10 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm text-slate-900 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-300";
 
-export default function UserMenu({ variant = "top", beforeLogout }: UserMenuProps) {
+export default function UserMenu({ variant = "top", appearance = portalThemes.workspace.user, beforeLogout }: UserMenuProps) {
   const { user, handleLogout } = useAuth();
   const t = useTranslations("navigation");
   const settings = useTranslations("settings");
@@ -33,6 +36,11 @@ export default function UserMenu({ variant = "top", beforeLogout }: UserMenuProp
   const displayName = user?.name || user?.email || roles("user");
   const initial = displayName.charAt(0).toUpperCase();
   const isSidebar = variant === "sidebar";
+  // Each role line carries the colour of the portal it opens.
+  const roleDots = [
+    roleDotClasses.membership,
+    user?.role === "ADMIN" ? roleDotClasses.platformAdmin : roleDotClasses.curator,
+  ];
 
   useEffect(() => {
     if (!isOpen) return;
@@ -93,8 +101,8 @@ export default function UserMenu({ variant = "top", beforeLogout }: UserMenuProp
           onClick={() => setIsOpen((open) => !open)}
           className={
             isSidebar
-              ? `flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 text-left transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
-                  isOpen ? "bg-slate-100" : ""
+              ? `flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 text-left transition-colors focus:outline-none focus-visible:ring-2 ${appearance.focus} ${
+                  isOpen ? appearance.triggerOpen : appearance.trigger
                 }`
               : `flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 ${
                   isOpen ? "ring-2 ring-indigo-300 ring-offset-2" : "hover:bg-indigo-700"
@@ -104,19 +112,19 @@ export default function UserMenu({ variant = "top", beforeLogout }: UserMenuProp
           {isSidebar ? (
             <>
               <span className="flex w-6 shrink-0 justify-center">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-[11px] font-semibold text-white">
+                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold ${appearance.avatar}`}>
                   {initial}
                 </span>
               </span>
               <span className="min-w-0 flex-1 leading-tight">
-                <span className="block truncate text-sm font-semibold text-slate-900">
+                <span className={`block truncate text-sm font-semibold ${appearance.name}`}>
                   {displayName}
                 </span>
-                <span className="block truncate text-xs text-slate-500">
+                <span className={`block truncate text-xs ${appearance.role}`}>
                   {accountRoleLabel(user, roles)}
                 </span>
               </span>
-              <ChevronsUpDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+              <ChevronsUpDown className={`h-4 w-4 shrink-0 ${appearance.icon}`} aria-hidden="true" />
             </>
           ) : (
             initial
@@ -127,7 +135,7 @@ export default function UserMenu({ variant = "top", beforeLogout }: UserMenuProp
           <div
             id={menuId}
             className={`absolute z-50 rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl ${
-              isSidebar ? "bottom-full left-0 mb-2 w-full" : "right-0 mt-2 w-64"
+              isSidebar ? "bottom-full left-0 mb-2 w-full lg:w-[17.5rem]" : "right-0 mt-2 w-64"
             }`}
           >
             <div className="px-3 pb-2 pt-2.5">
@@ -135,11 +143,14 @@ export default function UserMenu({ variant = "top", beforeLogout }: UserMenuProp
               {user?.email && user.email !== displayName && (
                 <p className="truncate text-xs text-slate-500">{user.email}</p>
               )}
-              <div className="mt-2 space-y-0.5 text-xs text-slate-600">
+              <ul className="mt-2.5 space-y-1.5 text-xs text-slate-600">
                 {accountRoleDetails(user, roles).map((detail, index) => (
-                  <p key={index}>{detail}</p>
+                  <li key={index} className="flex items-center gap-2">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${roleDots[index] ?? roleDots[0]}`} aria-hidden="true" />
+                    {detail}
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
 
             <div className="-mx-1.5 my-1.5 h-px bg-slate-200" aria-hidden="true" />
