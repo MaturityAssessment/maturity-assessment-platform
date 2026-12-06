@@ -16,7 +16,7 @@ const require = createRequire(import.meta.url);
 const settle = async () => { for (let i=0;i<24;i++) await Promise.resolve(); };
 const elements = (node: any): any[] => node == null || typeof node !== "object" ? [] : Array.isArray(node) ? node.flatMap(elements) : [node, ...elements(node.props?.children)];
 const text = (node: any): string => typeof node === "string" || typeof node === "number" ? String(node) : Array.isArray(node) ? node.map(text).join("") : node?.props ? text(node.props.children) : "";
-function harness(file: string, props: any, responses: { get?: Function; post?: Function } = {}) {
+function harness(file: string, props: any, responses: { get?: Function; post?: Function } = {}, search = "") {
   const slots: any[]=[]; let index=0; const effects: Function[]=[];
   const requests: any[]=[]; const routes: string[]=[];
   const react = {
@@ -29,7 +29,7 @@ function harness(file: string, props: any, responses: { get?: Function; post?: F
   const exports: any={};
   const output=ts.transpileModule(readFileSync(new URL(`../../../../src/${file}`,import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
   const customRequire=(id: string): any => id === "react" ? react : id === "next-intl" ? { useTranslations: () => createTranslator({ locale: "en", messages: JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8")) }), useFormatter: () => createFormatter({ locale: "en", timeZone: "UTC" }) } : id === "@/i18n/requestError" ? { requestErrorKey } : id === "../dashboardAssessments" ? { invitationStatusLabel } : id === "next/navigation" ? {useRouter:()=>({push:(url:string)=>routes.push(url)})} : id === "@/api/axios" ? api : id === "@/api/organizations" ? {organizationError:(e:any)=>e.message} : id === "./CampaignProfileEditor" ? {__esModule:true,default:()=>null} : id === "@/components" ? {Modal:()=>null} : (id === "./campaignForm" || id === "../campaignForm") ? { isCampaignExpired:(end:string)=>new Date(end).getTime()<=Date.now(), parseParticipantEmails:(input:string)=>({emails:input.split("\n").filter(Boolean),invalidEmails:[],duplicateEmails:[]}),toCampaignEndIso:(input:string)=>new Date(input).toISOString(),toLocalDateTimeInput:(date:Date)=>date.toISOString().slice(0,16) } : require(id);
-  new Function("require","exports","window",output)(customRequire,exports,{location:{search:""},addEventListener(){},removeEventListener(){}});
+  new Function("require","exports","window",output)(customRequire,exports,{location:{search},addEventListener(){},removeEventListener(){}});
   let tree:any;
   const render=()=> { index=0; tree=exports.default(props); const pending=effects.splice(0); pending.forEach(fn=>fn()); return tree; };
   return {render,requests,routes,all:()=>elements(tree),find:(type:string,label?:string)=>elements(tree).find(e=>e.type===type && (label == null || text(e).includes(label)))};
@@ -38,15 +38,20 @@ function harness(file: string, props: any, responses: { get?: Function; post?: F
 test("campaign organization acceptance opens the exact assignment through standard flow",async()=>{
   const assignment={id:12,campaignId:7,campaignName:"Security",organizationName:"Guest",mode:"SHARED_ORGANIZATION",invitationStatus:"PENDING",endsAt:"2027-01-01T00:00:00Z"};
   let accepted=false, changed=0;
-  const h=harness("app/dashboard/components/CampaignAssignments.tsx",{onChanged:()=>changed++},{get:()=>accepted?[]:[assignment],post:()=>{accepted=true;return {...assignment,assessmentId:41};}});
+  const h=harness("app/dashboard/components/HomeInvitations.tsx",{onChanged:()=>changed++},{get:(url:string)=>url.includes("campaign-assignments")&&!accepted?[assignment]:[],post:()=>{accepted=true;return {...assignment,assessmentId:41};}});
   h.render();await settle();h.render();assert.ok(h.find("button","Accept for organization"));
   h.find("button","Accept for organization").props.onClick();await settle();h.render();
   assert.deepEqual(h.routes,["/assessment?draftId=41&campaignId=7&assignmentId=12"]);assert.equal(changed,1);
   assert.equal(h.requests.find(r=>r.method==="POST").url,"/api/v1/campaign-assignments/12/accept");
 });
-test("declined and expired campaign requests expose no acceptance action",async()=>{
-  const h=harness("app/dashboard/components/CampaignAssignments.tsx",{onChanged(){}},{get:()=>[{id:12,campaignName:"Closed",invitationStatus:"EXPIRED"},{id:13,campaignName:"Declined",invitationStatus:"DECLINED"}]});
-  h.render();await settle();h.render();assert.equal(h.all().filter(e=>e.type==="button").length,0);assert.match(text(h.render()),/Expired/);
+test("declined and expired campaign requests expose no acceptance action and only show when linked",async()=>{
+  const closed=[{id:12,campaignName:"Closed",invitationStatus:"EXPIRED"},{id:13,campaignName:"Declined",invitationStatus:"DECLINED"}];
+  const responses={get:(url:string)=>url.includes("campaign-assignments")?closed:[]};
+  const home=harness("app/dashboard/components/HomeInvitations.tsx",{onChanged(){}},responses);
+  home.render();await settle();assert.equal(home.render(),null);
+  const linked=harness("app/dashboard/components/HomeInvitations.tsx",{onChanged(){}},responses,"?campaignAssignmentId=12");
+  linked.render();await settle();linked.render();assert.equal(linked.all().filter(e=>e.type==="button").length,0);
+  assert.match(text(linked.render()),/Closed.*Expired/);assert.doesNotMatch(text(linked.render()),/Declined/);
 });
 test("assignment and campaign identity survive auth and practice navigation",()=>{
   const href="/assessment?draftId=41&campaignId=7&assignmentId=12";
@@ -100,7 +105,7 @@ test("assessment exports omit profiling evaluation when no profile comparison ex
 
 test("rejected account requests conceal identity and disable acceptance and reissue",async()=>{
   const assignment={id:12,campaignId:7,campaignName:"Closed",displayName:"Rejected account",email:null,recipientRejected:true,invitationStatus:"ACCOUNT_REJECTED"};
-  const dashboard=harness("app/dashboard/components/CampaignAssignments.tsx",{onChanged(){}},{get:()=>[assignment]});
+  const dashboard=harness("app/dashboard/components/HomeInvitations.tsx",{onChanged(){}},{get:(url:string)=>url.includes("campaign-assignments")?[{...assignment,mode:"SHARED_ORGANIZATION"}]:[]},"?campaignAssignmentId=12");
   dashboard.render();await settle();dashboard.render();assert.equal(dashboard.all().filter(e=>e.type==="button").length,0);
   assert.match(text(dashboard.render()),/Rejected account/);assert.match(text(dashboard.render()),/invitation cannot be accepted/);
   const { canCopyInvitation, targetName } = await import("../../../../src/app/campaigns/campaignStages.ts");

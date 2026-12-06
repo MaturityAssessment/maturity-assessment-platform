@@ -20,6 +20,15 @@ export function sortAssessments(assessments: AssessmentResponse[]) {
   );
 }
 
+/** Refresh draft permissions at campaign deadlines as well as evidence transitions. */
+export function nextDashboardRefreshAt(assessments: AssessmentResponse[], now = Date.now()) {
+  return assessments.flatMap(assessment => [
+    assessment.currentEvidenceFreshness?.nextRefreshAt,
+    assessment.status === "DRAFT" ? assessment.campaignEndsAt : undefined,
+  ]).filter((value): value is string => typeof value === "string" && Date.parse(value) > now)
+    .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+}
+
 export function getAssessmentModel(
   assessment: AssessmentResponse,
   models: ModelDetails

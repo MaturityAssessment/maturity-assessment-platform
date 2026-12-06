@@ -23,7 +23,7 @@ const labels = (user: Parameters<typeof navigationPortals>[0]) =>
 
 test("each role sees only the portals it can use; members get no portal rail", () => {
   assert.deepEqual(labels(member), [
-    ["Workspace", ["Home", "Organization", "Campaigns", "Model library"]],
+    ["Workspace", ["Home", "My assessments", "Organization", "Campaigns", "Model library"]],
   ]);
   assert.deepEqual(labels({ ...member, role: "CURATOR" }).slice(1), [
     ["Curator studio", ["Evaluations", "Models", "Domains"]],
@@ -47,6 +47,8 @@ test("the current page picks its portal and marks exactly one item", () => {
     return [portal.id, activeNavigationItem(portal, pathname)?.label];
   };
   assert.deepEqual(at("/dashboard"), ["workspace", "Home"]);
+  assert.deepEqual(at("/assessments", "studio"), ["workspace", "My assessments"]);
+  assert.deepEqual(at("/assessment/D1/M1/P1"), ["workspace", undefined]);
   assert.deepEqual(at("/organization/people"), ["workspace", "Organization"]);
   assert.deepEqual(at("/organization/history", "studio"), ["workspace", "Organization"]);
   assert.deepEqual(at("/evaluate/12"), ["studio", "Evaluations"]);

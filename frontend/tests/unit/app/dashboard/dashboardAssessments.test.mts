@@ -17,6 +17,7 @@ import {
   getAssessmentScorePercentage,
   getAssessmentStatus,
   getAssessmentVersion,
+  nextDashboardRefreshAt,
   sortAssessments,
 } from "../../../../src/app/dashboard/dashboardAssessments.ts";
 
@@ -60,6 +61,24 @@ test("sorts assessments by their latest saved time", () => {
     sortAssessments([older, newer]).map((item) => item.id),
     [2, 1]
   );
+});
+
+test("refreshes at the next draft deadline or evidence transition", () => {
+  const now = Date.parse("2026-12-06T12:00:00Z");
+  const deadline = "2026-12-06T13:00:00Z";
+  const evidence = "2026-12-06T14:00:00Z";
+  const draft = assessment({ campaignEndsAt: deadline, currentEvidenceFreshness: {
+    nextRefreshAt: evidence,
+  } as AssessmentResponse["currentEvidenceFreshness"] });
+  assert.equal(nextDashboardRefreshAt([draft], now), deadline);
+  assert.equal(nextDashboardRefreshAt([draft], Date.parse(deadline)), evidence);
+  assert.equal(nextDashboardRefreshAt([draft], Date.parse(evidence)), undefined);
+  // Compare instants, including deadlines with an explicit UTC offset.
+  assert.equal(nextDashboardRefreshAt([draft, assessment({ campaignEndsAt: "2026-12-06T14:30:00+02:00" })], now), "2026-12-06T14:30:00+02:00");
+  for (const status of ["CHANGES_REQUESTED", "PENDING_REVIEW", "COMPLETED"] as const) {
+    assert.equal(nextDashboardRefreshAt([{ ...draft, status }], now), evidence);
+  }
+  assert.equal(nextDashboardRefreshAt([assessment(), assessment({ campaignEndsAt: "invalid" })], now), undefined);
 });
 
 test("resolves model metadata and assessment fallbacks", () => {

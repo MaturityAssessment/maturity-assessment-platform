@@ -27,11 +27,11 @@ test("defines a stable, deterministic four-step dashboard tour", () => {
   assert.equal(DASHBOARD_TOUR_STEP_COUNT, 4);
   assert.deepEqual(
     DASHBOARD_TOUR_STEPS.map((step) => step.id),
-    ["side-navigation", "start-assessment", "all-assessments", "assistant"]
+    ["side-navigation", "start-assessment", "ongoing-work", "assistant"]
   );
   assert.deepEqual(
     DASHBOARD_TOUR_STEPS.map((step) => step.placement),
-    ["right", "bottom", "top", "left"]
+    ["right", "bottom", "bottom", "left"]
   );
   assert.equal(new Set(DASHBOARD_TOUR_STEPS.map((step) => step.target)).size, 4);
   for (const step of DASHBOARD_TOUR_STEPS) {

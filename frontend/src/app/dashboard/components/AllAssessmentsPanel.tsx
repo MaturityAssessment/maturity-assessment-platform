@@ -3,7 +3,7 @@
 import { useTranslations, useFormatter, useLocale } from "next-intl";
 
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -102,11 +102,13 @@ export default function AllAssessmentsPanel({
   onOpen,
   onDeleteDraft,
   scope = "workspace",
+  action,
 }: {
   assessments: DashboardAssessmentView[];
   onOpen: (assessment: AssessmentResponse) => void;
   onDeleteDraft?: (assessment: AssessmentResponse) => void;
   scope?: "workspace" | "organization";
+  action?: ReactNode;
 }) {
   const t = useTranslations();
   const format = useFormatter();
@@ -217,14 +219,15 @@ export default function AllAssessmentsPanel({
       id="all-assessments"
       title={scope === "organization" ? t("dashboard.history") : t("dashboard.all")}
       description={t(scope === "organization" ? "dashboard.organizationCount" : "dashboard.workspaceCount", { count: assessments.length })}
-      helpTourTarget={scope === "workspace" ? "dashboard-all-assessments" : undefined}
+      titleAs={scope === "workspace" ? "h1" : "h2"}
+      action={action}
     >
       {assessments.length === 0 ? (
         <EmptyState
           title={scope === "organization" ? t("dashboard.noAssessments") : t("dashboard.empty")}
           description={scope === "organization" ? t("dashboard.organizationEmpty") : t("dashboard.emptyDescription")}
-          href={scope === "workspace" ? "/assessment/setup" : undefined}
-          action={scope === "workspace" ? t("dashboard.startAssessment") : undefined}
+          href={scope === "workspace" && !action ? "/assessment/setup" : undefined}
+          action={scope === "workspace" && !action ? t("dashboard.startAssessment") : undefined}
         />
       ) : (
         <>

@@ -32,12 +32,12 @@ return [
     placement: "bottom",
   },
   {
-    id: "all-assessments",
-    target: "dashboard-all-assessments",
+    id: "ongoing-work",
+    target: "dashboard-ongoing-work",
     title: t("tours.dashboardAssessmentsTitle"),
     description:
       t("tours.dashboardAssessmentsDescription"),
-    placement: "top",
+    placement: "bottom",
   },
   {
     id: "assistant",

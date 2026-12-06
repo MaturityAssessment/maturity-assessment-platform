@@ -9,6 +9,7 @@ import type { AssessmentResponse, MaturityModelSummary } from "@/api/types";
 import {
   buildAssessmentView,
   ModelDetails,
+  nextDashboardRefreshAt,
   sortAssessments,
 } from "../dashboardAssessments";
 
@@ -57,7 +58,7 @@ export default function useDashboardAssessments() {
     void loadAssessments();
     return () => { mounted.current = false; };
   }, [loadAssessments]);
-  const nextRefreshAt = assessments.map(item => item.currentEvidenceFreshness?.nextRefreshAt).filter((date): date is string => Boolean(date)).sort()[0];
+  const nextRefreshAt = nextDashboardRefreshAt(assessments);
   useFreshnessRefresh(() => loadAssessments(true), nextRefreshAt, !loading);
 
   const removeAssessment = useCallback((assessmentId: number) => {

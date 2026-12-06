@@ -3,6 +3,7 @@ import {
   Briefcase,
   Building2,
   ClipboardCheck,
+  ClipboardList,
   Home,
   Layers,
   LayoutGrid,
@@ -76,6 +77,7 @@ export function navigationPortals(user: NavigationUser, t: NavigationTranslator)
       paths: [],
       items: [
         { href: "/dashboard", label: t("home"), icon: Home },
+        { href: "/assessments", label: t("myAssessments"), icon: ClipboardList },
         { href: "/organization", label: t("organization"), icon: Building2 },
         { href: "/campaigns", label: t("campaigns"), icon: Send },
         {

@@ -2,35 +2,41 @@
 
 import { useTranslations } from "next-intl";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SideNavbar } from "@/components";
 import GuidedTour from "@/components/guided-tour/GuidedTour";
 import TourInvitation from "@/components/guided-tour/TourInvitation";
 import { useAuth } from "@/context";
-import DraftSelectionModal from "@/components/assessment/DraftSelectionModal";
-import AllAssessmentsPanel from "./components/AllAssessmentsPanel";
-import ContinueDraftsPanel from "./components/ContinueDraftsPanel";
-import DashboardHeader from "./components/DashboardHeader";
+import { Plus } from "lucide-react";
 import {
   DashboardError,
   DashboardLoading,
 } from "@/components/dashboard/DashboardStates";
-import DraftDeleteModal from "./components/DraftDeleteModal";
 import SubmissionStatusPopup, {
   SubmissionStatus,
 } from "./components/SubmissionStatusPopup";
 import DashboardAssistant from "./DashboardAssistant";
 import useDashboardAssessments from "./hooks/useDashboardAssessments";
-import CampaignAssignments from "./components/CampaignAssignments";
-import SharedAssessmentActions from "./components/SharedAssessmentActions";
-import useDashboardDraftActions from "./hooks/useDashboardDraftActions";
+import useHomeWork from "./hooks/useHomeWork";
+import HomeActivity from "./components/HomeActivity";
+import HomeInvitations from "./components/HomeInvitations";
+import HomeNoWork from "./components/HomeNoWork";
+import HomeSingleWork from "./components/HomeSingleWork";
+import HomeWorkCards, { type HomeWorkView } from "./components/HomeWorkCards";
+import NewAssessmentDialog from "./components/NewAssessmentDialog";
+import { softButtonClass } from "./components/HomePrimitives";
+import { getAssessmentName } from "./dashboardAssessments";
+import { latestFinished, nextStep, selectOngoingWork, workHref } from "./homeWork";
 import {
   DASHBOARD_TOUR_KEY,
   dashboardTourSteps,
   DASHBOARD_TOUR_VERSION,
   shouldOfferDashboardTour,
 } from "./dashboardTour";
+
+/** Home shows this many work cards; the rest are one click away in My assessments. */
+const HOME_CARD_LIMIT = 6;
 
 type SubmissionNotice = {
   status: SubmissionStatus;
@@ -47,22 +53,32 @@ export default function Dashboard() {
   const [tourOpen, setTourOpen] = useState(false);
   const [tourInvitationOpen, setTourInvitationOpen] = useState(false);
   const tourInvitationOfferedRef = useRef(false);
+  const [newAssessmentOpen, setNewAssessmentOpen] = useState(false);
   const {
+    assessments,
     modelDetails,
-    assessmentViews,
-    draftViews,
-    draftAssessments,
     loading,
     error,
     retry,
-    removeAssessment,
     refreshError,
   } = useDashboardAssessments();
-  const draftActions = useDashboardDraftActions({
-    drafts: draftAssessments,
-    modelDetails,
-    removeAssessment,
+  const ongoing = useMemo(() => selectOngoingWork(assessments, user?.id), [assessments, user?.id]);
+  const shownWork = useMemo(() => ongoing.slice(0, HOME_CARD_LIMIT), [ongoing]);
+  const work = useHomeWork(shownWork, user?.id);
+  const views: HomeWorkView[] = shownWork.map(item => {
+    const detail = work.details[item.assessment.id];
+    return {
+      item,
+      name: getAssessmentName(item.assessment, modelDetails, t),
+      model: item.assessment.maturityModelId != null ? modelDetails[item.assessment.maturityModelId] : undefined,
+      detail,
+      step: nextStep(item, detail),
+    };
   });
+  const latest = useMemo(() => ongoing.length ? null : latestFinished(assessments, user?.id), [assessments, ongoing.length, user?.id]);
+  const activityNames = views.length > 1 ? Object.fromEntries(views.map(view => [view.item.assessment.id, view.name])) : {};
+  const openNewAssessment = useCallback(() => setNewAssessmentOpen(true), []);
+  const closeNewAssessment = useCallback(() => setNewAssessmentOpen(false), []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -145,7 +161,6 @@ export default function Dashboard() {
       console.error("Failed to save dashboard tour progress:", completionError);
     });
   }, [completeHelpTour]);
-  const firstName = user?.name?.trim().split(/\s+/)[0] || undefined;
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
@@ -168,13 +183,7 @@ export default function Dashboard() {
           />
         )}
 
-        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-          <DashboardHeader
-            firstName={firstName}
-            onStartTour={startDashboardTour}
-            tourDisabled={!user || loading}
-          />
-
+        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10">
           {tourInvitationOpen && (
             <TourInvitation
               title={t("tours.dashboardInvitationTitle")}
@@ -193,18 +202,29 @@ export default function Dashboard() {
           ) : error ? (
             <DashboardError message={error} onRetry={retry} />
           ) : (
-            <div className="space-y-6">
-              <CampaignAssignments onChanged={retry} />
-              <SharedAssessmentActions administrator={user?.organizationAdministrator === true} models={Object.values(modelDetails)} onChanged={retry} />
-              <ContinueDraftsPanel
-                drafts={draftViews}
-                onContinue={draftActions.openDraft}
-              />
-              <AllAssessmentsPanel
-                assessments={assessmentViews}
-                onOpen={draftActions.openAssessment}
-                onDeleteDraft={draftActions.requestDraftDeletion}
-              />
+            <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+              <div className="min-w-0 flex-1">
+                {views.length === 0 ? (
+                  <HomeNoWork
+                    latest={latest ? { name: getAssessmentName(latest, modelDetails, t), evaluatedAt: latest.updatedAt ?? latest.createdAt, href: workHref(latest, "results") } : null}
+                    onNewAssessment={openNewAssessment}
+                  />
+                ) : views.length === 1 ? (
+                  <HomeSingleWork view={views[0]} userId={user?.id} detailsLoading={work.loading} />
+                ) : (
+                  <HomeWorkCards views={views} total={ongoing.length} onNewAssessment={openNewAssessment} detailsLoading={work.loading} />
+                )}
+              </div>
+              <aside className="w-full shrink-0 space-y-4 empty:hidden xl:w-80">
+                {views.length === 1 && (
+                  <button type="button" data-help-tour="dashboard-start-assessment" onClick={openNewAssessment} className={`${softButtonClass} min-h-11 w-full`}>
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    {t("dashboard.home.newAssessment")}
+                  </button>
+                )}
+                <HomeInvitations onChanged={retry} />
+                {views.length > 0 && <HomeActivity activity={work.activity} names={activityNames} />}
+              </aside>
             </div>
           )}
         </div>
@@ -212,29 +232,12 @@ export default function Dashboard() {
         <DashboardAssistant />
       </main>
 
-      <DraftDeleteModal
-        draft={draftActions.draftToDelete}
-        modelDetails={modelDetails}
-        deletingDraftId={draftActions.deletingDraftId}
-        error={draftActions.draftDeleteError}
-        onClose={draftActions.closeDraftDeletion}
-        onConfirm={draftActions.deleteDraft}
-      />
-
-      <DraftSelectionModal
-        isOpen={draftActions.draftSelection !== null}
-        modelName={draftActions.draftSelectionModel?.name || t("models.model")}
-        activeVersion={
-          draftActions.draftSelectionModel?.isActive
-            ? draftActions.draftSelectionModel.version
-            : undefined
-        }
-        selection={draftActions.draftSelection}
-        actionInProgress={draftActions.draftSelectionAction}
-        error={draftActions.draftSelectionError}
-        onClose={draftActions.closeDraftSelection}
-        onContinueDraft={draftActions.continueSelectedDraft}
-        onStartNew={draftActions.startNewFromSelection}
+      <NewAssessmentDialog
+        open={newAssessmentOpen}
+        onClose={closeNewAssessment}
+        models={Object.values(modelDetails)}
+        administrator={user?.organizationAdministrator === true}
+        organizationName={user?.organizationName}
       />
 
       <GuidedTour

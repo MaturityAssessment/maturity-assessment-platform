@@ -20,6 +20,7 @@ export function DashboardPanel({
   description,
   action,
   helpTourTarget,
+  titleAs: Title = "h2",
   children,
 }: {
   id?: string;
@@ -27,6 +28,8 @@ export function DashboardPanel({
   description: string;
   action?: ReactNode;
   helpTourTarget?: string;
+  /** h1 when the panel is the page itself. */
+  titleAs?: "h1" | "h2";
   children: ReactNode;
 }) {
   return (
@@ -36,10 +39,10 @@ export function DashboardPanel({
     >
       <div
         data-help-tour={helpTourTarget}
-        className="mb-5 flex items-start justify-between gap-4"
+        className="mb-5 flex flex-wrap items-start justify-between gap-4"
       >
         <div>
-          <h2 className="text-lg font-bold text-slate-950">{title}</h2>
+          <Title className={Title === "h1" ? "text-2xl font-bold tracking-tight text-slate-950" : "text-lg font-bold text-slate-950"}>{title}</Title>
           <p className="mt-1 text-sm text-slate-500">{description}</p>
         </div>
         {action}
