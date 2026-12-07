@@ -73,7 +73,7 @@ export default function ChildItemList({
           <button
             type="button"
             onClick={onAdd}
-            className="inline-flex shrink-0 items-center rounded-lg bg-blue-600 px-3 py-2.5 text-sm font-semibold text-white outline-none hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            className="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-700 shadow-sm outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-portal-400"
           >
             <PlusIcon className="mr-1.5 h-4 w-4" />
             {t(`${itemType}Add`)}
@@ -163,13 +163,13 @@ function SortableChildItem({
         transition,
         zIndex: isDragging ? 20 : undefined,
       }}
-      className={`group relative grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 px-4 py-4 transition motion-reduce:transition-none first:rounded-t-xl last:rounded-b-xl ${onWeightChange ? "@lg:grid-cols-[2.5rem_minmax(0,1fr)_5rem_7rem]" : "@lg:grid-cols-[2.5rem_minmax(0,1fr)_7rem]"} ${isDragging ? "z-20 bg-blue-50 shadow-lg" : "bg-white hover:bg-gray-50/70"}`}
+      className={`group relative grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 px-4 py-4 transition motion-reduce:transition-none first:rounded-t-xl last:rounded-b-xl ${onWeightChange ? "@lg:grid-cols-[2.5rem_minmax(0,1fr)_5rem_7rem]" : "@lg:grid-cols-[2.5rem_minmax(0,1fr)_7rem]"} ${isDragging ? "z-20 bg-portal-50 shadow-lg" : "bg-white hover:bg-gray-50/70"}`}
     >
       <button
         ref={setActivatorNodeRef}
         type="button"
         aria-label={t("dragNamed", { name: item.name || item.code })}
-        className="col-start-1 row-start-1 flex cursor-grab touch-none flex-col items-center gap-1 self-start rounded-lg px-1 py-2 text-gray-400 outline-none hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 active:cursor-grabbing"
+        className="col-start-1 row-start-1 flex cursor-grab touch-none flex-col items-center gap-1 self-start rounded-lg px-1 py-2 text-gray-400 outline-none hover:bg-portal-50 hover:text-portal-700 focus-visible:ring-2 focus-visible:ring-portal-400 active:cursor-grabbing"
         {...attributes}
         {...listeners}
         aria-roledescription={t("draggableElement")}
@@ -180,10 +180,10 @@ function SortableChildItem({
       <button
         type="button"
         onClick={() => onSelect({ type: itemType, key: item.clientKey })}
-        className="col-start-2 row-start-1 flex min-w-0 items-center gap-3 rounded-lg px-1 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="col-start-2 row-start-1 flex min-w-0 items-center gap-3 rounded-lg px-1 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-portal-400"
       >
         <span className="min-w-0 flex-1">
-          <span className="block break-words text-sm font-semibold text-gray-900 group-hover:text-blue-700">
+          <span className="block break-words text-sm font-semibold text-gray-900 group-hover:text-portal-700">
             {item.name || t(`${itemType}Untitled`)}
           </span>
           <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
@@ -193,7 +193,7 @@ function SortableChildItem({
             {item.visible === false && <span className="text-amber-800">{t("hidden")}</span>}
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-gray-400 group-hover:text-blue-600">
+        <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-gray-400 group-hover:text-portal-600">
           <span className="hidden @xl:inline">{t("open")}</span>
           <ChevronRightIcon className="h-4 w-4" />
         </span>

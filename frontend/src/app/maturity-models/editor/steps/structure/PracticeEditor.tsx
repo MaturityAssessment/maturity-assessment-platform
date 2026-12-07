@@ -2,8 +2,9 @@ import { useTranslations } from "next-intl";
 import { gatingChildren } from "../../model/conditionalGating";
 import PracticeEvidenceEditor from "./PracticeEvidenceEditor";
 import { useMemo, useState } from "react";
-import { ArrowLeftIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { PlusIcon } from "@heroicons/react/24/outline";
 import type {
+  ModelEditorDimension,
   ModelEditorModule,
   ModelEditorPractice,
   ModelEditorQuestion,
@@ -22,6 +23,7 @@ import type {
 } from "../../model/editorTypes";
 import { validateDocument } from "../../model/editorValidation";
 import QuestionEditor from "./QuestionEditor";
+import PracticePreview from "./PracticePreview";
 import QuestionReorderList from "./QuestionReorderList";
 import QuestionDependenciesPreview from "./QuestionDependenciesPreview";
 import { editableBranching, parentCodes } from "../../model/questionBranchingEditor";
@@ -31,23 +33,34 @@ import AggregationRuleField from "../../components/AggregationRuleField";
 import GatingRuleField from "../../components/GatingRuleField";
 import ScoreLimitFields from "../../components/ScoreLimitFields";
 import ElementEditorTabs, { EditorSectionHeading } from "./ElementEditorTabs";
+import type { IssueDestination } from "../../model/issueNavigation";
 
 export default function PracticeEditor({
   document,
+  dimension,
   module,
   practice,
   onSelect,
   commands,
+  initialDestination,
 }: {
   document: MaturityModelEditorDocument;
+  dimension?: ModelEditorDimension;
   module: ModelEditorModule;
   practice: ModelEditorPractice;
   onSelect: (selection: Selection) => void;
   commands: StructureEditorCommands;
+  initialDestination?: IssueDestination;
 }) {
   const t = useTranslations("editor");
-  const [selectedQuestionKey, setSelectedQuestionKey] = useState<string | null>(null);
-  const [questionEditorSection, setQuestionEditorSection] = useState<"details" | "dependencies">("details");
+  const [selectedQuestionKey, setSelectedQuestionKey] = useState<string | null>(initialDestination?.questionKey ?? null);
+  const [questionEditorSection, setQuestionEditorSection] = useState<"details" | "dependencies">(initialDestination?.questionSection ?? "details");
+  const [questionFocusField, setQuestionFocusField] = useState(initialDestination?.questionKey ? initialDestination.field : undefined);
+  const openQuestion = (key: string, section: "details" | "dependencies" = "details") => {
+    setSelectedQuestionKey(key);
+    setQuestionEditorSection(section);
+    setQuestionFocusField(undefined);
+  };
   const [questionCount, setQuestionCount] = useState(practice.questions.length);
   if (questionCount !== practice.questions.length) {
     setQuestionCount(practice.questions.length);
@@ -59,6 +72,7 @@ export default function PracticeEditor({
     (issue) => issue.selection?.key === practice.clientKey && issue.questionKey
   ), [document, practice.clientKey, t]);
   const selectedQuestion = practice.questions.find((question) => question.clientKey === selectedQuestionKey);
+  const selectedQuestionIndex = selectedQuestion ? practice.questions.indexOf(selectedQuestion) : -1;
   const practiceIndex = module.practices.findIndex(
     (candidate) => candidate.clientKey === practice.clientKey
   );
@@ -80,16 +94,12 @@ export default function PracticeEditor({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => onSelect({ type: "module", key: module.clientKey })}
-        className="mb-5 inline-flex max-w-full items-center gap-2 rounded text-sm font-medium text-gray-500 outline-none hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500"
-      >
-        <ArrowLeftIcon className="h-4 w-4 shrink-0" />
-        <span className="truncate">{t("backTo", { name: module.name || t("moduleUntitled") })}</span>
-      </button>
       <ItemHeader
         kind="practice"
+        crumbs={[
+          ...(dimension ? [{ label: dimension.name || t("dimensionUntitled"), onSelect: () => onSelect({ type: "dimension", key: dimension.clientKey }) }] : []),
+          { label: module.name || t("moduleUntitled"), onSelect: () => onSelect({ type: "module", key: module.clientKey }) },
+        ]}
         code={practice.code}
         name={practice.name}
         context={t("practiceContext", { count: practice.questions.length })}
@@ -111,6 +121,7 @@ export default function PracticeEditor({
       />
       <ElementEditorTabs
         kind="practice"
+        initialTab={initialDestination?.tab}
         tabs={[
           {
             id: "details",
@@ -123,7 +134,7 @@ export default function PracticeEditor({
                 />
                 <div className="grid gap-6 rounded-xl border border-gray-200 bg-white p-4 @lg:p-5 @2xl:grid-cols-2">
                   <label className={labelClass}>
-                    {t("name")} <span className="text-blue-600" aria-hidden="true">*</span>
+                    {t("name")} <span className="text-portal-600" aria-hidden="true">*</span>
                     <input
                       className={inputClass}
                       id={`practice-${practice.clientKey}-name`}
@@ -231,7 +242,7 @@ export default function PracticeEditor({
             id: "dependencies",
             label: t("dependenciesTab"),
             count: practice.questions.filter(question => editableBranching(question, practice.questions)).length,
-            content: <QuestionDependenciesPreview practice={practice} onSelect={key => { setQuestionEditorSection("dependencies"); setSelectedQuestionKey(key); }} />,
+            content: <QuestionDependenciesPreview practice={practice} onSelect={key => openQuestion(key, "dependencies")} />,
           },
           {
             id: "questions",
@@ -245,30 +256,37 @@ export default function PracticeEditor({
                     ? t("questionsWeightedHelp")
                     : t("questionsHelp")} />
                   <button type="button" onClick={() => {
-                    setQuestionEditorSection("details");
-                    setSelectedQuestionKey("__new__");
+                    openQuestion("__new__");
                     commands.addQuestion(practice.clientKey);
-                  }} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500">
+                  }} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400">
                     <PlusIcon className="h-4 w-4" /> {t("addQuestion")}
                   </button>
                 </div>
-                <QuestionReorderList questions={practice.questions} issues={questionIssues}
+                <QuestionReorderList questions={practice.questions} issues={questionIssues} selectedKey={selectedQuestion?.clientKey}
                   onWeightChange={practice.aggregationRule === "WEIGHTED_AVERAGE" ? (questionKey, weight) => {
                     const question = practice.questions.find((item) => item.clientKey === questionKey);
                     if (question) commands.updateQuestion(practice.clientKey, questionKey, { ...question, weight });
                   } : undefined}
-                  onSelect={key => { setQuestionEditorSection("details"); setSelectedQuestionKey(key); }}
+                  onSelect={key => openQuestion(key)}
                   onDelete={deleteQuestion}
                   onReorder={(activeKey, overKey) => commands.reorderQuestion(practice.clientKey, activeKey, overKey)} />
               </>
             ),
           },
+          {
+            id: "preview",
+            label: t("previewTab"),
+            content: <PracticePreview document={document} practice={practice} />,
+          },
         ]}
       />
       {selectedQuestion && (
-        <QuestionEditor question={selectedQuestion} issues={questionIssues.filter((issue) => issue.questionKey === selectedQuestion.clientKey)}
+        <QuestionEditor key={selectedQuestion.clientKey} question={selectedQuestion} issues={questionIssues.filter((issue) => issue.questionKey === selectedQuestion.clientKey)}
           initialSection={questionEditorSection}
-          questionIndex={practice.questions.findIndex((question) => question.clientKey === selectedQuestion.clientKey)}
+          focusField={questionFocusField}
+          questionIndex={selectedQuestionIndex}
+          onPrevious={selectedQuestionIndex > 0 ? () => openQuestion(practice.questions[selectedQuestionIndex - 1].clientKey, questionEditorSection) : undefined}
+          onNext={selectedQuestionIndex < practice.questions.length - 1 ? () => openQuestion(practice.questions[selectedQuestionIndex + 1].clientKey, questionEditorSection) : undefined}
           practice={practice} maxLevel={document.levels.length}
           onClose={() => setSelectedQuestionKey(null)}
           onChange={(next) => commands.updateQuestion(practice.clientKey, selectedQuestion.clientKey, next)}

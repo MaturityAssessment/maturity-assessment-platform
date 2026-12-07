@@ -1,7 +1,9 @@
 import { useTranslations } from "next-intl";
-import { useRef, type ChangeEvent, type ReactNode } from "react";
-import { ChevronRightIcon } from "@heroicons/react/24/outline";
-import { TopNavbarWithTabs, UserMenu } from "@/components";
+import { useCallback, type ReactNode } from "react";
+import { MonitorCheck } from "lucide-react";
+import AssessmentTopBar, { AssessmentBarTab } from "@/app/assessment/AssessmentTopBar";
+import AssessmentNextBar from "@/app/assessment/AssessmentNextBar";
+import { cn } from "@/lib/utils";
 import { confirmLeaveEditor } from "../hooks/useUnsavedNavigationGuard";
 import EditorNoticeView from "./EditorNoticeView";
 import {
@@ -11,8 +13,12 @@ import {
   type EditorStep,
 } from "../model/editorTypes";
 
+export const MODELS_HREF = "/curator/maturity-models";
+
 type EditorChromeProps = {
   editing: boolean;
+  /** The model a new version belongs to, for the breadcrumb. */
+  model?: { name: string; href: string };
   step: EditorStep;
   dirty: boolean;
   saving: boolean;
@@ -20,16 +26,23 @@ type EditorChromeProps = {
   notice: EditorNotice | null;
   issueCountByStep: Record<EditorStep, number>;
   issues: EditorIssue[];
+  /** Changes against the version being edited; null for a new model. */
+  changeCount: number | null;
+  /** The step fills the space between the bars and scrolls its own parts (Structure). */
+  fullBleed?: boolean;
   children: ReactNode;
   onStepChange: (step: EditorStep) => void;
   onDismissNotice: () => void;
-  onImportFile: (file: File) => Promise<boolean>;
-  onCancel: () => void;
   onSave: () => Promise<void>;
 };
 
+/**
+ * The Studio focus bar over every editor step, the step's content, and one bar under it with
+ * the draft's state and the next action: Review and save, then Create on the Review step.
+ */
 export default function EditorChrome({
   editing,
+  model,
   step,
   dirty,
   saving,
@@ -37,153 +50,104 @@ export default function EditorChrome({
   notice,
   issueCountByStep,
   issues,
+  changeCount,
+  fullBleed = false,
   children,
   onStepChange,
   onDismissNotice,
-  onImportFile,
-  onCancel,
   onSave,
 }: EditorChromeProps) {
   const t = useTranslations("editor");
-  const importInput = useRef<HTMLInputElement>(null);
+  const nav = useTranslations("navigation");
+  const leaveConfirm = t("leaveConfirm");
+  const beforeNavigate = useCallback(
+    async () => !dirty || confirmLeaveEditor(leaveConfirm),
+    [dirty, leaveConfirm]
+  );
+  const errorCount = issues.filter((issue) => issue.severity === "error").length;
+  const warningCount = issues.length - errorCount;
+  const onReview = step === "review";
 
-  const handleImportChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (file) await onImportFile(file);
-  };
+  const detail = [
+    changeCount === null ? null : changeCount ? t("changeTotal", { count: changeCount }) : t("noChangesYet"),
+    errorCount && warningCount ? t("warningTotal", { count: warningCount }) : null,
+  ].filter(Boolean).join(" · ");
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24">
-      <TopNavbarWithTabs
-        title={editing ? t("versionTitle") : t("createTitle")}
-        subtitle={
-          editing
-            ? t("versionSubtitle")
-            : t("modelSubtitle")
-        }
+    <div className="flex h-dvh flex-col overflow-hidden bg-slate-100">
+      <AssessmentTopBar
+        title={editing ? t("barVersionTitle") : t("barModelTitle")}
+        subtitle={model?.name}
+        backHref={MODELS_HREF}
+        backLabel={nav("models")}
+        crumbs={model ? [{ label: model.name, href: model.href }] : []}
+        mobileBack={model ? { href: model.href, label: t("backTo", { name: model.name }) } : undefined}
+        beforeNavigate={beforeNavigate}
         tabsLabel={t("stepsLabel")}
-        tabs={EDITOR_STEPS.map((item, index) => {
-          const active = step === item.id;
+        tabs={EDITOR_STEPS.map((item) => {
           const count = issueCountByStep[item.id];
           const hasErrors = issues.some((issue) =>
             issue.severity === "error" && (item.id === "review" || issue.step === item.id)
           );
           return (
-            <button
+            <AssessmentBarTab
               key={item.id}
-              type="button"
-              role="tab"
-              id={`model-editor-tab-${item.id}`}
-              aria-controls={`model-editor-panel-${item.id}`}
-              aria-selected={active}
+              id={item.id}
+              label={t(`${item.id}Step`)}
               title={t(`${item.id}StepDescription`)}
-              onClick={() => onStepChange(item.id)}
-              className={`relative shrink-0 rounded-t-md px-1.5 pb-3 pt-1 text-sm font-semibold transition focus:outline-none focus-visible:bg-portal-50 focus-visible:text-portal-700 ${
-                active
-                  ? "text-portal-700 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-portal-action"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <span className="inline-flex items-center gap-2">
-                <span>{index + 1} {t(`${item.id}Step`)}</span>
-                {count > 0 && (
-                  <span
-                    aria-label={t("issueCount", { count })}
-                    className={`rounded-full px-2 py-0.5 text-xs ${hasErrors ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}
-                  >
-                    {count}
-                  </span>
-                )}
-              </span>
-            </button>
+              count={count}
+              countLabel={t("issueCount", { count })}
+              countTone={hasErrors ? "error" : "warning"}
+              active={step === item.id}
+              onSelect={() => onStepChange(item.id)}
+            />
           );
         })}
-        rightActions={
-          <div className="flex items-center gap-3">
-            <input
-              ref={importInput}
-              type="file"
-              accept=".xlsx"
-              className="hidden"
-              onChange={(event) => void handleImportChange(event)}
-            />
-            <button
-              type="button"
-              onClick={() => importInput.current?.click()}
-              disabled={importing || saving}
-              className="hidden rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60 sm:inline-flex"
-            >
-              {importing ? t("importing") : t("importExcel")}
-            </button>
-            <UserMenu beforeLogout={() => !dirty || confirmLeaveEditor(t("leaveConfirm"))} />
-          </div>
+        actions={
+          <span role="status" title={dirty ? t("draftSavedHelp") : undefined}
+            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] text-white/80 xl:inline-flex">
+            <MonitorCheck className="size-4" aria-hidden="true" />
+            {dirty ? t("draftSaved") : t("noChanges")}
+          </span>
         }
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
-        {notice && (
-          <EditorNoticeView notice={notice} onDismiss={onDismissNotice} />
-        )}
-        {editing && <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("versionImportWarning")}</p>}
-
-        <div
-          role="tabpanel"
-          id={`model-editor-panel-${step}`}
-          aria-labelledby={`model-editor-tab-${step}`}
-        >
-          <fieldset disabled={importing || saving} className="min-w-0">{children}</fieldset>
-        </div>
-      </main>
-
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-950"
+      <div id="model-editor-scroll" className={cn("min-h-0 flex-1", fullBleed ? "flex flex-col overflow-hidden" : "overflow-y-auto")}>
+        <div className={cn(fullBleed ? "flex min-h-0 flex-1 flex-col" : "mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7")}>
+          {notice && (
+            <div className={cn(fullBleed && "px-4 pt-4 sm:px-6")}>
+              <EditorNoticeView notice={notice} onDismiss={onDismissNotice} />
+            </div>
+          )}
+          <div
+            role="tabpanel"
+            id={`assessment-panel-${step}`}
+            aria-labelledby={`assessment-tab-${step}`}
+            className={cn(fullBleed && "flex min-h-0 flex-1 flex-col")}
           >
-            {t("exit")}
-          </button>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-gray-500 sm:block">
-              {dirty ? t("draftSaved") : t("noChanges")}
-            </span>
-            {step !== "review" ? (
-              <button
-                type="button"
-                onClick={() => {
-                  const index = EDITOR_STEPS.findIndex(
-                    (item) => item.id === step
-                  );
-                  onStepChange(
-                    EDITOR_STEPS[
-                      Math.min(index + 1, EDITOR_STEPS.length - 1)
-                    ].id
-                  );
-                }}
-                className="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-              >
-                {t("continue")}
-                <ChevronRightIcon className="ml-1 h-4 w-4" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void onSave()}
-                disabled={saving || importing}
-                className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {saving
-                  ? t("saving")
-                  : editing
-                    ? t("createVersion")
-                    : t("createModel")}
-              </button>
-            )}
+            <fieldset disabled={importing || saving} className={cn("min-w-0", fullBleed && "flex min-h-0 flex-1 flex-col")}>
+              {children}
+            </fieldset>
           </div>
         </div>
       </div>
+
+      <AssessmentNextBar
+        label={editing ? t("barVersionDraft") : t("barModelDraft")}
+        title={errorCount ? t("fixBeforeSaving", { count: errorCount }) : t("readyToSave")}
+        detail={detail || undefined}
+        action={onReview ? {
+          label: saving ? t("saving") : editing ? t("createVersion") : t("createModel"),
+          hint: editing ? t("savesAsInactiveVersion") : t("savesAsInactiveModel"),
+          icon: "save",
+          disabled: saving || importing,
+          onClick: () => void onSave(),
+        } : {
+          label: t("reviewAndSave"),
+          hint: t("reviewAndSaveHint"),
+          onClick: () => onStepChange("review"),
+        }}
+      />
     </div>
   );
 }

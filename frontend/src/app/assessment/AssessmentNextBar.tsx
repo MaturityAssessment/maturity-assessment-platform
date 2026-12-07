@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, LayoutDashboard } from "lucide-react";
+import { ArrowRight, LayoutDashboard, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -8,7 +8,7 @@ export type AssessmentNextAction = {
   onClick: () => void;
   /** Where the action leads, shown beside it on wide screens. */
   hint?: string;
-  icon?: "next" | "overview";
+  icon?: "next" | "overview" | "save";
   disabled?: boolean;
 };
 
@@ -20,7 +20,7 @@ export default function AssessmentNextBar({ label, title, detail, action }: {
   action?: AssessmentNextAction | null;
 }) {
   const ta = useTranslations("assessment");
-  const Icon = action?.icon === "overview" ? LayoutDashboard : ArrowRight;
+  const Icon = action?.icon === "overview" ? LayoutDashboard : action?.icon === "save" ? Save : ArrowRight;
   return (
     <div role="region" aria-label={ta("workspace.nextStep")}
       className="shrink-0 border-t border-slate-200 bg-white shadow-[0_-4px_16px_rgba(16,24,40,0.06)]">

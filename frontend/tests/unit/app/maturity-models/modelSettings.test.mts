@@ -38,7 +38,9 @@ function harness(role = "CURATOR", enabled = true) {
     } },
     "@/components/ui/button": { Button: "button" },
     "@/config/textLimits": { TEXT_LIMITS: { name: 150, description: 2000, changelog: 50000 } },
-    "../components/FormFields": { inputClass: "input", labelClass: "label", Panel: "section" },
+    "../components/FormFields": { inputClass: "input", labelClass: "label", Card: "section", secondaryButtonClass: "button" },
+    "../components/ImportWorkbookDialog": { __esModule: true, default: "import-dialog", WORKBOOK_TEMPLATE_HREF: "/template.xlsx" },
+    "lucide-react": new Proxy({}, { get: (_target, name) => String(name) }),
   };
   function load(relative: string) {
     const filename = new URL(`../../../../src/app/maturity-models/${relative}`, import.meta.url);

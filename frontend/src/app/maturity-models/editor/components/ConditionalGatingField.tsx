@@ -58,23 +58,23 @@ export default function ConditionalGatingField({ value = [], childOptions, child
                           update(ruleIndex, { ...rule, when: { kind: "and", conditions: rule.when.conditions.filter((_, i) => i !== groupIndex) } });
                           setExpanded(Math.min(groupIndex, rule.when.conditions.length - 2));
                         }}>{t("remove")}</button>}
-                        {expanded !== groupIndex && <button type="button" className="text-xs font-medium text-blue-700 lg:hidden" onClick={() => setExpanded(groupIndex)}>{t("edit")}</button>}
+                        {expanded !== groupIndex && <button type="button" className="text-xs font-medium text-portal-700 lg:hidden" onClick={() => setExpanded(groupIndex)}>{t("edit")}</button>}
                       </div>
                     </div>
                     {parts.map((part, partIndex) => <div key={part} className={`min-w-0 ${partIndex > 0 ? "lg:contents" : ""} ${expanded !== groupIndex ? "hidden lg:block" : ""}`}>
-                      {partIndex > 0 && <span aria-hidden="true" className="hidden items-center justify-center text-blue-500 lg:flex">›</span>}
+                      {partIndex > 0 && <span aria-hidden="true" className="hidden items-center justify-center text-portal-500 lg:flex">›</span>}
                       <Popover className="relative mb-2 min-w-0 pl-7 last:mb-0 lg:mb-0 lg:pl-0">
-                        <span aria-hidden="true" className="absolute left-0 top-6 flex h-5 w-5 items-center justify-center rounded-full border border-blue-600 bg-white text-xs text-blue-700 lg:hidden">{partIndex + 1}</span>
+                        <span aria-hidden="true" className="absolute left-0 top-6 flex h-5 w-5 items-center justify-center rounded-full border border-portal-600 bg-white text-xs text-portal-700 lg:hidden">{partIndex + 1}</span>
                         <PopoverButton disabled={legacyState && part === "selection" || part !== "selection" && !selectionReady && !legacyState}
                           aria-label={t("editConditionPart", { number: groupIndex + 1, part: partTitle(part) })}
                           title={part === "selection" ? group.selection.codes?.join(", ") : undefined}
-                          className="group flex min-h-[4.5rem] w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white p-3 text-left shadow-sm transition hover:border-blue-400 hover:bg-blue-50/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-default disabled:opacity-60 data-[open]:border-blue-600 data-[open]:bg-blue-50/50">
+                          className="group flex min-h-[4.5rem] w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white p-3 text-left shadow-sm transition hover:border-portal-400 hover:bg-portal-50/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-portal-600 disabled:cursor-default disabled:opacity-60 data-[open]:border-portal-600 data-[open]:bg-portal-50/50">
                           <span className="min-w-0">
                             <span className="mb-1 block text-xs text-gray-500">{part === "selection" ? t("appliesTo") : part === "match" ? t("mustMatch") : t("sameChild", { childType })}</span>
                             <span className="block break-words text-sm leading-5 text-gray-950">{part === "selection" ? selectionLabel(group, childOptions, childType, t) : part === "match" ? matchLabel(group, childType, t) : summary}</span>
                           </span>
-                          <PencilSquareIcon aria-hidden="true" className="hidden h-4 w-4 shrink-0 text-gray-400 group-hover:text-blue-600 group-disabled:invisible lg:block" />
-                          <ChevronRightIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-600 lg:hidden" />
+                          <PencilSquareIcon aria-hidden="true" className="hidden h-4 w-4 shrink-0 text-gray-400 group-hover:text-portal-600 group-disabled:invisible lg:block" />
+                          <ChevronRightIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-portal-600 lg:hidden" />
                         </PopoverButton>
                         <PopoverBackdrop className="fixed inset-0 z-[65] bg-gray-950/40 sm:hidden" />
                         <PopoverPanel anchor="bottom end" focus modal className="z-[70] w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-gray-200 bg-white p-4 shadow-xl [--anchor-gap:10px] max-sm:!fixed max-sm:!inset-x-0 max-sm:!bottom-0 max-sm:!top-auto max-sm:!w-full max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -84,7 +84,7 @@ export default function ConditionalGatingField({ value = [], childOptions, child
                               ...rule, when: { kind: "and", conditions: rule.when.conditions.map((old, i) => i === groupIndex ? next : old) },
                             })} />
                           </div>
-                          <div className="mt-4 flex justify-end"><CloseButton className="min-h-11 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 max-sm:w-full">{t("done")}</CloseButton></div>
+                          <div className="mt-4 flex justify-end"><CloseButton className="min-h-11 rounded-lg bg-portal-action px-5 py-2 text-sm font-semibold text-white hover:bg-portal-action-hover max-sm:w-full">{t("done")}</CloseButton></div>
                         </PopoverPanel>
                       </Popover>
                     </div>)}
@@ -102,14 +102,14 @@ export default function ConditionalGatingField({ value = [], childOptions, child
           </div>}
           <fieldset className={`order-3 min-w-0 ${singleLane ? "grid gap-3 sm:grid-cols-2" : "space-y-2"}`}>
             <legend className="mb-2 text-sm font-semibold text-gray-900">{t("then")}</legend>
-            {(["flagForReview", "withheld"] as const).map(effect => <label key={effect} className={`block cursor-pointer rounded-lg border p-3 focus-within:ring-2 focus-within:ring-blue-600 ${rule.effect === effect ? "border-blue-600 bg-blue-50/30 ring-1 ring-blue-600" : "border-slate-200 bg-white"}`}>
+            {(["flagForReview", "withheld"] as const).map(effect => <label key={effect} className={`block cursor-pointer rounded-lg border p-3 focus-within:ring-2 focus-within:ring-portal-600 ${rule.effect === effect ? "border-portal-600 bg-portal-50/30 ring-1 ring-portal-600" : "border-slate-200 bg-white"}`}>
               <input type="radio" name={`gating-effect-${ruleIndex}`} className="sr-only" checked={rule.effect === effect} onChange={() => update(ruleIndex, { ...rule, effect })} />
               <span className="block text-sm font-semibold text-gray-950"><span aria-hidden="true">{t(effect === "withheld" ? "withhold" : "flagReview")}</span><span className="sr-only">{t("ruleOutcome", { effect, owner })}</span></span>
               <span className="mt-1 block text-xs leading-5 text-gray-600">{effect === "withheld" ? t("withholdHelp") : t("flagHelp")}</span>
             </label>)}
             <p className={`text-xs leading-5 text-gray-500 ${singleLane ? "sm:col-span-2" : ""}`}>{t("withholdPrecedence")}</p>
           </fieldset>
-            <div className={`order-2 lg:order-4 ${singleLane ? "" : "lg:col-span-3 lg:mt-4"}`}>        {!legacyState && <button type="button" disabled={rule.when.conditions.length >= 50} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 px-4 py-2 text-sm text-blue-700 hover:bg-blue-50 disabled:opacity-50" onClick={() => {
+            <div className={`order-2 lg:order-4 ${singleLane ? "" : "lg:col-span-3 lg:mt-4"}`}>        {!legacyState && <button type="button" disabled={rule.when.conditions.length >= 50} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 px-4 py-2 text-sm text-portal-700 hover:bg-portal-50 disabled:opacity-50" onClick={() => {
           setExpanded(rule.when.conditions.length);
           update(ruleIndex, { ...rule, when: { kind: "and", conditions: [...rule.when.conditions, emptyCondition()] } });
         }}><PlusIcon aria-hidden="true" className="h-4 w-4" />{t("addConditionLane")}</button>}

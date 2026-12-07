@@ -12,11 +12,11 @@ import {
   type ChangesPreview as Preview,
 } from "../model/editorChanges";
 import { countItems } from "../model/editorDocument";
-import { Panel } from "./FormFields";
+import { Card } from "./FormFields";
 
 const statuses = { updated: "changeUpdated", added: "changeAdded", removed: "changeRemoved", order: "changeOrder" } as const;
 const tones = {
-  updated: { badge: "bg-blue-100 text-blue-800", border: "border-blue-200", header: "bg-blue-50/70" },
+  updated: { badge: "bg-portal-100 text-portal-800", border: "border-portal-200", header: "bg-portal-50/70" },
   added: { badge: "bg-emerald-100 text-emerald-800", border: "border-emerald-300", header: "bg-emerald-50" },
   removed: { badge: "bg-rose-100 text-rose-800", border: "border-rose-300", header: "bg-rose-50" },
   order: { badge: "bg-amber-100 text-amber-900", border: "border-amber-200", header: "bg-amber-50/70" },
@@ -59,7 +59,7 @@ function ChangeRow({ entry, expanded, onToggle, onRevert }: { entry: ChangeEntry
       <summary
         onClick={(event) => { event.preventDefault(); onToggle(entry.id); }}
         aria-expanded={open}
-        className={`flex cursor-pointer list-none items-start gap-2.5 p-3 outline-none transition hover:brightness-[0.98] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 [&::-webkit-details-marker]:hidden ${tone.header}`}
+        className={`flex cursor-pointer list-none items-start gap-2.5 p-3 outline-none transition hover:brightness-[0.98] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-portal-500 [&::-webkit-details-marker]:hidden ${tone.header}`}
       >
         {open ? <ChevronDownIcon className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" /> : <ChevronRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />}
         <span className="min-w-0 flex-1">
@@ -90,7 +90,7 @@ function ChangeRow({ entry, expanded, onToggle, onRevert }: { entry: ChangeEntry
           <button type="button" onClick={() => onRevert(entry.id)}
             aria-label={t("revertEntry", { title: entry.title })}
             title={entry.status === "added" ? t("revertAdditionHelp") : entry.status === "removed" ? t("restoreItemHelp") : t("revertChangesHelp")}
-            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-950 focus-visible:outline-blue-500">
+            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-950 focus-visible:outline-portal-500">
             <ArrowUturnLeftIcon className="h-3.5 w-3.5" />
             {entry.status === "added" ? t("revertAddition") : entry.status === "removed" ? t("restoreItem") : entry.status === "order" ? t("restoreOrder") : t("revertChanges")}
           </button>
@@ -112,7 +112,7 @@ function StructureNode({ node, ...disclosure }: { node: ChangeTreeNode } & Discl
         </div>
       )}
       {node.children.length > 0 && (
-        <div className={`ml-1 space-y-3 border-l pl-2 sm:ml-2 sm:pl-4 ${node.entry ? "mt-3 border-blue-200" : "mt-1 border-gray-100"}`}>
+        <div className={`ml-1 space-y-3 border-l pl-2 sm:ml-2 sm:pl-4 ${node.entry ? "mt-3 border-portal-200" : "mt-1 border-gray-100"}`}>
           {node.children.map(child => <StructureNode key={child.key} node={child} {...disclosure} />)}
         </div>
       )}
@@ -144,7 +144,7 @@ export default function ChangesPreview({ changes, document, onRevert, onUndoReve
   const hasChanges = Object.values(changes.counts).some(count => count > 0);
 
   return (
-    <Panel title={t("changesPreview")} description={changes.isNew ? t("newModelChanges") : t("comparedSource")}>
+    <Card title={t("changesPreview")} description={changes.isNew ? t("newModelChanges") : t("comparedSource")}>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
           {changes.isNew ? (
@@ -157,14 +157,14 @@ export default function ChangesPreview({ changes, document, onRevert, onUndoReve
             </div>
           ) : <p className="text-sm text-gray-500">{t("noModelChanges")}</p>}
           {ids.length > 0 && <div className="flex items-center gap-3 text-xs">
-            <button type="button" onClick={() => setExpanded(new Set(ids))} className="rounded text-gray-500 hover:text-gray-950 focus-visible:outline-blue-500">{t("expandAllChanges")}</button>
+            <button type="button" onClick={() => setExpanded(new Set(ids))} className="rounded text-gray-500 hover:text-gray-950 focus-visible:outline-portal-500">{t("expandAllChanges")}</button>
             <span aria-hidden="true" className="text-gray-200">/</span>
-            <button type="button" onClick={() => setExpanded(new Set())} className="rounded text-gray-500 hover:text-gray-950 focus-visible:outline-blue-500">{t("collapseAllChanges")}</button>
+            <button type="button" onClick={() => setExpanded(new Set())} className="rounded text-gray-500 hover:text-gray-950 focus-visible:outline-portal-500">{t("collapseAllChanges")}</button>
           </div>}
         </div>
-        {onUndoRevert && <div role="status" className="flex items-center justify-between gap-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
+        {onUndoRevert && <div role="status" className="flex items-center justify-between gap-3 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white">
           <span>{t("changeReverted")}</span>
-          <button type="button" onClick={onUndoRevert} className="rounded font-medium underline underline-offset-2 focus-visible:outline-blue-500">{t("undoRevert")}</button>
+          <button type="button" onClick={onUndoRevert} className="rounded font-semibold text-portal-300 underline underline-offset-2 focus-visible:outline-portal-500">{t("undoRevert")}</button>
         </div>}
         {changes.limitation && <p className="text-xs leading-5 text-gray-500">{changes.limitation}</p>}
         {([["overviewStep", changes.overview], ["scaleStep", changes.scale]] as const).map(([label, group]) => group.length > 0 && (
@@ -181,6 +181,6 @@ export default function ChangesPreview({ changes, document, onRevert, onUndoReve
           <ChangeRow entry={changes.releaseNotes} expanded={expanded} onToggle={onToggle} onRevert={revert} />
         </section>}
       </div>
-    </Panel>
+    </Card>
   );
 }

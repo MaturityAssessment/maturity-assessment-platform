@@ -5,7 +5,7 @@ import { acceptedValueLabel, type AcceptedValue } from "../model/questionBranchi
 import { inputClass, labelClass } from "./FormFields";
 
 const same = (a: AcceptedValue, b: AcceptedValue) => JSON.stringify(a) === JSON.stringify(b);
-export const branchingActionClass = "rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-40";
+export const branchingActionClass = "rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-portal-400 disabled:cursor-not-allowed disabled:opacity-40";
 
 export default function BranchingAcceptedAnswers({ parent, values, onChange }: {
   parent: ModelEditorQuestion; values: AcceptedValue[]; onChange: (values: AcceptedValue[]) => void;
@@ -32,7 +32,7 @@ export default function BranchingAcceptedAnswers({ parent, values, onChange }: {
     <legend className="text-xs font-semibold text-gray-700">{t("acceptedAnswers")}</legend>
     <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto">
       {options.map(option => <label key={JSON.stringify(option.value)} className="flex min-w-0 items-start gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-2 text-sm text-gray-800">
-        <input type="checkbox" checked={values.some(item => same(item, option.value))} onChange={() => toggle(option.value)} className="mt-0.5 rounded border-gray-300 text-blue-600" />
+        <input type="checkbox" checked={values.some(item => same(item, option.value))} onChange={() => toggle(option.value)} className="mt-0.5 rounded border-gray-300 text-portal-600" />
         <span className="min-w-0 [overflow-wrap:anywhere]">{option.label}</span>
       </label>)}
     </div>

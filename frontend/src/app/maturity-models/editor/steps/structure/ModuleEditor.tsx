@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { getModuleBadges } from "../../model/moduleBadges";
 import ModuleRelationshipsField from "./ModuleRelationshipsField";
-import { ArrowLeftIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
+import { EyeSlashIcon } from "@heroicons/react/24/outline";
 import type {
   ModelEditorDimension,
   ModelEditorModule,
@@ -31,11 +31,13 @@ export default function ModuleEditor({
   module,
   onSelect,
   commands,
+  initialTab,
 }: {
   dimension: ModelEditorDimension;
   module: ModelEditorModule;
   onSelect: (selection: Selection) => void;
   commands: StructureEditorCommands;
+  initialTab?: string;
 }) {
   const t = useTranslations("editor");
   const moduleIndex = dimension.modules.findIndex(
@@ -48,16 +50,9 @@ export default function ModuleEditor({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => onSelect({ type: "dimension", key: dimension.clientKey })}
-        className="mb-5 inline-flex max-w-full items-center gap-2 rounded text-sm font-medium text-gray-500 outline-none hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500"
-      >
-        <ArrowLeftIcon className="h-4 w-4 shrink-0" />
-        <span className="truncate">{t("backTo", { name: dimension.name || t("dimensionUntitled") })}</span>
-      </button>
       <ItemHeader
         kind="module"
+        crumbs={[{ label: dimension.name || t("dimensionUntitled"), onSelect: () => onSelect({ type: "dimension", key: dimension.clientKey }) }]}
         code={module.code}
         name={module.name}
         status={module.visible === false ? (
@@ -92,6 +87,7 @@ export default function ModuleEditor({
 
       <ElementEditorTabs
         kind="module"
+        initialTab={initialTab}
         tabs={[
           {
             id: "details",
@@ -104,7 +100,7 @@ export default function ModuleEditor({
                 />
                 <div className="grid gap-6 rounded-xl border border-gray-200 bg-white p-4 @lg:p-5 @2xl:grid-cols-2">
                   <label className={labelClass}>
-                    {t("name")} <span className="text-blue-600" aria-hidden="true">*</span>
+                    {t("name")} <span className="text-portal-600" aria-hidden="true">*</span>
                     <input
                       className={inputClass}
                       id={`module-${module.clientKey}-name`}
@@ -168,7 +164,7 @@ export default function ModuleEditor({
                         aria-checked={module.visible !== false}
                         aria-describedby={`module-${module.clientKey}-visibility-description`}
                         onClick={() => commands.toggleModuleVisibility(dimension.clientKey, module.clientKey)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 motion-reduce:transition-none ${module.visible !== false ? "bg-blue-600" : "bg-gray-300"}`}
+                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 focus-visible:ring-offset-2 motion-reduce:transition-none ${module.visible !== false ? "bg-portal-action" : "bg-gray-300"}`}
                       >
                         <span aria-hidden="true" className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none ${module.visible !== false ? "translate-x-6" : "translate-x-1"}`} />
                       </button>

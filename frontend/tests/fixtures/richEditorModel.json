@@ -1,0 +1,947 @@
+{
+  "name": "Parity fixture model",
+  "description": "Uses every feature of the maturity model editor.",
+  "changelogMarkdown": "## Version notes\n\n- Every editor feature in one model.",
+  "targetProfiles": {
+    "version": 1,
+    "rootQuestionId": "pq1",
+    "questions": [
+      {
+        "id": "pq1",
+        "text": "How large is the organisation?",
+        "options": [
+          {
+            "id": "pq1-a",
+            "label": "Small",
+            "destination": {
+              "type": "question",
+              "id": "pq2"
+            }
+          },
+          {
+            "id": "pq1-b",
+            "label": "Large",
+            "destination": {
+              "type": "profile",
+              "id": "large"
+            }
+          }
+        ]
+      },
+      {
+        "id": "pq2",
+        "text": "Does it share services?",
+        "options": [
+          {
+            "id": "pq2-a",
+            "label": "Yes",
+            "destination": {
+              "type": "profile",
+              "id": "shared"
+            }
+          },
+          {
+            "id": "pq2-b",
+            "label": "No",
+            "destination": {
+              "type": "none",
+              "id": null
+            }
+          }
+        ]
+      }
+    ],
+    "profiles": [
+      {
+        "id": "shared",
+        "name": "Small, shared services",
+        "description": "Shares services.",
+        "expectedLevel": 2,
+        "requirements": [
+          {
+            "elementType": "dimension",
+            "dimensionCode": "D1",
+            "moduleCode": null,
+            "minimumScore": 0.4
+          }
+        ]
+      },
+      {
+        "id": "large",
+        "name": "Large organisation",
+        "description": null,
+        "expectedLevel": null,
+        "requirements": [
+          {
+            "elementType": "module",
+            "dimensionCode": "D1",
+            "moduleCode": "M1",
+            "minimumScore": 0.6
+          },
+          {
+            "elementType": "dimension",
+            "dimensionCode": "D2",
+            "moduleCode": null,
+            "minimumScore": 0.5
+          }
+        ]
+      }
+    ]
+  },
+  "autoEvaluated": false,
+  "domainId": 1,
+  "aggregationRule": "WEIGHTED_AVERAGE",
+  "levels": [
+    {
+      "number": 1,
+      "name": "Initial",
+      "description": "Ad hoc."
+    },
+    {
+      "number": 2,
+      "name": "Managed",
+      "description": "Planned and tracked."
+    },
+    {
+      "number": 3,
+      "name": "Defined"
+    },
+    {
+      "number": 4,
+      "name": "Optimised",
+      "description": "Measured and improved."
+    }
+  ],
+  "dimensions": [
+    {
+      "code": "D1",
+      "name": "Governance",
+      "description": "Direction and control.",
+      "weight": 2,
+      "aggregationRule": "WEIGHTED_AVERAGE",
+      "mappingRules": [
+        {
+          "levelNumber": 1,
+          "minimumScore": 0
+        },
+        {
+          "levelNumber": 2,
+          "minimumScore": 0.3
+        },
+        {
+          "levelNumber": 3,
+          "minimumScore": 0.55
+        },
+        {
+          "levelNumber": 4,
+          "minimumScore": 0.85
+        }
+      ],
+      "minimumCoverage": 50,
+      "minimumIncludedCount": 25,
+      "childStateGatingRules": [
+        {
+          "quantifier": "no",
+          "state": "computed",
+          "effect": "withheld"
+        }
+      ],
+      "conditionalGatingRules": [
+        {
+          "version": 1,
+          "effect": "withheld",
+          "name": "Weak policy",
+          "description": "Policy must score.",
+          "when": {
+            "kind": "and",
+            "conditions": [
+              {
+                "kind": "children",
+                "quantifier": "any",
+                "selection": {
+                  "codes": [
+                    "D1.M1"
+                  ]
+                },
+                "where": {
+                  "kind": "and",
+                  "conditions": [
+                    {
+                      "kind": "comparison",
+                      "field": "score",
+                      "operator": "<",
+                      "right": {
+                        "kind": "literal",
+                        "value": 0.25
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "scoreLimits": [],
+      "modules": [
+        {
+          "code": "M1",
+          "name": "Policy",
+          "description": "Policy description.",
+          "weight": 2,
+          "aggregationRule": "WEIGHTED_AVERAGE",
+          "minimumCoverage": 40,
+          "minimumIncludedCount": 0,
+          "childStateGatingRules": [
+            {
+              "quantifier": "any",
+              "state": "withheld",
+              "effect": "flagForReview"
+            },
+            {
+              "quantifier": "every",
+              "state": "withheld",
+              "effect": "withheld"
+            }
+          ],
+          "conditionalGatingRules": [],
+          "scoreLimits": [
+            {
+              "kind": "both",
+              "value": 0.2,
+              "upperValue": 0.8,
+              "childStateRule": {
+                "quantifier": "any",
+                "state": "withheld",
+                "effect": "flagForReview"
+              },
+              "conditionalRule": null
+            }
+          ],
+          "visible": true,
+          "prerequisiteModuleCodes": [],
+          "coRequisiteModuleCodes": [],
+          "mutexModuleCodes": [],
+          "mandatoryBadge": true,
+          "reinforcesModuleCodes": [],
+          "substitutesModuleCodes": [],
+          "practices": [
+            {
+              "code": "P1",
+              "name": "All question types",
+              "description": "All question types description.",
+              "weight": 3,
+              "aggregationRule": "WEIGHTED_AVERAGE",
+              "minimumCoverage": 75,
+              "minimumIncludedCount": 50,
+              "childStateGatingRules": [],
+              "conditionalGatingRules": [
+                {
+                  "version": 1,
+                  "effect": "flagForReview",
+                  "when": {
+                    "kind": "and",
+                    "conditions": [
+                      {
+                        "kind": "children",
+                        "quantifier": "any",
+                        "selection": {
+                          "codes": [
+                            "D1.M1.P1.Q1"
+                          ]
+                        },
+                        "where": {
+                          "kind": "and",
+                          "conditions": [
+                            {
+                              "kind": "comparison",
+                              "field": "score",
+                              "operator": ">=",
+                              "right": {
+                                "kind": "literal",
+                                "value": 0.75
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "kind": "children",
+                        "quantifier": "every",
+                        "selection": {
+                          "codes": [
+                            "D1.M1.P1.Q3"
+                          ]
+                        },
+                        "where": {
+                          "kind": "and",
+                          "conditions": [
+                            {
+                              "kind": "comparison",
+                              "field": "score",
+                              "operator": "<",
+                              "right": {
+                                "kind": "literal",
+                                "value": 0.33
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "scoreLimits": [
+                {
+                  "kind": "ceiling",
+                  "value": 0.5,
+                  "upperValue": null,
+                  "childStateRule": null,
+                  "conditionalRule": {
+                    "version": 1,
+                    "effect": "flagForReview",
+                    "when": {
+                      "kind": "and",
+                      "conditions": [
+                        {
+                          "kind": "children",
+                          "quantifier": "any",
+                          "selection": {
+                            "codes": [
+                              "D1.M1.P1.Q1"
+                            ]
+                          },
+                          "where": {
+                            "kind": "and",
+                            "conditions": [
+                              {
+                                "kind": "comparison",
+                                "field": "score",
+                                "operator": ">=",
+                                "right": {
+                                  "kind": "literal",
+                                  "value": 0.75
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "kind": "children",
+                          "quantifier": "every",
+                          "selection": {
+                            "codes": [
+                              "D1.M1.P1.Q3"
+                            ]
+                          },
+                          "where": {
+                            "kind": "and",
+                            "conditions": [
+                              {
+                                "kind": "comparison",
+                                "field": "score",
+                                "operator": "<",
+                                "right": {
+                                  "kind": "literal",
+                                  "value": 0.33
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "requiresEvidence": true,
+              "evidenceRequirements": [
+                {
+                  "code": "EV1",
+                  "name": "Signed policy",
+                  "instructions": "Upload the signed policy.",
+                  "required": true,
+                  "format": "FILE",
+                  "frequency": "yearly",
+                  "maxAgeDays": 365,
+                  "questionCodes": null
+                },
+                {
+                  "code": "EV2",
+                  "name": "Publication link",
+                  "instructions": "Link to the published page.",
+                  "required": false,
+                  "format": "URL",
+                  "frequency": "adhoc",
+                  "maxAgeDays": null,
+                  "questionCodes": [
+                    "Q3"
+                  ]
+                }
+              ],
+              "questions": [
+                {
+                  "code": "Q1",
+                  "weight": 2,
+                  "text": "Is there a policy?",
+                  "type": "boolean",
+                  "help": "How to answer Q1.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                },
+                {
+                  "code": "Q2",
+                  "weight": 1,
+                  "text": "How mature is the policy?",
+                  "type": "likert",
+                  "help": "How to answer Q2.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 7,
+                  "scaleMinLabel": "None",
+                  "scaleMaxLabel": "Full",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true,
+                  "branchingRule": {
+                    "version": 1,
+                    "when": {
+                      "kind": "parent",
+                      "code": "Q1",
+                      "predicate": {
+                        "kind": "in",
+                        "values": [
+                          true
+                        ]
+                      }
+                    }
+                  },
+                  "hiddenScore": 0
+                },
+                {
+                  "code": "Q3",
+                  "weight": 1,
+                  "text": "Which option fits best?",
+                  "type": "multiple_choice",
+                  "help": "How to answer Q3.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": true,
+                  "notApplicableScore": 0.5,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true,
+                  "choices": [
+                    {
+                      "id": "q3-a",
+                      "label": "Not started",
+                      "score": 0
+                    },
+                    {
+                      "id": "q3-b",
+                      "label": "In progress",
+                      "score": 0.5
+                    },
+                    {
+                      "id": "q3-c",
+                      "label": "Done",
+                      "score": 1
+                    }
+                  ]
+                },
+                {
+                  "code": "Q4",
+                  "weight": 0,
+                  "text": "Which practices are in place?",
+                  "type": "multiple_selection",
+                  "help": "How to answer Q4.",
+                  "required": false,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true,
+                  "choices": [
+                    {
+                      "id": "q4-a",
+                      "label": "Training",
+                      "score": 0,
+                      "rawValue": 2
+                    },
+                    {
+                      "id": "q4-b",
+                      "label": "Audit",
+                      "score": 0,
+                      "rawValue": 3
+                    },
+                    {
+                      "id": "q4-c",
+                      "label": "None of the above",
+                      "score": 0,
+                      "rawValue": 0
+                    }
+                  ],
+                  "branchingRule": {
+                    "version": 1,
+                    "when": {
+                      "kind": "and",
+                      "conditions": [
+                        {
+                          "kind": "parent",
+                          "code": "Q3",
+                          "predicate": {
+                            "kind": "in",
+                            "values": [
+                              "q3-b",
+                              "q3-c"
+                            ]
+                          }
+                        },
+                        {
+                          "kind": "parent",
+                          "code": "Q1",
+                          "predicate": {
+                            "kind": "answered"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "code": "Q5",
+                  "weight": 1,
+                  "text": "How many staff were trained?",
+                  "type": "numeric",
+                  "help": "How to answer Q5.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 50,
+                  "rangeHighValueIsMaximum": true
+                },
+                {
+                  "code": "Q6",
+                  "weight": 1,
+                  "text": "What share of records is classified?",
+                  "type": "percentage",
+                  "help": "How to answer Q6.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": false
+                },
+                {
+                  "code": "Q7",
+                  "weight": 1,
+                  "text": "Describe the review process.",
+                  "type": "open_answer",
+                  "help": "How to answer Q7.",
+                  "required": false,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                }
+              ]
+            },
+            {
+              "code": "P2",
+              "name": "Minimum practice",
+              "description": "Minimum practice description.",
+              "weight": 1,
+              "aggregationRule": "MINIMUM",
+              "minimumCoverage": 0,
+              "minimumIncludedCount": 0,
+              "childStateGatingRules": [],
+              "conditionalGatingRules": [],
+              "scoreLimits": [],
+              "requiresEvidence": false,
+              "evidenceRequirements": [],
+              "questions": [
+                {
+                  "code": "Q1",
+                  "weight": 1,
+                  "text": "First check?",
+                  "type": "boolean",
+                  "help": "How to answer Q1.",
+                  "required": true,
+                  "booleanCorrectAnswer": false,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                },
+                {
+                  "code": "Q2",
+                  "weight": 1,
+                  "text": "Second check?",
+                  "type": "likert",
+                  "help": "How to answer Q2.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 4,
+                  "scaleMinLabel": "Low",
+                  "scaleMaxLabel": "High",
+                  "scaleHighPointIsMaximum": false,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "M2",
+          "name": "Planning",
+          "description": "Planning description.",
+          "weight": 1,
+          "aggregationRule": "AVERAGE",
+          "minimumCoverage": 0,
+          "minimumIncludedCount": 0,
+          "childStateGatingRules": [],
+          "conditionalGatingRules": [],
+          "scoreLimits": [],
+          "visible": true,
+          "prerequisiteModuleCodes": [
+            "M1"
+          ],
+          "coRequisiteModuleCodes": [
+            "M3"
+          ],
+          "mutexModuleCodes": [],
+          "mandatoryBadge": false,
+          "reinforcesModuleCodes": [
+            "M1"
+          ],
+          "substitutesModuleCodes": [],
+          "practices": [
+            {
+              "code": "P1",
+              "name": "Maximum practice",
+              "description": "",
+              "weight": 1,
+              "aggregationRule": "MAXIMUM",
+              "minimumCoverage": 0,
+              "minimumIncludedCount": 0,
+              "childStateGatingRules": [],
+              "conditionalGatingRules": [],
+              "scoreLimits": [],
+              "requiresEvidence": false,
+              "evidenceRequirements": [],
+              "questions": [
+                {
+                  "code": "Q1",
+                  "weight": 1,
+                  "text": "Any evidence?",
+                  "type": "boolean",
+                  "help": "How to answer Q1.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "M3",
+          "name": "Resources",
+          "description": "Resources description.",
+          "weight": 1,
+          "aggregationRule": "MEDIAN",
+          "minimumCoverage": 0,
+          "minimumIncludedCount": 0,
+          "childStateGatingRules": [],
+          "conditionalGatingRules": [],
+          "scoreLimits": [],
+          "visible": true,
+          "prerequisiteModuleCodes": [],
+          "coRequisiteModuleCodes": [
+            "M2"
+          ],
+          "mutexModuleCodes": [
+            "M4"
+          ],
+          "mandatoryBadge": false,
+          "reinforcesModuleCodes": [],
+          "substitutesModuleCodes": [
+            "M4"
+          ],
+          "practices": [
+            {
+              "code": "P1",
+              "name": "Median practice",
+              "description": "Median practice description.",
+              "weight": 1,
+              "aggregationRule": "MEDIAN",
+              "minimumCoverage": 0,
+              "minimumIncludedCount": 0,
+              "childStateGatingRules": [],
+              "conditionalGatingRules": [],
+              "scoreLimits": [],
+              "requiresEvidence": false,
+              "evidenceRequirements": [],
+              "questions": [
+                {
+                  "code": "Q1",
+                  "weight": 1,
+                  "text": "Coverage?",
+                  "type": "percentage",
+                  "help": "How to answer Q1.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                },
+                {
+                  "code": "Q2",
+                  "weight": 1,
+                  "text": "Count?",
+                  "type": "numeric",
+                  "help": "How to answer Q2.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 1,
+                  "rangeMax": 10,
+                  "rangeHighValueIsMaximum": true
+                },
+                {
+                  "code": "Q3",
+                  "weight": 1,
+                  "text": "Agreement?",
+                  "type": "likert",
+                  "help": "How to answer Q3.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "M4",
+          "name": "Outsourced resources",
+          "description": "Outsourced resources description.",
+          "weight": 1,
+          "aggregationRule": "SUM",
+          "minimumCoverage": 0,
+          "minimumIncludedCount": 0,
+          "childStateGatingRules": [],
+          "conditionalGatingRules": [],
+          "scoreLimits": [],
+          "visible": false,
+          "prerequisiteModuleCodes": [],
+          "coRequisiteModuleCodes": [],
+          "mutexModuleCodes": [
+            "M3"
+          ],
+          "mandatoryBadge": false,
+          "reinforcesModuleCodes": [],
+          "substitutesModuleCodes": [],
+          "practices": [
+            {
+              "code": "P1",
+              "name": "Sum practice",
+              "description": "Sum practice description.",
+              "weight": 1,
+              "aggregationRule": "SUM",
+              "minimumCoverage": 0,
+              "minimumIncludedCount": 0,
+              "childStateGatingRules": [],
+              "conditionalGatingRules": [],
+              "scoreLimits": [],
+              "requiresEvidence": false,
+              "evidenceRequirements": [],
+              "questions": [
+                {
+                  "code": "Q1",
+                  "weight": 1,
+                  "text": "Done?",
+                  "type": "boolean",
+                  "help": "How to answer Q1.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "D2",
+      "name": "Operations",
+      "weight": 1,
+      "aggregationRule": "MEDIAN",
+      "mappingRules": [
+        {
+          "levelNumber": 1,
+          "minimumScore": 0
+        },
+        {
+          "levelNumber": 2,
+          "minimumScore": 0.2
+        },
+        {
+          "levelNumber": 3,
+          "minimumScore": 0.5
+        },
+        {
+          "levelNumber": 4,
+          "minimumScore": 0.7
+        }
+      ],
+      "minimumCoverage": 0,
+      "minimumIncludedCount": 0,
+      "childStateGatingRules": [],
+      "conditionalGatingRules": [],
+      "scoreLimits": [],
+      "modules": [
+        {
+          "code": "M1",
+          "name": "Daily work",
+          "description": "Daily work description.",
+          "weight": 1,
+          "aggregationRule": "MINIMUM",
+          "minimumCoverage": 0,
+          "minimumIncludedCount": 0,
+          "childStateGatingRules": [],
+          "conditionalGatingRules": [],
+          "scoreLimits": [],
+          "visible": true,
+          "prerequisiteModuleCodes": [],
+          "coRequisiteModuleCodes": [],
+          "mutexModuleCodes": [],
+          "mandatoryBadge": false,
+          "reinforcesModuleCodes": [],
+          "substitutesModuleCodes": [],
+          "practices": [
+            {
+              "code": "P1",
+              "name": "Average practice",
+              "description": "Average practice description.",
+              "weight": 1,
+              "aggregationRule": "AVERAGE",
+              "minimumCoverage": 0,
+              "minimumIncludedCount": 0,
+              "childStateGatingRules": [],
+              "conditionalGatingRules": [],
+              "scoreLimits": [],
+              "requiresEvidence": false,
+              "evidenceRequirements": [],
+              "questions": [
+                {
+                  "code": "Q1",
+                  "weight": 1,
+                  "text": "Done?",
+                  "type": "boolean",
+                  "help": "How to answer Q1.",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

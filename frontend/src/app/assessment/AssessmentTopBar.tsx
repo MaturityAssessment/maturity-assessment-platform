@@ -149,10 +149,20 @@ export default function AssessmentTopBar({
   );
 }
 
-export function AssessmentBarTab({ id, label, count, active, onSelect }: {
+const tabCountTone = {
+  neutral: "bg-white/20 text-white",
+  warning: "bg-amber-200 text-amber-950",
+  error: "bg-red-300 text-red-950",
+};
+
+export function AssessmentBarTab({ id, label, count, countLabel, countTone = "neutral", title, active, onSelect }: {
   id: string;
   label: string;
   count?: number;
+  /** Read instead of the bare number, such as "3 issues". */
+  countLabel?: string;
+  countTone?: keyof typeof tabCountTone;
+  title?: string;
   active: boolean;
   onSelect: () => void;
 }) {
@@ -163,6 +173,7 @@ export function AssessmentBarTab({ id, label, count, active, onSelect }: {
       id={`assessment-tab-${id}`}
       aria-controls={`assessment-panel-${id}`}
       aria-selected={active}
+      title={title}
       onClick={onSelect}
       className={cn(
         "inline-flex h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-3 text-sm font-semibold transition focus:outline-none focus-visible:bg-white/10 lg:h-[60px] lg:flex-none",
@@ -171,7 +182,7 @@ export function AssessmentBarTab({ id, label, count, active, onSelect }: {
     >
       {label}
       {count !== undefined && count > 0 && (
-        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-white/20 px-1.5 text-[11px] font-bold tabular-nums">
+        <span aria-label={countLabel} className={cn("inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums", tabCountTone[countTone])}>
           {count}
         </span>
       )}

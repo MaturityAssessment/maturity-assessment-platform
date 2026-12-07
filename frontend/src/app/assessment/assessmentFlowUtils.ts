@@ -272,33 +272,47 @@ export function pruneDisabledQuestionData(
   practiceSteps: AssessmentPracticeStep[],
   formData: AssessmentData
 ) {
+  return pruneDisabledData(practiceSteps.map(step => ({
+    questions: step.practice.questions,
+    fieldName: question => getFieldName(step, question),
+  })), formData);
+}
+
+/** Shared by the questionnaire and draft preview, which use different response field names. */
+export function pruneDisabledPracticeData<T>(
+  questions: Question[],
+  formData: Record<string, T>,
+  fieldName: (question: Question) => string
+) {
+  return pruneDisabledData([{ questions, fieldName }], formData);
+}
+
+/** Copy the response record once, and resolve dependencies within each practice's scope. */
+function pruneDisabledData<T>(
+  groups: { questions: Question[]; fieldName: (question: Question) => string }[],
+  formData: Record<string, T>
+) {
   const removedFields = new Set<string>();
-  const nextFormData: AssessmentData = { ...formData };
+  const nextFormData = { ...formData };
   let removedInPass = true;
 
   while (removedInPass) {
     removedInPass = false;
+    groups.forEach(({ questions, fieldName }) => {
+      const visibility = resolveQuestionVisibility(questions, question => nextFormData[fieldName(question)]);
 
-    practiceSteps.forEach((step) => {
-      step.practice.questions.forEach((question) => {
+      questions.forEach((question) => {
+        if (!question.id || visibility.get(question) === true) return;
+
+        const field = fieldName(question);
+        removedFields.add(field);
         if (
-          !question.id ||
-          !isDependentQuestionDisabled(step, question, nextFormData)
-        ) {
-          return;
-        }
+          !isAnswered(nextFormData[field]) &&
+          !isAnswered(nextFormData[`${field}_justification`])
+        ) return;
 
-        const fieldName = getFieldName(step, question);
-        removedFields.add(fieldName);
-        if (
-          !isAnswered(nextFormData[fieldName]) &&
-          !isAnswered(nextFormData[`${fieldName}_justification`])
-        ) {
-          return;
-        }
-
-        delete nextFormData[fieldName];
-        delete nextFormData[`${fieldName}_justification`];
+        delete nextFormData[field];
+        delete nextFormData[`${field}_justification`];
         removedInPass = true;
       });
     });

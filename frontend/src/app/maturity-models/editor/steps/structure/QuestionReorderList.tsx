@@ -25,6 +25,7 @@ import ChildWeightField from "../../components/ChildWeightField";
 export default function QuestionReorderList({
   questions,
   issues = [],
+  selectedKey,
   onReorder,
   onSelect,
   onDelete,
@@ -32,6 +33,8 @@ export default function QuestionReorderList({
 }: {
   questions: ModelEditorQuestion[];
   issues?: EditorIssue[];
+  /** The question open in the side sheet. */
+  selectedKey?: string;
   onSelect: (questionKey: string) => void;
   onReorder: (activeKey: string, overKey: string) => void;
   onDelete: (question: ModelEditorQuestion) => void;
@@ -70,6 +73,7 @@ export default function QuestionReorderList({
             <SortableQuestionOrderItem
               key={question.clientKey}
               question={question}
+              selected={question.clientKey === selectedKey}
               dependencyText={branchingSummary(editableBranching(question, questions), questions, t, value => format.number(value, { maximumFractionDigits: 8 }))}
               issues={issues.filter((issue) => issue.questionKey === question.clientKey)}
               questionIndex={questionIndex}
@@ -91,6 +95,7 @@ export default function QuestionReorderList({
 
 function SortableQuestionOrderItem({
   question,
+  selected,
   dependencyText,
   issues,
   questionIndex,
@@ -101,6 +106,7 @@ function SortableQuestionOrderItem({
   onWeightChange,
 }: {
   question: ModelEditorQuestion;
+  selected: boolean;
   dependencyText: string;
   issues: EditorIssue[];
   questionIndex: number;
@@ -129,12 +135,12 @@ function SortableQuestionOrderItem({
         transition,
         zIndex: isDragging ? 20 : undefined,
       }}
-      className={`group relative grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 px-4 py-4 transition motion-reduce:transition-none first:rounded-t-xl last:rounded-b-xl ${onWeightChange ? "@lg:grid-cols-[2rem_minmax(0,1fr)_5rem_2rem]" : "@lg:grid-cols-[2rem_minmax(0,1fr)_2rem]"} ${isDragging ? "z-20 bg-blue-50 shadow-lg" : "bg-white hover:bg-gray-50/70"}`}
+      className={`group relative grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 px-4 py-4 transition motion-reduce:transition-none first:rounded-t-xl last:rounded-b-xl ${onWeightChange ? "@lg:grid-cols-[2rem_minmax(0,1fr)_5rem_2rem]" : "@lg:grid-cols-[2rem_minmax(0,1fr)_2rem]"} ${isDragging ? "z-20 bg-portal-50 shadow-lg" : selected ? "bg-portal-50 shadow-[inset_3px_0_0_rgb(var(--portal-600))]" : "bg-white hover:bg-slate-50"}`}
     >
       <div className="col-start-1 row-start-1 flex flex-col items-center">
         <button type="button" disabled={questionIndex === 0} onClick={() => onMove(-1)}
           aria-label={t("moveQuestionUp", { number: questionIndex + 1 })} title={t("moveUp")}
-          className="flex h-6 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-20">
+          className="flex h-6 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-portal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 disabled:cursor-not-allowed disabled:opacity-20">
           <ChevronUpIcon aria-hidden="true" className="h-3.5 w-3.5" />
         </button>
         <button
@@ -142,7 +148,7 @@ function SortableQuestionOrderItem({
           type="button"
           aria-label={t("dragQuestion", { number: questionIndex + 1 })}
           title={t("dragNumber")}
-          className="flex h-6 w-8 cursor-grab touch-none items-center justify-center rounded text-sm font-medium tabular-nums text-gray-500 outline-none hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 active:cursor-grabbing"
+          className="flex h-6 w-8 cursor-grab touch-none items-center justify-center rounded text-sm font-medium tabular-nums text-gray-500 outline-none hover:bg-portal-50 hover:text-portal-700 focus-visible:ring-2 focus-visible:ring-portal-400 active:cursor-grabbing"
           {...attributes}
           {...listeners}
         aria-roledescription={t("draggableElement")}
@@ -151,7 +157,7 @@ function SortableQuestionOrderItem({
         </button>
         <button type="button" disabled={questionIndex === questionCount - 1} onClick={() => onMove(1)}
           aria-label={t("moveQuestionDown", { number: questionIndex + 1 })} title={t("moveDown")}
-          className="flex h-6 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-20">
+          className="flex h-6 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-portal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 disabled:cursor-not-allowed disabled:opacity-20">
           <ChevronDownIcon aria-hidden="true" className="h-3.5 w-3.5" />
         </button>
       </div>
@@ -159,11 +165,13 @@ function SortableQuestionOrderItem({
         type="button"
         onClick={onSelect}
         aria-haspopup="dialog"
+        aria-expanded={selected}
+        data-question-key={question.clientKey}
         aria-label={t("editQuestionNamed", { number: questionIndex + 1, name: question.text || t("questionUntitled") })}
-        className="group/question col-start-2 row-start-1 flex min-w-0 items-center gap-3 rounded-lg px-1 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="group/question col-start-2 row-start-1 flex min-w-0 items-center gap-3 rounded-lg px-1 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-portal-400"
       >
         <span className="min-w-0 flex-1">
-          <span title={question.text || t("questionUntitled")} className="block truncate text-sm font-medium leading-6 text-gray-900 group-hover/question:text-blue-700">
+          <span title={question.text || t("questionUntitled")} className="block truncate text-sm font-medium leading-6 text-gray-900 group-hover/question:text-portal-800">
             {question.text || t("questionUntitled")}
           </span>
           <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-5 text-gray-500">
@@ -186,7 +194,7 @@ function SortableQuestionOrderItem({
             </span>
           )}
         </span>
-        <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-gray-400 group-hover/question:text-blue-600">
+        <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-gray-400 group-hover/question:text-portal-700">
           <ChevronRightIcon aria-hidden="true" className="h-4 w-4" />
         </span>
       </button>
@@ -202,7 +210,7 @@ function SortableQuestionOrderItem({
       )}
       <button type="button" disabled={questionCount <= 1} onClick={onDelete}
         aria-label={t("deleteQuestionNumber", { number: questionIndex + 1 })} title={t("deleteQuestion")}
-        className={`col-start-2 row-start-2 justify-self-end rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-25 ${onWeightChange ? "@lg:col-start-4" : "@lg:col-start-3"} @lg:row-start-1`}>
+        className={`col-start-2 row-start-2 justify-self-end rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 disabled:cursor-not-allowed disabled:opacity-25 ${onWeightChange ? "@lg:col-start-4" : "@lg:col-start-3"} @lg:row-start-1`}>
         <TrashIcon aria-hidden="true" className="h-4 w-4" />
       </button>
     </div>

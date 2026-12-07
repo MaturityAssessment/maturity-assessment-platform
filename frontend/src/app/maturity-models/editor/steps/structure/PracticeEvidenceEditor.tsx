@@ -44,7 +44,7 @@ export default function PracticeEvidenceEditor({ requirements, questions = [], o
           <legend className="mb-2 text-xs font-semibold text-slate-700">{t("evidenceQuestionsHelp")}</legend>
           <div className="max-h-60 space-y-2 overflow-y-auto">
             {questions.map(question => <label key={question.clientKey} className="flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-sm text-slate-700">
-              <input type="checkbox" className="mt-0.5 rounded border-gray-300 text-blue-600"
+              <input type="checkbox" className="mt-0.5 rounded border-gray-300 text-portal-600"
                 checked={item.questionCodes!.some(code => code.toLowerCase() === question.code.toLowerCase())}
                 onChange={event => update(index, { questionCodes: event.target.checked ? [...item.questionCodes!, question.code]
                   : item.questionCodes!.filter(code => code.toLowerCase() !== question.code.toLowerCase()) })} />

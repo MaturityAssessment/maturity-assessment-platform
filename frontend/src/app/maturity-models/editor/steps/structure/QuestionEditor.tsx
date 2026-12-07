@@ -1,7 +1,9 @@
 import { useTranslations } from "next-intl";
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle, Description } from "@headlessui/react";
-import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
-import { XMarkIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { FocusTrap, FocusTrapFeatures, Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
+import { ChevronLeft, ChevronRight, Trash2, X } from "lucide-react";
+import { QuestionSheetSlot } from "./questionSheetSlot";
 import type {
   ModelEditorPractice,
   ModelEditorQuestion,
@@ -29,9 +31,17 @@ export default function QuestionEditor({
   onChange,
   onClose,
   onDelete,
+  onPrevious,
+  onNext,
   initialSection = "details",
+  focusField,
 }: {
+  /** Opens the question before or after; missing at either end. */
+  onPrevious?: () => void;
+  onNext?: () => void;
   initialSection?: "details" | "dependencies";
+  /** A Review issue's field, focused once the sheet is mounted. */
+  focusField?: string;
   issues?: import("../../model/editorTypes").EditorIssue[];
   question: ModelEditorQuestion;
   questionIndex: number;
@@ -42,41 +52,80 @@ export default function QuestionEditor({
   onDelete: () => void;
 }) {
   const t = useTranslations("editor");
-  return (
-    <Dialog open onClose={onClose} className="relative z-50">
-      <DialogBackdrop className="fixed inset-0 bg-gray-950/40" />
-      <div className="fixed inset-0 overflow-y-auto p-4 sm:p-6">
-        <div className="flex min-h-full items-center justify-center">
-          <DialogPanel className="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-xl">
-            <div className="flex items-start justify-between gap-4 border-b border-gray-200 p-5 sm:p-6">
-              <div>
-                <DialogTitle className="text-xl font-semibold text-gray-950">{t("editQuestionNumber", { number: questionIndex + 1 })}</DialogTitle>
-                <Description className="mt-1 text-sm text-gray-500">{t("questionDraftHelp")}</Description>
-              </div>
-              <button type="button" onClick={onClose} aria-label={t("closeQuestion")}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500">
-                <XMarkIcon className="h-5 w-5" />
+  const slot = useContext(QuestionSheetSlot);
+  const titleId = useId();
+  const sheetRef = useRef<HTMLElement>(null);
+  const initialFocus = useRef<HTMLElement | null>(null);
+  const [fullScreen, setFullScreen] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 639px)");
+    const change = () => setFullScreen(query.matches);
+    change();
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, []);
+  useLayoutEffect(() => {
+    const defaultField = `question-${question.clientKey}-${initialSection === "dependencies" ? "dependency" : "text"}`;
+    initialFocus.current = document.getElementById(focusField ?? defaultField) ?? sheetRef.current;
+    initialFocus.current?.focus();
+  }, [question.clientKey, initialSection, focusField, slot]);
+  const branching = Boolean(question.branchingRule || question.dependsOnQuestionCode);
+  const iconButton = "grid size-8 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 disabled:opacity-30 disabled:hover:bg-transparent";
+  const sheet = (
+    <FocusTrap
+      as="section"
+      ref={sheetRef}
+      initialFocus={initialFocus}
+      initialFocusFallback={sheetRef}
+      features={FocusTrapFeatures.InitialFocus | FocusTrapFeatures.RestoreFocus | (fullScreen ? FocusTrapFeatures.TabLock : FocusTrapFeatures.None)}
+      role="dialog"
+      aria-modal={fullScreen}
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !event.defaultPrevented) {
+          event.stopPropagation();
+          onClose();
+        }
+      }}
+      className="fixed inset-0 z-40 flex min-h-0 flex-col bg-white sm:left-auto sm:w-[32.5rem] sm:border-l sm:border-slate-200 sm:shadow-2xl xl:static xl:z-auto xl:shrink-0 xl:shadow-[-8px_0_24px_rgba(15,23,42,0.06)]"
+    >
+            <div className="flex shrink-0 items-center gap-1.5 px-4 pb-2 pt-3.5 sm:pl-5">
+              <span aria-hidden="true" className="grid size-[26px] shrink-0 place-items-center rounded-full bg-portal-700 text-xs font-bold text-white">{questionIndex + 1}</span>
+              <h2 id={titleId} className="ml-1 min-w-0 flex-1 truncate text-base font-bold text-slate-900">
+                {t("questionOf", { number: questionIndex + 1, count: practice.questions.length })}
+              </h2>
+              <button type="button" onClick={onPrevious} disabled={!onPrevious} aria-label={t("previousQuestion")} title={t("previousQuestion")} className={iconButton}>
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={onNext} disabled={!onNext} aria-label={t("nextQuestion")} title={t("nextQuestion")} className={iconButton}>
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={onClose} aria-label={t("closeQuestion")} title={t("closeQuestion")} className={iconButton}>
+                <X className="size-4" aria-hidden="true" />
               </button>
             </div>
-            <TabGroup defaultIndex={initialSection === "dependencies" ? 1 : 0}>
-              <TabList aria-label={t("questionSettings")} className="flex gap-5 border-b border-gray-200 px-5 sm:px-6">
-                {["details", "dependencies"].map(id => <Tab key={id}
-                  className="border-b-2 border-transparent py-3 text-sm font-medium text-gray-500 outline-none hover:text-gray-950 focus-visible:ring-2 focus-visible:ring-blue-500 data-[selected]:border-blue-600 data-[selected]:text-blue-700">{id === "details" ? t("questionDetails") : t("dependenciesTab")}</Tab>)}
+            <TabGroup defaultIndex={initialSection === "dependencies" ? 1 : 0} className="flex min-h-0 flex-1 flex-col">
+              <TabList aria-label={t("questionSettings")} className="flex shrink-0 gap-6 border-b border-slate-200 px-4 sm:px-5">
+                {(["details", "dependencies"] as const).map(id => <Tab key={id}
+                  className="group inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-slate-600 outline-none hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-portal-400 data-[selected]:text-portal-800 data-[selected]:shadow-[inset_0_-2px_0_rgb(var(--portal-700))]">
+                  {id === "details" ? t("questionTab") : t("showOnlyWhen")}
+                  {id === "dependencies" && branching && <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-portal-50 px-1.5 text-[11px] font-bold text-portal-800">1</span>}
+                </Tab>)}
               </TabList>
-              <TabPanels>
-              <TabPanel className="grid gap-5 p-5 sm:p-6 md:grid-cols-2">
+              <TabPanels className="min-h-0 flex-1 overflow-y-auto">
+              <TabPanel className="grid gap-4 p-4 outline-none sm:grid-cols-2 sm:p-5">
             {issues.length > 0 && (
-              <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 md:col-span-2">
+              <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">
                 <p className="font-semibold">{t("questionAttention")}</p>
                 <ul className="mt-1 list-disc pl-5">{issues.map((issue) => <li key={issue.id}>{issue.message}</li>)}</ul>
               </div>
             )}
-            <label className={`${labelClass} md:col-span-2`}>
+            <label className={`${labelClass} sm:col-span-2`}>
               {t("questionText")}
               <textarea
                 id={`question-${question.clientKey}-text`}
                 rows={3}
-                autoFocus
                 aria-required="true"
                 className={inputClass}
                 value={question.text}
@@ -137,7 +186,7 @@ export default function QuestionEditor({
               maxLevel={maxLevel}
               onChange={onChange}
             />
-            <label className={`${labelClass} md:col-span-2`}>
+            <label className={`${labelClass} sm:col-span-2`}>
               {t("guidance")}
               <textarea
                 id={`question-${question.clientKey}-help`}
@@ -155,19 +204,19 @@ export default function QuestionEditor({
               maxLevel={maxLevel}
               onChange={onChange}
             />
-              <div className="flex flex-wrap gap-5 md:col-span-2">
-                <label className="flex items-center gap-2 text-sm text-gray-700">
+              <div className="flex flex-wrap gap-5 sm:col-span-2">
+                <label className="flex items-center gap-2 text-sm text-slate-700">
                   <input
                     type="checkbox"
                     checked={question.required}
                     onChange={(event) =>
                       onChange({ ...question, required: event.target.checked })
                     }
-                    className="rounded border-gray-300 text-blue-600"
+                    className="rounded border-slate-300 text-portal-700 focus:ring-portal-400"
                   />
                   {t("requiredAnswer")}
                 </label>
-                <label className="flex items-center gap-2 text-sm text-gray-700">
+                <label className="flex items-center gap-2 text-sm text-slate-700">
                   <input
                     type="checkbox"
                     checked={question.allowNotApplicable ?? false}
@@ -175,7 +224,7 @@ export default function QuestionEditor({
                       ...question,
                       allowNotApplicable: event.target.checked,
                     })}
-                    className="rounded border-gray-300 text-blue-600"
+                    className="rounded border-slate-300 text-portal-700 focus:ring-portal-400"
                   />
                   {t("allowNa")}
                 </label>
@@ -201,22 +250,22 @@ export default function QuestionEditor({
                 </label>
               )}
               </TabPanel>
-              <TabPanel className="p-5 sm:p-6">
+              <TabPanel className="p-4 outline-none sm:p-5">
                 <QuestionDependencyField question={question} practice={practice} onChange={onChange} />
               </TabPanel>
               </TabPanels>
             </TabGroup>
-            <div className="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-5 py-4 sm:px-6">
+            <div className="flex shrink-0 items-center gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
               <button type="button" onClick={onDelete} disabled={practice.questions.length <= 1}
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-30">
-                <TrashIcon className="h-4 w-4" /> {t("deleteQuestion")}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-30">
+                <Trash2 className="size-4" aria-hidden="true" /> {t("deleteQuestion")}
               </button>
+              <span className="hidden min-w-0 flex-1 text-right text-xs text-slate-500 sm:block">{t("questionDraftShort")}</span>
+              <span className="flex-1 sm:hidden" />
               <button type="button" onClick={onClose}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">{t("done")}</button>
+                className="inline-flex h-9 items-center rounded-lg bg-portal-action px-4 text-sm font-semibold text-white hover:bg-portal-action-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 focus-visible:ring-offset-2">{t("done")}</button>
             </div>
-          </DialogPanel>
-        </div>
-      </div>
-    </Dialog>
+    </FocusTrap>
   );
+  return slot ? createPortal(sheet, slot) : sheet;
 }

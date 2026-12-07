@@ -146,7 +146,7 @@ export default function QuestionTypeFields({
                 },
               ])
             }
-            className="text-sm font-medium text-blue-600 disabled:opacity-40"
+            className="text-sm font-medium text-portal-600 disabled:opacity-40"
           >
             {t("addOption")}
           </button>

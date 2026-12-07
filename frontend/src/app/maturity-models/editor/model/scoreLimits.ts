@@ -43,3 +43,9 @@ export function scoreLimitIssues(owner: LimitOwner, t: EditorRuleTranslator): st
   });
   return issues;
 }
+
+/** The valid limits that apply when one of the owner's flag rules matches. */
+export function linkedScoreLimits(owner: LimitOwner, rule: ChildStateGatingRule | ConditionalGatingRule, kind: "state" | "conditional"): ScoreLimit[] {
+  return (owner.scoreLimits ?? []).filter(limit => scoreLimitLinked(limit, owner)
+    && canonical(kind === "state" ? limit.childStateRule : limit.conditionalRule) === canonical(rule));
+}

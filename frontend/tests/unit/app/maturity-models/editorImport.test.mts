@@ -20,7 +20,8 @@ import { EDITOR_STEPS } from "../../../../src/app/maturity-models/editor/model/e
 import type { MaturityModelEditorImportResponse } from "../../../../src/api/types.ts";
 
 const require = createRequire(import.meta.url);
-const editorTranslator = createTranslator({ locale: "en", messages: JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8")), namespace: "editor" });
+const englishMessages = JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
+const editorTranslator = createTranslator({ locale: "en", messages: englishMessages, namespace: "editor" });
 
 function completeDocument() {
   const document = createEmptyDocument();
@@ -176,7 +177,7 @@ function hookHarness(editing: boolean, dirty: boolean, confirm = true) {
   const requests: any[] = [], confirmations: string[] = []; const refs: any[] = []; let refCursor = 0;
   let payload = response(); let failure: any; let pending: Promise<void> | undefined; let release: (() => void) | undefined;
   const mocks: Record<string, any> = {
-    "next-intl": { useTranslations: () => editorTranslator, useFormatter: () => ({ number: String }) },
+    "next-intl": { useTranslations: (namespace = "editor") => namespace === "editor" ? editorTranslator : createTranslator({ locale: "en", messages: englishMessages, namespace }), useFormatter: () => ({ number: String }) },
     react: { useCallback: (fn: any) => fn, useEffect: () => {}, useMemo: (fn: any) => fn(), useState: () => [[], () => {}],
       useRef: (initial: any) => refs[refCursor++] ?? (refs[refCursor - 1] = { current: initial }),
       useReducer: () => [state, (action: any) => { state = editorReducer(state, action) as typeof state; }] },
@@ -252,14 +253,33 @@ test("in-flight imports cannot overlap and invalid file extensions never reach t
   } finally { h.dispose(); }
 });
 
+// Just enough of useState to render a component again after its handlers ran.
+const hooks = { slots: [] as unknown[], index: 0 };
+function useHookState(initial: unknown) {
+  const slot = hooks.index++;
+  if (!(slot in hooks.slots)) hooks.slots[slot] = typeof initial === "function" ? (initial as () => unknown)() : initial;
+  return [hooks.slots[slot], (next: unknown) => { hooks.slots[slot] = typeof next === "function" ? (next as (value: unknown) => unknown)(hooks.slots[slot]) : next; }];
+}
+function render<T>(draw: () => T, fresh = false) {
+  if (fresh) hooks.slots = [];
+  hooks.index = 0;
+  return draw();
+}
 function component(relative: string, exportName = "default") {
   const exports: any = {};
   const code = ts.transpileModule(readFileSync(new URL(`../../../../src/app/maturity-models/editor/${relative}`, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;
   const mocks: Record<string, any> = {
-    "next-intl": { useTranslations: () => editorTranslator, useFormatter: () => ({ number: String }) },
-    react: { ...React, useRef: (current: unknown) => ({ current }) },
+    "next-intl": { useTranslations: (namespace = "editor") => namespace === "editor" ? editorTranslator : createTranslator({ locale: "en", messages: englishMessages, namespace }), useFormatter: () => ({ number: String }) },
+    react: { ...React, useRef: (current: unknown) => ({ current }), useCallback: (callback: unknown) => callback, useState: useHookState },
+    "@/app/assessment/AssessmentTopBar": { __esModule: true, default: "top-bar", AssessmentBarTab: "bar-tab" },
+    "@/app/assessment/AssessmentNextBar": { __esModule: true, default: "next-bar" },
+    "@/components/ui/modal": { Modal: "modal" },
+    "@/lib/utils": { cn: (...classes: unknown[]) => classes.filter(Boolean).join(" ") },
+    "lucide-react": new Proxy({}, { get: (_target, name) => String(name) }),
+    "./components/EditorChrome": { MODELS_HREF: "/curator/maturity-models" },
+    "./components/ImportWorkbookDialog": { WORKBOOK_TEMPLATE_HREF: "/template.xlsx" },
     "@/components": { TopNavbar: "navbar", TopNavbarWithTabs: "navbar", UserMenu: "user-menu", Notice: "notice" },
     "./EditorNoticeView": { __esModule: true, default: "notice-view" },
     "./components/EditorNoticeView": { __esModule: true, default: "notice-view" },
@@ -276,20 +296,38 @@ const content = (node: any): string => node == null || typeof node === "boolean"
 test("both file pickers reset after failures so the same workbook can be selected again", async () => {
   let attempts = 0;
   const Entry = component("MaturityModelEditorEntryChoice.tsx");
-  const entry = Entry({ onImportFile: () => { attempts++; return false; } });
+  const entry = render(() => Entry({ onImportFile: () => { attempts++; return false; } }), true);
   const entryInput = nodes(entry).find(n => n.type === "input" && n.props.type === "file");
   const target = { value: "model.xlsx", files: [new File(["xlsx"], "model.xlsx")] };
   entryInput.props.onChange({ target }); assert.equal(target.value, "");
   entryInput.props.onChange({ target }); assert.equal(attempts, 2);
 
+  // In the editor the workbook is chosen in the import dialog, which closes and forgets the file
+  // after every attempt; the failure itself is reported in the editor's notice.
+  const Dialog = component("components/ImportWorkbookDialog.tsx");
+  let closed = 0;
+  const props = { open: true, editing: true, importing: false, onClose: () => { closed++; }, onImport: async () => { attempts++; return false; } };
+  const draw = () => render(() => Dialog(props));
+  const fileInput = (tree: any) => nodes(tree).find(n => n.type === "input" && n.props.type === "file");
+  const importButton = (tree: any) => nodes(tree.props.footer).find(n => n.type === "button" && content(n) === editorTranslator("importAction"));
+  let dialog = render(() => Dialog(props), true);
+  assert.equal(importButton(dialog).props.disabled, true);
+  for (const attempt of [3, 4]) {
+    target.value = "model.xlsx";
+    fileInput(dialog).props.onChange({ target }); assert.equal(target.value, "");
+    dialog = draw();
+    assert.equal(importButton(dialog).props.disabled, false);
+    importButton(dialog).props.onClick();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(attempts, attempt); assert.equal(closed, attempt - 2);
+    dialog = draw();
+    assert.equal(importButton(dialog).props.disabled, true);
+  }
+
   const Chrome = component("components/EditorChrome.tsx");
-  const props = { editing: true, step: "overview", issueCountByStep: {}, issues: [], onImportFile: async () => { attempts++; return false; } };
-  const rendered = Chrome(props);
-  const input = nodes(rendered.props.children[0].props.rightActions).find(n => n.type === "input");
-  target.value = "model.xlsx";
-  await input.props.onChange({ target }); assert.equal(target.value, "");
-  await input.props.onChange({ target }); assert.equal(attempts, 4);
-  const busy = Chrome({ ...props, importing: true });
+  const chromeProps = { editing: true, step: "overview", issueCountByStep: {}, issues: [], changeCount: 0 };
+  assert.ok(!nodes(render(() => Chrome(chromeProps), true)).find(n => n.type === "fieldset").props.disabled);
+  const busy = render(() => Chrome({ ...chromeProps, importing: true }), true);
   assert.equal(nodes(busy).find(n => n.type === "fieldset").props.disabled, true);
 });
 

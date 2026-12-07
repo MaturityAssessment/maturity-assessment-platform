@@ -4,31 +4,42 @@ import { TEXT_LIMITS } from "@/config/textLimits";
 import { codeWithPrefix } from "../model/editorCodes";
 
 export const inputClass =
-  "mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+  "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 shadow-sm outline-none transition focus:border-portal-500 focus:ring-2 focus:ring-portal-100 disabled:bg-slate-50 disabled:text-slate-500";
 
-export const labelClass = "block text-sm font-medium text-gray-800";
+export const labelClass = "block text-sm font-medium text-slate-800";
 
-export function Panel({
+/** A white section of an editor step, with a title, an optional line under it and actions on the right. */
+export function Card({
   title,
+  titleId,
   description,
+  actions,
   children,
+  className = "",
 }: {
-  title: string;
-  description?: string;
-  children: ReactNode;
+  title: ReactNode;
+  titleId?: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+  className?: string;
 }) {
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-gray-950">{title}</h2>
-      {description && (
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-gray-600">
-          {description}
-        </p>
-      )}
-      <div className="mt-6">{children}</div>
+    <section aria-labelledby={titleId} className={`rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:px-6 ${className}`}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="min-w-0 flex-1">
+          <h2 id={titleId} className="text-[17px] font-semibold text-slate-900">{title}</h2>
+          {description && <p className="mt-1 text-[13px] leading-5 text-slate-600">{description}</p>}
+        </div>
+        {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+      </div>
+      {children && <div className="mt-4">{children}</div>}
     </section>
   );
 }
+
+export const secondaryButtonClass =
+  "inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus-within:ring-2 focus-within:ring-portal-400 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function CodeField({
   id,
@@ -48,7 +59,7 @@ export function CodeField({
   return (
     <label className={labelClass} htmlFor={id}>
       {t("publicCode")}
-      <div className="mt-1 flex overflow-hidden rounded-md border border-gray-300 bg-white font-mono shadow-sm transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+      <div className="mt-1 flex overflow-hidden rounded-md border border-gray-300 bg-white font-mono shadow-sm transition focus-within:border-portal-500 focus-within:ring-2 focus-within:ring-portal-100">
         {usesPositionPrefix && <span
           className="shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500"
           aria-hidden="true"

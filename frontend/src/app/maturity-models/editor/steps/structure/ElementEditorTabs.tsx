@@ -10,34 +10,43 @@ type EditorTab = {
   content: ReactNode;
 };
 
+/** The list of children opens first: it is what people edit most. */
+const FIRST_TAB = { dimension: "modules", module: "practices", practice: "questions" } as const;
+
 export default function ElementEditorTabs({
   kind,
   tabs,
+  initialTab,
 }: {
   kind: "dimension" | "module" | "practice";
   tabs: EditorTab[];
+  initialTab?: string;
 }) {
   const t = useTranslations("editor");
+  const ordered = [
+    ...tabs.filter((tab) => tab.id === FIRST_TAB[kind]),
+    ...tabs.filter((tab) => tab.id !== FIRST_TAB[kind]),
+  ];
   return (
-    <TabGroup className="@container">
+    <TabGroup defaultIndex={Math.max(0, ordered.findIndex(tab => tab.id === initialTab))} className="@container">
       <TabList
         aria-label={t(`${kind}Settings`)}
-        className="flex gap-5 overflow-x-auto border-b border-gray-200"
+        className="mt-4 flex gap-6 overflow-x-auto border-b border-slate-200"
       >
-        {tabs.map((tab) => (
+        {ordered.map((tab) => (
           <Tab
             key={tab.id}
             data-editor-tab={tab.id}
-            className="group flex min-h-11 shrink-0 items-center justify-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-gray-500 outline-none transition hover:text-gray-950 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 data-[selected]:border-blue-600 data-[selected]:text-blue-700"
+            className="group flex min-h-11 shrink-0 items-center justify-center gap-1.5 px-0.5 text-sm font-semibold text-slate-600 outline-none transition hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-portal-400 data-[selected]:text-portal-800 data-[selected]:shadow-[inset_0_-2px_0_rgb(var(--portal-700))]"
           >
             {tab.label}
             {!!tab.issueCount && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900" aria-label={t("questionIssueCount", { count: tab.issueCount })}>
-                ⚠ {tab.issueCount}
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-red-100 px-1.5 text-[11px] font-bold text-red-800" aria-label={t("questionIssueCount", { count: tab.issueCount })}>
+                {tab.issueCount}
               </span>
             )}
             {tab.count !== undefined && tab.count > 0 && (
-              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs tabular-nums text-gray-600 group-data-[selected]:bg-blue-50 group-data-[selected]:text-blue-700">
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-slate-100 px-1.5 text-[11px] font-bold tabular-nums text-slate-600 group-data-[selected]:bg-portal-50 group-data-[selected]:text-portal-800">
                 {tab.count}
               </span>
             )}
@@ -45,10 +54,10 @@ export default function ElementEditorTabs({
         ))}
       </TabList>
       <TabPanels className="pt-6">
-        {tabs.map((tab) => (
+        {ordered.map((tab) => (
           <TabPanel
             key={tab.id}
-            className="space-y-6 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="space-y-6 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-portal-400"
           >
             {tab.content}
           </TabPanel>
@@ -68,8 +77,8 @@ export function EditorSectionHeading({
   const t = useTranslations("editor");
   return (
     <div>
-      <h3 className="text-lg font-semibold tracking-tight text-gray-950">{title}</h3>
-      <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-500">{description}</p>
+      <h3 className="text-[17px] font-semibold tracking-tight text-slate-900">{title}</h3>
+      <p className="mt-1 max-w-2xl text-[13px] leading-5 text-slate-600">{description}</p>
     </div>
   );
 }

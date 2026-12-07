@@ -14,7 +14,7 @@ export default function ItemRowActions({ name, canMoveUp, canMoveDown, canDelete
   const t = useTranslations("editor");
   return (
     <Menu as="div" className="relative col-start-3 row-start-1 justify-self-end @lg:col-start-auto">
-      <MenuButton aria-label={t("actionsFor", { name })} className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+      <MenuButton aria-label={t("actionsFor", { name })} className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portal-400">
         <EllipsisHorizontalIcon className="h-5 w-5" />
       </MenuButton>
       <MenuItems anchor="bottom end" portal className="z-[60] w-44 rounded-xl border border-gray-200 bg-white p-1 shadow-lg outline-none [--anchor-gap:4px]">

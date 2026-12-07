@@ -25,14 +25,14 @@ export default function AggregationRuleField({
         <legend className="mb-3 text-sm font-semibold text-gray-900">{title}</legend>
         <div className="grid gap-3 @lg:grid-cols-2">
           {AGGREGATION_RULES.map((rule) => (
-            <label key={rule} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition focus-within:ring-2 focus-within:ring-blue-500 ${value === rule ? "border-blue-500 bg-blue-50/60" : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"}`}>
+            <label key={rule} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition focus-within:ring-2 focus-within:ring-portal-400 ${value === rule ? "border-portal-500 bg-portal-50/60" : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"}`}>
               <input
                 type="radio"
                 name={id}
                 value={rule}
                 checked={value === rule}
                 onChange={() => onChange(rule)}
-                className="mt-0.5 h-4 w-4 shrink-0 border-gray-300 text-blue-600 focus:ring-blue-500"
+                className="mt-0.5 h-4 w-4 shrink-0 border-gray-300 text-portal-600 focus:ring-portal-400"
               />
               <span>
                 <span className="block text-sm font-semibold text-gray-900">{t(`aggregation_${rule}`)}</span>

@@ -38,7 +38,7 @@ function ReferenceField({ code, options, childType, onChange }: { code: string; 
         <ChevronDownIcon className="h-4 w-4 shrink-0 text-gray-400" />
       </ListboxButton>
       <ListboxOptions anchor="bottom start" className="z-[60] max-h-72 w-[var(--button-width)] overflow-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl [--anchor-gap:6px] focus:outline-none">
-        {options.map(option => <ListboxOption key={option.code} value={option.code} className="cursor-pointer rounded-lg px-3 py-2.5 data-[focus]:bg-blue-50 data-[selected]:bg-blue-50/60">
+        {options.map(option => <ListboxOption key={option.code} value={option.code} className="cursor-pointer rounded-lg px-3 py-2.5 data-[focus]:bg-portal-50 data-[selected]:bg-portal-50/60">
           <span className="block text-sm font-medium text-gray-900">{option.name || t("unnamedElement")}</span><span className="mt-0.5 block break-all font-mono text-xs leading-5 text-gray-500">{option.code}</span>
         </ListboxOption>)}
       </ListboxOptions>
@@ -77,7 +77,7 @@ export default function GatingConditionEditor({ condition, part, childOptions: o
                 </label>
 
               {condition.selection.codes && <fieldset className="space-y-2"><legend className="mb-2 text-xs font-medium text-gray-500">{t("selectChildren", { childType, count: condition.selection.codes.length })}</legend><div className="max-h-52 space-y-1 overflow-y-auto rounded-lg border border-gray-200 p-1">
-                {options.map(option => <label key={option.code} className={`flex cursor-pointer items-start gap-3 rounded-md px-3 py-2.5 ${condition.selection.codes!.includes(option.code) ? "bg-blue-50/70" : "hover:bg-gray-50"}`}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 accent-blue-600" checked={condition.selection.codes!.includes(option.code)} onChange={event => onChange({ ...condition, selection: { codes: event.target.checked ? [...condition.selection.codes!, option.code] : condition.selection.codes!.filter(code => code !== option.code) } })} /><span className="min-w-0"><span className="block text-sm font-medium text-gray-800">{option.name || t("unnamedElement")}</span><span className="mt-0.5 block break-all font-mono text-xs leading-5 text-gray-500">{option.code}</span></span></label>)}
+                {options.map(option => <label key={option.code} className={`flex cursor-pointer items-start gap-3 rounded-md px-3 py-2.5 ${condition.selection.codes!.includes(option.code) ? "bg-portal-50/70" : "hover:bg-gray-50"}`}><input type="checkbox" className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 accent-portal-600" checked={condition.selection.codes!.includes(option.code)} onChange={event => onChange({ ...condition, selection: { codes: event.target.checked ? [...condition.selection.codes!, option.code] : condition.selection.codes!.filter(code => code !== option.code) } })} /><span className="min-w-0"><span className="block text-sm font-medium text-gray-800">{option.name || t("unnamedElement")}</span><span className="mt-0.5 block break-all font-mono text-xs leading-5 text-gray-500">{option.code}</span></span></label>)}
               </div></fieldset>}
               {condition.selection.codes?.filter(code => !options.some(option => option.code === code)).map(code => <p key={code} className="break-all text-sm text-red-700">{t("missingReference", { code })} <button type="button" className="underline" onClick={() => onChange({ ...condition, selection: { codes: condition.selection.codes!.filter(candidate => candidate !== code) } })}>{t("removeReference")}</button></p>)}
               {!options.length ? <p className="text-xs text-gray-600">{t("addChildrenFirst", { childType })}</p> : !selected.length && <p className="text-xs text-gray-600">{t("selectChildFirst", { childType })}</p>}
@@ -105,7 +105,7 @@ export default function GatingConditionEditor({ condition, part, childOptions: o
                       <div className="mb-3 flex flex-wrap items-center gap-2">
                         <span className="mr-auto text-xs font-medium text-gray-500">{t("comparisonNumber", { number: p + 1 })}</span>
                         {numeric && <div className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5" role="group" aria-label={t("comparisonTarget", { number: p + 1 })}>
-                          {(["literal", "field"] as const).map(kind => <button key={kind} type="button" aria-pressed={item.right.kind === kind} className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${item.right.kind === kind ? "bg-blue-50 text-blue-700" : "text-gray-500 hover:text-gray-900"}`} onClick={() => {
+                          {(["literal", "field"] as const).map(kind => <button key={kind} type="button" aria-pressed={item.right.kind === kind} className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 ${item.right.kind === kind ? "bg-portal-50 text-portal-700" : "text-gray-500 hover:text-gray-900"}`} onClick={() => {
                             if (item.right.kind === kind) return;
                             updateComparison(p, { ...item, right: kind === "field" ? { kind: "field", code: options[0]?.code ?? "", field: item.field as "score" | "coverage" | "includedCount" } : { kind: "literal", value: item.field === "score" ? 0.7 : 70 } });
                           }}>{kind === "literal" ? t("literalValue") : t("anotherChild", { childType })}</button>)}
@@ -129,7 +129,7 @@ export default function GatingConditionEditor({ condition, part, childOptions: o
                     </div>
                   </div>;
                 })}
-                <button type="button" disabled={comparisons.length >= 50} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50" onClick={() => onChange({ ...condition, where: { kind: "and", conditions: [...comparisons, comparison()] } })}><PlusIcon className="h-3.5 w-3.5" />{comparisons.length ? t("addGroupComparison") : t("addFirstComparison")}</button>
+                <button type="button" disabled={comparisons.length >= 50} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-portal-600 transition hover:bg-portal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 disabled:opacity-50" onClick={() => onChange({ ...condition, where: { kind: "and", conditions: [...comparisons, comparison()] } })}><PlusIcon className="h-3.5 w-3.5" />{comparisons.length ? t("addGroupComparison") : t("addFirstComparison")}</button>
 
   </div>;
 }

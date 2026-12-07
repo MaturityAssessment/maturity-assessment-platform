@@ -19,6 +19,8 @@ export function useUnsavedNavigationGuard(dirty: boolean, leaveMessage: string) 
       if (!link || link.hasAttribute("download") || link.target === "_blank") {
         return;
       }
+      // Links with their own guard (the editor's top bar) ask once themselves.
+      if (link.getAttribute("data-navigation-guard") === "page") return;
       if (!window.confirm(leaveMessage)) {
         event.preventDefault();
         event.stopPropagation();

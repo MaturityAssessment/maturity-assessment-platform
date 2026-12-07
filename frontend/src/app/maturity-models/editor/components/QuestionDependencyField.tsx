@@ -20,7 +20,7 @@ function RuleNode({ expression, questions, candidates, used, onChange, depth = 0
     <div className="flex flex-wrap items-center justify-between gap-2">
       <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
         <input type="checkbox" checked={negated} disabled={!negated && depth >= 19}
-          onChange={event => onChange(event.target.checked ? { kind: "not", condition: expression } : node)} className="rounded border-gray-300 text-blue-600" />
+          onChange={event => onChange(event.target.checked ? { kind: "not", condition: expression } : node)} className="rounded border-gray-300 text-portal-600" />
         {t(node.kind === "parent" ? "invertRule" : "invertGroup")}
       </label>
       <button type="button" onClick={() => onChange(undefined)} className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">{t(node.kind === "parent" ? "removeParentRule" : "removeRuleGroup")}</button>
@@ -49,7 +49,7 @@ function RuleNode({ expression, questions, candidates, used, onChange, depth = 0
           <option value="and">{t("allConditions")}</option><option value="or">{t("anyCondition")}</option>
         </select>
       </label>
-      <div className="space-y-3 border-l-2 border-blue-200 pl-2 sm:pl-3">
+      <div className="space-y-3 border-l-2 border-portal-200 pl-2 sm:pl-3">
         {node.conditions.map((condition, index) => <RuleNode key={index} expression={condition} questions={questions} candidates={candidates} used={used} depth={depth + (negated ? 2 : 1)}
           onChange={next => {
             const conditions = node.conditions.flatMap((child, i) => i === index ? next ? [next] : [] : [child]);
@@ -97,13 +97,13 @@ export default function QuestionDependencyField({ question, practice, onChange }
       {(expression.kind === "parent" || expression.kind === "not") && <button type="button" className={actionClass} disabled={!available.length}
         onClick={() => set({ kind: "and", conditions: [expression, { kind: "parent", code: available[0].code, predicate: { kind: "answered" } }] })}>{t("addParentRule")}</button>}
       <p className="text-xs leading-5 text-gray-500">{t("parentRuleHelp")}</p>
-      <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950">
+      <div className="rounded-lg border border-portal-100 bg-portal-50 p-3 text-sm text-portal-950">
         <p className="font-semibold">{t("showWhen")}</p><p className="mt-1 [overflow-wrap:anywhere]">{branchingSummary(expression, practice.questions, t, number)}</p>
       </div>
       <fieldset className="space-y-3 rounded-lg border border-gray-200 p-4">
         <legend className="px-1 text-sm font-semibold text-gray-800">{t("whenQuestionHidden")}</legend>
         <label className="flex items-start gap-2 text-sm text-gray-700">
-          <input type="checkbox" className="mt-0.5 rounded border-gray-300 text-blue-600" checked={question.hiddenScore != null}
+          <input type="checkbox" className="mt-0.5 rounded border-gray-300 text-portal-600" checked={question.hiddenScore != null}
             onChange={event => onChange({ ...question, hiddenScore: event.target.checked ? 0 : undefined })} />{t("useDefaultScore")}
         </label>
         {question.hiddenScore != null && <label className={`${labelClass} max-w-xs`}>{t("hiddenQuestionScore")}

@@ -1,0 +1,319 @@
+{
+  "name": "Scenario model",
+  "description": "Built through the editor.",
+  "changelogMarkdown": "## First release",
+  "targetProfiles": {
+    "version": 1,
+    "rootQuestionId": "id-1",
+    "questions": [
+      {
+        "id": "id-1",
+        "text": "How large is the organisation?",
+        "options": [
+          {
+            "id": "id-2",
+            "label": "Small",
+            "destination": {
+              "type": "profile",
+              "id": "id-3"
+            }
+          },
+          {
+            "id": "id-4",
+            "label": "Large",
+            "destination": {
+              "type": "none",
+              "id": null
+            }
+          }
+        ]
+      }
+    ],
+    "profiles": [
+      {
+        "id": "id-3",
+        "name": "Small",
+        "description": "",
+        "requirements": [
+          {
+            "elementType": "dimension",
+            "dimensionCode": "D01_G",
+            "moduleCode": null,
+            "minimumScore": 0.4
+          }
+        ],
+        "expectedLevel": 2
+      }
+    ]
+  },
+  "autoEvaluated": false,
+  "domainId": 1,
+  "aggregationRule": "WEIGHTED_AVERAGE",
+  "levels": [
+    {
+      "number": 1,
+      "name": "Not Implemented",
+      "description": "Nothing in place."
+    },
+    {
+      "number": 2,
+      "name": "Initial"
+    },
+    {
+      "number": 3,
+      "name": "Managed"
+    },
+    {
+      "number": 4,
+      "name": "Defined"
+    }
+  ],
+  "dimensions": [
+    {
+      "code": "D01_G",
+      "name": "Governance",
+      "description": "Direction and control.",
+      "weight": 2,
+      "aggregationRule": "MINIMUM",
+      "mappingRules": [
+        {
+          "levelNumber": 1,
+          "minimumScore": 0
+        },
+        {
+          "levelNumber": 2,
+          "minimumScore": 0.3
+        },
+        {
+          "levelNumber": 3,
+          "minimumScore": 0.4
+        },
+        {
+          "levelNumber": 4,
+          "minimumScore": 0.6
+        }
+      ],
+      "minimumCoverage": 0,
+      "minimumIncludedCount": 20,
+      "childStateGatingRules": [],
+      "conditionalGatingRules": [],
+      "scoreLimits": [],
+      "modules": [
+        {
+          "code": "M01_P",
+          "name": "Policy",
+          "description": "",
+          "weight": 1,
+          "aggregationRule": "WEIGHTED_AVERAGE",
+          "minimumCoverage": 0,
+          "minimumIncludedCount": 0,
+          "childStateGatingRules": [],
+          "conditionalGatingRules": [],
+          "scoreLimits": [],
+          "visible": true,
+          "prerequisiteModuleCodes": [],
+          "coRequisiteModuleCodes": [],
+          "mutexModuleCodes": [],
+          "mandatoryBadge": false,
+          "reinforcesModuleCodes": [],
+          "substitutesModuleCodes": [],
+          "practices": [
+            {
+              "code": "P01_PD",
+              "name": "Policy document",
+              "description": "A signed policy exists.",
+              "weight": 1,
+              "aggregationRule": "WEIGHTED_AVERAGE",
+              "minimumCoverage": 0,
+              "minimumIncludedCount": 0,
+              "childStateGatingRules": [],
+              "conditionalGatingRules": [],
+              "scoreLimits": [],
+              "requiresEvidence": true,
+              "evidenceRequirements": [
+                {
+                  "code": "E_id-5",
+                  "name": "Signed policy",
+                  "instructions": "",
+                  "required": true,
+                  "format": "FILE_OR_URL"
+                }
+              ],
+              "questions": [
+                {
+                  "code": "Q01_ITAP",
+                  "weight": 2,
+                  "text": "Is there a policy?",
+                  "type": "boolean",
+                  "help": "",
+                  "required": true,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                },
+                {
+                  "code": "Q02_HMII",
+                  "weight": 1,
+                  "text": "How mature is it?",
+                  "type": "likert",
+                  "help": "",
+                  "required": false,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                },
+                {
+                  "code": "Q03_WOFB",
+                  "weight": 1,
+                  "text": "Which option fits best?",
+                  "type": "multiple_choice",
+                  "help": "",
+                  "required": false,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": true,
+                  "notApplicableScore": 0.5,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true,
+                  "choices": [
+                    {
+                      "id": "id-6",
+                      "label": "Not started",
+                      "score": 0,
+                      "rawValue": 0
+                    },
+                    {
+                      "id": "id-7",
+                      "label": "Done",
+                      "score": 1,
+                      "rawValue": 1
+                    }
+                  ],
+                  "branchingRule": {
+                    "version": 1,
+                    "when": {
+                      "kind": "and",
+                      "conditions": [
+                        {
+                          "kind": "parent",
+                          "code": "Q01_ITAP",
+                          "predicate": {
+                            "kind": "answered"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "D02_O",
+      "name": "Operations",
+      "weight": 1,
+      "aggregationRule": "WEIGHTED_AVERAGE",
+      "mappingRules": [
+        {
+          "levelNumber": 1,
+          "minimumScore": 0
+        },
+        {
+          "levelNumber": 2,
+          "minimumScore": 0.2
+        },
+        {
+          "levelNumber": 3,
+          "minimumScore": 0.4
+        },
+        {
+          "levelNumber": 4,
+          "minimumScore": 0.6
+        }
+      ],
+      "minimumCoverage": 0,
+      "minimumIncludedCount": 0,
+      "childStateGatingRules": [],
+      "conditionalGatingRules": [],
+      "scoreLimits": [],
+      "modules": [
+        {
+          "code": "M01_DW",
+          "name": "Daily work",
+          "description": "",
+          "weight": 1,
+          "aggregationRule": "WEIGHTED_AVERAGE",
+          "minimumCoverage": 0,
+          "minimumIncludedCount": 0,
+          "childStateGatingRules": [],
+          "conditionalGatingRules": [],
+          "scoreLimits": [],
+          "visible": true,
+          "prerequisiteModuleCodes": [],
+          "coRequisiteModuleCodes": [],
+          "mutexModuleCodes": [],
+          "mandatoryBadge": false,
+          "reinforcesModuleCodes": [],
+          "substitutesModuleCodes": [],
+          "practices": [
+            {
+              "code": "P01_RC",
+              "name": "Routine checks",
+              "description": "",
+              "weight": 1,
+              "aggregationRule": "WEIGHTED_AVERAGE",
+              "minimumCoverage": 0,
+              "minimumIncludedCount": 0,
+              "childStateGatingRules": [],
+              "conditionalGatingRules": [],
+              "scoreLimits": [],
+              "requiresEvidence": false,
+              "evidenceRequirements": [],
+              "questions": [
+                {
+                  "code": "Q01_ACD",
+                  "weight": 1,
+                  "text": "Are checks done?",
+                  "type": "boolean",
+                  "help": "",
+                  "required": false,
+                  "booleanCorrectAnswer": true,
+                  "allowNotApplicable": false,
+                  "notApplicableScore": null,
+                  "scalePointCount": 5,
+                  "scaleMinLabel": "",
+                  "scaleMaxLabel": "",
+                  "scaleHighPointIsMaximum": true,
+                  "rangeMin": 0,
+                  "rangeMax": 100,
+                  "rangeHighValueIsMaximum": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

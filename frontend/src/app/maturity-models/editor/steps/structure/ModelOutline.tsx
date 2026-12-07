@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, pointerWithin,
   useSensor, useSensors,
@@ -17,12 +17,14 @@ import OutlineRow from "./OutlineRow";
 type DropPosition = { id: string; after: boolean };
 const ICONS = { dimension: Box, module: Layers, practice: ClipboardList };
 
-export default function ModelOutline({ document, selection, issues, onSelect, commands }: {
+export default function ModelOutline({ document, selection, issues, onSelect, commands, headerActions }: {
   document: MaturityModelEditorDocument;
   selection: Selection | null;
   issues: EditorIssue[];
   onSelect: (selection: Selection) => void;
   commands: StructureEditorCommands;
+  /** Panel controls shown beside the title, such as pin and hide. */
+  headerActions?: ReactNode;
 }) {
   const t = useTranslations("editor");
   const [query, setQuery] = useState("");
@@ -152,10 +154,10 @@ export default function ModelOutline({ document, selection, issues, onSelect, co
   };
 
   const validDrop = activeId && drop && outlineReorderTarget(nodes, activeId, drop.id, drop.after) ? drop : null;
-  const insertionLine = <div aria-hidden="true" className="relative my-0.5 h-0.5 rounded-full bg-blue-500 before:absolute before:-left-0.5 before:-top-0.5 before:h-1.5 before:w-1.5 before:rounded-full before:bg-blue-500" />;
+  const insertionLine = <div aria-hidden="true" className="relative my-0.5 h-0.5 rounded-full bg-portal-600 before:absolute before:-left-1 before:-top-[3px] before:size-2 before:rounded-full before:border-2 before:border-portal-600 before:bg-white" />;
 
   const renderNodes = (items: OutlineNode[], parentDragging = false) => (
-    <ul className="space-y-0.5">
+    <ul className="space-y-px">
       {items.map((node, index) => {
         const expanded = searching || !collapsed.has(node.id);
         const dragging = parentDragging || node.id === activeId;
@@ -163,7 +165,7 @@ export default function ModelOutline({ document, selection, issues, onSelect, co
           <li key={node.id}>
             {validDrop?.id === node.id && !validDrop.after && insertionLine}
             <OutlineRow
-              node={node} selected={node.id === selectedId} expanded={expanded}
+              node={node} position={index + 1} selected={node.id === selectedId} expanded={expanded}
               query={query} issues={issueMessages.get(node.id) ?? []}
               dragging={dragging} reorderDisabled={searching}
               canMoveUp={index > 0} canMoveDown={index < items.length - 1}
@@ -179,9 +181,16 @@ export default function ModelOutline({ document, selection, issues, onSelect, co
               onSelect={() => onSelect(node.selection)}
               onAdd={() => addChild(node)} onDelete={() => deleteNode(node)} onMove={(direction) => move(node, direction)}
             />
-            {node.children.length > 0 && (
-              <div id={`outline-children-${node.id}`} hidden={!expanded} className="ml-3 border-l border-gray-100 pl-1.5">
-                {expanded && renderNodes(node.children, dragging)}
+            {(node.children.length > 0 || (!searching && node.selection.type !== "practice")) && (
+              <div id={`outline-children-${node.id}`} hidden={!expanded} className="ml-3 border-l border-slate-100 pl-1.5">
+                {expanded && node.children.length > 0 && renderNodes(node.children, dragging)}
+                {expanded && !searching && node.selection.type !== "practice" && (
+                  <button type="button" onClick={() => addChild(node)}
+                    className="flex w-full items-center gap-2 rounded-md py-1.5 pl-2 text-left text-[13px] font-semibold text-portal-700 hover:bg-portal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400">
+                    <Plus className="size-3.5" aria-hidden="true" />{t(`${node.childLabel}Add`)}
+                    <span className="sr-only">{t("inParent", { name: node.label })}</span>
+                  </button>
+                )}
               </div>
             )}
             {validDrop?.id === node.id && validDrop.after && insertionLine}
@@ -193,23 +202,26 @@ export default function ModelOutline({ document, selection, issues, onSelect, co
 
   const ActiveIcon = activeNode ? ICONS[activeNode.selection.type] : Box;
   return (
-    <aside className="flex h-96 max-h-[calc(100dvh-7rem)] min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white p-3 shadow-sm lg:sticky lg:top-7 lg:h-[calc(100dvh-14rem)] lg:self-start">
-      <div className="flex shrink-0 items-center justify-between px-2 py-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-600">{t("outlineTitle")}</h2>
-        <button type="button" onClick={() => { setQuery(""); commands.addDimension(); }} title={t("dimensionAdd")} aria-label={t("dimensionAdd")} className="rounded-md p-1.5 text-blue-600 hover:bg-blue-50 focus-visible:outline-blue-500"><Plus className="h-5 w-5" aria-hidden="true" /></button>
-      </div>
-      <div className="relative mt-1 shrink-0">
-        <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" aria-hidden="true" />
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t("outlineSearch")} placeholder={t("outlineSearchPlaceholder")} className="w-full rounded-md border border-gray-200 bg-gray-50 py-2 pl-8 pr-8 text-xs text-gray-800 placeholder:text-gray-400 focus:border-blue-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-400 [&::-webkit-search-cancel-button]:appearance-none" />
-        {query && <button type="button" onClick={() => setQuery("")} aria-label={t("outlineClear")} className="absolute right-1 top-1 rounded p-1.5 text-gray-400 hover:text-gray-700"><X className="h-3.5 w-3.5" aria-hidden="true" /></button>}
-      </div>
-      <div className="flex shrink-0 items-center gap-1 py-2 text-[11px] text-gray-500">
-        <button type="button" disabled={searching || !branches.length || branches.every((node) => !collapsed.has(node.id))} onClick={() => setCollapsed(new Set())} className="rounded px-1.5 py-1 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-40">{t("expandAll")}</button>
-        <span aria-hidden="true">·</span>
-        <button type="button" disabled={searching || !branches.length || branches.every((node) => collapsed.has(node.id))} onClick={() => setCollapsed(new Set(branches.map((node) => node.id)))} className="rounded px-1.5 py-1 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-40">{t("collapseAll")}</button>
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
+      <div className="shrink-0 px-2 pt-2.5">
+        <div className="flex items-center gap-0.5 pl-1.5">
+          <h2 className="min-w-0 flex-1 text-[13px] font-semibold text-slate-600">{t("contentsTitle")}</h2>
+          <button type="button" onClick={() => { setQuery(""); commands.addDimension(); }} title={t("dimensionAdd")} aria-label={t("dimensionAdd")} className="grid size-8 place-items-center rounded-md text-portal-700 hover:bg-portal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400"><Plus className="size-4" aria-hidden="true" /></button>
+          {headerActions}
+        </div>
+        <div className="relative mt-1.5">
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-slate-400" aria-hidden="true" />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t("outlineSearch")} placeholder={t("outlineSearchPlaceholder")} className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-8 text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-portal-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-portal-400 [&::-webkit-search-cancel-button]:appearance-none" />
+          {query && <button type="button" onClick={() => setQuery("")} aria-label={t("outlineClear")} className="absolute right-1 top-1 rounded p-1.5 text-slate-400 hover:text-slate-700"><X className="size-3.5" aria-hidden="true" /></button>}
+        </div>
+        <div className="flex items-center gap-1 py-1.5 text-[11px] text-slate-500">
+          <button type="button" disabled={searching || !branches.length || branches.every((node) => !collapsed.has(node.id))} onClick={() => setCollapsed(new Set())} className="rounded px-1.5 py-1 hover:bg-portal-50 hover:text-portal-800 disabled:opacity-40">{t("expandAll")}</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" disabled={searching || !branches.length || branches.every((node) => collapsed.has(node.id))} onClick={() => setCollapsed(new Set(branches.map((node) => node.id)))} className="rounded px-1.5 py-1 hover:bg-portal-50 hover:text-portal-800 disabled:opacity-40">{t("collapseAll")}</button>
+        </div>
       </div>
       <p id="outline-interaction-hint" className="sr-only">{t("outlineHint")}</p>
-      {searching && <p role="status" className="mb-2 shrink-0 px-1 text-[11px] text-gray-500">{t("outlineMatches", { count: matches })}</p>}
+      {searching && <p role="status" className="mb-1 shrink-0 px-3 text-[11px] text-slate-500">{t("outlineMatches", { count: matches })}</p>}
       <DndContext
         sensors={sensors} collisionDetection={collisionDetection}
         autoScroll={{ threshold: { x: 0, y: 0.15 }, canScroll: (element) => element === scrollRef.current }}
@@ -235,14 +247,21 @@ export default function ModelOutline({ document, selection, issues, onSelect, co
           clearDrag();
         }}
       >
-        <nav ref={scrollRef} aria-label={t("outlineTitle")} className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin scrollbar-track-transparent scrollbar-thumb-gray-200 hover:scrollbar-thumb-gray-300 [scrollbar-gutter:stable] [&::-webkit-scrollbar-button]:hidden">
-          {filtered.length ? renderNodes(filtered) : <p className="px-3 py-8 text-center text-xs leading-5 text-gray-500">{searching ? t("outlineNoMatches") : t("addDimensionHelp")}</p>}
+        <nav ref={scrollRef} aria-label={t("outlineTitle")} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-200 hover:scrollbar-thumb-slate-300 [scrollbar-gutter:stable] [&::-webkit-scrollbar-button]:hidden">
+          {filtered.length ? renderNodes(filtered) : <p className="px-3 py-8 text-center text-xs leading-5 text-slate-500">{searching ? t("outlineNoMatches") : t("addDimensionHelp")}</p>}
+          {!searching && (
+            <button type="button" onClick={() => commands.addDimension()}
+              className="mt-1 flex w-full items-center gap-2 rounded-md py-1.5 pl-2 text-left text-[13px] font-semibold text-portal-700 hover:bg-portal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400">
+              <Plus className="size-3.5" aria-hidden="true" />{t("dimensionAdd")}
+            </button>
+          )}
         </nav>
         <DragOverlay dropAnimation={null}>
-          {activeNode && <div className="flex items-center gap-2 rounded-lg border border-blue-300 bg-white px-3 py-2 text-sm text-blue-900 shadow-lg"><ActiveIcon className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" /><span className="min-w-0"><span className="block truncate font-medium">{activeNode.label}</span>{activeNode.childCount > 0 && <span className="block text-[11px] text-gray-500">{t(`${activeNode.childLabel}WithCount`, { count: activeNode.childCount })}</span>}</span></div>}
+          {activeNode && <div className="flex -rotate-1 items-center gap-2 rounded-lg border border-portal-300 bg-white px-3 py-2 text-sm text-portal-950 shadow-lg"><ActiveIcon className="h-4 w-4 shrink-0 text-portal-700" aria-hidden="true" /><span className="min-w-0"><span className="block truncate font-medium">{activeNode.label}</span>{activeNode.childCount > 0 && <span className="block text-[11px] text-gray-500">{t(`${activeNode.childLabel}WithCount`, { count: activeNode.childCount })}</span>}</span></div>}
         </DragOverlay>
       </DndContext>
+      <p className="shrink-0 border-t border-slate-100 px-3.5 py-2 text-xs text-slate-500">{t("contentsFooterHint")}</p>
       <span role="status" className="sr-only">{announcement && t(announcement.key, { name: announcement.name || t(`${announcement.kind}Untitled`) })}</span>
-    </aside>
+    </div>
   );
 }

@@ -28,11 +28,13 @@ export default function DimensionEditor({
   dimension,
   onSelect,
   commands,
+  initialTab,
 }: {
   document: MaturityModelEditorDocument;
   dimension: ModelEditorDimension;
   onSelect: (selection: Selection) => void;
   commands: StructureEditorCommands;
+  initialTab?: string;
 }) {
   const t = useTranslations("editor");
   const dimensionIndex = document.dimensions.findIndex(
@@ -61,6 +63,7 @@ export default function DimensionEditor({
       />
       <ElementEditorTabs
         kind="dimension"
+        initialTab={initialTab}
         tabs={[
           {
             id: "details",
@@ -73,7 +76,7 @@ export default function DimensionEditor({
                 />
                 <div className="grid gap-6 rounded-xl border border-gray-200 bg-white p-4 @lg:p-5 @2xl:grid-cols-2">
                   <label className={labelClass}>
-                    {t("name")} <span className="text-blue-600" aria-hidden="true">*</span>
+                    {t("name")} <span className="text-portal-600" aria-hidden="true">*</span>
                     <input
                       className={inputClass}
                       id={`dimension-${dimension.clientKey}-name`}

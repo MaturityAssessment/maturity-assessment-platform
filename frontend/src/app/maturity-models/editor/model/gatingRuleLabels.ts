@@ -1,4 +1,4 @@
-import type { ChildStateGatingRule, GatingComparison, GatingOperator, GatingChildCondition } from "@/api/types";
+import type { ChildStateGatingRule, ConditionalGatingRule, GatingComparison, GatingOperator, GatingChildCondition } from "@/api/types";
 import type { GatingChildOption } from "./conditionalGating";
 import type { EditorRuleTranslator, RuleChildType } from "./ruleMessages";
 
@@ -43,4 +43,18 @@ export function selectionLabel(group: GatingChildCondition, options: GatingChild
 }
 export function matchLabel(group: GatingChildCondition, childType: RuleChildType, t: EditorRuleTranslator) {
   return t("matchChildren", { childType, quantifier: group.quantifier });
+}
+
+/** A conditional rule as one sentence per condition, as the Gating rules tab lists it. */
+export function conditionalSummary(rule: ConditionalGatingRule, childType: RuleChildType, options: GatingChildOption[], t: EditorRuleTranslator, number: (value: number) => string) {
+  return rule.when.conditions.map(group => t("conditionSummary", {
+    selection: selectionLabel(group, options, childType, t),
+    match: matchLabel(group, childType, t),
+    comparisons: group.where.conditions.map(comparison => comparisonLabel(comparison, options, t, number)).join(t("andSeparator")) || t("aComparison"),
+  })).join(t("andSeparator"));
+}
+
+/** A child-state rule as the Gating rules tab lists it. */
+export function stateRuleSummary(rule: ChildStateGatingRule, childType: RuleChildType, t: EditorRuleTranslator) {
+  return t("stateRuleSummary", { match: quantifierDescription(rule.quantifier, childType, t), state: t(rule.state === "computed" ? "gateState_computed" : "gateState_withheld") });
 }

@@ -5,8 +5,8 @@ import { scoreLimitIssues, scoreLimitLinked, type LimitOwner } from "../model/sc
 
 const score = (value: number) => Number.isFinite(value) ? Number(value.toPrecision(15)) : "";
 const normalized = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
-const controlClass = "h-9 w-full rounded-md border border-gray-300 bg-white text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
-const sliderClass = "pointer-events-none absolute inset-0 m-0 h-9 w-full appearance-none bg-transparent focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 [&::-webkit-slider-runnable-track]:bg-transparent [&::-moz-range-track]:bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:cursor-ew-resize [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-blue-600 [&::-webkit-slider-thumb]:bg-blue-600 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-2.5 [&::-moz-range-thumb]:w-2.5 [&::-moz-range-thumb]:cursor-ew-resize [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-blue-600 [&::-moz-range-thumb]:bg-blue-600";
+const controlClass = "h-9 w-full rounded-md border border-gray-300 bg-white text-sm text-gray-900 outline-none focus:border-portal-500 focus:ring-2 focus:ring-portal-100";
+const sliderClass = "pointer-events-none absolute inset-0 m-0 h-9 w-full appearance-none bg-transparent focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portal-600 [&::-webkit-slider-runnable-track]:bg-transparent [&::-moz-range-track]:bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:cursor-ew-resize [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-portal-600 [&::-webkit-slider-thumb]:bg-portal-action [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-2.5 [&::-moz-range-thumb]:w-2.5 [&::-moz-range-thumb]:cursor-ew-resize [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-portal-600 [&::-moz-range-thumb]:bg-portal-action";
 
 export default function ScoreLimitFields({ owner, onChange }: { owner: LimitOwner; onChange: (limits: ScoreLimit[]) => void }) {
   const t = useTranslations("editor");
@@ -38,7 +38,7 @@ export default function ScoreLimitFields({ owner, onChange }: { owner: LimitOwne
         <p className="mt-1 text-xs leading-5 text-gray-600">{t("limitHelp")}</p>
       </div>
       <button type="button" disabled={!available || limits.length >= 100}
-        className="shrink-0 rounded py-0.5 text-xs font-medium text-blue-700 hover:text-blue-900 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+        className="shrink-0 rounded py-0.5 text-xs font-medium text-portal-700 hover:text-portal-900 focus-visible:outline-portal-600 disabled:cursor-not-allowed disabled:opacity-40"
         onClick={() => { if (available && limits.length < 100) onChange([...limits, { kind: "ceiling", value: 0.5, childStateRule: structuredClone(available.childStateRule), conditionalRule: structuredClone(available.conditionalRule) }]); }}>
         <span aria-hidden="true">+ </span>{t("addLimit")}
       </button>
@@ -109,7 +109,7 @@ export default function ScoreLimitFields({ owner, onChange }: { owner: LimitOwne
               <span className="mb-1 block text-xs text-gray-600 @2xl:hidden">{t("limit")}</span>
               <div role="group" aria-label={t("limitType", { number: i + 1 })} className="inline-flex h-9 w-full max-w-[10rem] items-center rounded-md border border-gray-300 bg-white p-0.5">
                 {(["floor", "ceiling", "both"] as const).map(kind => <button key={kind} type="button" aria-label={t("limitKind", { number: i + 1, kind })} aria-pressed={limit.kind === kind}
-                  onClick={() => changeKind(kind)} className={`h-full flex-1 rounded px-2 text-xs focus-visible:outline-blue-600 ${limit.kind === kind ? "bg-blue-50 font-medium text-blue-700" : "text-gray-700 hover:bg-gray-50"}`}>
+                  onClick={() => changeKind(kind)} className={`h-full flex-1 rounded px-2 text-xs focus-visible:outline-portal-600 ${limit.kind === kind ? "bg-portal-50 font-medium text-portal-700" : "text-gray-700 hover:bg-gray-50"}`}>
                   {t(kind === "floor" ? "floor" : kind === "ceiling" ? "ceiling" : "both")}
                 </button>)}
               </div>
@@ -126,7 +126,7 @@ export default function ScoreLimitFields({ owner, onChange }: { owner: LimitOwne
                     slide(hasFloor && (!hasCeiling || Math.abs(value - safeLower) < Math.abs(value - safeUpper)) ? "floor" : "ceiling", value);
                   }}>
                   <div aria-hidden="true" className="pointer-events-none absolute inset-x-[7px] top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-slate-200">
-                    {valid && <span className="absolute inset-y-0 rounded-full bg-blue-600" style={{ left: `${safeLower * 100}%`, right: `${(1 - safeUpper) * 100}%` }} />}
+                    {valid && <span className="absolute inset-y-0 rounded-full bg-portal-action" style={{ left: `${safeLower * 100}%`, right: `${(1 - safeUpper) * 100}%` }} />}
                   </div>
                   {hasFloor && slider("floor", safeLower)}
                   {hasCeiling && slider("ceiling", safeUpper)}
@@ -135,7 +135,7 @@ export default function ScoreLimitFields({ owner, onChange }: { owner: LimitOwne
               </div>
               <p className={`mt-1 text-xs leading-5 ${valid ? "text-gray-600" : "text-red-700"}`}>{description}</p>
             </div>
-            <button type="button" className="col-start-2 row-start-1 flex h-9 items-center justify-center rounded text-gray-500 hover:bg-red-50 hover:text-red-700 focus-visible:outline-blue-600 @2xl:col-start-auto @2xl:row-start-auto" aria-label={t("removeLimit", { number: i + 1 })} onClick={() => onChange(limits.filter((_, index) => index !== i))}>
+            <button type="button" className="col-start-2 row-start-1 flex h-9 items-center justify-center rounded text-gray-500 hover:bg-red-50 hover:text-red-700 focus-visible:outline-portal-600 @2xl:col-start-auto @2xl:row-start-auto" aria-label={t("removeLimit", { number: i + 1 })} onClick={() => onChange(limits.filter((_, index) => index !== i))}>
               <TrashIcon className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>;
@@ -149,7 +149,7 @@ export default function ScoreLimitFields({ owner, onChange }: { owner: LimitOwne
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2 text-xs leading-5 text-gray-600">
       {!!limits.length && !available && options.length > 0 && <p>{t("allGatesLimited")}</p>}
       <details className="group basis-auto open:basis-full">
-        <summary className="w-fit cursor-pointer text-blue-700 hover:text-blue-900">{t("howLimitsApply")}</summary>
+        <summary className="w-fit cursor-pointer text-portal-700 hover:text-portal-900">{t("howLimitsApply")}</summary>
         <p className="mt-2 max-w-2xl text-gray-500">{t("limitsExplanation")}</p>
       </details>
     </div>

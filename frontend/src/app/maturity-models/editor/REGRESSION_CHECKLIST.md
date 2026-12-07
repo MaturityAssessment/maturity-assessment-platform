@@ -13,8 +13,12 @@ or question configuration.
   and broken/ambiguous references in a persistent error table. Abort without replacing
   the current draft or baseline. Retry the same file after both failure and success.
 - Warn before every import during version editing, even with a clean draft: omitted
-  items become removals and saving creates a new inactive version. Preserve shared
+  items become removals and saving creates a new inactive version. In the editor the
+  warning is in the Overview "Import from Excel" dialog, which is the confirmation;
+  Import stays disabled until a file is chosen. Preserve shared
   name, description and domain; review additions/removals/scoring changes explicitly.
+- Reach the import dialog's file picker, warning, Import and Cancel actions on short
+  portrait and landscape screens by scrolling inside the dialog.
 - Preserve supplied codes and mapping thresholds during import and draft restoration.
 - Current workbooks use simple reference keys and optional public-code overrides.
   Generated labels preserve dependencies, gating/limit snapshots, evidence groups,
@@ -28,8 +32,9 @@ or question configuration.
 - Resume and discard browser drafts for both new and existing models.
 - Autosave dirty documents under the existing user/model key after 500 ms.
 - Preserve unload, link-navigation, cancel, and dirty-import confirmations.
-- Click the header logo with dirty edits: cancelling keeps the editor open;
-  confirming goes to the dashboard and preserves the resumable browser draft.
+- Click the header logo, the Models crumb, the model crumb or the phone back arrow with
+  dirty edits: each asks once; cancelling keeps the editor open; confirming leaves and
+  preserves the resumable browser draft.
 
 ## Editing
 
@@ -42,7 +47,8 @@ or question configuration.
   average. Switching rules preserves configured weights; hidden unfinished weights
   do not block saving. Optional questions permit zero weight.
 - Review weight errors open the parent's child tab (or Scale for dimensions) and
-  focus the affected weight input. Check weight editing and reordering at mobile
+  focus the affected weight input. Errors on other fields open the element tab that
+  holds the field; question errors open the question's side sheet at the field. Check weight editing and reordering at mobile
   and desktop widths.
 - Child lists use shared column headings on desktop and labeled weights on mobile.
   Question text uses one line with an ellipsis and a full-text tooltip. Plain numbers double as drag handles
@@ -52,7 +58,8 @@ or question configuration.
   assessment exclusions and dependency alerts.
 - Add, edit, move, drag, reorder, and delete dimensions, modules, practices,
   and questions.
-- Toggle module visibility using Assessment availability in Details and the outline actions menu;
+- Toggle module visibility using Assessment availability in Details and the contents actions menu
+  (⋯ or right-click);
   verify the hidden indicator and restore visibility through either control.
 - Hide a module referenced by a dimension gate: show the dependency alert and
   block save until the rule is fixed or visibility restored. Any/all-child gates
@@ -142,10 +149,48 @@ or question configuration.
   removes incoming annotations without blocking deletion or retargeting another
   module after code renumbering.
 
+## Structure layout
+
+- Elements open on their child list: dimensions on Modules, modules on Practices,
+  practices on Questions. The header breadcrumb opens each parent.
+- Contents: hide leaves only "Show contents"; the state (open, pinned, width) survives
+  reload. Unpinned or below 1024 px, contents open over the page and close after a
+  choice or Escape. Pinned contents resize from 240 to 480 px by drag or arrow keys.
+- Contents: right-click a row opens its actions; each group ends with "Add …" for its
+  children; search hides the add links; drag still reorders with move limits.
+- Question side sheet: "Question N of M", previous/next, Escape and Done close it; the
+  question list stays usable beside it on wide screens; the open question is marked
+  in the list. Importing or saving disables it.
+- Opening from either the question list or the dependency graph focuses the active
+  field. Closing returns focus to the opener; on phones Tab stays inside the sheet.
+
+## Practice preview
+
+- Preview shows every question with the questionnaire's card; questions hidden by
+  their rules are disabled until test answers show them, and the count of questions
+  shown and answered follows. Evidence requests follow their linked questions.
+- Clear answers resets them; answers are lost when leaving the tab and never reach the
+  draft, the browser draft or the saved payload.
+- Changing or clearing a parent clears answers throughout its newly hidden dependency
+  chain, as in the questionnaire; showing the questions again does not restore answers.
+- "What this practice can give" matches the Scoring and Gating rules tabs: the
+  aggregation, completion minimums (coverage only for weighted average), withhold and
+  flag rules with their linked score limits, conditional questions with their hidden
+  score, and N/A scores.
+
+## Scale and scoring
+
+- "From score to level" edits the same thresholds as each dimension's Scoring tab;
+  "Use {first}’s for all" copies the first dimension's thresholds; a row that breaks
+  the validation rule is flagged in the table, and Review lists the same issue.
+
 ## Review and save
 
-- Show error counts on the correct wizard steps.
+- Show error counts on the correct top bar tabs.
+- "Review and save" in the bottom bar opens Review on every tab; on Review it saves.
 - Navigate from review issues to the correct item and focusable field.
+- Review links select the intended tab directly, including mapping thresholds and
+  question dependencies. Question weights open the list without opening a sheet.
 - Block save while errors remain and retain non-blocking warnings.
 - Create inactive models through `/api/v1/maturity-model/editor`.
 - Create inactive versions through

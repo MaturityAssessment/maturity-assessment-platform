@@ -496,7 +496,8 @@ export function useMaturityModelEditor(
   );
 
   const importWorkbook = useCallback(
-    async (file: File) => {
+    /** `confirmed`: the person already read the import warning, as in the import dialog. */
+    async (file: File, options: { confirmed?: boolean } = {}) => {
       if (importPending.current || state.saving) return false;
       if (!file.name.toLowerCase().endsWith(".xlsx")) {
         dispatch({
@@ -507,6 +508,7 @@ export function useMaturityModelEditor(
       }
       if (
         (editing || state.dirty) &&
+        !options.confirmed &&
         !window.confirm(
           editing ? t("importVersionConfirm", { warning: t("versionImportWarning") })
             : t("importDraftConfirm")
@@ -562,14 +564,6 @@ export function useMaturityModelEditor(
     dispatch({ type: "step", step: issue.step });
     if (issue.selection) {
       dispatch({ type: "select", selection: issue.selection });
-    }
-    if (issue.field) {
-      window.setTimeout(() => {
-        if (issue.tab) {
-          document.querySelector<HTMLButtonElement>(`[data-editor-tab="${issue.tab}"]`)?.click();
-        }
-        window.setTimeout(() => document.getElementById(issue.field!)?.focus(), 0);
-      }, 50);
     }
   }, []);
 

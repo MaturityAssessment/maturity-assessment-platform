@@ -39,7 +39,7 @@ export default function ModuleRelationshipsField({ dimension, module, onChange }
             const conflict = selected ? undefined : moduleRelationshipIssues(proposed, { firstStructuralIssueOnly: true, translate: t }).find((issue) => issue.kind === "structure");
             return <label key={candidate.clientKey} className={`flex items-start gap-3 rounded-lg px-2 py-2 ${conflict ? "text-gray-400" : "hover:bg-gray-50"}`}>
               <input type="checkbox" checked={selected} disabled={Boolean(conflict)}
-                className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-40"
+                className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-portal-600 focus:ring-portal-400 disabled:opacity-40"
                 onChange={() => onChange(next)} />
               <span className="min-w-0 text-sm">
                 <span className="font-medium">{candidate.name || t("moduleUntitled")}</span>

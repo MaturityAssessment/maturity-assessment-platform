@@ -231,7 +231,7 @@ test("editor home link uses the existing leave confirmation and cancellation", (
   const { useUnsavedNavigationGuard } = h.load("app/maturity-models/editor/hooks/useUnsavedNavigationGuard.ts");
   useUnsavedNavigationGuard(true);
   try {
-    const anchor = { target: "", hasAttribute: () => false };
+    const anchor = { target: "", hasAttribute: () => false, getAttribute: () => null };
     const event = { ...click(), target: { closest: () => anchor }, stopped: false, stopPropagation() { this.stopped = true; } };
     h.confirm(false);
     h.listeners.get("click")!(event);
@@ -244,6 +244,12 @@ test("editor home link uses the existing leave confirmation and cancellation", (
     assert.equal(h.confirmations, 2);
     assert.equal(accepted.defaultPrevented, false);
     assert.equal(accepted.stopped, false);
+    // Links that confirm on their own (the editor's breadcrumb and logo) are not asked twice.
+    h.confirm(false);
+    const selfGuarded = { ...click(), target: { closest: () => ({ ...anchor, getAttribute: (name: string) => name === "data-navigation-guard" ? "page" : null }) }, stopped: false, stopPropagation() { this.stopped = true; } };
+    h.listeners.get("click")!(selfGuarded);
+    assert.equal(h.confirmations, 2);
+    assert.equal(selfGuarded.defaultPrevented, false);
   } finally { h.dispose(); }
   assert.equal(h.listeners.size, 0);
 });
