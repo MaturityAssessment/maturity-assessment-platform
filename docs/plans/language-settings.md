@@ -15,7 +15,7 @@ Keep tool output bounded too: use search matches/file ranges, retain long check 
 
 ## Rules that apply to every slice
 
-- Use the existing `next-intl` provider, cookie action and two JSON catalogs. English defaults/fallbacks and European Portuguese remain the supported languages. No framework upgrades, custom translation engine, locale routes or new preference stores.
+- Use the existing `next-intl` provider, cookie action and two JSON catalogs. European Portuguese is the default language (updated 8 December 2026); saved language preferences are respected, and English remains supported and the fallback for missing translations. No framework upgrades, custom translation engine, locale routes or new preference stores.
 - Translate application-authored interface text, including errors and accessible names. Keep complete messages and stable keys/parameters. Existing authored content, generated assistant replies, emails and report/export contents stay unchanged.
 - Language changes must preserve routes, input, pending files/saves, draft/undo state, permissions, editing leases and assistant threads. Translate at display time; keep data-fetching and persistence effects independent of translation functions.
 - Preserve scores, canonical identifiers, API payloads, timestamp/timezone meaning and numeric input parsing. Backend changes are limited to necessary stable error codes/parameters with unchanged business behavior and focused contract tests.
@@ -87,11 +87,11 @@ Next: one slice ID and any necessary context
 **Current handoff:**
 
 ```text
-Slice/status: L12B complete; no slices remain.
-Changed: Release evidence and plan status only; no application defects found. Tested clean revision 034058b89156f9b90ca1fa7adf0f5b78593d315e on feat/language-settings; final changes are documentation only.
-Verified: catalogs, typecheck, 70 unit-test files, full lint, standard production/Storybook builds, all 15 listed EN/PT browser checkpoints, localized page/root error recovery, both Storybook locales, 310 backend contract tests and 59 PostgreSQL auth/shared integration tests. Live browser sessions verified auth gates, locale/state preservation, occupancy conflict, token takeover/recovery, second-user save and acknowledged submission closing leases. Diff/link checks passed.
-Open: No slice blocker. Live checks used an isolated backend/database with SMTP and assistant services disabled; deployed-service integration was not exercised. Portuguese remains development-only pending release acceptance.
-Next: None; release acceptance is separate. No deployment, merge or publication performed.
+Slice/status: Portuguese-default follow-up complete — 8 December 2026; L12B evidence remains archived in the completed record.
+Changed: Default locale and provider-free root error text now start in pt-PT. Saved EN/PT preferences remain authoritative. Browser fixtures explicitly seed their intended language; Settings includes a DEFAULT_LOCALE checkpoint.
+Verified: catalogs, typecheck, all 86 unit tests, changed-runtime lint, production build, script syntax and diff checks. LANGUAGE_CHECK_SLICE=DEFAULT_LOCALE Settings browser checks passed: fresh PT browser/server response, saved preferences, reload, failure/retry, pending guards and retained form/URL/document state.
+Open: Broader Settings checkpoint passed account/password/assistant state checks, then stopped at its outdated “Build manually” editor selector following the editor redesign. The full browser suite was not reverified for this follow-up.
+Next: None for the default-language request. No deployment, merge or publication performed.
 ```
 
 There is no next implementation slice. Preserve the completed work and its evidence when reviewing release acceptance.

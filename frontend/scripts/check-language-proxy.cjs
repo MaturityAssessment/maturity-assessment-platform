@@ -8,6 +8,7 @@ const base = process.env.LANGUAGE_SETTINGS_BASE_URL || 'http://127.0.0.1:3107/fi
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext();
+    await context.addCookies([{ name: 'maturity_locale', value: 'en', domain: new URL(base).hostname, path: new URL(base).pathname }]);
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     await page.goto(`${base}/login`, { waitUntil: 'networkidle' });

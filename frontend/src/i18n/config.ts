@@ -2,7 +2,7 @@ import { APP_BASE_PATH } from "../config/app.mjs";
 
 export const SUPPORTED_LOCALES = ["en", "pt-PT"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
-export const DEFAULT_LOCALE: Locale = "en";
+export const DEFAULT_LOCALE: Locale = "pt-PT";
 
 export const LANGUAGE_NAMES: Record<Locale, string> = {
   en: "English",

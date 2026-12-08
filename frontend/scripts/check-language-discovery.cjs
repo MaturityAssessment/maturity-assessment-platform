@@ -23,7 +23,7 @@ const failure = code => ({ status: 400, json: { errorCode: code, message: 'Priva
   const errors = [];
   async function fixture(locale = 'en', overrides = {}) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, timezoneId: 'America/New_York' });
-    if (locale !== 'en') await ctx.addCookies([{ name: 'maturity_locale', value: locale, domain: new URL(base).hostname, path: new URL(base).pathname }]);
+    await ctx.addCookies([{ name: 'maturity_locale', value: locale, domain: new URL(base).hostname, path: new URL(base).pathname }]);
     await ctx.addInitScript(() => { localStorage.setItem('auth_token', 'fixture-access'); localStorage.setItem('refresh_token', 'fixture-refresh'); });
     const state = { user, models: [legacy, summary], domains: [domain], assessments: [assessment, oldDraft, completed], campaigns: [campaign], invitations: [invitation], calls: [], handlers: {}, ...overrides };
     const page = await ctx.newPage();

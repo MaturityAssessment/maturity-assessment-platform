@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import en from "../../messages/en.json";
+import pt from "../../messages/pt-PT.json";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, resolveLocale, type Locale } from "../i18n/config";
 import { loadMessages } from "../i18n/messages";
 
 // This replaces the root layout, so it must work without any application provider.
-// English is the safe initial fallback; recover the browser cookie after hydration.
+// Start in the default language; recover the browser cookie after hydration.
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  const [content, setContent] = useState({ locale: DEFAULT_LOCALE as Locale, messages: en.common });
+  const [content, setContent] = useState({ locale: DEFAULT_LOCALE as Locale, messages: pt.common });
   useEffect(() => {
     const cookie = document.cookie.split(";").map(value => value.trim())
       .find(value => value.startsWith(`${LOCALE_COOKIE.name}=`))?.slice(LOCALE_COOKIE.name.length + 1);
@@ -16,7 +16,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
     let active = true;
     void loadMessages(locale).then(messages => {
       if (active) setContent({ locale, messages: messages.common });
-    }).catch(() => { /* Keep the English fallback if catalog loading also fails. */ });
+    }).catch(() => { /* Keep the Portuguese fallback if catalog loading also fails. */ });
     return () => { active = false; };
   }, []);
 

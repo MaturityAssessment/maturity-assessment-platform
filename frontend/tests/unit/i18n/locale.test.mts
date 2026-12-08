@@ -4,6 +4,7 @@ import nextConfig from "../../../next.config.mjs";
 import { DEFAULT_LOCALE, isLocale, LANGUAGE_NAMES, localeCookieOptions, LOCALE_COOKIE, resolveLocale } from "../../../src/i18n/config.ts";
 
 test("only supported saved preferences are accepted; browser language is not consulted", () => {
+  assert.equal(DEFAULT_LOCALE, "pt-PT");
   for (const locale of ["en", "pt-PT"]) {
     assert.ok(isLocale(locale));
     assert.equal(resolveLocale(locale), locale);

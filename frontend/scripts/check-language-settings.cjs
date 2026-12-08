@@ -1,4 +1,5 @@
 // Run against a local app with API fixtures; no backend account or data is changed.
+// LANGUAGE_CHECK_SLICE=DEFAULT_LOCALE runs the default-language and public preference checks only.
 const playwrightModule = process.env.PLAYWRIGHT_MODULE || "playwright";
 const assert = require('node:assert/strict');
 const { chromium } = require(playwrightModule);
@@ -137,6 +138,17 @@ const assessment = {
             await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
         });
         await page.goto(base + '/login?keep=1', { waitUntil: "networkidle" });
+        await expect(page.locator('html')).toHaveAttribute('lang', 'pt-PT');
+        assert.equal((await ctx.cookies()).some(c => c.name === 'maturity_locale'), false);
+        const fresh = await ctx.request.get(base + '/login');
+        assert.ok((await fresh.text()).includes('<html lang="pt-PT">'));
+        await page.getByRole('button', { name: 'Definições', exact: true }).click();
+        await expect(page.getByRole('dialog').getByRole('combobox')).toHaveValue('pt-PT');
+        await expect(page.getByRole('dialog').getByRole('button', { name: 'Guardar', exact: true })).toBeDisabled();
+        await page.getByRole('dialog').getByRole('combobox').selectOption('en');
+        await page.getByRole('dialog').getByRole('button', { name: 'Guardar', exact: true }).click();
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+        console.log('PASS fresh browser/server response defaults to Portuguese; explicit English preference is respected');
         await page.locator('input[type=email]').fill('pending@example.test');
         await page.getByRole('button', { name: 'Settings', exact: true }).click();
         const dlg = page.getByRole('dialog');
@@ -144,7 +156,7 @@ const assessment = {
         await expect(dlg.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
         await dlg.getByRole('combobox').selectOption('pt-PT');
         await dlg.getByRole('button', { name: 'Cancel', exact: true }).click();
-        assert.equal((await ctx.cookies()).some(c => c.name === 'maturity_locale'), false);
+        assert.equal((await ctx.cookies()).find(c => c.name === 'maturity_locale').value, 'en');
         await page.getByRole('button', { name: 'Settings', exact: true }).click();
         await expect(dlg.getByRole('combobox')).toHaveValue('en');
         await dlg.getByRole('combobox').selectOption('pt-PT');
@@ -169,7 +181,7 @@ const assessment = {
         await expect(dlg.getByRole('alert')).toHaveText('Your language could not be saved. Please try again.');
         await expect(dlg.getByRole('combobox')).toHaveValue('pt-PT');
         await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-        assert.equal((await ctx.cookies()).some(c => c.name === 'maturity_locale'), false);
+        assert.equal((await ctx.cookies()).find(c => c.name === 'maturity_locale').value, 'en');
         failAction = false;
         await dlg.getByRole('button', { name: 'Save', exact: true }).click();
         await expect(dlg.locator('form')).toHaveAttribute('aria-busy', 'true');
@@ -199,6 +211,11 @@ const assessment = {
         await dlg.getByRole('button', { name: 'Guardar', exact: true }).click();
         await expect(page.locator('html')).toHaveAttribute('lang', 'en');
         console.log('PASS public Save/Cancel/Escape, focus restoration, persistence/reload, both directions, entered login form and URL/document preserved');
+        if (process.env.LANGUAGE_CHECK_SLICE === 'DEFAULT_LOCALE') {
+            assert.deepEqual(errors, []);
+            await ctx.close();
+            return;
+        }
         await ctx.addInitScript(() => { localStorage.setItem('auth_token', 'local-test'); localStorage.setItem('refresh_token', 'local-test'); });
         await page.goto(base + '/dashboard?keep=1', { waitUntil: "domcontentloaded" });
         await page.getByRole('button', { name: 'Alex Morgan', exact: false }).click();
@@ -212,7 +229,7 @@ const assessment = {
         await dlg.getByRole('combobox').selectOption('pt-PT');
         await dlg.getByRole('button', { name: 'Save', exact: true }).click();
         await expect(dlg.getByRole('heading', { name: 'Definições', exact: true })).toBeVisible();
-        await expect(dlg.getByRole('status')).toHaveText('Idioma guardado.');
+        await expect(dlg.locator('[aria-labelledby="settings-language"]').getByRole('status')).toHaveText('Idioma guardado.');
         await expect(dlg.locator('#current-password')).toHaveValue('current-password');
         await expect(dlg.locator('#new-password')).toHaveValue('new-password-123');
         await expect(dlg.getByRole('alert')).toHaveText('As novas palavras-passe não coincidem.');
@@ -235,7 +252,7 @@ const assessment = {
         await page.getByRole('button', { name: 'Definições', exact: true }).click();
         await dlg.getByRole('combobox').selectOption('en');
         await dlg.getByRole('button', { name: 'Guardar', exact: true }).click();
-        await expect(dlg.getByRole('status')).toHaveText('Language saved.');
+        await expect(dlg.locator('[aria-labelledby="settings-language"]').getByRole('status')).toHaveText('Language saved.');
         await page.keyboard.press('Escape');
         await page.getByRole('button', { name: 'Open assessment assistant' }).click();
         await expect(dlg.getByText('Generated reply remains unchanged.')).toBeVisible();
@@ -260,7 +277,7 @@ const assessment = {
         await page.getByRole('button', { name: 'Settings', exact: true }).click();
         await dlg.getByRole('combobox').selectOption('pt-PT');
         await dlg.getByRole('button', { name: 'Save', exact: true }).click();
-        await expect(dlg.getByRole('status')).toHaveText('Idioma guardado.');
+        await expect(dlg.locator('[aria-labelledby="settings-language"]').getByRole('status')).toHaveText('Idioma guardado.');
         await page.keyboard.press('Escape');
         await expect(page.locator('#model-name')).toHaveValue('Unsaved authored model');
         await expect(page.locator('#model-description')).toHaveValue('Unsaved original description');
@@ -298,7 +315,7 @@ const assessment = {
         await page.getByRole('button', { name: 'Definições', exact: true }).click();
         await dlg.getByRole('combobox').selectOption('en');
         await dlg.getByRole('button', { name: 'Guardar', exact: true }).click();
-        await expect(dlg.getByRole('status')).toHaveText('Language saved.');
+        await expect(dlg.locator('[aria-labelledby="settings-language"]').getByRole('status')).toHaveText('Language saved.');
         await page.keyboard.press('Escape');
         await expect(answer).toHaveValue('Unsaved assessment answer');
         await expect(page.getByText('pending-evidence.txt', { exact: true })).toBeVisible();
@@ -328,7 +345,7 @@ const assessment = {
         await page.getByRole('button', { name: 'Settings', exact: true }).click();
         await dlg.getByRole('combobox').selectOption('pt-PT');
         await dlg.getByRole('button', { name: 'Save', exact: true }).click();
-        await expect(dlg.getByRole('status')).toHaveText('Idioma guardado.');
+        await expect(dlg.locator('[aria-labelledby="settings-language"]').getByRole('status')).toHaveText('Idioma guardado.');
         await page.keyboard.press('Escape');
         await expect(answer).toHaveValue('Shared unsaved answer');
         await expect(answer).toBeEnabled();
@@ -378,7 +395,7 @@ const assessment = {
         const nestedSettings = page.getByRole('dialog', { name: 'Definições', exact: true });
         await nestedSettings.getByRole('combobox').selectOption('en');
         await nestedSettings.getByRole('button', { name: 'Guardar', exact: true }).click();
-        await expect(page.getByRole('dialog', { name: 'Settings', exact: true }).getByRole('status')).toHaveText('Language saved.');
+        await expect(page.getByRole('dialog', { name: 'Settings', exact: true }).locator('[aria-labelledby="settings-language"]').getByRole('status')).toHaveText('Language saved.');
         await page.keyboard.press('Escape');
         const englishDrawer = page.getByRole('dialog', { name: 'Main navigation', exact: true });
         await expect(englishDrawer.getByRole('button', { name: 'Alex Morgan', exact: false })).toBeFocused();

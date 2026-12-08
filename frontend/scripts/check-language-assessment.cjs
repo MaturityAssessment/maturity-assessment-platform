@@ -29,6 +29,7 @@ const log = { id: 1, assessmentId: 42, actorName: 'Authored colleague', actorRol
   const browserErrors = [];
   async function fixture(assessment = draft, overrides = {}) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, timezoneId: 'America/New_York' });
+    await ctx.addCookies([{ name: 'maturity_locale', value: 'en', domain: new URL(base).hostname, path: new URL(base).pathname }]);
     await ctx.addInitScript(() => { localStorage.setItem('auth_token', 'fixture-access'); localStorage.setItem('refresh_token', 'fixture-refresh'); });
     const page = await ctx.newPage(); page.setDefaultTimeout(15000);
     page.on('pageerror', e => browserErrors.push(e.message));

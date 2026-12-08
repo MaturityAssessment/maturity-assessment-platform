@@ -15,7 +15,7 @@ const invitation = { id: 9, organization: { id: 7, name: 'Authored organization'
   const errors = [];
   async function fixture({ locale = 'en', user = null } = {}) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'America/New_York' });
-    if (locale !== 'en') await ctx.addCookies([{ name: 'maturity_locale', value: locale, domain: new URL(base).hostname, path: new URL(base).pathname }]);
+    await ctx.addCookies([{ name: 'maturity_locale', value: locale, domain: new URL(base).hostname, path: new URL(base).pathname }]);
     if (user) await ctx.addInitScript(() => {
       if (!sessionStorage.getItem('auth-fixture-seeded')) {
         localStorage.setItem('auth_token', 'fixture-access'); localStorage.setItem('refresh_token', 'fixture-refresh');
