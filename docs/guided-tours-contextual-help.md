@@ -55,6 +55,12 @@ restore the previous switch value and show an error. The bottom card provides a
 start action, Not now, and a close control; it remains until acted on and yields
 to modal dialogs. On mobile it sits above the assistant launcher.
 
+The initial Home recommendation also offers **Turn off tour recommendations**.
+It saves the same account preference as Settings and closes the recommendation
+after a successful save, without changing completion or dismissal history. A
+failed save leaves the card open with an error and allows retry. Its note explains
+that manual tours remain available and recommendations can be re-enabled in Settings.
+
 Campaign creation and settings forms ask before discarding unsaved changes for a
 section tour, and defer that navigation while a save is in progress. Declining
 keeps the form open with its current values. On Campaigns, Models, and Domains,

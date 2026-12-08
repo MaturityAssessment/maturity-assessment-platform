@@ -808,7 +808,9 @@
     "recommendationLabel": "Uma pequena orientação",
     "recommendationAnnouncement": "{title}. Está disponível uma visita guiada opcional.",
     "dismissRecommendation": "Dispensar recomendação de visita guiada",
-    "later": "Agora não"
+    "later": "Agora não",
+    "disableRecommendations": "Desativar recomendações de visitas guiadas",
+    "disableRecommendationsNote": "Pode continuar a iniciar visitas em Visita guiada. Reative as recomendações nas Definições."
   },
   "assistant": {
     "title": "Assistente de avaliação",

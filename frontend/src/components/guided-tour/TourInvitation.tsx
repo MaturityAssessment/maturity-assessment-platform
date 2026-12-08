@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { ArrowRight, Compass, X } from "lucide-react";
@@ -11,6 +11,7 @@ interface TourInvitationProps {
   description: string;
   onAccept: () => void;
   onDismiss: () => void;
+  onDisableRecommendations?: () => Promise<void>;
   acceptLabel?: string;
   dismissLabel?: string;
   note?: string;
@@ -22,14 +23,36 @@ export default function TourInvitation({
   description,
   onAccept,
   onDismiss,
+  onDisableRecommendations,
   acceptLabel,
   dismissLabel,
   note,
 }: TourInvitationProps) {
   const t = useTranslations("tours");
+  const actions = useTranslations("common.actions");
+  const errors = useTranslations("errors");
   const id = useId();
   const [mounted, setMounted] = useState(false);
+  const [disabling, setDisabling] = useState(false);
+  const [disableError, setDisableError] = useState(false);
+  const submitting = useRef(false);
   useEffect(() => setMounted(true), []);
+
+  const disableRecommendations = async () => {
+    if (!onDisableRecommendations || submitting.current) return;
+    submitting.current = true;
+    setDisabling(true);
+    setDisableError(false);
+    try {
+      await onDisableRecommendations();
+    } catch {
+      setDisableError(true);
+    } finally {
+      submitting.current = false;
+      setDisabling(false);
+    }
+  };
+
   if (!mounted) return null;
 
   return createPortal(
@@ -37,6 +60,7 @@ export default function TourInvitation({
       data-tour-recommendation=""
       aria-label={t("optional")}
       aria-describedby={`${id}-description`}
+      aria-busy={disabling}
       className="fixed inset-x-4 bottom-[max(6.5rem,calc(env(safe-area-inset-bottom)+5.5rem))] z-40 mx-auto max-w-lg motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-300 sm:bottom-6"
     >
       <p role="status" className="sr-only">{t("recommendationAnnouncement", { title })}</p>
@@ -54,23 +78,35 @@ export default function TourInvitation({
             <button
               type="button"
               onClick={onDismiss}
+              disabled={disabling}
               aria-label={t("dismissRecommendation")}
-              className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-wait disabled:opacity-50"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
           <p id={`${id}-description`} className="mt-3 text-sm leading-6 text-slate-600">{description}</p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button type="button" onClick={onAccept} className="min-h-11 gap-2 rounded-xl bg-indigo-600 px-4 font-semibold hover:bg-indigo-700">
+            <Button type="button" onClick={onAccept} disabled={disabling} className="min-h-11 gap-2 rounded-xl bg-indigo-600 px-4 font-semibold hover:bg-indigo-700">
               {acceptLabel ?? t("accept")}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
-            <button type="button" onClick={onDismiss} className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+            <button type="button" onClick={onDismiss} disabled={disabling} className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-wait disabled:opacity-50">
               {dismissLabel ?? t("later")}
             </button>
           </div>
           <p className="mt-4 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">{note ?? t("note")}</p>
+          {onDisableRecommendations && (
+            <button
+              type="button"
+              onClick={() => void disableRecommendations()}
+              disabled={disabling}
+              className="-ml-2 mt-1 inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-semibold text-slate-600 underline decoration-slate-300 underline-offset-4 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-wait disabled:opacity-50"
+            >
+              {disabling ? actions("saving") : t("disableRecommendations")}
+            </button>
+          )}
+          {disableError && <p role="alert" className="mt-2 text-sm text-red-700">{errors("tourPreferencesSaveFailed")}</p>}
         </div>
       </div>
     </section>,

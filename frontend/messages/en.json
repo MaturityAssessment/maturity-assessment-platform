@@ -808,7 +808,9 @@
     "recommendationLabel": "A little guidance",
     "recommendationAnnouncement": "{title}. An optional guided tour is available.",
     "dismissRecommendation": "Dismiss tour recommendation",
-    "later": "Not now"
+    "later": "Not now",
+    "disableRecommendations": "Turn off tour recommendations",
+    "disableRecommendationsNote": "You can still start tours from Guided tour. Re-enable recommendations in Settings."
   },
   "assistant": {
     "title": "Assessment assistant",

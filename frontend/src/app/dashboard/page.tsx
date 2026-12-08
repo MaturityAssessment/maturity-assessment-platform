@@ -139,6 +139,8 @@ export default function Dashboard() {
             title={t(views.length > 0 ? "tours.dashboardActivityInvitationTitle" : "tours.dashboardInvitationTitle")}
             description={t(views.length > 0 ? "tours.dashboardActivityInvitationDescription" : "tours.dashboardInvitationDescription")}
             acceptLabel={t("tours.dashboardAccept")}
+            allowDisableRecommendations
+            note={t("tours.disableRecommendationsNote")}
           />
 
           {refreshError && <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{refreshError}</p>}

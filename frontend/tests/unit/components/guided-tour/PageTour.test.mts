@@ -23,6 +23,7 @@ function harness(initialUser: any = {}) {
   const listeners = new Map<string, () => void>();
   const writes: Array<{ action: string; key: string; version: number }> = [];
   const replacements: string[] = [];
+  const preferenceWrites: boolean[] = [];
   const slots: any[] = [];
   let index = 0;
   let dirty = false;
@@ -56,7 +57,15 @@ function harness(initialUser: any = {}) {
     user = { ...user, [field]: { ...user[field], [key]: version } };
     dirty = true;
   };
-  const auth = { completeHelpTour: save("complete", "completedHelpTours"), dismissHelpTourPrompt: save("dismiss", "dismissedHelpTourPrompts") };
+  const auth = {
+    completeHelpTour: save("complete", "completedHelpTours"),
+    dismissHelpTourPrompt: save("dismiss", "dismissedHelpTourPrompts"),
+    setTourRecommendationsEnabled: async (enabled: boolean) => {
+      preferenceWrites.push(enabled);
+      user = { ...user, helpBalloonsEnabled: enabled };
+      dirty = true;
+    },
+  };
   const router = { replace(href: string) {
     replacements.push(href);
     currentUrl = new URL(`/filipevm${href}`, currentUrl);
@@ -99,7 +108,7 @@ function harness(initialUser: any = {}) {
     };
   }
   return {
-    render, writes, replacements, visible, listeners,
+    render, writes, preferenceWrites, replacements, visible, listeners,
     setProps: (next: any) => { props = { ...props, ...next }; },
     setUser: (next: any) => { user = { ...user, ...next }; },
     setUrl: (url: string) => { currentUrl = new URL(url); },
@@ -201,5 +210,20 @@ test("turning recommendations off removes an existing invitation and preserves m
   h.request();
   assert.equal(h.render().tour.open, true);
   assert.deepEqual(h.writes, [], "changing the preference must not complete or dismiss an individual tour");
+  h.dispose();
+});
+
+test("the initial invitation can disable recommendations without changing tour history", async () => {
+  const h = harness();
+  assert.equal(h.render().invitation.onDisableRecommendations, undefined);
+  h.setProps({ allowDisableRecommendations: true });
+  await h.render().invitation.onDisableRecommendations();
+  assert.deepEqual(h.preferenceWrites, [false]);
+  assert.equal((await h.settle()).invitation, undefined);
+  assert.deepEqual(h.writes, []);
+  h.setProps({ tourKey: "campaigns" });
+  assert.equal(h.render().invitation, undefined);
+  h.request();
+  assert.equal(h.render().tour.open, true);
   h.dispose();
 });
