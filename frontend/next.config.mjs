@@ -12,6 +12,13 @@ const nextConfig = {
 
   basePath: APP_BASE_PATH,
 
+  experimental: {
+    serverActions: {
+      // The production proxy forwards its internal host instead of the public one.
+      allowedOrigins: ['iris.sysresearch.org'],
+    },
+  },
+
   async redirects() {
     return [
       { source: '/maturity-models/new', destination: '/curator/maturity-models/new', permanent: false },

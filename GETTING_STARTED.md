@@ -394,6 +394,18 @@ both page and API requests to the frontend. Preserve the request host and
 forwarded protocol headers. Configure request-size and timeout limits to suit
 evidence uploads.
 
+Language settings use Next.js Server Actions, which compare the browser's
+`Origin` with `X-Forwarded-Host` (or `Host`). The current production proxy forwards
+an internal address, so `frontend/next.config.mjs` explicitly trusts
+`iris.sysresearch.org` through `experimental.serverActions.allowedOrigins`.
+For a different public host, preserve the public hostname in `X-Forwarded-Host`,
+or update that allowlist with the exact public hostname (plus port if nonstandard;
+no scheme or path) and rebuild the frontend. A mismatch appears in the frontend
+logs as `Invalid Server Actions request` and makes language Save return HTTP 500.
+After deploying this configuration change, run
+`docker compose up -d --build --no-deps frontend` on the VM and reload the page
+before retrying Save.
+
 The current Compose file publishes ports 3000, 8080, 5432, and 5050 on the host.
 For a public VM, bind frontend access to loopback when using a host reverse proxy,
 and remove unnecessary backend/database/admin port mappings or restrict them to
