@@ -167,7 +167,7 @@ export function portalCount(portal: NavigationPortal, counts: NavigationCounts) 
 export function accountRoleLabel(user: NavigationUser, t: RolesTranslator) {
   if (user?.role === "ADMIN") return t("admin");
   if (user?.role === "CURATOR") return t("curator");
-  return t(user?.organizationAdministrator ? "organizationAdmin" : "member");
+  return t(user?.organizationAdministrator ? "organizationAdmin" : user?.role === "USER" ? "user" : "member");
 }
 
 /** Full role description shown inside the account menu. */
@@ -177,5 +177,6 @@ export function accountRoleDetails(user: NavigationUser, t: RolesTranslator) {
   const details = [organization ? t("membership", { role: membership, organization }) : membership];
   if (user?.role === "ADMIN") details.push(t("platformAdmin"));
   if (user?.role === "CURATOR") details.push(t("curator"));
+  if (user?.role === "USER") details.push(t("user"));
   return details;
 }

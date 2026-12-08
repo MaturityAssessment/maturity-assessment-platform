@@ -87,11 +87,11 @@ Next: one slice ID and any necessary context
 **Current handoff:**
 
 ```text
-Slice/status: Portuguese-default follow-up complete — 8 December 2026; L12B evidence remains archived in the completed record.
-Changed: Default locale and provider-free root error text now start in pt-PT. Saved EN/PT preferences remain authoritative. Browser fixtures explicitly seed their intended language; Settings includes a DEFAULT_LOCALE checkpoint.
-Verified: catalogs, typecheck, all 86 unit tests, changed-runtime lint, production build, script syntax and diff checks. LANGUAGE_CHECK_SLICE=DEFAULT_LOCALE Settings browser checks passed: fresh PT browser/server response, saved preferences, reload, failure/retry, pending guards and retained form/URL/document state.
-Open: Broader Settings checkpoint passed account/password/assistant state checks, then stopped at its outdated “Build manually” editor selector following the editor redesign. The full browser suite was not reverified for this follow-up.
-Next: None for the default-language request. No deployment, merge or publication performed.
+Slice/status: Portuguese-default and role-label follow-ups complete — 8 December 2026; L12B evidence remains archived in the completed record.
+Changed: pt-PT remains the default with saved preferences respected. USER displays as Interlocutor in both languages; CURATOR displays as Assessor/Avaliador, following the user's corrected mapping. Updated account menus/settings, administration roles/help, studio navigation and tours. Generic users, organization membership, identifiers and permissions remain distinct.
+Verified: catalogs, typecheck, all 86 unit tests, changed-runtime/story lint, production and Storybook builds, and diff checks. L11 administration browser checkpoint passed, including bilingual role edits with canonical payloads and retained drafts. Additional browser checks passed all three roles in EN/PT, generic user headings, role filters, account/settings labels and 360px layouts. Earlier DEFAULT_LOCALE checkpoint passed fresh PT responses and persisted language changes.
+Open: No blocker for these requests. Browser API fixtures do not verify deployed services. The broader Settings script still has an outdated “Build manually” editor selector; its full run remains unverified.
+Next: None for these requests. No deployment, merge or publication performed.
 ```
 
 There is no next implementation slice. Preserve the completed work and its evidence when reviewing release acceptance.

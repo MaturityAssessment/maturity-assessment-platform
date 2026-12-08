@@ -26,10 +26,10 @@ test("each role sees only the portals it can use; members get no portal rail", (
     ["Workspace", ["Home", "My assessments", "Organization", "Campaigns", "Model library"]],
   ]);
   assert.deepEqual(labels({ ...member, role: "CURATOR" }).slice(1), [
-    ["Curator studio", ["Evaluations", "Models", "Domains"]],
+    ["Assessor studio", ["Evaluations", "Models", "Domains"]],
   ]);
   assert.deepEqual(labels({ ...member, role: "ADMIN" }).map(([portal]) => portal), [
-    "Workspace", "Curator studio", "Admin console",
+    "Workspace", "Assessor studio", "Admin console",
   ]);
   assert.equal(hasPortalRail(member), false);
   assert.equal(hasPortalRail({ ...member, organizationAdministrator: true }), false);
@@ -85,15 +85,15 @@ test("rail counts add up the waiting work of each portal", () => {
 });
 
 test("roles read as people describe them, not as internal values", () => {
-  assert.equal(accountRoleLabel(member, roles), "Member");
+  assert.equal(accountRoleLabel(member, roles), "Interlocutor");
   assert.equal(accountRoleLabel({ ...member, organizationAdministrator: true }, roles), "Organization admin");
-  assert.equal(accountRoleLabel({ ...member, role: "CURATOR" }, roles), "Curator");
+  assert.equal(accountRoleLabel({ ...member, role: "CURATOR" }, roles), "Assessor");
   assert.equal(accountRoleLabel({ ...member, role: "ADMIN" }, roles), "Admin");
   assert.deepEqual(accountRoleDetails({ ...member, role: "ADMIN", organizationAdministrator: true }, roles), [
     "Organization admin · IST-MEIC",
     "Platform admin",
   ]);
-  assert.deepEqual(accountRoleDetails({ ...member, organizationName: null }, roles), ["Member"]);
+  assert.deepEqual(accountRoleDetails({ ...member, organizationName: null }, roles), ["Member", "Interlocutor"]);
 });
 
 
@@ -112,5 +112,5 @@ test("Portuguese presentation preserves routes, permissions, count keys and auth
   assert.deepEqual(accountRoleDetails(admin, translateRoles), [
     "Administrador da organização · IST-MEIC", "Administrador da plataforma",
   ]);
-  assert.equal(accountRoleLabel({ ...member, role: "CURATOR" }, translateRoles), "Curador");
+  assert.equal(accountRoleLabel({ ...member, role: "CURATOR" }, translateRoles), "Avaliador");
 });

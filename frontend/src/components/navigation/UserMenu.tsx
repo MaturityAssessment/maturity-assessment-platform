@@ -34,13 +34,14 @@ export default function UserMenu({ variant = "top", appearance = portalThemes.wo
   const triggerRef = useRef<HTMLButtonElement>(null);
   const loggingOut = useRef(false);
   const menuId = useId();
-  const displayName = user?.name || user?.email || roles("user");
+  const displayName = user?.name || user?.email || settings("account");
   const initial = displayName.charAt(0).toUpperCase();
   const isSidebar = variant === "sidebar";
   // Each role line carries the colour of the portal it opens.
   const roleDots = [
     roleDotClasses.membership,
-    user?.role === "ADMIN" ? roleDotClasses.platformAdmin : roleDotClasses.curator,
+    user?.role === "ADMIN" ? roleDotClasses.platformAdmin
+      : user?.role === "CURATOR" ? roleDotClasses.curator : roleDotClasses.membership,
   ];
 
   useEffect(() => {

@@ -39,6 +39,7 @@ export default function SettingsDialog({ isOpen, onClose }: SettingsDialogProps)
         common(user?.organizationAdministrator ? "roles.organizationAdmin" : "roles.member"),
         ...(user?.role === "ADMIN" ? [common("roles.platformAdmin")] : []),
         ...(user?.role === "CURATOR" ? [common("roles.curator")] : []),
+        ...(user?.role === "USER" ? [common("roles.user")] : []),
       ],
     },
   ];

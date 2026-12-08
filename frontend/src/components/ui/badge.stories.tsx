@@ -22,7 +22,7 @@ export const StatusPalette: Story = {
       <Badge color="orange">Changes requested</Badge>
       <Badge color="emerald">Completed</Badge>
       <Badge color="slate">Inactive</Badge>
-      <Badge color="violet">Curator</Badge>
+      <Badge color="violet">Assessor</Badge>
     </div>
   ),
 };

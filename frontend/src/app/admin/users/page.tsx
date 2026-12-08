@@ -397,7 +397,7 @@ export default function UserManagementPage() {
                   <table className="w-full min-w-[760px] border-collapse">
                     <thead>
                       <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        <th className="pb-3 pr-5">{t("common.roles.user")}</th>
+                        <th className="pb-3 pr-5">{t("common.user")}</th>
                         {activeMode === "PENDING" ? (
                           <th className="px-5 pb-3">{t("admin.organization")}</th>
                         ) : (

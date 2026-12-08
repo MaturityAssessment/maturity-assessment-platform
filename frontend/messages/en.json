@@ -33,13 +33,14 @@
     "closeModal": "Close modal",
     "dismissNotice": "Dismiss notice",
     "dismissNotification": "Dismiss notification",
+    "user": "User",
     "roles": {
-      "user": "User",
+      "user": "Interlocutor",
       "member": "Member",
       "organizationAdmin": "Organization admin",
       "platformAdmin": "Platform admin",
       "admin": "Admin",
-      "curator": "Curator",
+      "curator": "Assessor",
       "membership": "{role} · {organization}"
     },
     "status": {
@@ -344,7 +345,7 @@
   "navigation": {
     "workspace": "Workspace",
     "workspaceShort": "Workspace",
-    "studio": "Curator studio",
+    "studio": "Assessor studio",
     "studioShort": "Studio",
     "studioDescription": "Models and reviews",
     "adminConsole": "Admin console",
@@ -734,7 +735,7 @@
         },
         "unavailable": {
           "title": "An active model is needed first",
-          "description": "New campaign is unavailable because there are no active models. Check the Model library or ask a curator to make a suitable model available, then return here."
+          "description": "New campaign is unavailable because there are no active models. Check the Model library or ask an assessor to make a suitable model available, then return here."
         },
         "filters": {
           "title": "Separate running and ended campaigns",
@@ -758,7 +759,7 @@
         },
         "empty": {
           "title": "A model must be available to begin",
-          "description": "There are no models available in this view yet. A curator publishes active models for assessments. Return here when a suitable model is available."
+          "description": "There are no models available in this view yet. An assessor publishes active models for assessments. Return here when a suitable model is available."
         },
         "filters": {
           "title": "Find a relevant model",
@@ -786,7 +787,7 @@
         },
         "empty": {
           "title": "Subject areas will appear here",
-          "description": "No domains are available yet. Curators maintain the domains and their models. Once available, you can use them to find the right kind of assessment."
+          "description": "No domains are available yet. Assessors maintain the domains and their models. Once available, you can use them to find the right kind of assessment."
         },
         "search": {
           "title": "Find a subject area",
@@ -3942,7 +3943,7 @@
     "deleteUser": "Delete user",
     "creatingSending": "Creating and sending...",
     "createEmailPassword": "Create and email password",
-    "createHelp": "Create an approved account with the User role. The user will receive a temporary password by email, valid for 24 hours, and must change it after signing in. You can edit their role after creation.",
+    "createHelp": "Create an approved account with the Interlocutor role. The user will receive a temporary password by email, valid for 24 hours, and must change it after signing in. You can edit their role after creation.",
     "name": "Name",
     "organizationHelp": "Selecting an existing organization still requires its administrator to grant data access. Creating an organization makes this approved account its first administrator.",
     "sending": "Sending...",

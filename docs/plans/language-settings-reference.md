@@ -42,7 +42,8 @@ Keep concise European Portuguese and sentence case. Correct wording in the ownin
 | Password / Sign in / Sign out | Palavra-passe / Iniciar sessão / Terminar sessão | Include temporary-password guidance. |
 | Save / Cancel / Retry | Guardar / Cancelar / Tentar novamente | Reuse only where the action has the same meaning. |
 | User / Member | Utilizador / Membro | Account identity versus organization membership. |
-| Organization / Platform admin / Organization admin / Curator | Organização / Administrador da plataforma / Administrador da organização / Curador | Translate display roles; keep API role values. |
+| Assessor / Interlocutor | Avaliador / Interlocutor | Display names for platform roles `CURATOR` / `USER`; keep API role values. |
+| Organization / Platform admin / Organization admin | Organização / Administrador da plataforma / Administrador da organização | Keep organization membership separate from platform roles. |
 | Maturity model / Model library | Modelo de maturidade / Biblioteca de modelos | Authored model names remain unchanged. |
 | Assessment | Avaliação | The respondent's assessment and its answers/results. |
 | Evaluation / Review / Evaluator | Revisão / Revisão / Revisor | Specialist review of an assessment; separate keys from assessment terminology. |

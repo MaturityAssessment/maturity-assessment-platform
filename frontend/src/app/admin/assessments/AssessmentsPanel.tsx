@@ -274,7 +274,7 @@ export default function AssessmentsPanel({
                 <th className="pb-3 pr-5">{t("admin.assessment")}</th>
                 {activeMode === "NORMAL" ? (
                   <>
-                    <th className="px-5 pb-3">{t("common.roles.user")}</th>
+                    <th className="px-5 pb-3">{t("common.user")}</th>
                     <th className="px-5 pb-3">{t("admin.domain")}</th>
                   </>
                 ) : (
