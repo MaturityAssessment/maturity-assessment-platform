@@ -4,6 +4,10 @@ Prepared on 10 December 2026. Status: proposed implementation plan based on the 
 
 Every assessment belongs to an organization. People contribute to assessments through their current access, while campaigns collect organization assessments. Account affiliation remains fixed: changing organizations requires deleting the old account and registering a new account. This plan covers the data, authorization, backend, frontend, design, migration, and release changes needed to support those rules.
 
+## Detailed execution plans
+
+The [execution plan index](organization-platform-update/README.md) expands this roadmap into shared contracts and separate implementation plans for ownership/access, the assessment workflow, module collaboration, account deletion/organization closure, campaigns, member imports, and migration/release. It includes the dependency graph, shared-file ownership, and suggested first implementation slice. Product decisions below remain authoritative; proposed API/storage details live in those execution plans.
+
 ## Agreed product rules
 
 ### Assessments and collaboration
