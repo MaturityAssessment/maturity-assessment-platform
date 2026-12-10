@@ -49,6 +49,7 @@ public class CampaignProfileService {
     }
     @Transactional
     public void update(Long campaignId, User actor, Update request) {
+        access.lockCampaignOrganizations(campaignId,actor);
         var campaign = campaigns.lockById(campaignId).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
         if (!campaign.getCreatedBy().getId().equals(actor.getId())) throw new ResourceNotFoundException("Campaign not found");
         if (request == null || request.revision() != campaign.getProfileRevision()) throw new IllegalOperationException("CAMPAIGN_PROFILE_STALE", "Campaign profile changed. Refresh before saving.");

@@ -64,6 +64,7 @@ public class CampaignAssignmentService {
         identities.invitations();
         // Same ordering as target/deadline changes: campaign, assignment, current actor.
         Long campaignId = assignments.findById(id).orElseThrow(() -> new ResourceNotFoundException("Assignment not found")).getCampaign().getId();
+        access.lockCampaignOrganizations(campaignId,actor);
         campaigns.lockById(campaignId).orElseThrow();
         CampaignParticipant assignment = assignments.lockById(id).orElseThrow();
         entities.refresh(assignment); entities.refresh(assignment.getCampaign());

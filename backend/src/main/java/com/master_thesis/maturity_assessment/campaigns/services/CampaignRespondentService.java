@@ -29,6 +29,8 @@ public class CampaignRespondentService {
     @org.springframework.beans.factory.annotation.Autowired
     private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess access;
     private final CampaignParticipantRepository participantRepository;
     private final com.master_thesis.maturity_assessment.campaigns.repository.CampaignRepository campaigns;
     private final AssessmentService assessmentService;
@@ -128,6 +130,7 @@ public class CampaignRespondentService {
         if (user == null || !user.hasOrganizationDataAccess() || user.isPasswordChangeRequired() || user.isProfileCompletionRequired()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account setup and approval are required.");
         }
+        if (lock) access.lockCampaignOrganizations(campaignId,user);
         if (lock) campaigns.lockById(campaignId).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
         CampaignParticipant participant = (lock
                 ? participantRepository.findClaimable(campaignId, user.getEmail(), user.getId())
@@ -137,6 +140,7 @@ public class CampaignRespondentService {
         if (participant.isRecipientRejected() || participant.getInvitationStatus() == CampaignInvitationStatus.ACCOUNT_REJECTED)
             throw new ResponseStatusException(HttpStatus.GONE, "Account registration was rejected; this request is permanently closed.");
         if (lock && participant.getUser() == null) {
+            if (participant.getAcceptorUserIdSnapshot() != null) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"This invitation belongs to another account.");
             participant.setUser(user);
             participantRepository.saveAndFlush(participant);
         }

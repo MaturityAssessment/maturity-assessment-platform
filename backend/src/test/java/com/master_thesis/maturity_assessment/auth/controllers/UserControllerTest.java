@@ -76,7 +76,10 @@ class UserControllerTest {
         User user = userWithHelpState();
         authenticate(user);
         when(userRepository.findByIdForUpdate(user.getId())).thenReturn(java.util.Optional.of(user));
-        UserController controller = new UserController(userRepository, new UserHelpTourService(userRepository), mock(PasswordService.class));
+        var help = new UserHelpTourService(userRepository);
+        org.springframework.test.util.ReflectionTestUtils.setField(help,"identities",mock(com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(help,"entities",mock(jakarta.persistence.EntityManager.class));
+        UserController controller = new UserController(userRepository, help, mock(PasswordService.class));
 
         org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller).build()
                 .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/user/me/help-tour-preferences")

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -37,6 +38,7 @@ export default function OrganizationAccessStatus({ user, refresh, signOut }: {
     <p>{t("organization.signedIn", { email: user.email })}</p>
     <p className="rounded border bg-amber-50 p-3">{t("organization.access", { status: t(`organization.statuses.${user.organizationAccess ? accessStatuses[user.organizationAccess] ?? "unavailable" : "unavailable"}`) })}</p>
     <p>{t("organization.guidance")}</p>
+    {user.approvalStatus === "APPROVED" && <Link className="inline-block text-indigo-700 underline" href="/maturity-models">{t("organization.browseModels")}</Link>}
     <form className="space-y-3" onSubmit={event => { event.preventDefault(); void run(true); }}>
       <label className="block text-sm">{t("organization.token")}<input className="mt-1 w-full rounded border p-2" value={token} maxLength={128} onChange={e => setToken(e.target.value)} /></label>
       <button className="rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50" disabled={busy || !token.trim()}>{t("invitation.accept")}</button>

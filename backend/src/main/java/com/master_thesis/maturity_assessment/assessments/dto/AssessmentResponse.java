@@ -8,6 +8,11 @@ import java.util.Map;
 @Data
 public class AssessmentResponse {
     private com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.TargetProfile targetProfile;
+    private boolean moduleAssignmentsEnabled;
+    private long collaborationRevision;
+    private com.master_thesis.maturity_assessment.assessments.shared.AssessmentAvailabilityPolicy.Availability availability;
+    private Creator creator;
+    public record Creator(Long userId, String name, boolean accountDeleted) {}
     private boolean shared;
     private Long assessedOrganizationId;
     private String assessedOrganizationName;

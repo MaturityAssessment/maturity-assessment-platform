@@ -21,7 +21,7 @@ test("only authenticated evaluators in explicit evaluation mode can review submi
   assert.equal(resolveCapabilities(assessment, admin, "123", true).canEvaluate, true);
   assert.equal(assessmentCapabilities({ ...assessment, status: "DRAFT" }, admin).canEvaluate, false);
 });
-test("completed and returned evaluations are read-only, while owners retain response-editing rights", () => {
+test("completed and returned evaluations are read-only, while respondents use server editing rights", () => {
   for (const status of ["COMPLETED", "CHANGES_REQUESTED"] as const) {
     const caps = assessmentCapabilities({ ...assessment, status }, admin);
     assert.equal(caps.canEvaluate, true);
@@ -29,10 +29,10 @@ test("completed and returned evaluations are read-only, while owners retain resp
     assert.equal(caps.canEditResponses, false);
   }
   for (const role of ["USER", "CURATOR", "ADMIN"] as const) {
-    assert.equal(assessmentCapabilities({ ...assessment, status: "CHANGES_REQUESTED" }, { id: 10, role }).canEditResponses, true);
+    assert.equal(assessmentCapabilities({ ...assessment, status: "CHANGES_REQUESTED", permissions: { canEditResponses: true, canSubmit: false, canManage: false, canDelete: false, assignedModuleIds: [] } }, { id: 10, role }).canEditResponses, true);
   }
-  assert.equal(assessmentCapabilities({ ...assessment, status: "DRAFT" }, respondent).canEditResponses, true);
-  assert.equal(assessmentCapabilities({ ...assessment, status: "CHANGES_REQUESTED" }, null, "token").canEditResponses, true);
+  assert.equal(assessmentCapabilities({ ...assessment, status: "DRAFT", permissions: { canEditResponses: true, canSubmit: false, canManage: false, canDelete: false, assignedModuleIds: [] } }, respondent).canEditResponses, true);
+  assert.equal(assessmentCapabilities({ ...assessment, status: "CHANGES_REQUESTED" }, null, "token").canEditResponses, false);
   assert.equal(assessmentCapabilities({ ...assessment, isCompleted: true }, admin).canEditEvaluation, false);
 });
 test("agent merge protects partial, saved, cleared, and in-flight human reviews", () => {
@@ -82,4 +82,10 @@ test("server permissions distinguish organization readers, contributors and admi
   assert.equal(resolveCapabilities(expired, respondent, "123").canSubmit, false);
   assert.equal(resolveCapabilities({ ...expired, status: "CHANGES_REQUESTED" }, respondent, "123").canEditResponses, true);
   assert.equal(resolveCapabilities({ ...expired, status: "CHANGES_REQUESTED" }, respondent, "123").canSubmit, true);
+});
+
+test("creator snapshots and missing permissions never authorize editing", () => {
+  const draft: AssessmentResponse = { ...assessment, status: "DRAFT" };
+  assert.equal(resolveCapabilities(draft, respondent).canEditResponses, false);
+  assert.equal(resolveCapabilities(draft, respondent, "legacy-campaign").canSubmit, false);
 });

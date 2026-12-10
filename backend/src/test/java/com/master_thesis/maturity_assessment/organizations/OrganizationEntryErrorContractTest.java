@@ -129,6 +129,7 @@ class OrganizationEntryErrorContractTest {
         User user = new User(); user.setOrganization(org);
         when(users.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         var provisioning = new AccountProvisioningService(users, mock(PasswordService.class), mock(PasswordEmailService.class), entities);
+        ReflectionTestUtils.setField(provisioning,"identities",identities);
         rejected(() -> provisioning.completeProfile(1L, "Authored name", "Another organization"), HttpStatus.CONFLICT, "ACCOUNT_AFFILIATION_FIXED");
         verify(users, never()).save(any());
     }

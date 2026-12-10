@@ -197,13 +197,13 @@ public class AssessmentController {
     @GetMapping("/all")
     @PreAuthorize("hasAnyRole('CURATOR', 'ADMIN')")
     public ResponseEntity<List<AssessmentResponse>> getAllAssessments() {
-        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(assessmentService.getAllAssessments());
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(assessmentService.getAllAssessments(getCurrentUser()));
     }
 
     @GetMapping("/pending")
     @PreAuthorize("hasAnyRole('CURATOR', 'ADMIN')")
     public ResponseEntity<List<AssessmentResponse>> getPendingReviewAssessments() {
-        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(assessmentService.getPendingReviewAssessments());
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(assessmentService.getPendingReviewAssessments(getCurrentUser()));
     }
 
     @GetMapping("/{id}")
@@ -259,10 +259,15 @@ public class AssessmentController {
         return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(assessmentService.sendEvaluationBack(id, request, getCurrentUser()));
     }
 
+    private AgentEvaluationDraftResponse authorizedAgentDraft(Long id) {
+        assessmentService.getAssessmentById(id, getCurrentUser());
+        return localAgentEvaluationService.generateDraft(id);
+    }
+
     @PostMapping("/{id}/agent-evaluation/draft")
     @PreAuthorize("hasAnyRole('CURATOR', 'ADMIN')")
     public ResponseEntity<AgentEvaluationDraftResponse> generateLocalAgentEvaluationDraft(@PathVariable Long id) {
-        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(localAgentEvaluationService.generateDraft(id));
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(authorizedAgentDraft(id));
     }
 
     @GetMapping("/{id}/open-answers")

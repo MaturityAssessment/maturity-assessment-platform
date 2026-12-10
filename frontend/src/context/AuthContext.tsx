@@ -5,6 +5,7 @@ import {
   createContext,
   useContext,
   useState,
+  useRef,
   useEffect,
   ReactNode,
 } from "react";
@@ -15,6 +16,8 @@ import { UserDTO } from "@/api/types";
 import SettingsButton from "@/components/settings/SettingsButton";
 import OrganizationAccessStatus from "@/components/auth/OrganizationAccessStatus";
 import CompleteProfileForm from "@/components/auth/CompleteProfileForm";
+import Link from "next/link";
+import { isAccountBrowsePath, hasOrganizationDataAccess } from "@/lib/accountAccess";
 import { currentReturnTo } from "@/lib/authRedirect";
 import ChangePasswordForm from "@/components/auth/ChangePasswordForm";
 import {
@@ -40,8 +43,11 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 // Auth provider component
 export function AuthProvider({ children }: { children: ReactNode }) {
   const navigation = useTranslations("navigation");
+  const common = useTranslations("common");
+  const authText = useTranslations("auth.organization");
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [user, setUser] = useState<UserDTO | null>(null);
+  const refreshSequence = useRef(0);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -49,13 +55,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => { setIsSigningOut(false); }, [pathname]);
 
   const refreshUserData = useCallback(async () => {
+    const sequence = ++refreshSequence.current;
     try {
       const response = await apiClient.get<UserDTO>("/api/v1/user/me");
+      if (sequence !== refreshSequence.current) return;
       setIsAuthenticated(true);
       setIsSigningOut(false);
       setUser(response.data);
     } catch (error) {
-      console.error("Failed to fetch user data:", error);
+      if (sequence !== refreshSequence.current) return;
+      setUser(null);
+      setIsAuthenticated(false);
       throw error;
     }
   }, []);
@@ -109,12 +119,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshUserData]);
 
   useEffect(() => {
-    const update = () => { void refreshUserData().catch(() => undefined); };
+    const update = () => {
+      if (localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY)) void refreshUserData().catch(() => undefined);
+    };
     window.addEventListener("organization-access-changed", update);
-    return () => window.removeEventListener("organization-access-changed", update);
+    window.addEventListener("focus", update);
+    return () => {
+      window.removeEventListener("organization-access-changed", update);
+      window.removeEventListener("focus", update);
+    };
   }, [refreshUserData]);
 
   const handleLogout = useCallback((redirectTo = "/") => {
+    ++refreshSequence.current;
     setIsSigningOut(true);
     localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
     localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
@@ -136,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTourRecommendationsEnabled,
       }}
     >
-      {user?.passwordChangeRequired ? (
+      {isAuthenticated === null ? <div role="status" className="p-6">{common("loading")}</div> : user?.passwordChangeRequired ? (
         <div className="relative flex min-h-screen items-center justify-center bg-slate-50 p-6">
           <div className="absolute right-4 top-4"><SettingsButton /></div>
           <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -155,12 +172,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             <button className="mt-5 text-sm" onClick={() => handleLogout(`/login?returnTo=${encodeURIComponent(currentReturnTo())}`)}>{navigation("signOut")}</button>
           </div>
         </div>
-      ) : user && user.organizationAccess !== "ACTIVE" ? (
+      ) : user && !hasOrganizationDataAccess(user) ? (
+        user.approvalStatus === "APPROVED" && isAccountBrowsePath(pathname) ? (
+          <div key={`${user.id}-${user.organizationAccess}`}>
+            <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+              <p>{authText(`browse.${user.organizationAccess === "DENIED" ? "denied" : user.organizationAccess === "REVOKED" ? "revoked" : "requested"}`)}</p>
+              <div className="mt-2 flex flex-wrap gap-4">
+                <Link className="underline" href="/maturity-models">{navigation("modelLibrary")}</Link>
+                <Link className="underline" href="/account/organization-access">{authText("title")}</Link>
+                <SettingsButton />
+              </div>
+            </div>
+            {children}
+          </div>
+        ) : (
         <div className="relative">
           <div className="absolute right-4 top-4"><SettingsButton /></div>
           <OrganizationAccessStatus user={user} refresh={refreshUserData} signOut={() => handleLogout(`/login?returnTo=${encodeURIComponent(currentReturnTo())}`)} />
         </div>
-      ) : children}
+        )
+      ) : <div key={user ? `${user.id}-${user.organizationAccess}` : "signed-out"}>{children}</div>}
     </AuthContext.Provider>
   );
 }

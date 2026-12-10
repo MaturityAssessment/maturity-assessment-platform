@@ -25,6 +25,22 @@ import java.util.Set;
 @EqualsAndHashCode(exclude = { "assessment", "practice", "uploadedBy", "referencedQuestions" })
 public class Evidence {
 
+    @Column(updatable = false)
+    private Long uploaderUserIdSnapshot;
+    @Column(updatable = false)
+    private String uploaderNameSnapshot;
+    @Column(updatable = false)
+    private String uploaderEmailSnapshot;
+
+    @jakarta.persistence.PrePersist
+    protected void captureAttribution() {
+        if (uploaderUserIdSnapshot == null && uploadedBy != null) {
+            uploaderUserIdSnapshot = uploadedBy.getId();
+            uploaderNameSnapshot = uploadedBy.getName();
+            uploaderEmailSnapshot = uploadedBy.getEmail();
+        }
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

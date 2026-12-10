@@ -46,7 +46,8 @@ class CampaignProfileServiceTest {
         assertEquals(code, response.getBody().getErrorCode());
         assertEquals(4, campaign.getProfileRevision());
         assertNull(campaign.getTargetProfile());
-        verifyNoInteractions(access);
+        verify(access).lockCampaignOrganizations(7L,actor);
+        verify(access,never()).lockActor(any());
     }
 
     @Test

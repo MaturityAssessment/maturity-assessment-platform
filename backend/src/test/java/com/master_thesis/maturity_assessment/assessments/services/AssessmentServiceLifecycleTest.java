@@ -88,6 +88,7 @@ class AssessmentServiceLifecycleTest {
     @Mock
     private com.master_thesis.maturity_assessment.assessments.repository.AssessmentLogRepository auditLogs;
 
+    private final com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess access = org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class);
     private AssessmentService assessmentService;
     private User user;
 
@@ -106,7 +107,7 @@ class AssessmentServiceLifecycleTest {
                 new AssessmentAuditService(auditLogs,
                         org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.maturity_models.repository.QuestionRepository.class),
                         new ObjectMapper()),
-                org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class)
+                access
         );
 
         user = new User();
@@ -114,6 +115,23 @@ class AssessmentServiceLifecycleTest {
         var organization = new com.master_thesis.maturity_assessment.organizations.Organization(); organization.setId(1L);
         user.setOrganization(organization); user.setOrganizationAccess(com.master_thesis.maturity_assessment.organizations.OrganizationAccess.ACTIVE);
 
+        org.springframework.test.util.ReflectionTestUtils.setField(assessmentService,"availability", new com.master_thesis.maturity_assessment.assessments.shared.AssessmentAvailabilityPolicy());
+        org.springframework.test.util.ReflectionTestUtils.setField(assessmentService,"collaborationGrants", org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.assessments.shared.CollaborationGrantRepository.class));
+        lenient().when(access.lockActor(any())).thenAnswer(i -> i.getArgument(0));
+        lenient().when(access.lockForMutation(any(),any())).thenAnswer(i -> assessmentRepository.findByIdForUpdate(i.getArgument(0))
+            .or(() -> assessmentRepository.findById(i.getArgument(0))).orElseThrow(() -> new com.master_thesis.maturity_assessment.config.ResourceNotFoundException("Assessment not found")));
+        lenient().doAnswer(i -> {
+            Assessment a=i.getArgument(0); User viewer=i.getArgument(1);
+            if (a.getAssessedOrganization() == null || viewer.getOrganization() == null || !a.getAssessedOrganization().getId().equals(viewer.getOrganization().getId())) {
+                if (viewer.getRole() != com.master_thesis.maturity_assessment.auth.models.UserRole.ADMIN && viewer.getRole() != com.master_thesis.maturity_assessment.auth.models.UserRole.CURATOR)
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Access denied");
+            }
+            return null;
+        }).when(access).requireRead(any(),any());
+        lenient().when(access.canRead(any(),any())).thenAnswer(i -> {
+            Assessment a=i.getArgument(0); User viewer=i.getArgument(1);
+            return a.getAssessedOrganization()!=null && viewer.getOrganization()!=null && a.getAssessedOrganization().getId().equals(viewer.getOrganization().getId());
+        });
         lenient().when(assessmentRepository.save(any(Assessment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(assessmentRepository.saveAndFlush(any(Assessment.class)))
@@ -126,6 +144,7 @@ class AssessmentServiceLifecycleTest {
                 });
         lenient().when(userRepository.findByIdForUpdate(USER_ID))
                 .thenReturn(Optional.of(user));
+        lenient().when(assessmentRepository.findByIdWithUser(any())).thenAnswer(i -> assessmentRepository.findById(i.getArgument(0)));
         lenient().when(evidenceRepository.findByAssessmentIdOrderByIdAsc(any()))
                 .thenReturn(List.of());
         lenient().when(questionEvaluationRepository.findByAssessmentIdOrderByIdAsc(any()))
@@ -151,13 +170,12 @@ class AssessmentServiceLifecycleTest {
     }
 
     @Test
-    void ordinaryLogsRejectAnotherRespondentAndCampaignAssessment() {
+    void ordinaryLogsRejectUnrelatedOrganizations() {
         user.setRole(com.master_thesis.maturity_assessment.auth.models.UserRole.USER);
-        Assessment other = draftAssessment(); User owner = new User(); owner.setId(USER_ID + 1); other.setUser(owner);
+        Assessment other = draftAssessment();
+        var otherOrg = new com.master_thesis.maturity_assessment.organizations.Organization(); otherOrg.setId(99L);
+        other.setAssessedOrganization(otherOrg);
         when(assessmentRepository.findById(ASSESSMENT_ID)).thenReturn(Optional.of(other));
-        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
-                () -> assessmentService.getLogs(ASSESSMENT_ID, user, 0)).getStatusCode());
-        other.setUser(user); other.setCampaign(new Campaign());
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
                 () -> assessmentService.getLogs(ASSESSMENT_ID, user, 0)).getStatusCode());
         org.mockito.Mockito.verifyNoInteractions(auditLogs);
@@ -669,13 +687,13 @@ class AssessmentServiceLifecycleTest {
     }
 
     @Test
-    void ordinaryAssessmentRoutesCannotReadOrModifyCampaignAssessment() {
+    void ordinaryAssessmentRoutesReadOrganizationCampaignButRequireCampaignSaveWorkflow() {
         user.setRole(com.master_thesis.maturity_assessment.auth.models.UserRole.USER);
         Assessment assessment = draftAssessment();
         assessment.setCampaign(new Campaign());
         when(assessmentRepository.findById(ASSESSMENT_ID)).thenReturn(Optional.of(assessment));
         when(assessmentRepository.findByIdForUpdate(ASSESSMENT_ID)).thenReturn(Optional.of(assessment));
-        assertThrows(ResponseStatusException.class, () -> assessmentService.getAssessmentById(ASSESSMENT_ID, user));
+        assertEquals(ASSESSMENT_ID, assessmentService.getAssessmentById(ASSESSMENT_ID, user).getId());
         assertThrows(ResponseStatusException.class, () -> assessmentService.saveDraft(ASSESSMENT_ID, request(Map.of()), user));
     }
 
@@ -703,10 +721,7 @@ class AssessmentServiceLifecycleTest {
         assertEquals(campaign, created.getCampaign());
         assertEquals(participant, created.getCampaignParticipant());
 
-        when(assessmentRepository.findCampaignAssessmentByIdForUpdate(
-                ASSESSMENT_ID,
-                51L
-        )).thenReturn(Optional.of(created));
+        when(assessmentRepository.findByIdForUpdate(ASSESSMENT_ID)).thenReturn(Optional.of(created));
         when(maturityModelRepository.findById(MODEL_ID))
                 .thenReturn(Optional.of(model));
 
@@ -1748,7 +1763,7 @@ class AssessmentServiceLifecycleTest {
     void userAssessmentListIncludesMaturityModelVersion() {
         Assessment assessment = draftAssessment();
 
-        when(assessmentRepository.findByCampaignIsNullAndUserIdOrderByCreatedAtDescIdDesc(USER_ID))
+        when(assessmentRepository.findByAssessedOrganization(1L))
                 .thenReturn(List.of(assessment));
         when(dimensionResultRepository.findByAssessmentId(ASSESSMENT_ID))
                 .thenReturn(List.of());
@@ -1783,12 +1798,12 @@ class AssessmentServiceLifecycleTest {
         when(dimensionResultRepository.findByAssessmentId(ASSESSMENT_ID))
                 .thenReturn(List.of());
 
-        AssessmentResponse response = assessmentService.getAllAssessments().getFirst();
+        AssessmentResponse response = assessmentService.getAllAssessments(user).getFirst();
 
         assertEquals(41L, response.getCampaignId());
         assertEquals("Quarterly security review", response.getCampaignName());
         assertEquals(51L, response.getCampaignParticipantId());
-        assertEquals("participant@example.com", response.getUserEmail());
+        assertNull(response.getUserEmail()); // Unknown historical creator is not inferred from recipient email.
         assertNull(response.getUserId());
     }
 
@@ -1894,7 +1909,7 @@ class AssessmentServiceLifecycleTest {
         assertEquals(MODEL_ID, response.getMaturityModelId());
         assertEquals("DRAFT", response.getStatus());
         assertEquals(Map.of(), response.getQuestionEvaluations());
-        verify(userRepository).findByIdForUpdate(USER_ID);
+        verify(access).lockActor(user);
         verify(assessmentRepository).saveAndFlush(argThat(assessment ->
                 assessment.getUser() == user
                         && assessment.getMaturityModelId().equals(MODEL_ID)
@@ -2093,11 +2108,13 @@ class AssessmentServiceLifecycleTest {
     }
 
     @Test
-    void exactDraftSaveRejectsAnotherUsersDraft() {
+    void exactDraftSaveRejectsAnotherOrganizationsDraft() {
         User otherOwner = new User();
         otherOwner.setId(88L);
         Assessment anotherUsersDraft = draftAssessment();
         anotherUsersDraft.setUser(otherOwner);
+        var otherOrganization = new com.master_thesis.maturity_assessment.organizations.Organization(); otherOrganization.setId(99L);
+        anotherUsersDraft.setAssessedOrganization(otherOrganization);
         when(assessmentRepository.findByIdForUpdate(ASSESSMENT_ID))
                 .thenReturn(Optional.of(anotherUsersDraft));
 
@@ -2129,14 +2146,9 @@ class AssessmentServiceLifecycleTest {
     }
 
     @Test
-    void ownerCanDeleteSavedDraft() {
-        Assessment draft = draftAssessment();
-        when(assessmentRepository.findById(ASSESSMENT_ID))
-                .thenReturn(Optional.of(draft));
-
-        assessmentService.deleteAssessment(ASSESSMENT_ID, user);
-
-        verify(assessmentRepository).delete(draft);
+    void organizationAssessmentDeletionRemainsDisabled() {
+        assertThrows(ResponseStatusException.class, () -> assessmentService.deleteAssessment(ASSESSMENT_ID, user));
+        verify(assessmentRepository, never()).delete(any());
     }
 
     private com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration targetConfiguration() {
@@ -2257,6 +2269,7 @@ class AssessmentServiceLifecycleTest {
         Assessment assessment = new Assessment();
         assessment.setId(ASSESSMENT_ID);
         assessment.setUser(user);
+        assessment.setAssessedOrganization(user.getOrganization());
         assessment.setMaturityModelId(MODEL_ID);
         assessment.setStatus(AssessmentStatus.DRAFT);
         assessment.setIsCompleted(false);

@@ -14,6 +14,10 @@ import java.util.UUID;
 @Service
 public class RefreshTokenService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private AccountIdentityLock identities;
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entities;
     private final RefreshTokenRepository refreshTokenRepository;
 
     @Value("${jwt.refresh-token.expiration:2592000000}")
@@ -23,7 +27,17 @@ public class RefreshTokenService {
         this.refreshTokenRepository = refreshTokenRepository;
     }
 
+    @Transactional
     public RefreshToken createRefreshToken(User user) {
+        long authenticatedVersion = user.getPasswordVersion();
+        identities.existingAccount(user.getId());
+        User current = entities.find(User.class,user.getId(),jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        if (current == null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED,"Account unavailable.");
+        entities.refresh(current);
+        if (!current.isEnabled() || !current.isCredentialsNonExpired() || current.getOrganization().isClosed()
+                || current.getPasswordVersion() != authenticatedVersion)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED,"Account unavailable.");
+        user = current;
         RefreshToken refreshToken = new RefreshToken();
         refreshToken.setUser(user);
         refreshToken.setPasswordVersion(user.getPasswordVersion());
@@ -38,7 +52,9 @@ public class RefreshTokenService {
         return refreshTokenRepository.findByToken(token);
     }
 
+    @Transactional
     public RefreshToken verifyExpiration(RefreshToken token) {
+        identities.invitations();
         if (token.getExpiryDate().before(new Date())) {
             refreshTokenRepository.delete(token);
             throw new RuntimeException("Refresh token was expired. Please make a new signin request");
@@ -48,6 +64,7 @@ public class RefreshTokenService {
 
     @Transactional
     public void revokeRefreshToken(String token) {
+        identities.invitations();
         Optional<RefreshToken> refreshToken = refreshTokenRepository.findByToken(token);
         if (refreshToken.isPresent()) {
             RefreshToken tokenEntity = refreshToken.get();
@@ -58,14 +75,17 @@ public class RefreshTokenService {
 
     @Transactional
     public void revokeAllUserTokens(User user) {
+        identities.invitations();
         refreshTokenRepository.deleteByUser(user);
     }
 
     @Transactional
     public void deleteExpiredTokens() {
+        identities.invitations();
         refreshTokenRepository.deleteByExpiryDateBefore(new Date());
     }
 
+    @Transactional
     public boolean validateRefreshToken(String token) {
         Optional<RefreshToken> refreshTokenOpt = refreshTokenRepository.findByToken(token);
         if (refreshTokenOpt.isEmpty()) {

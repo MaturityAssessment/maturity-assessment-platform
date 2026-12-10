@@ -53,17 +53,11 @@ public class SharedAssessmentService {
 
     @Transactional(readOnly = true)
     public List<AssessmentResponse> visible(User actor) {
-        OrganizationAuthorization.requireDataAccess(actor);
-        Map<Long, Assessment> visible = new LinkedHashMap<>();
-        assessments.findByAssessedOrganization(actor.getOrganization().getId()).forEach(a -> visible.put(a.getId(), a));
-        for (CollaborationGrant grant : grants.findByStatusAndAcceptedByAndOrganizationIsNullOrStatusAndOrganizationId(
-                CollaborationGrant.Status.ACCEPTED, actor.getId(), CollaborationGrant.Status.ACCEPTED, actor.getOrganization().getId()))
-            visible.put(grant.getAssessment().getId(), grant.getAssessment());
-        return visible.values().stream().sorted(Comparator.comparing(Assessment::getCreatedAt).reversed())
-            .map(a -> assessmentService.getAssessmentById(a.getId(), actor)).toList();
+        return assessmentService.getOrganizationAssessments(actor);
     }
 
     public AssessmentResponse create(User actor, Create request) {
+        access.lockAccountOrganization(actor);
         actor = access.lockActor(actor);
         if (!actor.isOrganizationAdministrator()) throw AssessmentAccess.denied("Organization administrator required.");
         if (request.maturityModelId() == null || request.maturityModelId() <= 0) throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "A positive maturityModelId is required.");
@@ -71,6 +65,7 @@ public class SharedAssessmentService {
             .orElseThrow(() -> new ResourceNotFoundException("Maturity model not found"));
         if (!Boolean.TRUE.equals(model.getIsActive())) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "SHARED_MODEL_INACTIVE", "Select an active model version to start new work.");
         Assessment assessment = new Assessment(); assessment.setUser(actor); assessment.setShared(true);
+        assessment.setModuleAssignmentsEnabled(true); // Legacy shared entry point; plan 03 owns mode activation/cutover.
         assessment.setAssessedOrganization(actor.getOrganization()); assessment.setMaturityModelId(model.getId());
         assessment.setStatus(AssessmentStatus.DRAFT); assessment.setIsCompleted(false);
         assessment = assessments.saveAndFlush(assessment);
@@ -86,6 +81,7 @@ public class SharedAssessmentService {
         CampaignPolicy.requireStart(assignment.getCampaign());
         if (assignment.getAssessment() != null) return detail(assignment.getAssessment(), actor);
         Assessment assessment = new Assessment(); assessment.setUser(actor); assessment.setShared(true);
+        assessment.setModuleAssignmentsEnabled(true); // Legacy shared entry point; plan 03 owns mode activation/cutover.
         assessment.setAssessedOrganization(assignment.getOrganization()); assessment.setCampaign(assignment.getCampaign());
         assessment.setCampaignParticipant(assignment); assessment.setTargetProfile(assignment.getCampaign().getTargetProfile()); assessment.setMaturityModelId(assignment.getCampaign().getMaturityModel().getId());
         assessment.setStatus(AssessmentStatus.DRAFT); assessment.setIsCompleted(false); assessment.setName(assignment.getCampaign().getName());
@@ -97,12 +93,12 @@ public class SharedAssessmentService {
     }
 
     public AssessmentResponse convert(Long id, User actor) {
-        Assessment assessment = locked(id); actor = access.lockActor(actor); access.requireManager(assessment, actor);
+        Assessment assessment = locked(id, actor); actor = access.lockActor(actor); access.requireManager(assessment, actor);
         if (assessment.isShared()) return detail(assessment, actor);
         if (assessment.getCampaign() != null || assessment.getStatus() != AssessmentStatus.DRAFT)
             throw new CodedResponseStatusException(HttpStatus.CONFLICT, "SHARED_CONVERSION_UNAVAILABLE", "Only an unsubmitted standalone individual draft can be converted.");
         assessment.setShared(true);
-        if (assessment.getAssessedOrganization() == null) assessment.setAssessedOrganization(assessment.getUser().getOrganization());
+        assessment.setModuleAssignmentsEnabled(true);
         assessment.setMetadataRevision(assessment.getMetadataRevision() + 1);
         record(assessment, actor, "ASSESSMENT_CONVERTED_TO_SHARED", "ASSESSMENT", id, "Shared assessment", Map.of());
         return detail(assessment, actor);
@@ -198,7 +194,7 @@ public class SharedAssessmentService {
     public Invitation decide(Long grantId, User actor, boolean accept) {
         identities.invitations();
         Long assessmentId = grants.assessmentIdForGrant(grantId).orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
-        Assessment assessment = locked(assessmentId); actor = access.lockActor(actor);
+        Assessment assessment = locked(assessmentId, actor); actor = access.lockActor(actor);
         CollaborationGrant grant = grants.findById(grantId).orElseThrow();
         if (grant.getOrganization() != null ? !actor.isOrganizationAdministrator() || !grant.getOrganization().getId().equals(actor.getOrganization().getId())
                 : grant.getStatus() == CollaborationGrant.Status.ACCEPTED ? !actor.getId().equals(grant.getAcceptedBy()) : grant.getRecipientUserId()!=null ? !actor.getId().equals(grant.getRecipientUserId()) : !email(actor).equals(grant.getEmail()))
@@ -223,7 +219,7 @@ public class SharedAssessmentService {
     }
 
     public Lease acquire(Long id, Long practiceId, User actor) {
-        Assessment assessment = locked(id); actor = access.lockActor(actor);
+        Assessment assessment = locked(id, actor); actor = access.lockActor(actor);
         Practice practice = editablePractice(assessment, practiceId, actor);
         assessmentService.requireModuleUnlockedForEvidence(assessment, practice);
         Instant now = Instant.now();
@@ -239,13 +235,13 @@ public class SharedAssessmentService {
     }
 
     public Lease heartbeat(Long id, Long practiceId, User actor, Token token) {
-        Assessment assessment = locked(id); actor = access.lockActor(actor); editablePractice(assessment, practiceId, actor);
+        Assessment assessment = locked(id, actor); actor = access.lockActor(actor); editablePractice(assessment, practiceId, actor);
         PracticeSession session = requireLease(id, practiceId, actor, token.token());
         session.setExpiresAt(CampaignPolicy.leaseExpiry(assessment, Math.max(30, leaseSeconds))); return lease(session);
     }
 
     public void release(Long id, Long practiceId, User actor, Token token) {
-        Assessment assessment = locked(id); actor = access.lockActor(actor); access.requireRead(assessment, actor);
+        Assessment assessment = locked(id, actor); actor = access.lockActor(actor); access.requireRead(assessment, actor);
         PracticeSession session = sessions.findByAssessmentIdAndPracticeId(id, practiceId).orElse(null);
         if (session == null || session.getEditor() == null) return;
         if (!session.getEditor().getId().equals(actor.getId()) || !Objects.equals(session.getToken(), token.token())) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "PRACTICE_SESSION_LOST", "This edit session is no longer yours.");
@@ -254,7 +250,7 @@ public class SharedAssessmentService {
 
     public PracticeSaved save(Long id, Long practiceId, User actor, PracticeWrite write,
             List<EvidenceSubmissionItemRequest> evidence, List<MultipartFile> files, List<String> fileKeys) throws IOException {
-        Assessment assessment = locked(id); actor = access.lockActor(actor);
+        Assessment assessment = locked(id, actor); actor = access.lockActor(actor);
         Practice practice = editablePractice(assessment, practiceId, actor);
         PracticeSession session = requireLease(id, practiceId, actor, write.token());
         if (session.getRevision() != write.revision()) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "PRACTICE_REVISION_STALE", "Practice changed. Reopen it before retrying your unsaved work.");
@@ -297,7 +293,7 @@ public class SharedAssessmentService {
     }
 
     private Assessment managed(Long id, User actor) {
-        Assessment assessment = locked(id); actor = access.lockActor(actor); requireShared(assessment); access.requireManager(assessment, actor); return assessment;
+        Assessment assessment = locked(id, actor); actor = access.lockActor(actor); requireShared(assessment); access.requireManager(assessment, actor); return assessment;
     }
     private Practice editablePractice(Assessment assessment, Long practiceId, User actor) {
         requireShared(assessment); editable(assessment);
@@ -306,7 +302,7 @@ public class SharedAssessmentService {
         Module module = practice.getModule();
         if (module == null || module.getDimension() == null || !assessment.getMaturityModelId().equals(module.getDimension().getMaturityModel().getId()) || Boolean.FALSE.equals(module.getVisible()))
             throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "Practice does not belong to this assessment.");
-        if (!assignments.existsByAssessmentIdAndModuleIdAndUserId(assessment.getId(), module.getId(), actor.getId()))
+        if (assessment.isModuleAssignmentsEnabled() && !assignments.existsByAssessmentIdAndModuleIdAndUserId(assessment.getId(), module.getId(), actor.getId()))
             throw AssessmentAccess.denied("Only module assignees may edit this practice. Administrators must assign themselves too.");
         return practice;
     }
@@ -334,7 +330,7 @@ public class SharedAssessmentService {
         response.setEvidence(evidenceService.getEvidenceByAssessment(assessment.getId(), actor)); return response;
     }
     private Assessment found(Long id) { return assessments.findById(id).orElseThrow(() -> new ResourceNotFoundException("Assessment not found")); }
-    private Assessment locked(Long id) { return assessments.findSharedByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Assessment not found")); }
+    private Assessment locked(Long id, User actor) { return access.lockForMutation(id, actor); }
     private static void requireShared(Assessment assessment) { if (!assessment.isShared()) throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "SHARED_WORKFLOW_REQUIRED", "This assessment is individual work."); }
     private static void editable(Assessment assessment) {
         CampaignPolicy.requireEditable(assessment);

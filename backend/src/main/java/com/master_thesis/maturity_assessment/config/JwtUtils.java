@@ -84,6 +84,7 @@ public class JwtUtils {
     public Boolean validateToken(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
         if (userDetails instanceof User user) {
+            if (user.getOrganization() != null && user.getOrganization().isClosed()) return false;
             Number identity = extractClaim(token, claims -> claims.get("userId", Number.class));
             if (identity == null || user.getId() == null || identity.longValue() != user.getId()) {
                 return false;

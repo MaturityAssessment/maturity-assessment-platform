@@ -101,6 +101,7 @@ class PasswordTokenSecurityTest {
     void refreshTokenIssuedDuringAResetCannotBypassRevocation() {
         RefreshTokenRepository repository = mock(RefreshTokenRepository.class);
         RefreshTokenService service = new RefreshTokenService(repository);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"identities", mock(com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class));
         User user = user();
         RefreshToken token = new RefreshToken();
         token.setUser(user);

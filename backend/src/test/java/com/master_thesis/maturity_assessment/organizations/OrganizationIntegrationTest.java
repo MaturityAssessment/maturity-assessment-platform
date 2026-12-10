@@ -39,6 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 class OrganizationIntegrationTest {
+    @jakarta.persistence.PersistenceContext jakarta.persistence.EntityManager entities;
     @Autowired OrganizationService service;
     @Autowired AccountRejectionService rejection;
     @Autowired AccountIdentityLock identityLock;
@@ -261,9 +262,10 @@ class OrganizationIntegrationTest {
             }));
             assertTrue(organizationLocked.await(10, TimeUnit.SECONDS));
             var reset = pool.submit(() -> passwords.resetPassword(user.getId()));
-            try { reset.get(3, TimeUnit.SECONDS); }
+            try { assertThrows(java.util.concurrent.TimeoutException.class, () -> reset.get(250, TimeUnit.MILLISECONDS)); }
             finally { release.countDown(); }
             holder.get(10, TimeUnit.SECONDS);
+            reset.get(10, TimeUnit.SECONDS);
         } finally { release.countDown(); }
         assertEquals(1, reload(user).getPasswordVersion());
     }
@@ -383,7 +385,14 @@ class OrganizationIntegrationTest {
         User pending = service.register(registration("pending@example.test", admin.getOrganization().getId(), null, null));
         Long campaign = reviewCampaign(admin, pending.getEmail());
         Long assignment = participants.findByCampaignIdOrderByCreatedAtAsc(campaign).getFirst().getId();
-        String refresh = refreshTokens.createRefreshToken(pending).getToken();
+        // Historical token fixture: current login cannot issue credentials for pending accounts.
+        var retainedToken = new com.master_thesis.maturity_assessment.auth.models.RefreshToken();
+        retainedToken.setUser(pending); retainedToken.setToken(UUID.randomUUID().toString());
+        retainedToken.setPasswordVersion(pending.getPasswordVersion()); retainedToken.setRevoked(false);
+        retainedToken.setCreatedAt(new java.util.Date()); retainedToken.setExpiryDate(new java.util.Date(System.currentTimeMillis()+60000));
+        String refresh = new org.springframework.transaction.support.TransactionTemplate(transactions).execute(status -> {
+            entities.persist(retainedToken); return retainedToken.getToken();
+        });
         String bearer = jwt.generateAccessToken(pending);
         http.perform(patch("/api/v1/admin/users/" + pending.getId() + "/reject")
             .header("Authorization", "Bearer " + jwt.generateAccessToken(admin))).andExpect(status().isOk());

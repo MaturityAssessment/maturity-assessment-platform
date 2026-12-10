@@ -283,7 +283,7 @@ public class MaturityModelService {
                 summary.setVersion(model.getVersion());
                 summary.setBaseModelId(model.getBaseModelId());
                 summary.setCreatedAt(model.getCreatedAt());
-                summary.setCreatorName(resolveCreatorName(model.getCreatedBy()));
+                summary.setCreatorName((model.getCreatorNameSnapshot() != null ? model.getCreatorNameSnapshot() : resolveCreatorName(model.getCreatedBy())));
                 if (model.getDomain() != null) {
                         summary.setDomainId(model.getDomain().getId());
                         summary.setDomainName(model.getDomain().getName());
@@ -320,10 +320,9 @@ public class MaturityModelService {
                 dto.setCreatedAt(model.getCreatedAt());
                 dto.setAggregationRule(resolveAggregationRule(model.getAggregationRule()));
                 dto.setTargetProfiles(model.getTargetProfiles());
-                if (model.getCreatedBy() != null) {
-                        dto.setCreatorId(model.getCreatedBy().getId());
-                        dto.setCreatorName(resolveCreatorName(model.getCreatedBy()));
-                }
+                dto.setCreatorId(model.getCreatorUserIdSnapshot() != null ? model.getCreatorUserIdSnapshot()
+                        : model.getCreatedBy() == null ? null : model.getCreatedBy().getId());
+                dto.setCreatorName(model.getCreatorNameSnapshot() != null ? model.getCreatorNameSnapshot() : resolveCreatorName(model.getCreatedBy()));
                 
                 // Convert domain
                 if (model.getDomain() != null) {

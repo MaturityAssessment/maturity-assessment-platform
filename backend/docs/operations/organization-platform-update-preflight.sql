@@ -1,0 +1,48 @@
+-- Read-only V67+ foundation inventory. Run with psql and retain output externally.
+-- This script does not create schema, infer affiliations, mutate accounts, or read files.
+BEGIN READ ONLY;
+SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank;
+SELECT conrelid::regclass AS table_name, conname, pg_get_constraintdef(oid) AS definition
+FROM pg_constraint WHERE confrelid='users'::regclass OR conrelid IN
+ ('users'::regclass,'assessments'::regclass,'campaign_participants'::regclass)
+ORDER BY 1,2;
+SELECT tgrelid::regclass AS table_name,tgname,pg_get_triggerdef(oid) AS definition
+FROM pg_trigger WHERE NOT tgisinternal AND tgrelid IN
+ ('users'::regclass,'assessments'::regclass,'campaign_participants'::regclass,
+  'assessment_collaboration_grants'::regclass,'organization_invitations'::regclass,'campaigns'::regclass)
+ORDER BY 1,2;
+SELECT approval_status,organization_access,organization_administrator,count(*) FROM users GROUP BY 1,2,3 ORDER BY 1,2,3;
+SELECT o.id,o.name FROM organizations o WHERE NOT EXISTS
+ (SELECT 1 FROM users u WHERE u.organization_id=o.id AND u.approval_status='APPROVED'
+  AND u.organization_access='ACTIVE' AND u.organization_administrator) ORDER BY o.id;
+SELECT lower(btrim(email)) AS normalized_email,count(*) FROM users GROUP BY 1 HAVING count(*)>1;
+SELECT lower(btrim(name)) AS normalized_name,count(*) FROM organizations GROUP BY 1 HAVING count(*)>1;
+SELECT a.id,a.status,a.maturity_model_id,a.reference_date,a.assessed_organization_id,
+ a.user_id,u.organization_id AS creator_organization_id,a.shared,a.campaign_id,
+ to_jsonb(a)->'creator_user_id_snapshot' AS creator_snapshot,
+ to_jsonb(a)->'creator_organization_id_snapshot' AS creator_organization_snapshot,
+ (o.id IS NULL) AS invalid_owner, (u.organization_id IS DISTINCT FROM a.assessed_organization_id) AS creator_owner_difference
+FROM assessments a LEFT JOIN users u ON u.id=a.user_id LEFT JOIN organizations o ON o.id=a.assessed_organization_id ORDER BY a.id;
+SELECT shared,(campaign_id IS NOT NULL) AS campaign,count(*) FROM assessments GROUP BY 1,2;
+SELECT assessed_organization_id,lower(btrim(name)) AS normalized_name,array_agg(id ORDER BY id)
+FROM assessments WHERE campaign_id IS NULL GROUP BY 1,2 HAVING count(*)>1 OR coalesce(lower(btrim(name)),'')='';
+SELECT c.id,c.mode,p.organization_id AS target_organization,a.assessed_organization_id,
+ count(*) AS separate_entries,array_agg(a.id ORDER BY a.id) AS assessment_ids
+FROM campaigns c JOIN campaign_participants p ON p.campaign_id=c.id LEFT JOIN assessments a ON a.campaign_participant_id=p.id
+GROUP BY 1,2,3,4 ORDER BY 1,3,4;
+SELECT id,campaign_id,email,user_id FROM campaign_participants WHERE organization_id IS NULL AND user_id IS NULL ORDER BY id;
+SELECT assessment_id,module_id,array_agg(user_id ORDER BY user_id) AS assignees FROM assessment_module_assignments GROUP BY 1,2 ORDER BY 1,2;
+SELECT id,assessment_id,practice_id,editor_id,expires_at,revision FROM assessment_practice_sessions ORDER BY id;
+-- Avoid selecting bearer tokens, refresh tokens, passwords or invitation token hashes.
+SELECT status,count(*),count(recipient_user_id) AS bound_recipients FROM organization_invitations GROUP BY status;
+SELECT status,count(*),count(recipient_user_id) AS bound_recipients,count(accepted_by) AS accepted_identities
+FROM assessment_collaboration_grants GROUP BY status;
+SELECT count(*) AS evidence_rows,count(DISTINCT file_path) AS distinct_file_paths FROM evidence;
+SELECT id,assessment_id,file_path FROM evidence WHERE file_path IS NOT NULL ORDER BY id;
+SELECT assessment_id,count(*),md5(string_agg(to_jsonb(q)::text,'|' ORDER BY id)) AS content_digest FROM question_evaluations q GROUP BY assessment_id ORDER BY assessment_id;
+SELECT assessment_id,count(*),md5(string_agg(to_jsonb(e)::text,'|' ORDER BY id)) AS evidence_digest FROM evidence e GROUP BY assessment_id ORDER BY assessment_id;
+SELECT assessment_id,count(*),md5(string_agg(to_jsonb(l)::text,'|' ORDER BY id)) AS audit_digest FROM assessment_logs l GROUP BY assessment_id ORDER BY assessment_id;
+SELECT 'dimension_results' AS retained_table,count(*) FROM dimension_results
+UNION ALL SELECT 'question_evaluations',count(*) FROM question_evaluations
+UNION ALL SELECT 'assessment_logs',count(*) FROM assessment_logs;
+ROLLBACK;

@@ -27,9 +27,20 @@ public class AccountIdentityLock {
 
     public void registration() { rejection(); }
 
+    public void existingAccount(Long id) {
+        invitations();
+        java.util.List<?> organizationIds = entities.createNativeQuery("SELECT organization_id FROM users WHERE id=:id")
+            .setParameter("id",id).getResultList();
+        if (organizationIds.isEmpty()) throw new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.UNAUTHORIZED,"Account unavailable.");
+        if (entities.createNativeQuery("SELECT id FROM organizations WHERE id=:id AND closed_at IS NULL FOR SHARE")
+                .setParameter("id",organizationIds.getFirst()).getResultList().isEmpty())
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED,"Account unavailable.");
+    }
+
     public void bindRegistration(com.master_thesis.maturity_assessment.auth.models.User user, String invitationHash) {
         String email=user.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
-        entities.createNativeQuery("UPDATE campaign_participants SET user_id=:id WHERE organization_id IS NULL AND user_id IS NULL AND invitation_status='PENDING' AND lower(btrim(email))=:email")
+        entities.createNativeQuery("UPDATE campaign_participants SET user_id=:id WHERE organization_id IS NULL AND user_id IS NULL AND acceptor_user_id_snapshot IS NULL AND invitation_status='PENDING' AND lower(btrim(email))=:email")
             .setParameter("id",user.getId()).setParameter("email",email).executeUpdate();
         entities.createNativeQuery("UPDATE assessment_collaboration_grants SET recipient_user_id=:id WHERE organization_id IS NULL AND recipient_user_id IS NULL AND status='PENDING' AND lower(btrim(email))=:email")
             .setParameter("id",user.getId()).setParameter("email",email).executeUpdate();

@@ -19,6 +19,8 @@ import java.util.Base64;
 
 @Service
 public class PasswordService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private AccountIdentityLock identities;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
@@ -92,6 +94,7 @@ public class PasswordService {
     }
 
     private User findForUpdate(Long userId) {
+        identities.existingAccount(userId);
         User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "User not found."));
         // Authentication may already have loaded this entity before another request changed it.

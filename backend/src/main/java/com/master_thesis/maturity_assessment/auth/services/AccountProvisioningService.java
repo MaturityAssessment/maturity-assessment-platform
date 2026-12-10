@@ -67,7 +67,9 @@ public class AccountProvisioningService {
 
     @Transactional
     public User completeProfile(Long id, String name, String organization) {
+        identities.existingAccount(id);
         User user = users.findByIdForUpdate(id).orElseThrow();
+        entityManager.refresh(user);
         user.setName(name.trim());
         if (organization != null && !organization.isBlank() && !organization.trim().equals(user.getOrganizationName())) {
             throw new CodedResponseStatusException(HttpStatus.CONFLICT, "ACCOUNT_AFFILIATION_FIXED", "Account affiliation is fixed; profile edits cannot change it.");

@@ -1,6 +1,6 @@
 # Organization ownership and access foundation
 
-Status: ready for implementation after [00](00-shared-contracts.md). Covers roadmap P1 and the storage prerequisites for P2–P6. This plan prepares deletion safety; [04](04-account-deletion-and-organization-closure.md) owns the deletion operation and UI.
+Status: implemented and verified on 10 December 2026 against [00](00-shared-contracts.md); coordinated deployment/application migration remain separate. Covers roadmap P1 and the storage prerequisites for P2–P6. This plan prepares deletion safety; [04](04-account-deletion-and-organization-closure.md) owns the deletion operation and UI.
 
 ## Result and boundaries
 
@@ -65,12 +65,12 @@ Refactor the global `AuthContext` organization-status takeover into a capability
 
 ## Ordered work packages
 
-- [ ] **FND-01 Reference inventory.** List every FK/trigger/runtime join involving users, including invitation recipient triggers, campaign owner/acceptor references and evidence uploader constraints. Inventory account profile/password/approval/role/email/settings/refresh-token writers that need the shared identity barrier so a stale request cannot resurrect a deleted account. Record the replacement action and owning feature for each.
-- [ ] **FND-02 Expand schema and snapshots.** Add E1 columns and nullable mappings; test snapshot backfill on representative V67 data. Keep rejected-account protection until the explicit deletion service is introduced.
-- [ ] **FND-03 Canonical ownership/read policy.** Update repository discovery/detail/locking and compose host/campaign availability. Implement canonical DTOs with creator snapshots and capabilities.
-- [ ] **FND-04 Browsing boundary.** Split backend account/browse/data gates and update `AuthContext`, model pages, settings, navigation counters and return URLs.
-- [ ] **FND-05 Reference-safe adapters.** Replace direct ownership assumptions in evidence, evaluation, logs and campaign-response delegates. Remove no data; hand deletion hooks and snapshot fields to 04.
-- [ ] **FND-06 Contract verification.** Extend the suites below and provide fixtures to 02–06. Register the E1/C1 changes with 07.
+- [x] **FND-01 Reference inventory.** List every FK/trigger/runtime join involving users, including invitation recipient triggers, campaign owner/acceptor references and evidence uploader constraints. Inventory account profile/password/approval/role/email/settings/refresh-token writers that need the shared identity barrier so a stale request cannot resurrect a deleted account. Record the replacement action and owning feature for each.
+- [x] **FND-02 Expand schema and snapshots.** Add E1 columns and nullable mappings; test snapshot backfill on representative V67 data. Keep rejected-account protection until the explicit deletion service is introduced.
+- [x] **FND-03 Canonical ownership/read policy.** Update repository discovery/detail/locking and compose host/campaign availability. Implement canonical DTOs with creator snapshots and capabilities.
+- [x] **FND-04 Browsing boundary.** Split backend account/browse/data gates and update `AuthContext`, model pages, settings, navigation counters and return URLs.
+- [x] **FND-05 Reference-safe adapters.** Replace direct ownership assumptions in evidence, evaluation, logs and campaign-response delegates. Remove no data; hand deletion hooks and snapshot fields to 04.
+- [x] **FND-06 Contract verification.** Extend the suites below and provide fixtures to 02–06. Register the E1/C1 changes with 07.
 
 FND-01/02 are sequential. The browsing shell can be developed against fixtures while FND-03 is implemented. Coordinate `AssessmentAccess` changes from 03/05 through this plan's owner.
 
@@ -85,3 +85,45 @@ Exercise a real PostgreSQL save-versus-revocation race under the shared lock pro
 ## Completion evidence
 
 E1 migration and entity schema are consistent; all actor permission fixtures pass; permitted model/account browsing works in both languages; no creator-based owner or required-creator join remains on supported assessment paths. Account deletion stays guarded pending 04. Record actual test commands/results and hand off DTO fixtures, reference inventory and migration requests.
+
+## Verified implementation and next-plan handoff — 10 December 2026
+
+Prerequisites: roadmap, execution index, shared contracts and 07 reviewed first. Actual starting revision was `ae38822`; its difference from the documented `be3b589` baseline contains execution-plan documentation only. Runtime source and Flyway head were unchanged through V67. No blocking technical prerequisite or change to an agreed product rule was found.
+
+Implemented **V68__organization_ownership_foundation.sql**, 01's E1 portion. No V43/V61/V62/V64/V66/V67 edits, destructive historical replay, C1 allocation, deployment or application-database migration. The [reference/writer inventory and operations handoff](../../../backend/docs/operations/organization-platform-update-foundation.md) records each FK/trigger/runtime dependency, remaining feature ownership and the [read-only preflight](../../../backend/docs/operations/organization-platform-update-preflight.sql).
+
+Canonical organization/grant permissions now accompany visible/detail and compatibility draft/save responses. Creator attribution survives a null relation and never supplies frontend or backend authority; Home and assessment capabilities consume server grants. Reviewer content routes respect host closure/current campaign revocation. Direct start/submission/reset requires host management as applicable; standalone evidence deletion does not follow from reading access. Account deletion and organization-assessment deletion remain guarded. The approved-but-restricted browsing shell, account-access bookmark, counters, settings, exact route guard, refresh fencing and notices work in English/Portuguese.
+
+### Recorded checks
+
+Tests used PostgreSQL **18.7** in a new `/tmp/organization-foundation-pg` instance on `127.0.0.1:55439`, with four empty databases named `organization_foundation_{org,shared,migrations,password}`. No datasource from application configuration was used for opted-in SQL/create-drop tests. Database schemas were created/dropped or rolled back only there. Mail was disabled/mocked. The instance was stopped after verification.
+
+From `backend/`, with `ORGANIZATIONS_TEST_DB_URL`, `SHARED_TEST_DB_URL`, `SHARED_MIGRATION_DB_URL`, `PASSWORD_TEST_DB_URL` and their user variables pointing only at those databases (plus an explicit disposable `SPRING_DATASOURCE_URL`):
+
+```sh
+./mvnw -q '-Dtest=*Test,!MaturityAssessmentApplicationTests,!CampaignPersistenceIntegrationTest,!MaturityModelActivationPersistenceIntegrationTest' test
+```
+
+Result: **734 selected; 699 passed, 35 skipped, zero failures/errors**. Included `OrganizationIntegrationTest` (25), `OrganizationEntryErrorContractTest` (17), `SharedAssessmentIntegrationTest` (52), `OwnershipAccessContractTest` (3), `OwnershipFoundationMigrationTest` (2), and `PasswordPersistenceIntegrationTest` (12), plus existing unit and opted-in organization/shared/campaign migrations. Foundation migration tests also passed independently after adding explicit existing-shared-mode preservation assertions. They cover empty expansion and representative populated V67 references/content, snapshots before FK loosening, historical creator/owner differences, real nullable attribution deletion, leases/managers/rejected-account blockers, email reuse, immutable invitations and preserved evidence paths/answers/audits. They do not claim a full empty-database replay of all historical migrations.
+
+Real PostgreSQL checks include save/revocation serialization, reciprocal external actors, null-creator repository locking/discovery/evidence and unrelated assessments progressing concurrently under shared organization locks. Closed-host results stay in authorized campaign administrative summaries while ordinary/reviewer content is denied. Contract fixtures exercise all permission rows and all availability enum values; 05 still owns persisted future campaign facts.
+
+From `frontend/`:
+
+```sh
+yarn check:messages
+yarn typecheck
+yarn test
+yarn test:browser organizationBrowsing.spec.ts assessmentWorkspace.spec.ts guidedTourOptOut.spec.ts
+yarn build
+```
+
+Message parity/ICU, TypeScript, unit tests (**87 reported tests**, zero failures), and production build passed. Browser result: **19 Chromium journeys passed**, covering real auth/catalog/version/password/deep-link navigation, denied/revoked access notices, live access-loss refresh, the access-status bookmark, mobile assessment navigation/focus, editing/leases/recovery and settings. Browser HTTP is mocked; server HTTP and authorization are independently exercised against disposable PostgreSQL. Build emitted existing Browserslist age and React hook dependency warnings; no build/type errors.
+
+### Explicit skips and release gaps
+
+The 35 opt-in skips were: `AssessmentAuditIntegrationTest` (9), `MaturityModelExcelPersistenceIntegrationTest` (2), `BranchingPersistenceIntegrationTest` (3), `ElementIdentityMigrationTest` (1), `NamedEvidenceRequirementsMigrationTest` (1), `EvidenceQuestionReferencesIntegrationTest` (6), `TargetProfilesPersistenceIntegrationTest` (4), `EvidenceQuestionReferencesMigrationTest` (1), `GatingPersistenceIntegrationTest` (1), `PracticeEvidenceMigrationTest` (6), `EvidenceLifecycleMigrationTest` (1). Their separate environment contracts were not configured. Three older default-application-schema suites were explicitly excluded: `MaturityAssessmentApplicationTests` (1), `CampaignPersistenceIntegrationTest` (18), `MaturityModelActivationPersistenceIntegrationTest` (2). An initial unconfigured default run failed to connect under sandbox networking; it is not counted as database validation. Final acceptance commands use only disposable databases and the explicit exclusions above.
+
+No application-data preflight, file-existence audit, paired database/evidence backup restore, full historical fresh-baseline migration, integrated C1 cutover or deployment was performed. These remain 07 release gates. No live SMTP delivery or real-account browser run was performed. Foundation introduces no account-delete/closure operation; manager succession, all-account closure and reviewed rejected-account deletion remain 04/05 work.
+
+Next **02** consumes the canonical assessed organization, creator snapshot, availability, permissions, metadata/collaboration revisions and `tests/fixtures/organization-access.json`. It must replace personal draft-by-user/model selectors and compatibility whole-assessment engines with named, retry-safe organization creation/discovery/editing. **03** owns contributor storage/history, explicit assignment activation and the final C1 mode defaults/lease fencing. **05** owns campaign round/removal/finalization/archive storage and report scope in the common availability policy. Existing shared work remains strict during this E1 expansion; new/default open-mode rules are activated with 03's cutover. Register subsequent migrations after rechecking the head; V69 and later are not reserved here.

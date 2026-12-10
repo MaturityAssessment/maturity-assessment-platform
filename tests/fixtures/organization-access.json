@@ -1,0 +1,22 @@
+{
+  "actors": [
+    {"name":"host member","host":true,"admin":false,"role":"USER","access":"ACTIVE","read":true,"manage":false,"edit":true},
+    {"name":"host administrator","host":true,"admin":true,"role":"USER","access":"ACTIVE","read":true,"manage":true,"edit":true},
+    {"name":"external person","host":false,"admin":false,"role":"USER","access":"ACTIVE","personalGrant":true,"read":true,"manage":false,"edit":true},
+    {"name":"external organization member","host":false,"admin":false,"role":"USER","access":"ACTIVE","organizationGrant":true,"read":true,"manage":false,"edit":true},
+    {"name":"overlapping grants","host":false,"admin":true,"role":"USER","access":"ACTIVE","personalGrant":true,"organizationGrant":true,"read":true,"manage":false,"edit":true},
+    {"name":"campaign manager without grant","host":false,"admin":true,"role":"USER","access":"ACTIVE","read":false,"manage":false,"edit":false},
+    {"name":"evaluator without respondent grant","host":false,"admin":false,"role":"CURATOR","access":"ACTIVE","read":true,"manage":false,"edit":false},
+    {"name":"requested","host":true,"admin":true,"role":"ADMIN","access":"REQUESTED","read":false,"manage":false,"edit":false},
+    {"name":"denied","host":true,"admin":false,"role":"USER","access":"DENIED","read":false,"manage":false,"edit":false},
+    {"name":"revoked","host":true,"admin":false,"role":"USER","access":"REVOKED","read":false,"manage":false,"edit":false}
+  ],
+  "availability": [
+    {"state":"AVAILABLE","read":true,"write":true},
+    {"state":"CAMPAIGN_REMOVED","read":false,"write":false},
+    {"state":"CAMPAIGN_REACCEPTANCE_REQUIRED","read":false,"write":false},
+    {"state":"CAMPAIGN_FINALIZED","read":true,"write":false},
+    {"state":"LEGACY_ARCHIVE","read":true,"write":false},
+    {"state":"ORGANIZATION_CLOSED","read":false,"write":false}
+  ]
+}

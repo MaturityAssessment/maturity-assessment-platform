@@ -29,15 +29,9 @@ export function homeStage(assessment: AssessmentResponse, now = Date.now()): Hom
   return Number.isFinite(finishedAt) && now - finishedAt <= RESULTS_ON_HOME_DAYS * DAY ? "results" : null;
 }
 
-/**
- * Work the person takes part in: their own assessments, and team assessments they manage
- * or answer modules of. Other members' personal assessments stay in the organization history.
- */
-export function isOwnWork(assessment: AssessmentResponse, userId?: number) {
-  if (assessment.shared) {
-    return Boolean(assessment.permissions?.canManage || assessment.permissions?.assignedModuleIds?.length);
-  }
-  return userId == null || assessment.userId == null || assessment.userId === userId;
+/** Current server grants determine participation; creator snapshots are attribution. */
+export function isOwnWork(assessment: AssessmentResponse, _userId?: number) {
+  return Boolean(assessment.permissions?.canRead || assessment.permissions?.canManage || assessment.permissions?.canEditResponses);
 }
 
 export type HomeWorkItem = { assessment: AssessmentResponse; stage: HomeStage };
@@ -185,8 +179,8 @@ export function nextStep(item: HomeWorkItem, detail?: HomeWorkDetail, now = Date
   // Corrections remain editable after the campaign deadline; unsubmitted drafts do not.
   const expired = assessment.status === "DRAFT" && assessment.campaignEndsAt != null
     && Date.parse(assessment.campaignEndsAt) <= now;
-  const canEdit = !expired && (assessment.permissions?.canEditResponses ?? !shared);
-  const canSubmit = !expired && (assessment.permissions?.canSubmit ?? !shared);
+  const canEdit = !expired && (assessment.permissions?.canEditResponses ?? false);
+  const canSubmit = !expired && (assessment.permissions?.canSubmit ?? false);
   if (!canEdit && !canSubmit) return { kind: "open", href: workHref(assessment) };
   if (!detail) return { kind: "open", href: workHref(assessment) };
   if (canEdit && detail.next) return { kind: "practice", href: detail.next.href, next: detail.next };

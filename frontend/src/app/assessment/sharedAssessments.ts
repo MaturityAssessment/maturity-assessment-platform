@@ -17,3 +17,9 @@ export function assessmentHref(assessment: Pick<AssessmentResponse, "id" | "camp
 export function practiceResponses(responses: Record<string, QuestionResponseRequest>, questionIds: ReadonlySet<number>) {
   return Object.fromEntries(Object.entries(responses).filter(([, value]) => questionIds.has(value.questionId)));
 }
+
+export function canEditModule(assessment: Pick<AssessmentResponse, "permissions">, moduleId: number | undefined): boolean {
+  const permissions = assessment.permissions;
+  return !!permissions?.canEditResponses && (permissions.canEditAllModules === true
+    || moduleId != null && permissions.assignedModuleIds.includes(moduleId));
+}

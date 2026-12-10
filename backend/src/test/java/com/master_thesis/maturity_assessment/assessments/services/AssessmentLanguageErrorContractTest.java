@@ -39,7 +39,7 @@ class AssessmentLanguageErrorContractTest {
         ReflectionTestUtils.setField(service, "assessmentService", assessmentService);
         assessment.setId(41L); assessment.setShared(true); assessment.setStatus(AssessmentStatus.DRAFT);
         assessment.setMaturityModelId(7L); actor.setId(3L);
-        when(assessments.findSharedByIdForUpdate(41L)).thenReturn(Optional.of(assessment));
+        when(access.lockForMutation(41L, actor)).thenReturn(assessment);
         when(access.lockActor(actor)).thenReturn(actor);
     }
     void editablePractice() {

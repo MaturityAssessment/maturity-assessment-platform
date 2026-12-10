@@ -35,6 +35,28 @@ public class Campaign {
     @Column(name = "target_profile", columnDefinition = "jsonb")
     private com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.TargetProfile targetProfile;
 
+    @Column(updatable = false)
+    private Long originalCreatorUserIdSnapshot;
+    @Column(updatable = false)
+    private String originalCreatorNameSnapshot;
+    @Column(updatable = false)
+    private String originalCreatorEmailSnapshot;
+    @Column(updatable = false)
+    private Long originalCreatorOrganizationIdSnapshot;
+    @Column(updatable = false)
+    private String originalCreatorOrganizationNameSnapshot;
+
+    @jakarta.persistence.PrePersist
+    protected void captureAttribution() {
+        if (originalCreatorUserIdSnapshot == null && createdBy != null) {
+            originalCreatorUserIdSnapshot = createdBy.getId();
+            originalCreatorNameSnapshot = createdBy.getName();
+            originalCreatorEmailSnapshot = createdBy.getEmail();
+            originalCreatorOrganizationIdSnapshot = createdBy.getOrganization() == null ? null : createdBy.getOrganization().getId();
+            originalCreatorOrganizationNameSnapshot = createdBy.getOrganizationName();
+        }
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

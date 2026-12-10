@@ -100,3 +100,13 @@ Durable delivery/cleanup operations may have external effects after commit. Reco
 Update `DATABASE_SCHEMA.md`, `CORE_FEATURES.md`, onboarding/account/organization/assessment/campaign API references, new member-import and account-deletion references, frontend help/tours, and an operations release runbook. Link this execution index from the roadmap. Mark superseded product rules in older plans without rewriting historical migration/test evidence.
 
 Complete the release only when the agreed product matrix, preserved-content comparison, concurrency checks, browser journeys and tested recovery procedure have recorded results. Plan documents alone are not implementation or deployment evidence.
+
+## Allocated foundation migration (10 December 2026)
+
+| Actual version | Logical scope | State | Remaining release dependency |
+| --- | --- | --- | --- |
+| V68 `organization_ownership_foundation` | 01's E1 portion: closure metadata, immutable attribution, nullable creator/uploader/acceptor, historical invitation IDs, mode/revision and operation/preview envelopes | Implemented; disposable SQL upgrade/fresh expansion and PostgreSQL service tests recorded in 01 | No application DB migration/deployment performed. Other E1 portions belong to 03/04; E2/E3/C1/C2 remain unallocated. |
+
+Use the [foundation inventory/runbook](../../../backend/docs/operations/organization-platform-update-foundation.md) and [read-only preflight SQL](../../../backend/docs/operations/organization-platform-update-preflight.sql). Existing strict shared work remains strict during E1; 03's C1 supplies agreed final assignment defaults and lease fencing. Preserve the normalized organization-name reservation and rejection trigger until the reviewed 04 deletion integration.
+
+The 01 verification record excludes three legacy tests tied to the default application schema and reports every opt-in skip. It does not substitute for the full coordinated release matrix, file/DB backup restore, C1 content comparison or rollout smoke test. REL-01–08 remain unchecked.

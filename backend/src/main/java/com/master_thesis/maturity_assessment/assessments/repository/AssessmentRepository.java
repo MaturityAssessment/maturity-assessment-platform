@@ -20,9 +20,10 @@ public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
     @Query("select a.id from Assessment a where a.status = com.master_thesis.maturity_assessment.assessments.models.AssessmentStatus.DRAFT and a.campaign.endsAt <= :now and exists (select s.id from PracticeSession s where s.assessment.id = a.id and s.editor is not null)")
     List<Long> expiredCampaignDrafts(java.time.Instant now);
 
-    @Query("SELECT a FROM Assessment a WHERE a.assessedOrganization.id = :organizationId OR (a.assessedOrganization IS NULL AND a.user.organization.id = :organizationId) ORDER BY a.createdAt DESC, a.id DESC")
+    @Query("SELECT a FROM Assessment a WHERE a.assessedOrganization.id = :organizationId ORDER BY a.createdAt DESC, a.id DESC")
     List<Assessment> findByAssessedOrganization(@Param("organizationId") Long organizationId);
     @EntityGraph(attributePaths = { "user", "campaign", "campaignParticipant" })
+    @Query("SELECT a FROM Assessment a WHERE a.assessedOrganization.id = :organizationId ORDER BY a.createdAt DESC, a.id DESC")
     List<Assessment> findByUserOrganizationIdOrderByCreatedAtDescIdDesc(Long organizationId);
 
     List<Assessment> findByUserIdOrderByCreatedAtDescIdDesc(Long userId);
@@ -83,7 +84,7 @@ public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
     Optional<Assessment> findByIdWithUser(@Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT a FROM Assessment a JOIN FETCH a.user WHERE a.id = :id")
+    @Query("SELECT a FROM Assessment a WHERE a.id = :id")
     Optional<Assessment> findByIdForUpdate(@Param("id") Long id);
 
     // Shared actors can differ from the creator: do not lock a joined creator row

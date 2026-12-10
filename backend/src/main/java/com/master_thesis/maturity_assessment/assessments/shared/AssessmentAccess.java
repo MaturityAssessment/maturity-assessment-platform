@@ -18,24 +18,32 @@ public class AssessmentAccess {
     private final UserRepository users;
     private final EntityManager entities;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private AssessmentAvailabilityPolicy availability;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
+
     public Long organizationId(Assessment assessment) {
-        return assessment.getAssessedOrganization() != null ? assessment.getAssessedOrganization().getId()
-            : assessment.getUser() == null || assessment.getUser().getOrganization() == null ? null : assessment.getUser().getOrganization().getId();
+        return assessment.getAssessedOrganization() == null ? null : assessment.getAssessedOrganization().getId();
     }
     public boolean canRead(Assessment assessment, User user) {
-        if (user == null || !user.hasOrganizationDataAccess()) return false;
+        if (user == null || !user.hasOrganizationDataAccess() || !availability.contentAvailable(assessment)) return false;
         return java.util.Objects.equals(organizationId(assessment), user.getOrganization().getId())
             || grants.existsByAssessmentIdAndStatusAndAcceptedByAndOrganizationIsNull(assessment.getId(), CollaborationGrant.Status.ACCEPTED, user.getId())
             || grants.existsByAssessmentIdAndStatusAndOrganizationId(assessment.getId(), CollaborationGrant.Status.ACCEPTED, user.getOrganization().getId());
     }
     public boolean manages(Assessment assessment, User user) {
-        return user != null && user.hasOrganizationDataAccess() && user.isOrganizationAdministrator()
+        return canRead(assessment, user) && user.isOrganizationAdministrator()
             && java.util.Objects.equals(organizationId(assessment), user.getOrganization().getId());
+    }
+    public boolean canReview(Assessment assessment, User user) {
+        return user != null && user.hasOrganizationDataAccess() && availability.contentAvailable(assessment)
+            && RoleUtils.hasRequiredRole(user.getRole(), UserRole.CURATOR);
     }
     public void requireRead(Assessment assessment, User user) {
         OrganizationAuthorization.requireDataAccess(user);
-        if (!canRead(assessment, user) && !RoleUtils.hasRequiredRole(user.getRole(), UserRole.CURATOR))
-            throw denied("Access denied.");
+        availability.requireContent(assessment);
+        if (!canRead(assessment, user) && !canReview(assessment, user)) throw denied("Access denied.");
     }
     public void requireManagerForOrganization(Long organizationId, User user) {
         OrganizationAuthorization.requireDataAccess(user);
@@ -43,25 +51,65 @@ public class AssessmentAccess {
             throw denied("Only administrators of the receiving organization may accept participation.");
     }
     public void requireManager(Assessment assessment, User user) {
+        availability.requireContent(assessment);
         if (!manages(assessment, user)) throw denied("Only administrators of the assessed organization may manage this assessment.");
     }
     public SharedContracts.Permissions permissions(Assessment assessment, User user) {
-        boolean editable = com.master_thesis.maturity_assessment.campaigns.services.CampaignPolicy.editable(assessment);
-        boolean manager = assessment.isShared() && manages(assessment, user);
-        boolean owner = user != null && user.hasOrganizationDataAccess() && assessment.getUser() != null
-            && java.util.Objects.equals(assessment.getUser().getId(), user.getId());
-        java.util.Set<Long> assigned = assessment.isShared() ? assignments.findByAssessmentIdOrderByIdAsc(assessment.getId()).stream()
-            .filter(a -> a.getUser().getId().equals(user.getId())).map(ModuleAssignment::getModuleId)
-            .collect(java.util.stream.Collectors.toSet()) : java.util.Set.of();
-        return new SharedContracts.Permissions(manager, editable && (assessment.isShared() ? manager : owner),
-            editable && (assessment.isShared() ? !assigned.isEmpty() && canRead(assessment, user) : owner),
-            !assessment.isShared() && owner && assessment.getCampaign() == null && assessment.getStatus() == AssessmentStatus.DRAFT, assigned);
+        boolean respondent = canRead(assessment, user);
+        boolean editable = respondent && availability.writable(assessment) && com.master_thesis.maturity_assessment.campaigns.services.CampaignPolicy.editable(assessment);
+        boolean manager = availability.writable(assessment) && manages(assessment, user);
+        java.util.Set<Long> assigned = respondent && assessment.isModuleAssignmentsEnabled()
+            ? assignments.findByAssessmentIdOrderByIdAsc(assessment.getId()).stream()
+                .filter(a -> a.getUser().getId().equals(user.getId())).map(ModuleAssignment::getModuleId)
+                .collect(java.util.stream.Collectors.toSet()) : java.util.Set.of();
+        return new SharedContracts.Permissions(respondent || canReview(assessment, user), manager,
+            editable && manager, editable && (assessment.isModuleAssignmentsEnabled() ? !assigned.isEmpty() : respondent),
+            editable && !assessment.isModuleAssignmentsEnabled(), false, assigned);
+    }
+
+    /** Identity -> sorted host/actor organizations (shared) -> campaign/assignment
+     * (shared) -> assessment (exclusive) -> actor -> practice session.
+     * Native FOR SHARE is deliberate: Hibernate lock names are not lock evidence.
+     */
+    public Assessment lockForMutation(Long id, User actor) {
+        identities.invitations();
+        Assessment observed = entities.find(Assessment.class, id);
+        if (observed == null) throw new com.master_thesis.maturity_assessment.config.ResourceNotFoundException("Assessment not found");
+        java.util.SortedSet<Long> organizationIds = new java.util.TreeSet<>();
+        organizationIds.add(organizationId(observed));
+        if (actor != null && actor.getOrganization() != null) organizationIds.add(actor.getOrganization().getId());
+        for (Long organizationId : organizationIds)
+            entities.createNativeQuery("SELECT id FROM organizations WHERE id=:id FOR SHARE").setParameter("id",organizationId).getSingleResult();
+        if (observed.getCampaign() != null)
+            entities.createNativeQuery("SELECT id FROM campaigns WHERE id=:id FOR SHARE").setParameter("id",observed.getCampaign().getId()).getSingleResult();
+        if (observed.getCampaignParticipant() != null)
+            entities.createNativeQuery("SELECT id FROM campaign_participants WHERE id=:id FOR SHARE").setParameter("id",observed.getCampaignParticipant().getId()).getSingleResult();
+        entities.createNativeQuery("SELECT id FROM assessments WHERE id=:id FOR UPDATE").setParameter("id",id).getSingleResult();
+        entities.refresh(observed);
+        entities.refresh(observed.getAssessedOrganization());
+        availability.requireWritable(observed);
+        return observed;
+    }
+    public void lockCampaignOrganizations(Long campaignId, User actor) {
+        identities.invitations();
+        java.util.SortedSet<Long> ids = new java.util.TreeSet<>();
+        if (actor != null && actor.getOrganization() != null) ids.add(actor.getOrganization().getId());
+        for (Object value : entities.createNativeQuery("SELECT assessed_organization_id FROM assessments WHERE campaign_id=:id UNION SELECT organization_id FROM campaign_participants WHERE campaign_id=:id AND organization_id IS NOT NULL")
+                .setParameter("id",campaignId).getResultList()) ids.add(((Number)value).longValue());
+        for (Long id : ids) entities.createNativeQuery("SELECT id FROM organizations WHERE id=:id FOR SHARE").setParameter("id",id).getSingleResult();
+    }
+    public void lockAccountOrganization(User actor) {
+        identities.invitations();
+        if (actor == null || actor.getOrganization() == null) throw denied("Account unavailable.");
+        entities.createNativeQuery("SELECT id FROM organizations WHERE id=:id FOR SHARE")
+            .setParameter("id",actor.getOrganization().getId()).getSingleResult();
     }
     /** Serialize against membership revocation and refresh the authenticated entity. */
     public User lockActor(User actor) {
         if (actor == null || actor.getId() == null) throw denied("Authentication required.");
         User current = users.findByIdForUpdate(actor.getId()).orElseThrow(() -> denied("Account unavailable."));
         entities.refresh(current);
+        entities.refresh(current.getOrganization());
         OrganizationAuthorization.requireDataAccess(current);
         return current;
     }

@@ -49,6 +49,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class EvidenceService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess access;
 
     private static final int MAX_ITEMS_PER_FIELD = 5;
 
@@ -474,9 +476,10 @@ public class EvidenceService {
     public void deleteEvidence(Long evidenceId, User user) {
         Evidence evidence = evidenceRepository.findById(evidenceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Evidence not found"));
-        assessmentRepository.lockIdentity(evidence.getAssessment().getId()).orElseThrow();
+        access.lockForMutation(evidence.getAssessment().getId(), user);
+        user = access.lockActor(user);
         if (evidence.getAssessment().isShared()) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "SHARED_WORKFLOW_REQUIRED", "Use the leased practice save to change shared evidence.");
-        if (!evidence.getAssessment().getUser().getId().equals(user.getId())) {
+        if (!access.manages(evidence.getAssessment(), user)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to delete this evidence.");
         }
 
@@ -691,14 +694,15 @@ public class EvidenceService {
     }
 
     private Assessment requireOwnedAssessment(Long assessmentId, User user, CampaignParticipant participant, boolean mutation) {
-        if (mutation) assessmentRepository.lockIdentity(assessmentId).orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+        if (mutation) {
+            access.lockForMutation(assessmentId, participant == null ? user : participant.getUser());
+            user = access.lockActor(participant == null ? user : participant.getUser());
+        }
         Assessment assessment = assessmentRepository.findById(assessmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
         if (mutation && assessment.isShared()) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "SHARED_WORKFLOW_REQUIRED", "Use the leased practice save to change shared evidence.");
-        boolean authenticatedOwner = assessment.getCampaign() == null && user != null
-                && user.getId() != null
-                && assessment.getUser() != null
-                && assessment.getUser().getId().equals(user.getId());
+        boolean authenticatedOwner = assessment.getCampaign() == null && assessmentService.hasRespondentReadAccess(assessment, user);
+        access.requireRead(assessment, participant == null ? user : participant.getUser());
         boolean campaignOwner = participant != null
                 && participant.getId() != null
                 && assessment.getCampaignParticipant() != null
@@ -710,25 +714,7 @@ public class EvidenceService {
     }
 
     private Assessment requireViewableAssessment(Long assessmentId, User user) {
-        Assessment assessment = assessmentRepository.findById(assessmentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
-        if (assessment.isShared()) {
-            boolean reader = assessmentService.hasRespondentReadAccess(assessment, user);
-            boolean reviewer = assessment.getStatus() != AssessmentStatus.DRAFT && RoleUtils.hasRequiredRole(user.getRole(), UserRole.CURATOR);
-            if (!reader && !reviewer) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to view this evidence.");
-            return assessment;
-        }
-        boolean isOwner = assessment.getCampaign() == null && assessment.getUser() != null
-                && assessment.getUser().getId().equals(user.getId());
-        AssessmentStatus status = assessment.getStatus();
-        boolean isSubmitted = status != AssessmentStatus.DRAFT;
-        boolean isCuratorOrAdmin = RoleUtils.hasRequiredRole(user.getRole(), UserRole.CURATOR);
-        boolean organizationReader = com.master_thesis.maturity_assessment.organizations.OrganizationAuthorization
-                .canReadOrganization(user, assessment.getUser());
-        if (!isOwner && !organizationReader && !(isSubmitted && isCuratorOrAdmin)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to view this evidence.");
-        }
-        return assessment;
+        return assessmentService.requireReadableAssessment(assessmentId, user);
     }
 
     private Practice requirePracticeForModel(Long practiceId, Long maturityModelId) {

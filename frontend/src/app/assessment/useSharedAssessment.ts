@@ -1,4 +1,5 @@
 "use client";
+import { canEditModule } from "./sharedAssessments";
 import apiClient from "@/api/axios";
 import type { AssessmentResponse } from "@/api/types";
 import { ACCESS_TOKEN_STORAGE_KEY } from "@/config/authStorage";
@@ -63,7 +64,7 @@ export default function useSharedAssessment(options: Options) {
     const current = leaseRef.current;
     const moduleId = latest.current.steps.find(s => s.practice.id === current?.practiceId)?.module.id;
     if (current && startingToken === current.token && (!snapshot.data.permissions?.canEditResponses ||
-        !snapshot.data.permissions.assignedModuleIds.includes(moduleId!) ||
+        !canEditModule(snapshot.data,moduleId) ||
         new Date(current.expiresAt).getTime() <= Date.now() ||
         !["DRAFT", "CHANGES_REQUESTED"].includes(snapshot.data.status || ""))) {
       loseRef.current({ key: "sharedAuthorityEnded" });

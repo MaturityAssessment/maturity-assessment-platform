@@ -129,3 +129,7 @@ and unclaimed invitations bind during registration. Another account cannot accep
 that invitation by reusing the recipient's former email. Rejection closes pending
 personal invitations with `ACCOUNT_REJECTED` and retains the rejected account and
 reserved email. Existing accepted decisions do not restore access on replay.
+
+### Retained closure foundation
+
+V68 adds closure metadata while preserving organization IDs and normalized-name uniqueness. Closed rows are excluded from directory/registration/administration and ordinary assessment content. Account affiliation remains required and immutable. No closure endpoint is enabled in this foundation; the reviewed operation belongs to plan 04. Account access-status and permitted model/account browsing remain available while membership approval is pending or access was denied/revoked.

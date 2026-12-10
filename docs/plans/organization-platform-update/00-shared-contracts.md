@@ -111,7 +111,13 @@ Each feature plan's screen-state specification is its minimum design deliverable
 
 ## Contract completion
 
-- [ ] Add shared backend/frontend contract fixtures covering every permission row and availability state.
+- [x] Add shared backend/frontend contract fixtures covering every permission row and availability state. Verified by `OwnershipAccessContractTest` and `accountAccess.test.mts` using `tests/fixtures/organization-access.json`.
 - [ ] Confirm every feature uses the same revision, error, idempotency, and lock conventions.
 - [ ] Register migration requests and shared-file ownership in the index/ledger.
 - [ ] Keep roadmap product rules unchanged; record technical contract amendments here and update consumers together.
+
+## Foundation implementation amendments (10 December 2026)
+
+V68 implements 01's E1 portion; see the ledger in 07. The mode column defaults false, but existing/legacy shared work is explicitly represented as strict during expansion so stored permissions match the still-supported engine. Plan 03's C1 will make unassigned/new organization work open and fence old leases; the agreed final mode rules are unchanged. The frontend common `canEditModule` consumes canonical permissions. Client fields remain additive during compatibility; new server detail/list DTOs supply the complete contract.
+
+`AssessmentAvailabilityPolicy` is composed before reviewer/respondent authority. Closure/current revocation are backed by existing facts now; plan 05 must add removal-round/finalization/archive facts here, preserving precedence and included campaign summaries. Contract fixtures exercise all availability values before their later storage is enabled. Account/assessment deletion stays guarded pending reviewed feature operations. No C1 or application-database migration is implied by implementing the foundation.

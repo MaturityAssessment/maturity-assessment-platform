@@ -155,6 +155,7 @@ public class CampaignService {
 
     @Transactional
     public CampaignDetailResponse createCampaign(CreateCampaignRequest request, User creator) {
+        access.lockAccountOrganization(creator);
         identities.invitations();
         requirePersistedUser(creator);
         validateRequest(request);
@@ -206,6 +207,7 @@ public class CampaignService {
 
     @Transactional
     public void deleteCampaign(Long campaignId, User creator) {
+        access.lockCampaignOrganizations(campaignId,creator);
         requirePersistedUser(creator);
         Campaign campaign = campaignRepository.findByIdAndCreatedById(campaignId, creator.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
@@ -255,6 +257,7 @@ public class CampaignService {
 
     @Transactional
     public CampaignDetailResponse extend(Long id, Deadline request, User actor) {
+        access.lockCampaignOrganizations(id,actor);
         requirePersistedUser(actor);
         Campaign c = campaignRepository.lockById(id).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
         requireCreator(c, actor);
@@ -278,6 +281,7 @@ public class CampaignService {
 
     @Transactional
     public CampaignDetailResponse addTargets(Long id, Targets request, User actor) {
+        access.lockCampaignOrganizations(id,actor);
         identities.invitations();
         requirePersistedUser(actor);
         Campaign c = campaignRepository.lockById(id).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));

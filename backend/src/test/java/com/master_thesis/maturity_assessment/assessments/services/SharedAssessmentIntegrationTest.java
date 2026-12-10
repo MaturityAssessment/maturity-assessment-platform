@@ -231,7 +231,11 @@ class SharedAssessmentIntegrationTest {
         deny(409, () -> save(id, p1, external, saved.lease(), "Old restored session"));
     }
     @Test void conversionKeepsIdentityAnswersEvidenceAndHistoryAndNeverAttachesADifferentDraft() throws Exception {
-        Long id = assessmentService.ensureDraftForModel(modelId, first).getId();
+        // Retained pre-cutover personal draft; current creation requires a host admin.
+        Long id = new TransactionTemplate(transactions).execute(status -> {
+            Assessment legacy = new Assessment(); legacy.setUser(first); legacy.setMaturityModelId(modelId);
+            legacy.setStatus(AssessmentStatus.DRAFT); return assessments.saveAndFlush(legacy).getId();
+        });
         AssessmentRequest request = new AssessmentRequest(); request.setAcknowledgeMissingProfile(true); request.setMaturityModelId(modelId); request.setQuestionResponses(Map.of(key(p1), response(p1, "Personal answer")));
         var original = workflow.saveMultipartDraft(id, request, first, List.of(note(p1, "Personal evidence")), List.of(), List.of());
         long evidenceId = original.getEvidence().getFirst().getId();
@@ -239,7 +243,7 @@ class SharedAssessmentIntegrationTest {
         assertEquals(id, converted.getId()); assertTrue(converted.isShared()); assertEquals(first.getId(), converted.getUserId());
         assertEquals("Personal answer", converted.getQuestionEvaluations().get(key(p1)).getResponse()); assertEquals(evidenceId, converted.getEvidence().getFirst().getId());
         assertTrue(assessmentService.getLogs(id, reader, 0).entries().stream().anyMatch(log -> log.getAction().equals("ASSESSMENT_CONVERTED_TO_SHARED")));
-        Long individual = assessmentService.ensureDraftForModel(modelId, first).getId(); assertNotEquals(id, individual);
+        Long individual = assessmentService.ensureDraftForModel(modelId, admin).getId(); assertNotEquals(id, individual);
         assertEquals(2, shared.visible(reader).size());
     }
     @Test void campaignAndSubmittedWorkCannotConvert() {
@@ -390,7 +394,7 @@ class SharedAssessmentIntegrationTest {
         assertEquals(id, shared.visible(reader).getFirst().getId());
         assertEquals(1, evidenceService.getEvidenceByAssessment(id, participant).size());
         try (var file = evidenceService.downloadEvidence(evidenceId, participant).getInputStream()) { assertArrayEquals(content, file.readAllBytes()); }
-        http.perform(get("/api/v1/assessments/" + id).header("Authorization", bearer(reader))).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.permissions.canEditResponses").value(false));
+        http.perform(get("/api/v1/assessments/" + id).header("Authorization", bearer(reader))).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.permissions.canEditResponses").value(true));
         http.perform(get("/api/v1/campaign-response/" + saved.getCampaignId()).header("Authorization", bearer(first))).andExpect(status().isOk());
         jdbc.update("UPDATE campaigns SET ends_at = ? WHERE id = ?", java.sql.Timestamp.from(Instant.now().minusSeconds(1)), saved.getCampaignId());
         assertFalse(assessmentService.getAssessmentById(id, first).getPermissions().canEditResponses());
@@ -444,6 +448,7 @@ class SharedAssessmentIntegrationTest {
         Long id = ((com.master_thesis.maturity_assessment.campaigns.dto.CampaignParticipantResponse)result.getFirst()).getAssessmentId();
         assertNotEquals(unrelated, id); assertEquals(2, assessments.count());
         assertEquals(id, campaignAssignments.decide(assignment, externalAdmin, true).getAssessmentId());
+        assertEquals(externalAdmin.getId(),jdbc.queryForObject("SELECT acceptor_user_id_snapshot FROM campaign_participants WHERE id=?",Long.class,assignment));
         var work = assessmentService.getAssessmentById(id, external); assertTrue(work.isShared()); assertEquals(modelId, work.getMaturityModelId()); assertTrue(work.getQuestionEvaluations().isEmpty());
         assertFalse(work.getPermissions().canEditResponses()); deny(403, () -> shared.acquire(id, p1, externalAdmin));
         assertEquals(1, shared.visible(external).stream().filter(a -> a.getId().equals(id)).count());
@@ -708,6 +713,85 @@ class SharedAssessmentIntegrationTest {
         Long id = create(); assign(id, first); shared.assign(id, otherModuleId, admin, new Assign(Set.of(first.getId())));
         for (Long practice : List.of(p1, p2, p3)) { Lease lease = shared.acquire(id, practice, first); save(id, practice, first, lease, "Saved " + practice); shared.release(id, practice, first, new Token(lease.token())); }
         return id;
+    }
+
+    @Test void legacyDirectStartAndSubmissionCannotBypassHostManagement() throws Exception {
+        http.perform(put("/api/v1/assessments/drafts/by-model/"+modelId).header("Authorization",bearer(first)))
+            .andExpect(status().isForbidden());
+        Long id=assessmentService.ensureDraftForModel(modelId,admin).getId();
+        AssessmentRequest request=new AssessmentRequest();request.setMaturityModelId(modelId);
+        deny(403,()->assessmentService.submitDraft(id,request,first));
+        assertEquals("DRAFT",assessmentService.getAssessmentById(id,reader).getStatus());
+    }
+
+    @Test void deletedCreatorDoesNotHideExactDiscoveryLockingOrEvidence() throws Exception {
+        Long id=create(); assign(id,first);
+        Lease lease=shared.acquire(id,p1,first); save(id,p1,first,lease,"Retained response");
+        shared.release(id,p1,first,new Token(lease.token()));
+        jdbc.update("UPDATE assessments SET user_id=NULL WHERE id=?",id);
+        new TransactionTemplate(transactions).executeWithoutResult(status -> assertTrue(assessments.findByIdForUpdate(id).isPresent()));
+        AssessmentResponse detail=assessmentService.getAssessmentById(id,reader);
+        assertTrue(detail.getCreator().accountDeleted());
+        assertEquals(admin.getId(),detail.getCreator().userId());
+        assertEquals("Host administrator",detail.getCreator().name());
+        assertEquals(admin.getOrganization().getId(),detail.getAssessedOrganizationId());
+        assertEquals(id,shared.visible(reader).getFirst().getId());
+        assertEquals(id,assessmentService.getAssessmentsByUser(reader).getFirst().getId());
+        assertFalse(evidenceService.getEvidenceByAssessment(id,reader).isEmpty());
+        assertNotNull(shared.acquire(id,p1,first));
+        http.perform(get("/api/v1/assessments/"+id).header("Authorization",bearer(reader)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.permissions.canRead").value(true))
+            .andExpect(jsonPath("$.creator.accountDeleted").value(true));
+    }
+
+    @Test void pendingDeniedRevokedAccountsBrowseOnlyExactModelAndAccountOperations() throws Exception {
+        Long id=create(); String token=bearer(first);
+        for (OrganizationAccess state:List.of(OrganizationAccess.REQUESTED,OrganizationAccess.DENIED,OrganizationAccess.REVOKED)) {
+            jdbc.update("UPDATE users SET organization_access=? WHERE id=?",state.name(),first.getId());
+            for(String path:List.of("/api/v1/maturity-model","/api/v1/maturity-model/"+modelId,
+                    "/api/v1/maturity-model/"+modelId+"/versions","/api/v1/domain","/api/v1/user/me"))
+                http.perform(get(path).header("Authorization",token)).andExpect(status().isOk());
+            for(String path:List.of("/api/v1/assessments","/api/v1/assessments/"+id,
+                    "/api/v1/assessments/"+id+"/logs","/api/v1/organizations/me/members",
+                    "/api/v1/maturity-model/"+modelId+"/editor","/api/v1/maturity-model/"+modelId+"/export.xlsx"))
+                http.perform(get(path).header("Authorization",token)).andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.errorCode").value("ORGANIZATION_ACCESS_REQUIRED"));
+            http.perform(put("/api/v1/user/me/help-tour-preferences").header("Authorization",token)
+                .contentType("application/json").content("{\"recommendationsEnabled\":false}"))
+                .andExpect(status().isOk());
+        }
+        http.perform(get("/api/v1/assessments/999999").header("Authorization",bearer(admin))).andExpect(status().isNotFound());
+    }
+
+    @Test void closedHostDeniesReviewerAndExternalGrantsButRetainsCampaignSummary() throws Exception {
+        var campaign=campaign(true);
+        Long id=campaignAssignments.decide(campaign.getParticipants().getFirst().getId(),externalAdmin,true).getAssessmentId();
+        var grant=shared.invite(id,externalAdmin,new Invite(first.getEmail(),null)); shared.decide(grant.id(),first,true);
+        jdbc.update("UPDATE users SET role='CURATOR' WHERE id=?",reader.getId());
+        jdbc.update("UPDATE organizations SET closed_at=now() WHERE id=?",external.getOrganization().getId());
+        deny(403,()->assessmentService.getAssessmentById(id,first));
+        http.perform(get("/api/v1/assessments/"+id).header("Authorization",bearer(reader))).andExpect(status().isForbidden());
+        http.perform(get("/api/v1/assessments/"+id+"/open-answers").header("Authorization",bearer(reader))).andExpect(status().isForbidden());
+        assertTrue(shared.visible(first).isEmpty());
+        assertFalse(campaignService.getCampaign(campaign.getId(),admin).getParticipants().isEmpty());
+        assertEquals(1,assessments.count());
+        assertTrue(membership.directory("").stream().noneMatch(o->o.id().equals(external.getOrganization().getId())));
+    }
+
+    @Test void sharedOrganizationLocksAllowUnrelatedAssessmentsToProceedTogether() throws Exception {
+        Long a=create(),b=create(); var executor=Executors.newSingleThreadExecutor();
+        try {
+            new TransactionTemplate(transactions).executeWithoutResult(status->{
+                shared.metadata(a,admin,new Metadata(1,"First locked assessment",null,null,null));
+                try {
+                    var result=executor.submit(()->shared.metadata(b,reader,new Metadata(0,"Denied manager",null,null,null)));
+                    // The second actor lacks management authority. It must reach that check
+                    // while the first transaction holds its organization FOR SHARE lock.
+                    var error=assertThrows(ExecutionException.class,()->result.get(5,TimeUnit.SECONDS));
+                    assertInstanceOf(ResponseStatusException.class,error.getCause());
+                } catch(Exception failure) { throw new RuntimeException(failure); }
+            });
+        } finally {executor.shutdownNow();}
     }
     List<Object> race(Callable<?> one, Callable<?> two) throws Exception {
         var executor = Executors.newFixedThreadPool(2); CountDownLatch ready = new CountDownLatch(2), start = new CountDownLatch(1);

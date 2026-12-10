@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import apiClient from "@/api/axios";
 import type { UserDTO } from "@/api/types";
+import { hasOrganizationDataAccess } from "@/lib/accountAccess";
 import type { NavigationCounts } from "./sidebarNavigation";
 
-type NavigationUser = Pick<UserDTO, "id" | "role"> | null | undefined;
+type NavigationUser = UserDTO | null | undefined;
 type CountsSnapshot = { userId: number; role: UserDTO["role"]; counts: NavigationCounts };
 
 // Keep counts through page changes, without reusing another account's snapshot.
@@ -15,11 +16,11 @@ let lastCounts: CountsSnapshot | null = null;
 export function useNavigationCounts(user: NavigationUser): NavigationCounts {
   const role = user?.role;
   const userId = user?.id;
-  const canReview = role === "CURATOR" || role === "ADMIN";
+  const canReview = hasOrganizationDataAccess(user) && (role === "CURATOR" || role === "ADMIN");
   const [snapshot, setSnapshot] = useState<CountsSnapshot | null>(lastCounts);
 
   useEffect(() => {
-    if (!role || userId === undefined || !canReview) return;
+    if (!role || userId === undefined || !canReview) { lastCounts = null; return; }
     let cancelled = false;
     let requestId = 0;
 

@@ -11,5 +11,6 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT o FROM Organization o WHERE o.id = :id")
     Optional<Organization> lock(@Param("id") Long id);
+    @Query("SELECT o FROM Organization o WHERE o.closedAt IS NULL AND lower(o.name) LIKE lower(concat('%', :query, '%')) ORDER BY o.name")
     List<Organization> findByNameContainingIgnoreCaseOrderByNameAsc(String query, org.springframework.data.domain.Pageable pageable);
 }

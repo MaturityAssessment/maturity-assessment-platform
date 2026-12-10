@@ -1,4 +1,5 @@
 "use client";
+import { canEditModule } from "./sharedAssessments";
 import { formatAssessmentTimestamp } from "@/app/assessment/assessmentDates";
 import { useFormatter } from "next-intl";
 
@@ -268,7 +269,7 @@ export default function AssessmentFlow() {
     if (!preservePracticeId) sharedCleanRef.current();
   }, [practiceSteps, profilingOpen]);
   const sharedEditablePracticeId = loadedAssessment?.shared && capabilities.canEditResponses && !isConverting && activePracticeStep &&
-    loadedAssessment.permissions?.assignedModuleIds.includes(activePracticeStep.module.id!) ? activePracticeStep.practice.id : undefined;
+    canEditModule(loadedAssessment,activePracticeStep.module.id) ? activePracticeStep.practice.id : undefined;
   const shared = useSharedAssessment({ assessment: loadedAssessment, activePracticeId: activePracticeStep?.practice.id,
     autoEditPracticeId: sharedEditablePracticeId, userId: user?.id,
     steps: practiceSteps, flush: () => sharedFlushRef.current(), hasUnsaved: () => sharedDirtyRef.current,
@@ -438,7 +439,7 @@ export default function AssessmentFlow() {
     return findContinuePractice(practiceSteps, {
       formData, evidenceByField: evidenceFiles, questionEvaluations: loadedAssessment.questionEvaluations,
       respondentUpdatedResponseKeys, changesRequested,
-      moduleIds: loadedAssessment.shared ? new Set(loadedAssessment.permissions?.assignedModuleIds ?? []) : null,
+      moduleIds: loadedAssessment.shared ? new Set(practiceSteps.filter(step => canEditModule(loadedAssessment,step.module.id)).map(step => step.module.id!)) : null,
       isLocked: step => enforceNavigationPrerequisites && Boolean(modulePrerequisiteStates.get(step.module)?.locked),
     });
   }, [loadedAssessment, capabilities.canEvaluate, capabilities.canEditResponses, changesRequested, allRequiredItemsComplete,
@@ -1461,7 +1462,7 @@ export default function AssessmentFlow() {
   const moduleHref = activeDimension && activeModule ? buildAssessmentModuleHref(activeDimension, activeModule, workspaceContext) : overviewHref;
   const assessmentTitle = loadedAssessment?.name?.trim() || (maturityModel ? formatAssessmentTitle(ta, maturityModel.name) : ta("assessment"));
   const showModulePage = isAssessmentModulePath(pathname) || (isAssessmentPracticePath(pathname) && activeModuleLocked);
-  const activeModuleMine = Boolean(activeModule?.id != null && assignedModuleIds?.has(activeModule.id));
+  const activeModuleMine = Boolean(loadedAssessment && canEditModule(loadedAssessment,activeModule?.id));
   const reading = !capabilities.canEvaluate && (showModulePage
     ? Boolean(loadedAssessment?.shared ? !activeModuleMine : !capabilities.canEditResponses)
     : !canChangeResponses);

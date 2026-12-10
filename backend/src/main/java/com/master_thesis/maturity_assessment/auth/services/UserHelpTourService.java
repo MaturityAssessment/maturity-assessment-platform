@@ -15,6 +15,10 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class UserHelpTourService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private AccountIdentityLock identities;
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entities;
 
     private static final Map<String, Integer> SUPPORTED_TOUR_VERSIONS = Map.ofEntries(
             Map.entry("dashboard", 1),
@@ -115,14 +119,18 @@ public class UserHelpTourService {
     }
 
     private User lockAuthenticatedUser(User authenticatedUser) {
+        identities.invitations();
         if (authenticatedUser == null || authenticatedUser.getId() == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not authenticated.");
         }
 
-        return userRepository.findByIdForUpdate(authenticatedUser.getId())
+        identities.existingAccount(authenticatedUser.getId());
+        User locked = userRepository.findByIdForUpdate(authenticatedUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
                         "User not authenticated."
                 ));
+        entities.refresh(locked);
+        return locked;
     }
 }

@@ -22,7 +22,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const iso = (offset: number) => new Date(NOW - offset).toISOString();
 
 function assessment(patch: Partial<AssessmentResponse>): AssessmentResponse {
-  return { id: 1, overallAverage: null, overallMaturityLevel: null, isCompleted: false, status: "DRAFT", createdAt: iso(10 * DAY), userId: 7, ...patch };
+  return { id: 1, overallAverage: null, overallMaturityLevel: null, isCompleted: false, status: "DRAFT", createdAt: iso(10 * DAY), userId: 7, permissions: { canRead: true, canEditResponses: true, canEditAllModules: true, canSubmit: true, canManage: true, canDelete: false, assignedModuleIds: [] }, ...patch };
 }
 
 const question = (id: number): Question => ({ id, weight: 1, text: `Q${id}`, type: "boolean", help: "", required: true });
@@ -58,9 +58,9 @@ test("stages map statuses to Home's words and keep results for 14 days", () => {
 
 test("own work: personal assessments of the viewer and team work they manage or answer", () => {
   assert.equal(isOwnWork(assessment({ userId: 7 }), 7), true);
-  assert.equal(isOwnWork(assessment({ userId: 8 }), 7), false);
+  assert.equal(isOwnWork(assessment({ userId: 8 }), 7), true);
   const team = (canManage: boolean, assignedModuleIds: number[]) => assessment({ shared: true, userId: 8,
-    permissions: { canManage, canSubmit: false, canEditResponses: true, canDelete: false, assignedModuleIds } });
+    permissions: { canManage, canSubmit: false, canEditResponses: assignedModuleIds.length > 0, canDelete: false, assignedModuleIds } });
   assert.equal(isOwnWork(team(true, []), 7), true);
   assert.equal(isOwnWork(team(false, [101]), 7), true);
   assert.equal(isOwnWork(team(false, []), 7), false);
@@ -74,7 +74,7 @@ test("ongoing work puts requested changes first, then the most recent, and leave
     assessment({ id: 4, status: "CHANGES_REQUESTED", updatedAt: iso(5 * DAY) }),
     assessment({ id: 5, status: "COMPLETED", updatedAt: iso(2 * DAY) }),
     assessment({ id: 6, status: "COMPLETED", updatedAt: iso(40 * DAY) }),
-    assessment({ id: 7, status: "DRAFT", userId: 99 }),
+    assessment({ id: 7, status: "DRAFT", userId: 99, permissions: undefined }),
   ], 7, NOW);
   assert.deepEqual(items.map(item => [item.assessment.id, item.stage]),
     [[4, "changes"], [1, "review"], [3, "answering"], [5, "results"], [2, "answering"]]);
@@ -84,7 +84,7 @@ test("latest finished assessment ignores age and other people's work", () => {
   const latest = latestFinished([
     assessment({ id: 1, status: "COMPLETED", updatedAt: iso(90 * DAY) }),
     assessment({ id: 2, status: "COMPLETED", updatedAt: iso(30 * DAY) }),
-    assessment({ id: 3, status: "COMPLETED", updatedAt: iso(1 * DAY), userId: 99 }),
+    assessment({ id: 3, status: "COMPLETED", updatedAt: iso(1 * DAY), userId: 99, permissions: undefined }),
     assessment({ id: 4, status: "DRAFT" }),
   ], 7);
   assert.equal(latest?.id, 2);

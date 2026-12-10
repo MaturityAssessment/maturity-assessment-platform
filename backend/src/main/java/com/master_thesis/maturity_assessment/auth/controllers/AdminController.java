@@ -121,7 +121,7 @@ public class AdminController {
             @PathVariable Long id,
             @RequestBody UpdateUserRequest request) {
         
-        identities.invitations();
+        identities.existingAccount(id);
         User user = userRepository.findByIdForUpdate(id).orElse(null);
         if (user == null) {
             return ResponseEntity.notFound().build();
@@ -187,20 +187,8 @@ public class AdminController {
             throw new IllegalOperationException("REJECTED_ACCOUNT_RETAINED", "Rejected accounts retain their identity and reserved email.");
         }
 
-        organizations.guardAccountRemoval(id);
-
-        if (participants.existsByUserId(id)) {
-            throw new IllegalOperationException("USER_HAS_CAMPAIGN_MEMBERSHIPS",
-                    "Users with campaign memberships cannot be deleted.");
-        }
-        List<Assessment> userAssessments = assessmentRepository.findByUserIdOrderByCreatedAtDescIdDesc(id);
-        if (!userAssessments.isEmpty()) {
-            assessmentRepository.deleteAll(userAssessments);
-        }
-
-        identities.closeUnboundInvitations(target.getEmail());
-        userRepository.deleteById(id);
-        return ResponseEntity.ok().build();
+        throw new IllegalOperationException("ACCOUNT_DELETION_REQUIRES_REVIEW",
+                "Account deletion requires the reviewed deletion operation, which is not enabled yet.");
     }
 
     @PatchMapping("/{id}/approve")

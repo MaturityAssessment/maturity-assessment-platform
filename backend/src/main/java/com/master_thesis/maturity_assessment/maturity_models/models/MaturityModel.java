@@ -22,6 +22,28 @@ import java.util.List;
 @EqualsAndHashCode(exclude = { "createdBy", "levels", "dimensions" })
 public class MaturityModel {
 
+    @Column(updatable = false)
+    private Long creatorUserIdSnapshot;
+    @Column(updatable = false)
+    private String creatorNameSnapshot;
+    @Column(updatable = false)
+    private String creatorEmailSnapshot;
+    @Column(updatable = false)
+    private Long creatorOrganizationIdSnapshot;
+    @Column(updatable = false)
+    private String creatorOrganizationNameSnapshot;
+
+    @jakarta.persistence.PrePersist
+    protected void captureAttribution() {
+        if (creatorUserIdSnapshot == null && createdBy != null) {
+            creatorUserIdSnapshot = createdBy.getId();
+            creatorNameSnapshot = createdBy.getName();
+            creatorEmailSnapshot = createdBy.getEmail();
+            creatorOrganizationIdSnapshot = createdBy.getOrganization() == null ? null : createdBy.getOrganization().getId();
+            creatorOrganizationNameSnapshot = createdBy.getOrganizationName();
+        }
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

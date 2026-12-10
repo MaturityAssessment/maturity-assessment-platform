@@ -292,7 +292,13 @@ export interface AssessmentResponse {
   name?: string;
   context?: string;
   metadataRevision?: number;
+  moduleAssignmentsEnabled?: boolean;
+  collaborationRevision?: number;
+  availability?: "AVAILABLE" | "CAMPAIGN_REMOVED" | "CAMPAIGN_REACCEPTANCE_REQUIRED" | "CAMPAIGN_FINALIZED" | "LEGACY_ARCHIVE" | "ORGANIZATION_CLOSED";
+  creator?: { userId: number | null; name: string | null; accountDeleted: boolean };
   permissions?: {
+    canRead?: boolean;
+    canEditAllModules?: boolean;
     canManage: boolean;
     canSubmit: boolean;
     canEditResponses: boolean;

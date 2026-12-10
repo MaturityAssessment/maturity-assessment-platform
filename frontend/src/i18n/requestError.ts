@@ -5,6 +5,11 @@ export type RequestErrorKey = keyof Messages["errors"];
 export type RequestIssue = { key: RequestErrorKey; values?: Record<string, string | number> };
 
 const codeMessages: Record<string, RequestErrorKey> = {
+  ACCOUNT_DELETION_REQUIRES_REVIEW: "accountDeletionRequiresReview",
+  CAMPAIGN_PARTICIPATION_INACTIVE: "campaignParticipationInactive",
+  ACTION_NOT_ALLOWED: "actionNotAllowed",
+  CAMPAIGN_FINALIZED: "campaignFinalized",
+  LEGACY_CAMPAIGN_READ_ONLY: "legacyCampaignReadOnly",
   SHARED_MODEL_INACTIVE: "sharedModelInactive",
   SHARED_CONVERSION_UNAVAILABLE: "sharedConversionUnavailable",
   ASSESSMENT_ASSIGNEE_INVALID: "sharedAssigneeInvalid",

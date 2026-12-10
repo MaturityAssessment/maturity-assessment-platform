@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
+import { hasOrganizationDataAccess } from "../../../../src/lib/accountAccess.ts";
 
 const settle = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
 const deferred = () => {
@@ -13,7 +14,7 @@ const deferred = () => {
 // Run the production hook and its interceptor against controlled transport responses.
 function harness(initialUser: any = { id: 1, role: "ADMIN" }) {
   let slots: any[] = [], cursor = 0, effects: Function[] = [];
-  let user = initialUser;
+  let user = { approvalStatus: "APPROVED", organizationAccess: "ACTIVE", ...initialUser };
   let pending: any[] = [{ id: 1 }];
   let users: any[] = [{ approvalStatus: "PENDING" }, { approvalStatus: "APPROVED" }];
   const requests: string[] = [];
@@ -50,6 +51,7 @@ function harness(initialUser: any = { id: 1, role: "ADMIN" }) {
   }).outputText;
   const exports: any = {};
   new Function("require", "exports", "window", code)((name: string) => {
+    if (name === "@/lib/accountAccess") return { hasOrganizationDataAccess };
     if (name === "react") return react;
     if (name === "@/api/axios") return api;
     throw new Error(name);
@@ -63,12 +65,12 @@ function harness(initialUser: any = { id: 1, role: "ADMIN" }) {
   const dispose = () => slots.forEach(slot => slot?.cleanup?.());
   return {
     render, dispose, requests, interceptors, listeners,
-    setUser(next: any) { user = next; },
+    setUser(next: any) { user = next ? { approvalStatus: "APPROVED", organizationAccess: "ACTIVE", ...next } : next; },
     setUsers(next: any[]) { users = next; },
     setPending(next: any[]) { pending = next; },
     setGet(next: typeof get) { get = next; },
     focus() { listeners.get("focus")?.(); },
-    mount(next: any) { dispose(); slots = []; user = next; return render(); },
+    mount(next: any) { dispose(); slots = []; user = next ? { approvalStatus: "APPROVED", organizationAccess: "ACTIVE", ...next } : next; return render(); },
     respond(method: string, url: string) {
       const response = { config: { method, url }, data: {} };
       for (const interceptor of interceptors.values()) assert.equal(interceptor(response), response);

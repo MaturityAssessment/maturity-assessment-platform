@@ -8,6 +8,12 @@ import lombok.Setter;
 @Table(name = "organizations")
 @Getter @Setter
 public class Organization {
+    private java.time.Instant closedAt;
+    private Long closedByUserIdSnapshot;
+    private java.util.UUID closureOperationId;
+
+    public boolean isClosed() { return closedAt != null; }
+
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @Column(nullable = false, length = 255)

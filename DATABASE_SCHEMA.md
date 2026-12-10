@@ -877,3 +877,11 @@ issued email-only requests. An email edit/removal closes legacy unbound pending
 invitations addressed to the old email; a replacement account cannot rediscover
 those closed invitations by email. No historical owner is inferred by migration
 from an email alone. Invitations to genuinely unknown recipients remain supported.
+
+### Organization ownership foundation (V68; plan 01)
+
+`assessments.assessed_organization_id` is the authoritative owner. Nullable live creator/uploader/acceptor references use `ON DELETE SET NULL`; immutable identity/name/email/organization snapshots preserve attribution. Evidence remains assessment owned. Known organization/collaboration invitation recipient and acceptor IDs are historical numeric identities without live-user FKs; identity-binding triggers remain. Campaign managers remain required live accounts, and practice sessions must be explicitly closed before deletion.
+
+V68 adds organization closure fields, assignment mode/collaboration revision, original campaign/model creator snapshots, and operation/review-preview envelopes. It removes the assessment/participant composite creator dependency without changing assessment IDs, lifecycle, answers, scores or file paths. Rejected-account protection and normalized organization-name uniqueness remain. Existing shared work retains strict editing during expansion; plan 03's C1 supplies final strict/open mode defaults.
+
+This migration is recorded in the [foundation runbook](backend/docs/operations/organization-platform-update-foundation.md). It was tested only on disposable databases. Applying it to application data and deploying matching application versions remain separate coordinated release steps.

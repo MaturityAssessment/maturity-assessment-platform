@@ -82,6 +82,23 @@ class EvidenceServiceTest {
                 assessmentService,
                 org.mockito.Mockito.mock(AssessmentAuditService.class)
         );
+        var access = org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class);
+        lenient().when(access.lockActor(any())).thenAnswer(i -> i.getArgument(0));
+        lenient().when(access.manages(any(),any())).thenAnswer(i -> {
+            Assessment a=i.getArgument(0); User u=i.getArgument(1);
+            return u != null && a.getUser() != null && a.getUser().getId().equals(u.getId());
+        });
+        ReflectionTestUtils.setField(evidenceService,"access",access);
+        lenient().when(assessmentService.hasRespondentReadAccess(any(),any())).thenAnswer(i -> {
+            Assessment a=i.getArgument(0); User u=i.getArgument(1);
+            return u != null && a.getUser() != null && a.getUser().getId().equals(u.getId());
+        });
+        lenient().when(assessmentService.requireReadableAssessment(any(),any())).thenAnswer(i -> {
+            Assessment a=assessmentRepository.findById(i.getArgument(0)).orElseThrow(); User u=i.getArgument(1);
+            if ((a.getUser()==null || !a.getUser().getId().equals(u.getId())) && (a.getStatus()==AssessmentStatus.DRAFT || u.getRole()==UserRole.USER))
+                throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,"Access denied");
+            return a;
+        });
         ReflectionTestUtils.setField(evidenceService, "maxRequestFileSize", 250L * 1024 * 1024);
 
         owner = new User();
@@ -218,10 +235,9 @@ class EvidenceServiceTest {
     }
 
     @Test
-    void ordinaryEvidenceRoutesCannotReadCampaignEvidence() {
+    void ordinaryEvidenceRoutesCanReadOrganizationCampaignEvidence() {
         assessment.setCampaign(new com.master_thesis.maturity_assessment.campaigns.models.Campaign());
-        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
-                () -> evidenceService.getEvidenceByAssessment(ASSESSMENT_ID, owner)).getStatusCode());
+        org.junit.jupiter.api.Assertions.assertNotNull(evidenceService.getEvidenceByAssessment(ASSESSMENT_ID, owner));
     }
 
     @Test

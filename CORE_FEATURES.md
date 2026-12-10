@@ -202,3 +202,11 @@ assignments, accepted answers, reviewer feedback and the assessment ID. The same
 standard flow supports readers, contributors and administrators, and old temporary
 organization-viewer bookmarks redirect there. New campaign capabilities remain
 in the separate campaign plan. See the [shared API](backend/docs/api/reference/shared-assessments.md).
+
+### Organization ownership/access foundation (plan 01)
+
+Assessment reads use the assessed organization and accepted account/organization grants. Creator identity is historical attribution; a deleted creator does not hide the assessment. Reviewer authority does not grant respondent editing. Host closure and campaign revocation are checked before content routes, including evidence, logs and reviewer routes.
+
+Platform-approved accounts that completed setup can browse model catalogs/details/versions and manage account settings while organization access is requested, denied or revoked. Assessment, editor/export and member-directory routes remain blocked. English/Portuguese notices explain access status, and access loss clears protected frontend state.
+
+Approved-account deletion and organization-assessment deletion are guarded until the reviewed operations are integrated. The named creation workflow, collaboration activation/history, campaign finalization/archives and imports remain later plans; see the [execution index](docs/plans/organization-platform-update/README.md).

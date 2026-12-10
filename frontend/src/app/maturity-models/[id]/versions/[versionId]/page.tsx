@@ -26,6 +26,7 @@ import {
 import ModelPageState from "../../ModelPageState";
 import ModelStructureExplorer from "@/components/maturity-models/ModelStructureExplorer";
 import { hasPortalRail } from "@/components/navigation/sidebarNavigation";
+import { hasOrganizationDataAccess } from "@/lib/accountAccess";
 import { useAuth } from "@/context";
 import ModelVersionHeader from "../../ModelVersionHeader";
 import ModelVersionOverview from "../../ModelVersionOverview";
@@ -41,6 +42,7 @@ export default function MaturityModelVersionPage() {
   const { portal } = useNavigationPortal();
   const modelsHref = modelLibraryPaths(portal.id).models;
   const { user } = useAuth();
+  const canExport = hasOrganizationDataAccess(user);
   const canManage = canManageLibrary(user?.role, portal.id);
   const format = useFormatter();
   const formatCreatedAt = (value?: string) => {
@@ -347,7 +349,7 @@ export default function MaturityModelVersionPage() {
                           <button
                             type="button"
                             onClick={() => void handleDownload()}
-                            disabled={isDownloading}
+                            disabled={!canExport || isDownloading}
                             className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 data-[focus]:bg-slate-100 disabled:opacity-50"
                           >
                             <Download

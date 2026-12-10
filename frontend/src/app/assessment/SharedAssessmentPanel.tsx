@@ -1,4 +1,5 @@
 "use client";
+import { canEditModule } from "./sharedAssessments";
 import { useTranslations } from "next-intl";
 
 import type { AssessmentResponse, UserDTO } from "@/api/types";
@@ -15,7 +16,7 @@ export default function SharedAssessmentPanel({ assessment, user, activePractice
   if (!assessment.shared) return null;
   const editable = isSharedWorkEditable(assessment);
   const occupied = shared.state?.practices.find(p => p.practiceId === activePractice?.practice.id);
-  const assigned = activePractice && assessment.permissions?.assignedModuleIds.includes(activePractice.module.id!);
+  const assigned = activePractice && canEditModule(assessment,activePractice.module.id);
   const error = shared.error || shared.refreshError;
   const notices = [
     activePractice && editable && !assigned && <p key="read">{ta("readingPractice")}</p>,

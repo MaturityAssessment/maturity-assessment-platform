@@ -80,8 +80,13 @@ public class User implements UserDetails {
         return organization == null ? organizationName : organization.getName();
     }
 
+    public boolean canBrowseModels() {
+        return isEnabled() && !passwordChangeRequired && !profileCompletionRequired
+            && organization != null && !organization.isClosed();
+    }
+
     public boolean hasOrganizationDataAccess() {
-        return isEnabled() && organization != null && organizationAccess ==
+        return canBrowseModels() && organizationAccess ==
                 com.master_thesis.maturity_assessment.organizations.OrganizationAccess.ACTIVE;
     }
     

@@ -24,7 +24,7 @@ type RolesTranslator = ReturnType<typeof useTranslations<"common.roles">>;
 type Role = UserDTO["role"];
 type NavigationUser = Pick<
   UserDTO,
-  "role" | "organizationName" | "organizationAdministrator"
+  "role" | "organizationName" | "organizationAdministrator" | "organizationAccess"
 > | null | undefined;
 
 export type NavigationCountKey = "pendingEvaluations" | "pendingUsers";
@@ -135,6 +135,9 @@ export function navigationPortals(user: NavigationUser, t: NavigationTranslator)
     });
   }
 
+  if (user?.organizationAccess && user.organizationAccess !== "ACTIVE") {
+    return [{ ...portals[0], href: "/maturity-models", items: portals[0].items.filter(item => item.href === "/maturity-models") }];
+  }
   return portals;
 }
 

@@ -469,6 +469,8 @@ public class AssessmentService {
     @Transactional
     public AssessmentResponse submitDraft(Long draftId, AssessmentRequest request, User user) {
         Assessment draft = requireOwnedRespondentAssessmentForUpdate(draftId, user);
+        user = assessmentAccess.lockActor(user);
+        assessmentAccess.requireManager(draft,user);
         if (request == null || request.getMaturityModelId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Maturity model is required.");
         }
@@ -590,6 +592,7 @@ public class AssessmentService {
                 new AssessmentAuditService.State(false, savedAssessment.getReferenceDate(), auditBefore.status()),
                 resubmission ? "ASSESSMENT_RESUBMITTED" : "ASSESSMENT_SUBMITTED");
         AssessmentResponse created = convertToResponse(savedAssessment, dimensionResults);
+        viewerPermissions(created,savedAssessment,submittingActor);
         enrichModelMetadata(created);
         return created;
     }
@@ -605,9 +608,10 @@ public class AssessmentService {
         initializeDraftState(assessment);
 
         Assessment savedAssessment = assessmentRepository.save(assessment);
-        auditService.assessmentChanged(savedAssessment, savedAssessment.getUser(), auditBefore, null);
-        synchronizeQuestionResponses(savedAssessment, request, false, false);
+        auditService.assessmentChanged(savedAssessment, user, auditBefore, null);
+        synchronizeQuestionResponses(savedAssessment, request, false, false, null, user);
         AssessmentResponse response = convertToResponse(savedAssessment, List.of());
+        viewerPermissions(response, savedAssessment, user);
         enrichModelMetadata(response);
         return response;
     }
@@ -641,6 +645,7 @@ public class AssessmentService {
         });
 
         AssessmentResponse response = convertToResponse(assessment, List.of());
+        viewerPermissions(response, assessment, lockedUser);
         enrichModelMetadata(response);
         return response;
     }
@@ -654,6 +659,7 @@ public class AssessmentService {
         }
 
         Assessment assessment = participant.getAssessment();
+        if (assessment != null) assessmentAccess.requireRead(assessment, participant.getUser());
         if (assessment == null) {
             assessmentAccess.lockActor(participant.getUser());
             com.master_thesis.maturity_assessment.campaigns.services.CampaignPolicy.requireStart(participant.getCampaign());
@@ -698,22 +704,23 @@ public class AssessmentService {
 
         var auditBefore = auditService.state(assessment);
         applyProfiling(assessment, request, maturityModelRepository.findById(request.getMaturityModelId()).orElseThrow(), false, false);
-        populateAssessmentRequestFields(assessment, request, assessment.getUser(), null);
+        populateAssessmentRequestFields(assessment, request, user, null);
         if (!changesRequested) {
             initializeDraftState(assessment);
         }
         Assessment savedAssessment = assessmentRepository.save(assessment);
-        auditService.assessmentChanged(savedAssessment, savedAssessment.getUser(), auditBefore, null);
+        auditService.assessmentChanged(savedAssessment, user, auditBefore, null);
         synchronizeQuestionResponses(
                 savedAssessment,
                 request,
                 false,
-                changesRequested
+                changesRequested, null, user
         );
         if (changesRequested) {
-            applyRespondentUpdateMarkers(savedAssessment, request, false);
+            applyRespondentUpdateMarkers(savedAssessment, request, false, user);
         }
         AssessmentResponse response = convertToResponse(savedAssessment, List.of());
+        viewerPermissions(response, savedAssessment, user);
         enrichModelMetadata(response);
         return response;
     }
@@ -749,12 +756,13 @@ public class AssessmentService {
             initializeDraftState(assessment);
         }
         Assessment savedAssessment = assessmentRepository.save(assessment);
-        auditService.assessmentChanged(savedAssessment, savedAssessment.getUser(), auditBefore, null);
-        synchronizeQuestionResponses(savedAssessment, request, false, changesRequested);
+        auditService.assessmentChanged(savedAssessment, participant.getUser(), auditBefore, null);
+        synchronizeQuestionResponses(savedAssessment, request, false, changesRequested, null, participant.getUser());
         if (changesRequested) {
-            applyRespondentUpdateMarkers(savedAssessment, request, false);
+            applyRespondentUpdateMarkers(savedAssessment, request, false, participant.getUser());
         }
         AssessmentResponse response = convertToResponse(savedAssessment, List.of());
+        viewerPermissions(response, savedAssessment, participant.getUser());
         enrichModelMetadata(response);
         return response;
     }
@@ -772,9 +780,10 @@ public class AssessmentService {
         initializeDraftState(assessment);
 
         Assessment savedAssessment = assessmentRepository.save(assessment);
-        auditService.responsesChanged(savedAssessment, previousResponses, List.of());
+        auditService.responsesChanged(savedAssessment, user, previousResponses, List.of());
         auditService.assessmentChanged(savedAssessment, user, auditBefore, "ASSESSMENT_RESET");
         AssessmentResponse response = convertToResponse(savedAssessment, List.of());
+        viewerPermissions(response, assessment, user);
         enrichModelMetadata(response);
         return response;
     }
@@ -920,15 +929,6 @@ public class AssessmentService {
         return responses;
     }
 
-    private void synchronizeQuestionResponses(
-            Assessment assessment,
-            AssessmentRequest request,
-            boolean calculateInitialScores,
-            boolean preserveReviewedRows
-    ) {
-        synchronizeQuestionResponses(assessment, request, calculateInitialScores, preserveReviewedRows, null, assessment.getUser());
-    }
-
     private void synchronizeQuestionResponses(Assessment assessment, AssessmentRequest request,
             boolean calculateInitialScores, boolean preserveReviewedRows, Set<Long> scope, User actor) {
         Map<String, Object> active = responseValues(request);
@@ -1033,13 +1033,15 @@ public class AssessmentService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.assessments.shared.AssessmentAvailabilityPolicy availability;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.assessments.shared.CollaborationGrantRepository collaborationGrants;
+
     private Assessment requireOwnedRespondentAssessmentForUpdate(Long draftId, User user) {
-        Assessment assessment = assessmentRepository.findByIdForUpdate(draftId)
-                .orElseThrow(() -> new ResourceNotFoundException("Draft assessment not found"));
-        if (assessment.isShared() || assessment.getCampaign() != null || assessment.getUser() == null
-                || user == null
-                || user.getId() == null
-                || !assessment.getUser().getId().equals(user.getId())) {
+        Assessment assessment = assessmentAccess.lockForMutation(draftId, user);
+        user = assessmentAccess.lockActor(user);
+        if (assessment.isShared() || assessment.getCampaign() != null || !assessmentAccess.canRead(assessment, user)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to modify this draft.");
         }
         AssessmentStatus status = resolveAssessmentStatus(assessment);
@@ -1061,12 +1063,9 @@ public class AssessmentService {
                 || participant.getAssessment().getId() == null) {
             throw new ResourceNotFoundException("Campaign assessment not found");
         }
-        Assessment assessment = assessmentRepository
-                .findCampaignAssessmentByIdForUpdate(
-                        participant.getAssessment().getId(),
-                        participant.getId()
-                )
-                .orElseThrow(() -> new ResourceNotFoundException("Campaign assessment not found"));
+        Assessment assessment = assessmentAccess.lockForMutation(participant.getAssessment().getId(), participant.getUser());
+        if (assessment.getCampaignParticipant() == null || !assessment.getCampaignParticipant().getId().equals(participant.getId()))
+            throw new ResourceNotFoundException("Campaign assessment not found");
         if (assessment.isShared()) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "SHARED_WORKFLOW_REQUIRED", "Shared work requires practice-scoped saves and administrator submission.");
         AssessmentStatus status = resolveAssessmentStatus(assessment);
         if (status != AssessmentStatus.DRAFT
@@ -1084,6 +1083,7 @@ public class AssessmentService {
     private Assessment requireOwnedDraftForUpdate(Long draftId, User user) {
         Assessment assessment =
                 requireOwnedRespondentAssessmentForUpdate(draftId, user);
+        assessmentAccess.requireManager(assessment, assessmentAccess.lockActor(user));
         if (resolveAssessmentStatus(assessment) != AssessmentStatus.DRAFT) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -1152,14 +1152,6 @@ public class AssessmentService {
                             + String.join(", ", unresolved)
             );
         }
-    }
-
-    private void applyRespondentUpdateMarkers(
-            Assessment assessment,
-            AssessmentRequest request,
-            boolean finalizeResubmission
-    ) {
-        applyRespondentUpdateMarkers(assessment, request, finalizeResubmission, assessment.getUser());
     }
 
     private void applyRespondentUpdateMarkers(Assessment assessment, AssessmentRequest request,
@@ -1267,8 +1259,10 @@ public class AssessmentService {
         if (user == null || user.getId() == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not authenticated.");
         }
-        return userRepository.findByIdForUpdate(user.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not authenticated."));
+        assessmentAccess.lockAccountOrganization(user);
+        User current = assessmentAccess.lockActor(user);
+        assessmentAccess.requireManagerForOrganization(current.getOrganization().getId(),current);
+        return current;
     }
 
     private void applyProfiling(Assessment assessment, AssessmentRequest request, MaturityModel model,
@@ -1327,7 +1321,7 @@ public class AssessmentService {
             User user,
             CampaignParticipant campaignParticipant
     ) {
-        if (!assessment.isShared()) assessment.setUser(campaignParticipant == null ? user : campaignParticipant.getUser());
+        if (assessment.getId() == null && assessment.getUser() == null) assessment.setUser(campaignParticipant == null ? user : campaignParticipant.getUser());
         assessment.setMaturityModelId(request.getMaturityModelId());
         if (request.getReferenceDate() != null) {
             if (request.getReferenceDate().isAfter(java.time.LocalDate.now(java.time.ZoneOffset.UTC))) {
@@ -1349,7 +1343,7 @@ public class AssessmentService {
         List<Assessment> assessments = assessmentRepository
                 .findByCampaignIsNullAndSharedFalseAndUserIdAndStatusOrderByUpdatedAtDescIdDesc(user.getId(), AssessmentStatus.DRAFT);
         List<AssessmentResponse> responses = assessments.stream()
-                .map(assessment -> convertToResponse(assessment, List.of()))
+                .map(assessment -> { AssessmentResponse response=convertToResponse(assessment,List.of()); viewerPermissions(response,assessment,user); return response; })
                 .collect(Collectors.toList());
         applyModelMetadata(responses);
         return responses;
@@ -1360,6 +1354,7 @@ public class AssessmentService {
                 .findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(user.getId(), maturityModelId, AssessmentStatus.DRAFT)
                 .orElseThrow(() -> new ResourceNotFoundException("Draft assessment not found"));
         AssessmentResponse response = convertToResponse(assessment, List.of());
+        viewerPermissions(response,assessment,user);
         enrichModelMetadata(response);
         return response;
     }
@@ -1386,33 +1381,39 @@ public class AssessmentService {
                         lineageModelIds
                 )
                 .stream()
-                .map(assessment -> convertToResponse(assessment, List.of()))
+                .map(assessment -> { AssessmentResponse response=convertToResponse(assessment,List.of()); viewerPermissions(response,assessment,user); return response; })
                 .collect(Collectors.toList());
         applyModelMetadata(responses);
         return responses;
     }
 
+    @Transactional(readOnly = true)
     public List<AssessmentResponse> getAssessmentsByUser(User user) {
-        List<Assessment> assessments = assessmentRepository.findByCampaignIsNullAndUserIdOrderByCreatedAtDescIdDesc(user.getId());
-        List<AssessmentResponse> list = assessments.stream()
-                .map(this::convertToResponse)
-                .collect(Collectors.toList());
-        applyModelMetadata(list);
-        return list;
+        return getOrganizationAssessments(user);
     }
 
     @Transactional(readOnly = true)
     public List<AssessmentResponse> getOrganizationAssessments(User user) {
         com.master_thesis.maturity_assessment.organizations.OrganizationAuthorization.requireDataAccess(user);
-        List<AssessmentResponse> responses = assessmentRepository.findByAssessedOrganization(user.getOrganization().getId())
-            .stream().map(this::convertToResponseWithUserInfo).collect(Collectors.toList());
+        Map<Long, Assessment> visible = new LinkedHashMap<>();
+        assessmentRepository.findByAssessedOrganization(user.getOrganization().getId()).forEach(a -> visible.put(a.getId(), a));
+        for (var grant : collaborationGrants.findByStatusAndAcceptedByAndOrganizationIsNullOrStatusAndOrganizationId(
+                com.master_thesis.maturity_assessment.assessments.shared.CollaborationGrant.Status.ACCEPTED, user.getId(),
+                com.master_thesis.maturity_assessment.assessments.shared.CollaborationGrant.Status.ACCEPTED, user.getOrganization().getId()))
+            visible.put(grant.getAssessment().getId(), grant.getAssessment());
+        List<AssessmentResponse> responses = visible.values().stream().filter(a -> assessmentAccess.canRead(a,user))
+            .sorted(java.util.Comparator.comparing(Assessment::getCreatedAt).reversed()).map(a -> {
+                AssessmentResponse response = convertToResponseWithUserInfo(a); viewerPermissions(response,a,user); return response;
+            }).collect(Collectors.toList());
         applyModelMetadata(responses); return responses;
     }
 
-    public List<AssessmentResponse> getAllAssessments() {
-        List<Assessment> assessments = assessmentRepository.findAllWithUser();
+    @Transactional(readOnly = true)
+    public List<AssessmentResponse> getAllAssessments(User viewer) {
+        List<Assessment> assessments = assessmentRepository.findAllWithUser().stream()
+            .filter(a -> availability.contentAvailable(a)).toList();
         List<AssessmentResponse> list = assessments.stream()
-                .map(this::convertToResponseWithUserInfo)
+                .map(assessment -> { AssessmentResponse response=convertToResponseWithUserInfo(assessment); viewerPermissions(response,assessment,viewer); return response; })
                 .collect(Collectors.toList());
         applyModelMetadata(list);
         return list;
@@ -1420,18 +1421,7 @@ public class AssessmentService {
 
     @Transactional(readOnly = true)
     public AssessmentResponse getAssessmentById(Long id, User user) {
-        // Allow CURATOR and ADMIN to access any assessment, regular users can only access their own
-        boolean isCuratorOrAdmin = RoleUtils.hasRequiredRole(user.getRole(), UserRole.CURATOR);
-
         Assessment assessment = requireReadableAssessment(id, user);
-
-        // Include user info if accessed by CURATOR/ADMIN
-        if (isCuratorOrAdmin) {
-            AssessmentResponse response = convertToResponseWithUserInfo(assessment);
-            enrichModelMetadata(response);
-            viewerPermissions(response, assessment, user);
-            return response;
-        }
 
         AssessmentResponse response = convertToResponse(assessment);
         enrichModelMetadata(response);
@@ -1439,26 +1429,11 @@ public class AssessmentService {
         return response;
     }
 
-    private Assessment requireReadableAssessment(Long id, User user) {
+    Assessment requireReadableAssessment(Long id, User user) {
         com.master_thesis.maturity_assessment.organizations.OrganizationAuthorization.requireDataAccess(user);
-        boolean isCuratorOrAdmin = RoleUtils.hasRequiredRole(user.getRole(), UserRole.CURATOR);
-        Assessment assessment;
-        if (isCuratorOrAdmin) {
-            // Load with user info for CURATOR/ADMIN
-            assessment = assessmentRepository.findByIdWithUser(id)
-                    .orElseThrow(() -> new RuntimeException("Assessment not found"));
-        } else {
-            // Regular users - check ownership
-            assessment = assessmentRepository.findById(id)
-                    .orElseThrow(() -> new RuntimeException("Assessment not found"));
-
-            boolean organizationReader = assessmentAccess.canRead(assessment, user);
-            if (!organizationReader && (assessment.getCampaign() != null || assessment.getUser() == null
-                    || !assessment.getUser().getId().equals(user.getId()))) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
-            }
-        }
-
+        Assessment assessment = assessmentRepository.findByIdWithUser(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+        assessmentAccess.requireRead(assessment, user);
         return assessment;
     }
 
@@ -1598,10 +1573,12 @@ public class AssessmentService {
         return auditService.scopedLogs(assessment.getId(), page, questions, practices, questionId, category);
     }
 
-    public List<AssessmentResponse> getPendingReviewAssessments() {
-        List<Assessment> assessments = assessmentRepository.findByStatusOrderByUpdatedAtDescIdDesc(AssessmentStatus.PENDING_REVIEW);
+    @Transactional(readOnly = true)
+    public List<AssessmentResponse> getPendingReviewAssessments(User viewer) {
+        List<Assessment> assessments = assessmentRepository.findByStatusOrderByUpdatedAtDescIdDesc(AssessmentStatus.PENDING_REVIEW).stream()
+            .filter(a -> availability.contentAvailable(a)).toList();
         List<AssessmentResponse> list = assessments.stream()
-                .map(this::convertToResponseWithUserInfo)
+                .map(assessment -> { AssessmentResponse response=convertToResponseWithUserInfo(assessment); viewerPermissions(response,assessment,viewer); return response; })
                 .collect(Collectors.toList());
         applyModelMetadata(list);
         return list;
@@ -1609,9 +1586,10 @@ public class AssessmentService {
 
     @Transactional
     public AssessmentResponse completeAssessment(Long id, ManualEvaluationRequest request, User user) {
-        Assessment assessment = assessmentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Assessment not found"));
+        Assessment assessment = assessmentAccess.lockForMutation(id, user);
+        user = assessmentAccess.lockActor(user);
 
+        assessmentAccess.requireRead(assessment, user);
         requirePendingReview(assessment);
         List<QuestionEvaluation> persistedRows =
                 questionEvaluationRepository.findByAssessmentIdOrderByIdAsc(assessment.getId());
@@ -1659,9 +1637,10 @@ public class AssessmentService {
 
     @Transactional
     public AssessmentResponse evaluateAssessment(Long id, ManualEvaluationRequest request, User user) {
-        Assessment assessment = assessmentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Assessment not found"));
+        Assessment assessment = assessmentAccess.lockForMutation(id, user);
+        user = assessmentAccess.lockActor(user);
 
+        assessmentAccess.requireRead(assessment, user);
         requirePendingReview(assessment);
 
         Map<String, Double> manualScores = request != null && request.getManualScores() != null
@@ -1764,9 +1743,10 @@ public class AssessmentService {
 
     @Transactional
     public AssessmentResponse saveEvaluationProgress(Long id, ManualEvaluationRequest request, User user) {
-        Assessment assessment = assessmentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Assessment not found"));
+        Assessment assessment = assessmentAccess.lockForMutation(id, user);
+        user = assessmentAccess.lockActor(user);
 
+        assessmentAccess.requireRead(assessment, user);
         requirePendingReview(assessment);
         requireManualEvaluationModel(assessment);
 
@@ -1812,9 +1792,10 @@ public class AssessmentService {
 
     @Transactional
     public AssessmentResponse finishEvaluation(Long id, ManualEvaluationRequest request, User user) {
-        Assessment assessment = assessmentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Assessment not found"));
+        Assessment assessment = assessmentAccess.lockForMutation(id, user);
+        user = assessmentAccess.lockActor(user);
 
+        assessmentAccess.requireRead(assessment, user);
         requirePendingReview(assessment);
         requireManualEvaluationModel(assessment);
 
@@ -1858,9 +1839,10 @@ public class AssessmentService {
 
     @Transactional
     public AssessmentResponse sendEvaluationBack(Long id, ManualEvaluationRequest request, User user) {
-        Assessment assessment = assessmentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Assessment not found"));
+        Assessment assessment = assessmentAccess.lockForMutation(id, user);
+        user = assessmentAccess.lockActor(user);
 
+        assessmentAccess.requireRead(assessment, user);
         requirePendingReview(assessment);
         requireManualEvaluationModel(assessment);
 
@@ -2284,20 +2266,8 @@ public class AssessmentService {
     }
 
     public void deleteAssessment(Long id, User user) {
-        Assessment assessment = assessmentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Assessment not found"));
-        if (assessment.isShared()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Shared assessments cannot be deleted through the individual workflow.");
-
-        boolean isCuratorOrAdmin = RoleUtils.hasRequiredRole(user.getRole(), UserRole.CURATOR);
-        boolean isOwner = assessment.getCampaign() == null && assessment.getUser() != null
-                && assessment.getUser().getId().equals(user.getId());
-
-        if (!isCuratorOrAdmin && !isOwner) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
-        }
-
-        // Delete assessment (cascade will automatically delete related DimensionResults)
-        assessmentRepository.delete(assessment);
+        throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "ACTION_NOT_ALLOWED",
+            "Organization assessments cannot be deleted through the individual workflow.");
     }
 
     @Transactional(readOnly = true)
@@ -2678,12 +2648,17 @@ public class AssessmentService {
         response.setId(assessment.getId());
         response.setTargetProfile(assessment.getTargetProfile());
         response.setShared(assessment.isShared());
+        response.setModuleAssignmentsEnabled(assessment.isModuleAssignmentsEnabled());
+        response.setCollaborationRevision(assessment.getCollaborationRevision());
+        response.setAvailability(availability.availability(assessment));
+        response.setCreator(new AssessmentResponse.Creator(assessment.getCreatorUserIdSnapshot(),
+            assessment.getCreatorNameSnapshot(), assessment.getUser() == null));
         response.setAssessedOrganizationId(assessment.getAssessedOrganization() == null ? null : assessment.getAssessedOrganization().getId());
         response.setAssessedOrganizationName(assessment.getAssessedOrganization() == null ? null : assessment.getAssessedOrganization().getName());
         response.setMetadataRevision(assessment.getMetadataRevision());
         response.setName(assessment.getName());
         response.setContext(assessment.getContext());
-        if (assessment.getUser() != null) { response.setUserId(assessment.getUser().getId()); response.setUserEmail(assessment.getUser().getEmail()); }
+        response.setUserId(assessment.getCreatorUserIdSnapshot()); response.setUserEmail(assessment.getCreatorEmailSnapshot());
         if (assessment.getCampaign() != null) { response.setCampaignId(assessment.getCampaign().getId()); response.setCampaignEndsAt(assessment.getCampaign().getEndsAt()); response.setCampaignName(assessment.getCampaign().getName()); }
         if (assessment.getCampaignParticipant() != null) response.setCampaignParticipantId(assessment.getCampaignParticipant().getId());
         response.setProfiling(assessment.getProfiling());
@@ -2719,13 +2694,6 @@ public class AssessmentService {
         List<DimensionResult> dimensionResults = dimensionResultRepository.findByAssessmentId(assessment.getId());
         AssessmentResponse response = convertToResponse(assessment, dimensionResults);
 
-        // Include user information
-        if (assessment.getUser() != null) {
-            response.setUserId(assessment.getUser().getId());
-            response.setUserEmail(assessment.getUser().getEmail());
-        } else if (assessment.getCampaignParticipant() != null) {
-            response.setUserEmail(assessment.getCampaignParticipant().getEmail());
-        }
 
         if (assessment.getCampaign() != null) {
             response.setCampaignId(assessment.getCampaign().getId()); response.setCampaignEndsAt(assessment.getCampaign().getEndsAt());

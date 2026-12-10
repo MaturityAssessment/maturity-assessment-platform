@@ -13,6 +13,11 @@ import com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipan
 @Table(name = "assessments")
 public class Assessment {
     @Column(nullable = false)
+    private boolean moduleAssignmentsEnabled;
+    @Column(nullable = false)
+    private long collaborationRevision;
+
+    @Column(nullable = false)
     private boolean shared;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -43,6 +48,27 @@ public class Assessment {
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(name = "target_profile", columnDefinition = "jsonb")
     private com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.TargetProfile targetProfile;
+
+    @Column(updatable = false)
+    private Long creatorUserIdSnapshot;
+    @Column(updatable = false)
+    private String creatorNameSnapshot;
+    @Column(updatable = false)
+    private String creatorEmailSnapshot;
+    @Column(updatable = false)
+    private Long creatorOrganizationIdSnapshot;
+    @Column(updatable = false)
+    private String creatorOrganizationNameSnapshot;
+
+    protected void captureAttribution() {
+        if (creatorUserIdSnapshot == null && user != null) {
+            creatorUserIdSnapshot = user.getId();
+            creatorNameSnapshot = user.getName();
+            creatorEmailSnapshot = user.getEmail();
+            creatorOrganizationIdSnapshot = user.getOrganization() == null ? null : user.getOrganization().getId();
+            creatorOrganizationNameSnapshot = user.getOrganizationName();
+        }
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -111,6 +137,7 @@ public class Assessment {
 
     @PrePersist
     protected void onCreate() {
+        captureAttribution();
         if (assessedOrganization == null && user != null) assessedOrganization = user.getOrganization();
         LocalDateTime now = LocalDateTime.now();
         if (referenceDate == null) referenceDate = java.time.LocalDate.now(java.time.ZoneOffset.UTC);

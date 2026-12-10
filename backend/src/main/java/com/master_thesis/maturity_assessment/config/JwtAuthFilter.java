@@ -90,7 +90,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         return;
                     }
                     if (userDetails instanceof User user && !user.hasOrganizationDataAccess()
-                            && !isRestrictedAccountRequest(request)) {
+                            && !isRestrictedAccountRequest(request)
+                            && !(user.canBrowseModels() && isModelBrowseRequest(request))) {
                         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                         response.setContentType("application/json");
                         response.setHeader("Cache-Control", "no-store");
@@ -126,13 +127,22 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             ? request.getRequestURI().substring(request.getContextPath().length()) : servletPath;
     }
 
+    private boolean isModelBrowseRequest(HttpServletRequest request) {
+        if (!"GET".equals(request.getMethod())) return false;
+        String path = requestPath(request);
+        return path.matches("/api/v1/maturity-model(?:/[0-9]+(?:/versions)?|/active)?")
+            || path.matches("/api/v1/domain(?:/[0-9]+|/with-models)?");
+    }
+
     private boolean isRestrictedAccountRequest(HttpServletRequest request) {
         String path = requestPath(request);
         String method = request.getMethod();
         return path.startsWith("/api/v1/auth/")
             || ("GET".equals(method) && ("/api/v1/user/me".equals(path) || "/api/v1/organizations/me".equals(path)))
             || ("PUT".equals(method) && ("/api/v1/user/me/password".equals(path)
-                || "/api/v1/user/me/profile".equals(path) || "/api/v1/organizations/me/role".equals(path)))
+                || "/api/v1/user/me/profile".equals(path) || "/api/v1/organizations/me/role".equals(path)
+                || "/api/v1/user/me/help-tour-preferences".equals(path)
+                || path.matches("/api/v1/user/me/help-tours/[^/]+/(complete|dismiss-prompt)")))
             || ("POST".equals(method) && path.matches("/api/v1/organizations/invitations/[^/]+/accept"));
     }
 

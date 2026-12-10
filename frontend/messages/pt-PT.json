@@ -315,7 +315,12 @@
     "adminResetEmailFailed": "Não foi possível enviar o email com a palavra-passe temporária. A palavra-passe não foi alterada. Tente novamente.",
     "adminApproveEmailUnavailable": "O envio de palavras-passe temporárias por email está indisponível. A conta continua a aguardar aprovação. Peça a um administrador da plataforma para verificar o envio de email e tente novamente.",
     "adminApproveEmailFailed": "Não foi possível enviar o email com a palavra-passe temporária. A conta continua a aguardar aprovação. Tente novamente.",
-    "tourPreferencesSaveFailed": "Não foi possível guardar a preferência de visitas. Tente novamente."
+    "tourPreferencesSaveFailed": "Não foi possível guardar a preferência de visitas. Tente novamente.",
+    "accountDeletionRequiresReview": "A eliminação de contas requer uma operação de eliminação revista. Ainda não está disponível.",
+    "campaignParticipationInactive": "Esta avaliação não está disponível porque a participação na campanha está inativa. Contacte um gestor da campanha.",
+    "actionNotAllowed": "Não tem permissão para executar esta ação.",
+    "campaignFinalized": "Esta campanha foi finalizada. As suas avaliações são apenas de leitura.",
+    "legacyCampaignReadOnly": "Esta campanha histórica é um arquivo apenas de leitura."
   },
   "settings": {
     "title": "Definições",
@@ -916,6 +921,12 @@
         "denied": "Recusado",
         "revoked": "Revogado",
         "unavailable": "Indisponível"
+      },
+      "browseModels": "Explorar modelos de maturidade",
+      "browse": {
+        "requested": "A aprovação da organização está pendente. Pode explorar modelos e gerir a sua conta. As avaliações ficam disponíveis após a aprovação.",
+        "denied": "O seu pedido de acesso à organização foi recusado. Pode explorar modelos e gerir a sua conta. Contacte um administrador da organização para obter acesso.",
+        "revoked": "O seu acesso à organização foi removido. Pode explorar modelos e gerir a sua conta. Contacte um administrador da organização para restaurar o acesso."
       }
     },
     "choice": {

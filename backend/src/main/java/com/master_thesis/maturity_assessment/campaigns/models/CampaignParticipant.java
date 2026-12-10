@@ -34,6 +34,27 @@ import java.util.Locale;
 @EqualsAndHashCode(exclude = { "campaign", "assessment", "user" })
 public class CampaignParticipant {
 
+    @Column
+    private Long acceptorUserIdSnapshot;
+    @Column
+    private String acceptorNameSnapshot;
+    @Column
+    private String acceptorEmailSnapshot;
+    @Column
+    private Long acceptorOrganizationIdSnapshot;
+    @Column
+    private String acceptorOrganizationNameSnapshot;
+
+    protected void captureAttribution() {
+        if (acceptorUserIdSnapshot == null && user != null) {
+            acceptorUserIdSnapshot = user.getId();
+            acceptorNameSnapshot = user.getName();
+            acceptorEmailSnapshot = user.getEmail();
+            acceptorOrganizationIdSnapshot = user.getOrganization() == null ? null : user.getOrganization().getId();
+            acceptorOrganizationNameSnapshot = user.getOrganizationName();
+        }
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -86,6 +107,7 @@ public class CampaignParticipant {
     @PrePersist
     @PreUpdate
     protected void normalizeIdentityFields() {
+        captureAttribution();
         if (email != null) {
             email = email.trim().toLowerCase(Locale.ROOT);
         }

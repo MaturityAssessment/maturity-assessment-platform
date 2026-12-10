@@ -48,6 +48,7 @@ class CampaignRespondentServiceTest {
                 evidenceService
         );
 
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"access",mock(com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class));
         Campaign campaign = new Campaign();
         campaign.setName("Security review");
         campaign.setEndsAt(Instant.now().plusSeconds(3_600));

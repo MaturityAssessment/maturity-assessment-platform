@@ -29,6 +29,7 @@ class PasswordServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"identities", mock(AccountIdentityLock.class));
         user = new User();
         user.setId(7L);
         user.setEmail("person@example.com");

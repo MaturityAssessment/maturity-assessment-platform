@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
+import { useAuth } from "@/context";
+import { hasOrganizationDataAccess } from "@/lib/accountAccess";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import apiClient from "@/api/axios";
@@ -13,6 +15,8 @@ import {
 
 export default function useModelAssessmentStart() {
   const router = useRouter();
+  const { user } = useAuth();
+  const canStart = hasOrganizationDataAccess(user);
   const t = useTranslations("errors");
   const [selectedModel, setSelectedModel] =
     useState<MaturityModelSummary | null>(null);
@@ -35,6 +39,7 @@ export default function useModelAssessmentStart() {
 
   const startAssessment = useCallback(
     async (model: MaturityModelSummary) => {
+      if (!canStart) { setError("organizationAccessRequired"); return; }
       if (!model.isActive || checkingModelId !== null) return;
 
       setCheckingModelId(model.id);
@@ -59,7 +64,7 @@ export default function useModelAssessmentStart() {
         setCheckingModelId(null);
       }
     },
-    [checkingModelId, ensureAndOpenDraft]
+    [canStart, checkingModelId, ensureAndOpenDraft]
   );
 
   const continueDraft = useCallback(

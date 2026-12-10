@@ -203,3 +203,9 @@ Organization profile fields in UserDTO are `organizationId`, derived `organizati
 `organizationAccess` (`REQUESTED`, `ACTIVE`, `DENIED`, `REVOKED`),
 `organizationAdministrator`, and `informativeRole`. Informative role has no permission
 effect; organization administrator privileges are independent of platform `role`.
+
+### Organization approval browsing boundary
+
+After platform approval and required password/profile setup, organization access `REQUESTED`, `DENIED` or `REVOKED` permits only existing catalog/detail/version/domain reads and own profile/password/help/preferences, access status and membership invitation operations. Model editor/export, assessments/evidence/logs, member directories and assistant routes return `403 ORGANIZATION_ACCESS_REQUIRED`. This is an exact method/path allowlist, not permission for arbitrary GET routes. Closed organizations and deleted accounts invalidate access/refresh sessions.
+
+Approved-account `DELETE /api/v1/admin/users/{id}` is guarded with `ACCOUNT_DELETION_REQUIRES_REVIEW` until plan 04's reviewed deletion operation is integrated. Pending-account removal remains retained rejection. Ordinary rejection continues reserving the account identity/email.

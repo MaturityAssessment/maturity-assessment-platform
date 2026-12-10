@@ -315,7 +315,12 @@
     "adminResetEmailFailed": "The temporary password email could not be sent. The password has not been changed. Please try again.",
     "adminApproveEmailUnavailable": "Temporary password email is unavailable. The account is still awaiting approval. Ask a platform administrator to check email delivery and try again.",
     "adminApproveEmailFailed": "The temporary password email could not be sent. The account is still awaiting approval. Please try again.",
-    "tourPreferencesSaveFailed": "Your tour preference could not be saved. Please try again."
+    "tourPreferencesSaveFailed": "Your tour preference could not be saved. Please try again.",
+    "accountDeletionRequiresReview": "Account deletion requires a reviewed deletion operation. It is not available yet.",
+    "campaignParticipationInactive": "This assessment is unavailable because campaign participation is inactive. Contact a campaign manager.",
+    "actionNotAllowed": "You do not have permission to perform this action.",
+    "campaignFinalized": "This campaign has been finalized. Its assessments are read-only.",
+    "legacyCampaignReadOnly": "This historical campaign is a read-only archive."
   },
   "settings": {
     "title": "Settings",
@@ -916,6 +921,12 @@
         "denied": "Denied",
         "revoked": "Revoked",
         "unavailable": "Unavailable"
+      },
+      "browseModels": "Browse maturity models",
+      "browse": {
+        "requested": "Organization approval is pending. You can browse models and manage your account. Assessments become available after approval.",
+        "denied": "Your organization access request was denied. You can browse models and manage your account. Contact an organization administrator about access.",
+        "revoked": "Your organization access was removed. You can browse models and manage your account. Contact an organization administrator to restore access."
       }
     },
     "choice": {

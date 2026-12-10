@@ -33,7 +33,9 @@ class UserHelpTourServiceTest {
     void setUp() {
         userRepository = mock(UserRepository.class);
         service = new UserHelpTourService(userRepository);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"identities", mock(AccountIdentityLock.class));
 
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"entities", mock(jakarta.persistence.EntityManager.class));
         user = new User();
         user.setId(17L);
         user.setCompletedHelpTours(new LinkedHashMap<>());

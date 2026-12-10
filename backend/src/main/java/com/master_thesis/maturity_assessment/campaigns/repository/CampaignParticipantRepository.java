@@ -53,7 +53,7 @@ public interface CampaignParticipantRepository extends JpaRepository<CampaignPar
     void deleteByUserId(Long userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM CampaignParticipant p WHERE p.campaign.id = :campaignId AND p.organization IS NULL AND (p.user.id = :userId OR (p.user IS NULL AND lower(p.email) = lower(:email)))")
+    @Query("SELECT p FROM CampaignParticipant p WHERE p.campaign.id = :campaignId AND p.organization IS NULL AND (p.user.id = :userId OR (p.user IS NULL AND p.acceptorUserIdSnapshot IS NULL AND lower(p.email) = lower(:email)))")
     Optional<CampaignParticipant> findClaimable(@Param("campaignId") Long campaignId, @Param("email") String email, @Param("userId") Long userId);
 
     @EntityGraph(attributePaths = { "campaign", "campaign.maturityModel", "user" })

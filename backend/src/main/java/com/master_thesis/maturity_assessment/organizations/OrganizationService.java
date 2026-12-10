@@ -251,7 +251,9 @@ public class OrganizationService {
     }
 
     public Organization lock(Long id) {
+        identities.invitations();
         Organization org = organizations.lock(id).orElseThrow(() -> new ResourceNotFoundException("ORGANIZATION_NOT_FOUND", "Organization not found"));
+        if (org.isClosed()) throw new ResourceNotFoundException("ORGANIZATION_NOT_FOUND", "Organization not found");
         return org;
     }
     private OrganizationInvitation lockInvitation(String token) {

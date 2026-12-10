@@ -9,10 +9,6 @@ public final class OrganizationAuthorization {
     private OrganizationAuthorization() {}
     public static void requireDataAccess(User user) {
         if (user == null || !user.hasOrganizationDataAccess())
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Approved account and active organization access are required.");
-    }
-    public static boolean canReadOrganization(User reader, User owner) {
-        return reader != null && reader.hasOrganizationDataAccess() && owner != null && owner.getOrganization() != null
-            && owner.getOrganization().getId().equals(reader.getOrganization().getId());
+            throw new com.master_thesis.maturity_assessment.config.CodedResponseStatusException(HttpStatus.FORBIDDEN, "ORGANIZATION_ACCESS_REQUIRED", "Approved account and active organization access are required.");
     }
 }

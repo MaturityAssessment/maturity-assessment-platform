@@ -1,6 +1,6 @@
 # Organization platform update execution plans
 
-Prepared on 10 December 2026. Status: implementation specifications; application changes have not started.
+Prepared on 10 December 2026. Status: plan 01 implemented; later plans and coordinated application migration/deployment remain pending.
 
 Source baseline: commit `be3b589`, with Flyway migrations through V67. Recheck the affected source and migration head when implementation begins.
 
@@ -64,3 +64,7 @@ Complete the unchecked tasks during implementation and attach actual test/rehear
 Start with 01: add safe attribution fields, replace creator-dependent reads, and expose model browsing while organization approval is pending. Keep account deletion disabled under its current restrictions until 04 is integrated. Then implement the named organization creation path in 02 and assignment-mode enforcement in 03 before exposing the new creation controls.
 
 The contract fixtures, parser, page layouts, and read-only preflight can be developed concurrently. The final cutover remains the integrated operation described in 07.
+
+## Implementation handoff — 01 (10 December 2026)
+
+Plan 01 supplies V68 (its E1 portion), canonical organization/grant content access, safe attribution and restricted-account model/account browsing. See its completion evidence and the [reference inventory](../../../backend/docs/operations/organization-platform-update-foundation.md). Plan 02 can consume those storage/DTO/access contracts; plan 03 owns the final assignment-mode defaults and contributor history, and plan 05 supplies persisted campaign availability facts. Actual application migration/deployment, account deletion and C1 remain separate unfinished work.

@@ -6,7 +6,7 @@ import com.master_thesis.maturity_assessment.assessments.dto.*;
 
 public final class SharedContracts {
     private SharedContracts() {}
-    public record Permissions(boolean canManage, boolean canSubmit, boolean canEditResponses, boolean canDelete, Set<Long> assignedModuleIds) {}
+    public record Permissions(boolean canRead, boolean canManage, boolean canSubmit, boolean canEditResponses, boolean canEditAllModules, boolean canDelete, Set<Long> assignedModuleIds) {}
     public record Create(Long maturityModelId, String name, String context) {}
     public record Metadata(long revision, String name, String context, LocalDate referenceDate, Map<String, String> profilingAnswers) {}
     public record Assign(Set<Long> userIds) {}

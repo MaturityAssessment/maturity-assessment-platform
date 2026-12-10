@@ -46,7 +46,7 @@ function harness(role: "USER" | "CURATOR" | "ADMIN" = "USER") {
       if (id === "next/link") return ({ children, ...props }: any) => React.createElement("a", props, children);
       if (id === "next/image") return ({ src, priority, ...props }: any) => React.createElement("img", { ...props, src: src.src });
       if (id === "next/navigation") return { useRouter: () => ({ push: (href: string) => pushes.push(href) }), usePathname: () => "/dashboard" };
-      if (id === "@/context") return { useAuth: () => ({ user: { role, organizationName: "IST-MEIC" } }) };
+      if (id === "@/context") return { useAuth: () => ({ user: { role, organizationName: "IST-MEIC", approvalStatus: "APPROVED", organizationAccess: "ACTIVE" } }) };
       if (id === "./PortalProvider") return { useNavigationPortal: () => {
         const t = createTranslator({ locale: "en", messages: en, namespace: "navigation" });
         const portals = navigationPortals({ role, organizationName: "IST-MEIC" }, t);
