@@ -27,7 +27,7 @@ public class CreateCampaignRequest {
     @Size(max = 1_000)
     private List<@NotBlank @Email @Size(max = 255) String> participantEmails;
 
-    private com.master_thesis.maturity_assessment.campaigns.models.CampaignMode mode = com.master_thesis.maturity_assessment.campaigns.models.CampaignMode.INDIVIDUAL;
+    private com.master_thesis.maturity_assessment.campaigns.models.CampaignMode mode;
 
     @Size(max = 1_000)
     private List<@NotNull Long> organizationIds;

@@ -65,4 +65,16 @@ SELECT assessment_id,count(*),md5(string_agg(to_jsonb(l)::text,'|' ORDER BY id))
 SELECT 'dimension_results' AS retained_table,count(*) FROM dimension_results
 UNION ALL SELECT 'question_evaluations',count(*) FROM question_evaluations
 UNION ALL SELECT 'assessment_logs',count(*) FROM assessment_logs;
+-- Plan 05 campaign expansion inventory. Never infer an unresolved target from email.
+SELECT id,mode,to_jsonb(c)->'kind' AS kind,to_jsonb(c)->'management_revision' AS revision,
+ to_jsonb(c)->'finalized_at' AS finalized_at,to_jsonb(c)->'frozen_summary'->'schemaVersion' AS snapshot_version
+FROM campaigns c ORDER BY id;
+SELECT p.id,p.campaign_id,p.organization_id,a.id AS assessment_id,
+ to_jsonb(p)->'included' AS included,to_jsonb(p)->'invitation_round' AS invitation_round,
+ to_jsonb(p)->'accepted_round' AS accepted_round,to_jsonb(p)->'historical_organization_id' AS historical_organization_id,
+ to_jsonb(p)->'historical_organization_name' AS historical_organization_name,
+ to_jsonb(p)->'historical_target_unresolved' AS unresolved,to_jsonb(p)->'cleaned_at' AS cleaned_at
+FROM campaign_participants p LEFT JOIN assessments a ON a.campaign_participant_id=p.id ORDER BY p.campaign_id,p.id;
+-- After V72, separately inventory campaign_review_operations/campaign_file_cleanup statuses
+-- for recovery and stop CampaignDeadlineCleanup/CampaignFileCleanupWorker during cutover.
 ROLLBACK;

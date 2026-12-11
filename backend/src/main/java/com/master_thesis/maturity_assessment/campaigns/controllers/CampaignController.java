@@ -61,8 +61,8 @@ public class CampaignController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCampaign(@PathVariable Long id) {
-        campaignService.deleteCampaign(id, getCurrentUser());
+    public ResponseEntity<Void> deleteCampaign(@PathVariable Long id,@org.springframework.web.bind.annotation.RequestParam(required=false) Long revision) {
+        campaignService.deleteCampaign(id, getCurrentUser(),revision);
         return ResponseEntity.noContent().build();
     }
 
@@ -101,6 +101,18 @@ public class CampaignController {
         profiles.update(id, getCurrentUser(), request);
         return campaignService.getCampaign(id, getCurrentUser());
     }
+
+    private final com.master_thesis.maturity_assessment.campaigns.services.CampaignLifecycleService lifecycle;
+    @PostMapping("/{id}/assignments/{assignmentId}/remove")
+    public CampaignDetailResponse remove(@PathVariable Long id,@PathVariable Long assignmentId,@RequestBody com.master_thesis.maturity_assessment.campaigns.services.CampaignLifecycleService.Revision request) {return lifecycle.remove(id,assignmentId,getCurrentUser(),request);}
+    @PostMapping("/{id}/finalization-preview")
+    public Object finalizationPreview(@PathVariable Long id) {return lifecycle.preview(id,getCurrentUser(),false);}
+    @PostMapping("/{id}/finalize")
+    public Object finalizeCampaign(@PathVariable Long id,@RequestBody com.master_thesis.maturity_assessment.campaigns.services.CampaignLifecycleService.Finalize request) {return lifecycle.finalizeCampaign(id,getCurrentUser(),request);}
+    @PostMapping("/{id}/cleanup-preview")
+    public Object cleanupPreview(@PathVariable Long id) {return lifecycle.preview(id,getCurrentUser(),true);}
+    @PostMapping("/{id}/cleanup")
+    public Object cleanup(@PathVariable Long id,@RequestBody com.master_thesis.maturity_assessment.campaigns.services.CampaignLifecycleService.Cleanup request) {return lifecycle.cleanup(id,getCurrentUser(),request);}
 
     private User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

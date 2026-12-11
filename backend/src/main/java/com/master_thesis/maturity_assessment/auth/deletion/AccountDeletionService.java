@@ -106,7 +106,7 @@ public class AccountDeletionService {
         db.update("UPDATE assessment_collaboration_grants SET status='REVOKED' WHERE status IN ('PENDING','ACCEPTED') AND ("+personal+closedGrant+")");
         String closedInvite=current.closes()?" OR organization_id="+org:"";
         db.update("UPDATE organization_invitations SET status='REVOKED',resolved_at=now() WHERE status='PENDING' AND (recipient_user_id IN ("+ids+") OR (recipient_user_id IS NULL AND lower(btrim(email)) IN (SELECT lower(btrim(email)) FROM users WHERE id IN ("+ids+")))"+closedInvite+")");
-        db.update("UPDATE campaign_participants SET invitation_status='REVOKED',resolved_at=now() WHERE organization_id IS NULL AND invitation_status='PENDING' AND (user_id IN ("+ids+") OR (user_id IS NULL AND lower(btrim(email)) IN (SELECT lower(btrim(email)) FROM users WHERE id IN ("+ids+"))))");
+        db.update("UPDATE campaign_participants SET invitation_status='REVOKED',resolved_at=now() WHERE campaign_id IN (SELECT id FROM campaigns WHERE kind='ORGANIZATION') AND organization_id IS NULL AND invitation_status='PENDING' AND (user_id IN ("+ids+") OR (user_id IS NULL AND lower(btrim(email)) IN (SELECT lower(btrim(email)) FROM users WHERE id IN ("+ids+"))))");
         db.update("DELETE FROM refresh_tokens WHERE user_id IN ("+ids+")");
         for(var participant:closureParticipants)participant.deleteAccounts(Collections.unmodifiableSet(deleted),preview.previewId());
         if(current.closes()) {

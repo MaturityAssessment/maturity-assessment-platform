@@ -12,12 +12,22 @@ public final class CampaignPolicy {
     public static boolean expired(Campaign campaign) {
         return campaign != null && (campaign.getEndsAt() == null || !campaign.getEndsAt().isAfter(Instant.now()));
     }
+    public static void requireMutable(Campaign campaign) {
+        if (campaign.getKind() == com.master_thesis.maturity_assessment.campaigns.models.CampaignKind.LEGACY_ARCHIVE
+                || campaign.getMode() == com.master_thesis.maturity_assessment.campaigns.models.CampaignMode.INDIVIDUAL)
+            throw new com.master_thesis.maturity_assessment.config.CodedResponseStatusException(HttpStatus.CONFLICT, "LEGACY_CAMPAIGN_READ_ONLY", "This campaign is an archive.");
+        if (campaign.getFinalizedAt() != null)
+            throw new com.master_thesis.maturity_assessment.config.CodedResponseStatusException(HttpStatus.CONFLICT, "CAMPAIGN_FINALIZED", "This campaign is finalized.");
+    }
     public static boolean editable(Assessment assessment) {
+        if (assessment.getCampaign() != null && (assessment.getCampaign().getFinalizedAt() != null
+                || assessment.getCampaign().getKind() == com.master_thesis.maturity_assessment.campaigns.models.CampaignKind.LEGACY_ARCHIVE)) return false;
         return assessment.getStatus() == AssessmentStatus.CHANGES_REQUESTED
             || assessment.getStatus() == AssessmentStatus.DRAFT && !expired(assessment.getCampaign());
     }
     public static void requireStart(Campaign campaign) {
-        if (expired(campaign)) throw new ResponseStatusException(HttpStatus.GONE, "This campaign has ended. Its creator must extend the deadline before new work can start.");
+        requireMutable(campaign);
+        if (expired(campaign)) throw new com.master_thesis.maturity_assessment.config.CodedResponseStatusException(HttpStatus.GONE, "CAMPAIGN_ENDED", "This campaign has ended. Its creator must extend the deadline before new work can start.");
     }
     public static void requireEditable(Assessment assessment) {
         if (!editable(assessment)) throw new ResponseStatusException(HttpStatus.CONFLICT,

@@ -18,7 +18,8 @@ import java.util.*;
 @Service @RequiredArgsConstructor
 public class CampaignProfileService {
     public record Selection(String existingProfileId, TargetProfile customProfile) {}
-    public record Update(long revision, Selection selection) {}
+    public record Update(long revision, Selection selection, Long managementRevision) { public Update(long revision,Selection selection){this(revision,selection,null);} }
+    @org.springframework.beans.factory.annotation.Autowired private CampaignMutationGuard guard;
     private final CampaignRepository campaigns;
     private final AssessmentRepository assessments;
     private final AssessmentAccess access;
@@ -49,16 +50,17 @@ public class CampaignProfileService {
     }
     @Transactional
     public void update(Long campaignId, User actor, Update request) {
-        access.lockCampaignOrganizations(campaignId,actor);
-        var campaign = campaigns.lockById(campaignId).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
+        var campaign = guard.lock(campaignId,actor);
+        CampaignPolicy.requireMutable(campaign);
+        CampaignMutationGuard.revision(campaign,request==null?null:request.managementRevision());
         if (!campaign.getCreatedBy().getId().equals(actor.getId())) throw new ResourceNotFoundException("Campaign not found");
         if (request == null || request.revision() != campaign.getProfileRevision()) throw new IllegalOperationException("CAMPAIGN_PROFILE_STALE", "Campaign profile changed. Refresh before saving.");
         List<Assessment> drafts = new ArrayList<>();
         for (Assessment a : assessments.findByCampaignIdOrderByCreatedAtDescIdDesc(campaignId)) {
             assessments.lockIdentity(a.getId()); entities.refresh(a);
-            access.requireWritable(a);
             if (a.getStatus() != AssessmentStatus.DRAFT) throw new IllegalOperationException("CAMPAIGN_PROFILE_LOCKED", "Campaign profile is locked after the first assessment submission.");
-            drafts.add(a);
+            // Excluded/pending retained work must restore its original profile and saved state.
+            if(a.getCampaignParticipant()==null || CampaignReportScope.accepted(a.getCampaignParticipant()))drafts.add(a);
         }
         access.lockActor(actor);
         TargetProfile profile = resolve(campaign.getMaturityModel(), request.selection());

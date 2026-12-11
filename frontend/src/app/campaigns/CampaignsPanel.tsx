@@ -23,14 +23,14 @@ export default function CampaignsPanel({ campaigns, deletingCampaignId, onDelete
 }) {
   const t = useTranslations("campaigns");
   const format = useFormatter();
-  const running = campaigns.filter(campaign => !isCampaignExpired(campaign.endsAt)).length;
+  const running = campaigns.filter(campaign => !(campaign.kind === "LEGACY_ARCHIVE" || Boolean(campaign.finalizedAt) || isCampaignExpired(campaign.endsAt))).length;
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<CampaignStatusFilter>(running > 0 || campaigns.length === 0 ? "active" : "all");
 
   const visibleCampaigns = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
     return campaigns.filter(campaign => {
-      const ended = isCampaignExpired(campaign.endsAt);
+      const ended = (campaign.kind === "LEGACY_ARCHIVE" || Boolean(campaign.finalizedAt) || isCampaignExpired(campaign.endsAt));
       const matchesStatus = statusFilter === "all" || (statusFilter === "ended" ? ended : !ended);
       const matchesSearch = !normalizedQuery || [campaign.name, campaign.maturityModelName, t("modelVersion", { name: campaign.maturityModelName, version: campaign.maturityModelVersion })]
         .some(value => value.toLocaleLowerCase().includes(normalizedQuery));
@@ -110,7 +110,7 @@ export default function CampaignsPanel({ campaigns, deletingCampaignId, onDelete
 function CampaignRow({ campaign, deleting, onDelete }: { campaign: CampaignSummary; deleting: boolean; onDelete: () => void }) {
   const t = useTranslations("campaigns");
   const locale = useLocale();
-  const ended = isCampaignExpired(campaign.endsAt);
+  const ended = (campaign.kind === "LEGACY_ARCHIVE" || Boolean(campaign.finalizedAt) || isCampaignExpired(campaign.endsAt));
   const shared = campaign.mode === "SHARED_ORGANIZATION";
   const remaining = daysLeft(campaign.endsAt);
   const counts = campaign.stageCounts;
@@ -121,7 +121,7 @@ function CampaignRow({ campaign, deleting, onDelete }: { campaign: CampaignSumma
     <li className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-5">
       <div className="min-w-0 flex-1 basis-64">
         <Link href={`/campaigns/${campaign.id}`} className="rounded text-base font-bold text-slate-950 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">{campaign.name}</Link>
-        <p className="mt-0.5 text-[13px] text-slate-500">{campaign.maturityModelName} v{campaign.maturityModelVersion} · {t(shared ? "teamMode" : "individualMode")}</p>
+        <p className="mt-0.5 text-[13px] text-slate-500">{campaign.maturityModelName} v{campaign.maturityModelVersion} · {t(campaign.kind === "LEGACY_ARCHIVE" ? "legacyArchive" : campaign.finalizedAt ? "finalizationTitle" : "teamMode")}</p>
         {counts && (counts.returned ?? 0) > 0 && <p className="mt-2"><span className="inline-flex rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-800">{t("returnedCount", { count: counts.returned })}</span></p>}
       </div>
       <div className="w-44">

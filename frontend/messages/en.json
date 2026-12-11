@@ -334,7 +334,11 @@
     "deletionReplacementInvalid": "Deletion did not complete. Choose an eligible replacement for every campaign.",
     "deletionSelfForbidden": "You cannot delete your own account, including as part of organization closure.",
     "deletionClosureRequired": "Confirm organization closure and deletion of every listed account.",
-    "deletionPreviewRequired": "Review the account deletion impact before confirming."
+    "deletionPreviewRequired": "Review the account deletion impact before confirming.",
+    "campaignStale": "The campaign changed. Refresh and review it again.",
+    "campaignInvitationStale": "This invitation changed. Review the current request.",
+    "campaignReviewInvalid": "Review every unfinished assessment before confirming.",
+    "campaignNotFinalized": "Finalize the campaign before reviewing cleanup."
   },
   "settings": {
     "title": "Settings",
@@ -745,15 +749,15 @@
         "invitationDescription": "Learn how campaigns collect assessments, and how to follow their progress.",
         "overview": {
           "title": "Campaigns you coordinate",
-          "description": "Use campaigns to request assessments from people or organizations and follow their progress. Invitations you receive are handled on Home."
+          "description": "Invite organizations, follow included results and review finalization. Removed work is retained until separately reviewed cleanup. Invitations you receive are handled on Home."
         },
         "empty": {
           "title": "Decide what you want to collect",
-          "description": "A campaign requests assessments using one maturity model. Create one when you need responses from people or organizations, then follow their progress here. Invitations sent to you appear on Home."
+          "description": "A campaign requests organization assessments using one maturity model. Create one to collect organization results. Invitations you receive are handled on Home."
         },
         "create": {
           "title": "Choose the audience and model",
-          "description": "New campaign lets you choose a model, individual or organization participation, recipients, and a deadline. Creating the campaign sends invitations to those recipients. You can invite more participants from the campaign afterwards."
+          "description": "Choose an active model version, organizations, a deadline and an optional target profile. Current organization administrators decide participation. Add or reinvite organizations from the campaign until finalization."
         },
         "unavailable": {
           "title": "An active model is needed first",
@@ -769,7 +773,7 @@
         },
         "open": {
           "title": "Open a campaign to take action",
-          "description": "Open shows the campaign’s overview, participants, results, and settings. Use it to invite additional participants and follow up on requests."
+          "description": "Open the campaign to manage included and removed organizations, follow results and review finalization. Excluded-work cleanup is a separate reviewed action after finalization. Legacy archives are read-only."
         }
       },
       "models": {
@@ -2456,7 +2460,7 @@
     "deadline": "Deadline",
     "progress": "Progress",
     "teamMode": "One team assessment per organization",
-    "individualMode": "One assessment per person",
+    "individualMode": "Historical organization entries",
     "modelVersion": "{name} · version {version, number}",
     "returnedCount": "{count, plural, one {# returned for changes} other {# returned for changes}}",
     "completionShared": "{completed, number} of {total, number} organizations completed{working, plural, =0 {} other { · # working}}",
@@ -2483,7 +2487,7 @@
     "endsTomorrow": "Ends tomorrow",
     "endsInDays": "Ends in {days, plural, one {# day} other {# days}}",
     "createTitle": "Ask others to assess themselves",
-    "createHelp": "Everyone answers the same model by the same deadline. You see their progress and final scores, never their answers.",
+    "createHelp": "Invite organizations to contribute a shared assessment for this campaign.",
     "nameModel": "Name and model",
     "name": "Campaign name",
     "namePlaceholder": "Cyber readiness 2027",
@@ -2731,7 +2735,51 @@
     "resultsBelowTarget": "below target",
     "resultsWithheld": "Withheld",
     "resultsUnavailable": "Not available",
-    "organizationClosed": "Closed organization"
+    "organizationClosed": "Closed organization",
+    "includedOrganizations": "Included organizations",
+    "removedOrganizations": "Removed organizations",
+    "removeOrganization": "Remove organization",
+    "reinviteOrganization": "Reinvite organization",
+    "removalHelp": "Removal suspends all access and excludes the organization from campaign reports. Its saved assessment is retained.",
+    "restorationHelp": "A fresh organization administrator decision is required. Acceptance restores the same saved assessment and status. Draft editing after the deadline requires an extension.",
+    "cleanedWork": "Excluded saved work was deleted by reviewed cleanup. Its historical target remains.",
+    "archiveNotice": "Legacy archive · separate historical organization entries and frozen results. Participation and editing are closed.",
+    "finalizedNotice": "Finalized · the included roster and results are frozen. Assessment editing and campaign changes are closed.",
+    "frozenMetrics": "Contributor metrics were recorded when this report was frozen.",
+    "historicalEntry": "Historical entry #{id}",
+    "unresolvedHistoricalTarget": "Historical entry #{id} · organization unresolved",
+    "finalizationTitle": "Finalize campaign",
+    "cleanupTitle": "Excluded work cleanup",
+    "reviewFinalization": "Review finalization",
+    "reviewCleanup": "Review excluded work",
+    "finalizationHelp": "Review every included organization and choose a disposition for unfinished assessments. Confirmation permanently freezes the roster, saved work and campaign results.",
+    "cleanupHelp": "Review excluded assessments separately. Included results, archives, unresolved reviews and retained file references are preserved. Eligible work is deleted; file removal is queued after confirmation.",
+    "confirmFinalization": "Confirm finalization",
+    "confirmCleanup": "Confirm cleanup",
+    "reviewCompleted": "The reviewed operation is complete.",
+    "reviewDisposition": "Final disposition",
+    "chooseDisposition": "Choose a disposition",
+    "dispositionIncomplete": "Incomplete",
+    "dispositionUnavailable": "Unavailable",
+    "cleanupFiles": "{count, plural, one {# file} other {# files}}",
+    "cleanupBlocked": "Retained · blocked",
+    "cleanupEligible": "Eligible for deletion",
+    "cleanupNoWork": "No saved assessment",
+    "cleanupUnresolved": "An unresolved review requires this work to be retained.",
+    "cleanupRetainedReference": "A retained reference requires this work to be preserved.",
+    "noCleanupCandidates": "No excluded work is eligible for cleanup.",
+    "lifecycleDRAFT": "Draft",
+    "lifecyclePENDING_REVIEW": "Awaiting evaluation",
+    "lifecycleCHANGES_REQUESTED": "Corrections requested",
+    "lifecycleCOMPLETED": "Completed",
+    "campaignKind": "Campaign kind",
+    "organizationCampaign": "Organization campaign",
+    "legacyArchive": "Legacy archive",
+    "historicalContributors": "Historical saved contributors",
+    "metricTiming": "Contributor metric timing",
+    "metricsCurrent": "Current",
+    "metricsRecorded": "Recorded at finalization or archive",
+    "retainedSettings": "Recorded campaign settings"
   },
   "editor": {
     "createTitle": "Create maturity model",

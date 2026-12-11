@@ -46,6 +46,8 @@ public class CampaignProgressReader {
 
     public static String stage(CampaignParticipant participant) {
         if (participant.isRecipientRejected() || participant.getRevokedAt() != null || CLOSED.contains(participant.getInvitationStatus())) return "closed";
+        if (!participant.isIncluded()) return "closed";
+        if (!CampaignReportScope.accepted(participant) && participant.getCampaign().getKind() != com.master_thesis.maturity_assessment.campaigns.models.CampaignKind.LEGACY_ARCHIVE) return "waiting";
         Assessment assessment = participant.getAssessment();
         if (assessment == null) return "waiting";
         AssessmentStatus status = assessment.getStatus();
@@ -58,7 +60,7 @@ public class CampaignProgressReader {
     public static Map<String, Long> stageCounts(Collection<CampaignParticipant> participants) {
         Map<String, Long> counts = new LinkedHashMap<>();
         STAGES.forEach(stage -> counts.put(stage, 0L));
-        participants.forEach(participant -> counts.merge(stage(participant), 1L, Long::sum));
+        participants.stream().filter(CampaignReportScope::included).forEach(participant -> counts.merge(stage(participant), 1L, Long::sum));
         return counts;
     }
 

@@ -509,6 +509,14 @@ export type CampaignAssessmentStatus =
 /** Campaign membership/progress view for a regular platform user; not a separate user type. */
 export type CampaignMode = "INDIVIDUAL" | "SHARED_ORGANIZATION";
 export interface CampaignParticipant {
+  included?: boolean;
+  invitationRound?: number;
+  acceptedRound?: number | null;
+  retainedWork?: boolean;
+  removedAt?: string | null;
+  cleanedAt?: string | null;
+  organizationClosed?: boolean;
+  historicalTargetUnresolved?: boolean;
   campaignId?: number;
   campaignName?: string;
   mode?: CampaignMode;
@@ -534,6 +542,10 @@ export interface CampaignParticipant {
 }
 
 export interface CampaignSummary {
+  kind?: "ORGANIZATION" | "LEGACY_ARCHIVE";
+  managementRevision?: number;
+  finalizedAt?: string | null;
+  frozenMetrics?: boolean;
   mode: CampaignMode;
   id: number;
   name: string;
@@ -549,6 +561,10 @@ export interface CampaignSummary {
 }
 
 export interface CampaignDetail {
+  kind?: "ORGANIZATION" | "LEGACY_ARCHIVE";
+  managementRevision?: number;
+  finalizedAt?: string | null;
+  frozenMetrics?: boolean;
   targetProfile: TargetProfile | null;
   profileRevision: number;
   profileLocked: boolean;
@@ -610,6 +626,8 @@ export interface CampaignParticipantResult {
 }
 
 export interface CampaignResults {
+  frozenMetrics?: boolean;
+  historicalContributorCount?: number;
   requestedAssignmentCount: number;
   participatingOrganizationCount: number;
   invitedPeopleCount: number;
@@ -638,7 +656,7 @@ export interface CreateCampaignRequest {
   name: string;
   endsAt: string;
   maturityModelId: number;
-  participantEmails: string[];
+  participantEmails?: string[];
 }
 
 export interface CampaignInvitationResponse {

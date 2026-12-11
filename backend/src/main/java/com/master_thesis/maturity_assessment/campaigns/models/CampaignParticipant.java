@@ -55,6 +55,21 @@ public class CampaignParticipant {
         }
     }
 
+    @Column(nullable=false)
+    @org.hibernate.annotations.ColumnDefault("true")
+    private boolean included = true;
+    @Column(nullable=false)
+    @org.hibernate.annotations.ColumnDefault("1")
+    private int invitationRound = 1;
+    private Integer acceptedRound;
+    private Instant removedAt;
+    private Long removedByUserIdSnapshot;
+    private String removedByNameSnapshot;
+    private Long historicalOrganizationId;
+    private String historicalOrganizationName;
+    private boolean historicalTargetUnresolved;
+    private Instant cleanedAt;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -108,6 +123,7 @@ public class CampaignParticipant {
     @PreUpdate
     protected void normalizeIdentityFields() {
         captureAttribution();
+        if(invitationRound==1 && acceptedRound==null && invitationStatus==CampaignInvitationStatus.ACCEPTED)acceptedRound=1;
         if (email != null) {
             email = email.trim().toLowerCase(Locale.ROOT);
         }

@@ -64,6 +64,12 @@ public class ModuleContributionService {
         return modules.stream().map(id->new Contributions(id,people.getOrDefault(id,List.of()),gaps.contains(id))).toList();
     }
 
+    /** Email-free identities for distinct campaign-wide metrics; contribution grants no access. */
+    @Transactional(readOnly=true)
+    public Set<Long> savedActorIds(Long assessmentId) {
+        return new HashSet<>(jdbc.queryForList("SELECT DISTINCT actor_user_id_snapshot FROM assessment_module_contributors WHERE assessment_id=?",Long.class,assessmentId));
+    }
+
     /** Plan 05 can count historical contributors without loading assessment logs. */
     @Transactional(readOnly=true)
     public long count(Long assessmentId) {

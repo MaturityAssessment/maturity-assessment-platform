@@ -48,7 +48,7 @@ export default function HomeInvitations({ onChanged, onReady }: { onChanged: () 
   const decideCampaign = async (assignment: CampaignParticipant, accept: boolean) => {
     setBusy(`campaign-${assignment.id}`); setError(null);
     try {
-      const result = await apiClient.post<CampaignParticipant>(`/api/v1/campaign-assignments/${assignment.id}/${accept ? "accept" : "decline"}`);
+      const result = await apiClient.post<CampaignParticipant>(`/api/v1/campaign-assignments/${assignment.id}/${accept ? "accept" : "decline"}`, { invitationRound: assignment.invitationRound });
       await load(); onChanged();
       if (accept && result.data.assessmentId) router.push(`/assessment?draftId=${result.data.assessmentId}&campaignId=${assignment.campaignId}&assignmentId=${assignment.id}`);
     } catch (e) { setError(requestErrorKey(e, "campaignDecisionFailed")); } finally { setBusy(null); }
@@ -88,6 +88,7 @@ export default function HomeInvitations({ onChanged, onReady }: { onChanged: () 
                   : t("dashboard.home.campaignForYou", { date: date(a.endsAt) })}
                 {!pending(a) && <> · {a.recipientRejected ? t("dashboard.recipientRejected") : invitationStatusLabel(a.invitationStatus, t)}</>}
               </p>
+              {a.retainedWork && pending(a) && <p className="mt-2 text-sm text-amber-900">{t("campaigns.restorationHelp")}</p>}
               {pending(a) && (
                 <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
                   <button type="button" disabled={busy !== null} className={`${actionClass} text-indigo-700 hover:text-indigo-900`} onClick={() => void decideCampaign(a, true)}>

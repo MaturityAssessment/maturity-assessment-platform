@@ -7,6 +7,15 @@ import java.time.Instant;
 @Data
 public class CampaignParticipantResponse {
     private Long id;
+    private boolean included;
+    private int invitationRound;
+    private Integer acceptedRound;
+    private boolean retainedWork;
+    private boolean organizationClosed;
+    private boolean historicalTargetUnresolved;
+    private Instant removedAt;
+    private Instant cleanedAt;
+
     private Long campaignId;
     private String campaignName;
     private com.master_thesis.maturity_assessment.campaigns.models.CampaignMode mode;

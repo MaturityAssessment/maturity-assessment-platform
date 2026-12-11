@@ -196,7 +196,6 @@ class UserControllerTest {
         UserRepository userRepository = mock(UserRepository.class);
         AdminController controller = new AdminController(
                 userRepository,
-                mock(AssessmentRepository.class),
                 mock(AdminUserService.class),
                 mock(PasswordService.class)
         );

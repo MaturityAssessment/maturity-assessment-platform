@@ -97,13 +97,16 @@ public class AssessmentAccess {
             entities.createNativeQuery("SELECT id FROM campaign_participants WHERE id=:id FOR SHARE").setParameter("id",observed.getCampaignParticipant().getId()).getSingleResult();
         entities.createNativeQuery("SELECT id FROM assessments WHERE id=:id FOR UPDATE").setParameter("id",id).getSingleResult();
         entities.refresh(observed);
+        if (observed.getCampaign() != null) entities.refresh(observed.getCampaign());
+        if (observed.getCampaignParticipant() != null) entities.refresh(observed.getCampaignParticipant());
         entities.refresh(observed.getAssessedOrganization());
         availability.requireWritable(observed);
         return observed;
     }
-    public void lockCampaignOrganizations(Long campaignId, User actor) {
+    public void lockCampaignOrganizations(Long campaignId, User actor) { lockCampaignOrganizations(campaignId,actor,java.util.List.of()); }
+    public void lockCampaignOrganizations(Long campaignId, User actor, java.util.Collection<Long> additional) {
         identities.invitations();
-        java.util.SortedSet<Long> ids = new java.util.TreeSet<>();
+        java.util.SortedSet<Long> ids = new java.util.TreeSet<>(additional);
         if (actor != null && actor.getOrganization() != null) ids.add(actor.getOrganization().getId());
         for (Object value : entities.createNativeQuery("SELECT assessed_organization_id FROM assessments WHERE campaign_id=:id UNION SELECT organization_id FROM campaign_participants WHERE campaign_id=:id AND organization_id IS NOT NULL")
                 .setParameter("id",campaignId).getResultList()) ids.add(((Number)value).longValue());

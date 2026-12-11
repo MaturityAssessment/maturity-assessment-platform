@@ -8,6 +8,9 @@ import java.util.List;
 @Data
 public class CampaignResultsResponse {
     private Long campaignId;
+    private boolean frozenMetrics;
+    private long historicalContributorCount;
+
     private long requestedAssignmentCount;
     private long participatingOrganizationCount;
     private long invitedPeopleCount;

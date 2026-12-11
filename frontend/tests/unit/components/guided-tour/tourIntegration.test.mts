@@ -152,16 +152,14 @@ test("declining a tour redirect preserves the new campaign's name and recipients
     h.render(newCampaignFile); await h.settle();
     let tree = h.render(newCampaignFile);
     elements(tree).find(node => node.type === "input" && node.props.maxLength === 150).props.onChange({ target: { value: "Security review" } });
-    elements(tree).find(node => node.type === "input" && node.props.value === "INDIVIDUAL").props.onChange();
-    tree = h.render(newCampaignFile);
-    elements(tree).find(node => node.type === "textarea").props.onChange({ target: { value: "person@example.com" } });
+    elements(tree).find(node => node.type === "input" && node.props.type === "checkbox").props.onChange({ target: { checked: true } });
     h.render(newCampaignFile);
     h.startTour();
     assert.deepEqual(h.routes, []);
     assert.match(h.prompts[0], /discard your unsaved changes/);
     tree = h.render(newCampaignFile);
     assert.equal(elements(tree).find(node => node.type === "input" && node.props.maxLength === 150).props.value, "Security review");
-    assert.equal(elements(tree).find(node => node.type === "textarea").props.value, "person@example.com");
+    assert.equal(elements(tree).find(node => node.type === "input" && node.props.type === "checkbox").props.checked, true);
     h.confirm(true); h.startTour();
     assert.deepEqual(h.routes, ["/campaigns?tour=start"]);
   } finally { h.dispose(); }

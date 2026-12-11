@@ -122,3 +122,8 @@ reserved email. Existing accepted decisions do not restore access on replay.
 ### Retained closure foundation
 
 V68 adds closure metadata while preserving organization IDs and normalized-name uniqueness. Closed rows are excluded from directory/registration/administration and ordinary assessment content. Account affiliation remains required and immutable. The platform-admin [reviewed account deletion](account-deletion.md) closes an organization only when deleting its final active administrator, with explicit confirmation and a sweep of every remaining account state. Ordinary last-admin demotion/revocation remains blocked. Account access-status and permitted model/account browsing remain available while membership approval is pending or access was denied/revoked.
+
+
+## Organization campaign availability (V72)
+
+Campaign inclusion and current-round acceptance are independent of assessment lifecycle and organization closure. Removed/reacceptance-pending work denies content through every authority (`CAMPAIGN_PARTICIPATION_INACTIVE`); finalized/archive work is read-only. Closed hosts deny ordinary content while accepted included campaign results remain reportable. See the [organization campaign API](campaigns.md) for same-ID restoration, frozen summaries and separate reviewed cleanup. Account creation never claims unbound legacy campaign emails.

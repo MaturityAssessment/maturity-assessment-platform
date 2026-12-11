@@ -42,7 +42,7 @@ public class AccountRejectionService {
                 user_id=COALESCE(user_id,:id),
                 invitation_status=CASE WHEN invitation_status='PENDING' THEN 'ACCOUNT_REJECTED' ELSE invitation_status END,
                 resolved_at=CASE WHEN invitation_status='PENDING' THEN :now ELSE resolved_at END, updated_at=:now
-            WHERE organization_id IS NULL AND (user_id=:id OR (user_id IS NULL AND lower(btrim(email))=:email))
+            WHERE campaign_id IN (SELECT id FROM campaigns WHERE kind='ORGANIZATION') AND organization_id IS NULL AND (user_id=:id OR (user_id IS NULL AND lower(btrim(email))=:email))
             """).setParameter("id", id).setParameter("email", user.getEmail().trim().toLowerCase(java.util.Locale.ROOT))
             .setParameter("now", now).executeUpdate();
         entities.createNativeQuery("""

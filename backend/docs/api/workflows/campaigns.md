@@ -1,24 +1,14 @@
-# Campaign workflow
+# Organization campaign workflow
 
-[API documentation](../README.md) · [Management and assignments](../reference/campaigns.md) · [Individual responses](../reference/campaign-responses.md) · [Shared assessments](../reference/shared-assessments.md)
+[Management API](../reference/campaigns.md) · [Assessment collaboration](../reference/shared-assessments.md) · [Operations and release](../../operations/organization-campaigns.md)
 
-1. For live organization work, select organization campaign targets and an exact model/version. Campaign management remains creator-scoped under the current API; plan 05 supplies the remaining organization-only roster/finalization flow.
-2. A receiving organization administrator explicitly accepts participation. Concurrent acceptance creates one assessment; pending/declined invitations grant no content access. Campaign acceptance pins the campaign's version rather than choosing an unrelated direct draft.
-3. Open that exact assessment in the standard organization flow. New assessments start with open module editing; existing strict assessments require assignment. All contributors need current account/grant access and a practice lease.
-4. Host administrators submit saved practice content using canonical JSON acknowledgements. Existing required-answer/evidence/prerequisite/correction checks remain. The campaign manager controls live campaign profiling and gains no respondent or evaluator authority from managing the campaign.
-5. The deadline freezes live draft work; returned live organization corrections retain established behavior. Extension never revives expired tokens. Legacy individual campaign assessments are read-only regardless of lifecycle/deadline. Historical GET links read existing work only and never bind recipients or create drafts.
-6. Authorized campaign summaries retain existing reporting boundaries. Plan 05 owns the archive/report snapshots, removed/reinvitation/finalization states, roster restoration and final organization-only controls.
+1. Create a campaign for an active exact model version and select organizations. Configure an optional copied target profile and deadline. Campaign managers receive summaries; management grants no access to assessment content.
+2. A receiving organization administrator accepts the current invitation round from Home. Acceptance creates one organization-owned assessment; concurrent acceptance returns the same ID. People with current organization/grant access contribute through canonical leased practice saves. Host administrators submit; evaluators retain their separate authority.
+3. Remove an organization to suspend all assessment access and exclude its results while preserving saved work. Reinvite the stable target; it remains pending and its old results stay excluded until a fresh decision restores the same assessment. Old decisions and old leases cannot regain access.
+4. After the deadline, draft editing stops. Returned corrections remain possible before finalization. Managers can still change the roster. Reaccepting retained work permits reading its preserved state; starting new work or editing drafts needs an extension.
+5. Review the included roster and unfinished work. Resolve it or explicitly classify each unfinished accepted assessment as incomplete/unavailable. Confirming finalization stores immutable results and permanently closes all writes/settings/roster changes. Closed organizations' included results remain retained.
+6. Separately review excluded work for cleanup. Unresolved issues, retained references, included work and archives remain preserved. Confirmation records transactional content deletion and durable file cleanup work; file failures retry without changing final aggregates.
 
-Legacy management/UI code still exposes individual targets until 05 is integrated. Its respondent save/submit routes now return `410 INDIVIDUAL_ASSESSMENTS_REMOVED`; do not build a new individual execution flow against them. Feature source readiness does not authorize an independent application rollout.
+Legacy individual campaigns are read-only organization-attributed archives. Separate historical entries are never merged. Unknown historical recipients stay unresolved and cannot be claimed by later accounts. Respondent personal mutation aliases return `410 INDIVIDUAL_ASSESSMENTS_REMOVED`; historical reads never create work.
 
-Campaign ownership gives no access to another organization's answers, evidence, profiling, response history or staffing. Full content requires a separate organization, accepted collaboration or platform-review grant. Revoking a person's own organization access blocks campaign and external assessment data through retained bearer tokens as well.
-
-Invitation email is asynchronous after commit. Copy-link recovery preserves resource identity and requires the addressed account; it neither changes credentials nor revives declined/revoked requests. Deleting a campaign with any assessment remains prohibited. The temporary organization assessment viewer is not used or recreated.
-
-See the [V64 release procedure](../../operations/campaign-assignments-release.md) for migration compatibility and smoke checks.
-
-
-Rejected registrations retain their identity and reserved email. Their individual
-requests remain as unidentified, closed historical targets and still count toward
-requested/invited totals. Old links cannot accept or reopen them; organization
-requests remain available to other administrators. See [rejected recipients](../reference/campaigns.md#rejected-recipients).
+Use the latest management revision for mutations and the current invitation round for decisions. Refresh and review after a conflict. Permanent account deletion uses plan 04's reviewed manager replacement, including finalized/archive campaigns. Source readiness does not authorize applying migrations or deploying an application independently of the coordinated release.

@@ -1,5 +1,7 @@
 # Campaign assignments and reporting execution contract
 
+> Superseded for active campaign product behavior by [organization platform plan 05](organization-platform-update/05-organization-campaigns.md), implemented in source with V72. Personal targeting, registration claims, old report scope and roster restrictions below are historical. The original implementation/test evidence remains unchanged.
+
 Prepared on 25 November 2026 against [Campaign assignments and reporting](campaign-assignments-and-reporting.md).
 Status: implementation delivered; final verification record below. The user accepted the dependency boundary and all proposed defaults on 25 November 2026.
 

@@ -12,6 +12,7 @@ import { headerButton, primaryButton } from "@/app/organization/components/Organ
 import CampaignProfileEditor, { type CampaignProfileSelection } from "../CampaignProfileEditor";
 import { isCampaignExpired, toCampaignEndIso, toLocalDateTimeInput } from "../campaignForm";
 import { formatDateTime, formatDay } from "./campaignFormat";
+import CampaignLifecyclePanel from "./CampaignLifecyclePanel";
 import useTourNavigationGuard from "@/components/guided-tour/useTourNavigationGuard";
 
 export default function CampaignSettingsTab({ campaign, model, onChanged }: {
@@ -45,9 +46,24 @@ export default function CampaignSettingsTab({ campaign, model, onChanged }: {
     finally { setBusy(null); }
   };
 
+  if (campaign.kind === "LEGACY_ARCHIVE" || campaign.finalizedAt) return (
+    <div id="campaign-panel-settings" role="tabpanel" aria-labelledby="campaign-tab-settings" className="divide-y rounded-xl border border-slate-200 bg-white">
+      <section className="p-5 sm:p-7">
+        <h2 className="font-bold">{t("retainedSettings")}</h2>
+        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
+          <dt className="text-slate-500">{t("deadline")}</dt><dd>{formatDateTime(campaign.endsAt, locale)}</dd>
+          <dt className="text-slate-500">{t("model")}</dt><dd className="break-words">{campaign.maturityModelName} v{campaign.maturityModelVersion}</dd>
+          <dt className="text-slate-500">{t("targetProfile")}</dt><dd>{campaign.targetProfile?.name ?? t("none")}</dd>
+        </dl>
+      </section>
+      <CampaignLifecyclePanel campaign={campaign} onChanged={onChanged} />
+    </div>
+  );
+
   return (
     <div id="campaign-panel-settings" role="tabpanel" aria-labelledby="campaign-tab-settings" className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
       {saved && <p role="status" className="m-5 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{t(saved)}</p>}
+      <fieldset>
       <Section id="deadline" title={t("deadline")} help={t("currentDeadline", { date: formatDateTime(campaign.endsAt, locale) })}>
         <form noValidate className="space-y-4" onSubmit={event => {
           event.preventDefault();
@@ -55,7 +71,7 @@ export default function CampaignSettingsTab({ campaign, model, onChanged }: {
             setError({ section: "deadline", key: "campaignLaterDeadline" }); setSaved(null); return;
           }
           void run("deadline", async () => {
-            await apiClient.patch(`/api/v1/campaigns/${campaign.id}/deadline`, { endsAt: proposedEnd });
+            await apiClient.patch(`/api/v1/campaigns/${campaign.id}/deadline`, { endsAt: proposedEnd, revision: campaign.managementRevision });
             await onChanged();
             setSavedDeadline(deadline);
           }, "deadlineSaved");
@@ -88,7 +104,7 @@ export default function CampaignSettingsTab({ campaign, model, onChanged }: {
         <form className="space-y-4" onSubmit={event => {
           event.preventDefault();
           void run("profile", async () => {
-            await apiClient.put(`/api/v1/campaigns/${campaign.id}/profile`, { revision: campaign.profileRevision, selection: profile });
+            await apiClient.put(`/api/v1/campaigns/${campaign.id}/profile`, { revision: campaign.profileRevision, managementRevision: campaign.managementRevision, selection: profile });
             await onChanged();
             setSavedProfile(profile);
           }, "profileSaved");
@@ -120,7 +136,7 @@ export default function CampaignSettingsTab({ campaign, model, onChanged }: {
           <div className="flex justify-end gap-3">
             <button type="button" className="inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100" disabled={busy === "delete"} onClick={() => setConfirmDelete(false)}>{common("actions.cancel")}</button>
             <button type="button" className="inline-flex min-h-10 items-center rounded-lg bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50" disabled={busy === "delete"}
-              onClick={() => void run("delete", async () => { await apiClient.delete(`/api/v1/campaigns/${campaign.id}`); setConfirmDelete(false); router.push("/campaigns"); })}>
+              onClick={() => void run("delete", async () => { await apiClient.delete(`/api/v1/campaigns/${campaign.id}`, { params: { revision: campaign.managementRevision } }); setConfirmDelete(false); router.push("/campaigns"); })}>
               {busy === "delete" ? common("actions.deleting") : t("delete")}
             </button>
           </div>
@@ -128,6 +144,9 @@ export default function CampaignSettingsTab({ campaign, model, onChanged }: {
         <p className="text-slate-700">{t.rich("deleteRequests", { name: chunks => <strong className="text-slate-900">{chunks}</strong>, campaignName: campaign.name, count: campaign.participants.length })}</p>
         {error?.section === "delete" && <p role="alert" className="mt-3 text-sm text-red-700">{errorText(error.key)}</p>}
       </Modal>
+      </fieldset>
+      <CampaignLifecyclePanel campaign={campaign} onChanged={onChanged} />
+
     </div>
   );
 }

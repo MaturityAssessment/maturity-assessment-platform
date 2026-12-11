@@ -32,7 +32,7 @@ export default function CampaignOverviewTab({
   const t = useTranslations("campaigns");
   const format = useFormatter();
   const locale = useLocale();
-  const shared = campaign.mode === "SHARED_ORGANIZATION";
+  const shared = true;
   const total = campaign.participants.length;
   const counts = countStages(campaign.participants);
   const groups = attentionGroups(campaign.participants, ended);

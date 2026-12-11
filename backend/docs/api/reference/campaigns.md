@@ -1,128 +1,74 @@
-# Campaign management and assignments
+# Organization campaigns
 
-[API index](../README.md#endpoint-index) · [Campaign workflow](../workflows/campaigns.md)
+[API index](../README.md#endpoint-index) · [Workflow](../workflows/campaigns.md) · [Operations](../../operations/organization-campaigns.md)
 
-Every route requires bearer authentication, platform approval, active access in the account's fixed organization, and completed account setup. Any such account may create campaigns. Campaign management is creator-only; platform or organization administration supplies no campaign ownership bypass. Missing or inaccessible campaigns return `404`. Responses use `Cache-Control: no-store`.
+All routes use `/api/v1`, bearer authentication and `Cache-Control: no-store`. Accounts need platform approval, active access in their fixed organization and completed setup. Any eligible account can create a campaign. The current campaign manager alone manages it; platform/organization administration supplies no bypass. Plan 04's reviewed deletion can transfer management, preserving original creator attribution, including for finalized campaigns and archives. Inaccessible management IDs return `404`.
 
-Plan 02 integration: new organization assessments use the canonical practice engine and open editing defaults. Individual respondent writes are retired; legacy individual assessment content is read-only, including inherited profile rewrites. Existing management/UI target-mode controls remain until plan 05. See [current campaign workflow](../workflows/campaigns.md) before using those compatibility fields.
+## Creation, discovery and settings
 
-## GET /api/v1/campaigns
-
-Return the current creator's campaigns, newest first. Summaries include exact model/version, mode, deadline, requested assignment count (`participantCount`) and completed assessment count (`completedParticipantCount`). Completion now means `COMPLETED`; it excludes pending review.
-
-## POST /api/v1/campaigns
-
-Create a campaign with a fixed mode and exact active model version. `name` is nonblank, at most 150 characters; `endsAt` is a future ISO instant. Select 1–1,000 unique targets. Mixed targets are rejected.
+`POST /campaigns` returns `201` and accepts:
 
 ```json
-{
-  "name": "Organization maturity review",
-  "mode": "SHARED_ORGANIZATION",
-  "endsAt": "2027-01-15T18:00:00Z",
-  "maturityModelId": 1,
-  "organizationIds": [10, 20]
-}
+{"name":"Organization maturity review","endsAt":"2027-01-15T18:00:00Z","maturityModelId":1,"organizationIds":[10,20]}
 ```
 
-For individual mode, use `"mode": "INDIVIDUAL"` and `"participantEmails": ["person@example.com"]`, omitting organization targets. Omitted mode defaults to individual for compatibility. Emails are normalized and validated; an existing email retains its account and affiliation. An unknown email remains an invitation and never provisions an account.
+Names have 1–150 characters, the initial deadline is future, the exact model version must be active, and 1–1,000 organization IDs must be positive and unique. Closed organizations cannot be invited. Omit `mode` and `participantEmails`; supplied targeting modes/email lists are rejected with `400 INVALID_CAMPAIGN_TARGETS`. No campaign route provisions accounts.
 
-Return `201` campaign detail. Creation queues invitation email after commit when email is enabled. Organization requests go to current authorized receiving administrators and link to Dashboard. Delivery is asynchronous, with no delivery-status or retry guarantee. Missing model/organization returns `404`/`400`; invalid targets or inactive model returns `400`.
+Optional `profile` accepts `{existingProfileId}` from the pinned model or `{customProfile}` with name, description, expected level and dimension/module minimum scores in `[0,1]`. It copies the profile; the model is unchanged. Null means no profile.
 
-## GET /api/v1/campaigns/{id}
+`GET /campaigns`, `GET /campaigns/{id}` and `GET /campaigns/{id}/results` retain their existing resource IDs. Summary/detail add `kind` (`ORGANIZATION` or `LEGACY_ARCHIVE`), `managementRevision`, `finalizedAt` and `frozenMetrics`. The old `mode` field is output compatibility provenance only. `participants` remains the stable assignment-summary array, adding `included`, `invitationRound`, `acceptedRound`, `retainedWork`, `removedAt`, `cleanedAt`, `organizationClosed` and historical-target metadata. Administrative summaries contain progress/status, never answers, evidence or response audit payloads.
 
-Return campaign detail: ID, name, mode, exact model/version, deadline, timestamps and `participants`. The historical `participants` array now contains **assignment summaries**, each with:
+Mutations require the latest management revision; stale requests change nothing and return `409 CAMPAIGN_STALE`:
 
-- `id` (stable assignment ID), `campaignId`, `campaignName`, `mode`, `endsAt`;
-- individual `email` or `organizationId`/`organizationName`;
-- `invitationStatus`, `resolvedAt`, historical `revokedAt`, `createdAt`;
-- optional `assessmentId`, `assessmentStatus`, and `completed` (`COMPLETED` only).
-
-A pending invitation displays `EXPIRED` after its campaign deadline. Extension makes the retained pending request actionable again. Accepted, declined and revoked decisions persist independently of assessment state. No answers, profiling, evidence or response-bearing audit history appear in this contract.
-
-## POST /api/v1/campaigns/{id}/assignments/preview
-
-Validate proposed new targets and return their assignment summaries without issuing requests. Send `participantEmails` for individual mode or `organizationIds` for shared mode. Existing targets, mixed targets and a total over 1,000 are rejected. Preview IDs are null until issuance.
-
-## POST /api/v1/campaigns/{id}/assignments
-
-Issue the same target payload atomically, queue invitation emails and return updated campaign detail. Duplicate targets are rejected, including unstarted/declined targets. Preview and issuance require an unexpired campaign (`410` otherwise). Existing requests cannot be withdrawn or reassigned through this flow.
-
-## PATCH /api/v1/campaigns/{id}/deadline
-
-Send `{"endsAt":"2027-02-15T18:00:00Z"}`. The deadline must be future and later than its current value. Extension reopens existing unsubmitted drafts and pending requests. It preserves assessment IDs, content and assignments. Expired practice sessions are closed; contributors acquire fresh tokens. Shortening, model changes and mode conversion are unsupported.
-
-## GET /api/v1/campaigns/{id}/results
-
-Return only progress and final-result summaries. Campaign ownership supplies no assessment content or staffing authority; broader reading requires independent organization, collaboration or platform-review authority.
-
-| Field | Definition |
+| Route | Request / behavior |
 | --- | --- |
-| `requestedAssignmentCount` | Every issued target, including pending, declined and unstarted targets. |
-| `participatingOrganizationCount` | Accepted shared organization targets. |
-| `invitedPeopleCount` | Unique recorded campaign email recipients plus direct personal collaboration invitation recipients; organization collaboration grants do not imply a person count. |
-| `activeCollaboratorCount` | Unique currently authorized module assignees across shared assessments, or started individual respondents. Multiple modules/assessments never duplicate a person. |
-| `submittedAssessmentCount` | Current `PENDING_REVIEW` plus `COMPLETED`. |
-| `returnedAssessmentCount` | Current `CHANGES_REQUESTED`, counted separately. |
-| `completedAssessmentCount` | Current `COMPLETED`. |
-| `completionRate` | Completed/requested, expressed as a fraction from 0 to 1; denominator is supplied explicitly. |
-| `includedResultCount` | Completed assessments with usable finite scores, once each. |
-| `withheldResultCount`, `unavailableResultCount` | Completed assessments excluded from the numerical average, preserving the reason. |
-| `overallAverage` | Unweighted mean of usable final scores; null when none are included. |
-| `dimensions` | Dimension ID/name, nullable mean, included `responseCount`, withheld/unavailable counts. |
-| `maturityLevels` | Final level or explicit Withheld/Not available category, assessment count and percentage of completed assessments. |
-| `participants` | Completed assignment results: assignment/assessment ID, target email or organization, `scoreState`, nullable score/level and `evaluatedAt`. |
+| `POST /campaigns/{id}/assignments/preview` | `{organizationIds,revision}` validates targets without issuing invitations. |
+| `POST /campaigns/{id}/assignments` | Same body; add new organizations or restore excluded stable rows into the next pending round. Already included targets conflict. |
+| `POST /campaigns/{id}/assignments/{assignmentId}/remove` | `{revision}` excludes the target, records attribution/history and closes leases. Retains the exact assessment. |
+| `PATCH /campaigns/{id}/deadline` | `{endsAt,revision}` extends to a later future instant and fences expired leases. |
+| `PUT /campaigns/{id}/profile` | `{revision:profileRevision,managementRevision,selection}` copies the profile into currently accepted included drafts and future launches. Removed/reacceptance-pending retained work preserves its original profile. Locked after any first submission. |
+| `DELETE /campaigns/{id}?revision=…` | Only an unused live campaign with no assessments or participation history. Otherwise `CAMPAIGN_HAS_ASSESSMENTS`; retained work uses reviewed exclusion/cleanup. |
 
-Compatibility aliases `participantCount`, `submittedParticipantCount`, `evaluatedParticipantCount` mean requested, submitted and completed assessments respectively. Shared results never multiply by employee/contributor count. Null/withheld scores never become zero. `evaluatedAt` remains the assessment's local `updatedAt`, rather than a new evaluation audit timestamp. XLSX exports consume this summary contract exclusively.
+Roster changes remain possible after the deadline until finalization. Newly invited work cannot start until extension; retained work can be reaccepted and read. Drafts remain frozen after deadline, while returned corrections retain their established behavior. Extension never revives old lease tokens. Model version and historical mode cannot be changed.
 
-## DELETE /api/v1/campaigns/{id}
+## Organization decisions
 
-Delete an unused campaign and its requests; return `204`. Any linked assessment, including an empty draft, blocks deletion with `400 CAMPAIGN_HAS_ASSESSMENTS`. Deletion serializes against acceptance/target changes.
+`GET /campaign-assignments` discovers included pending requests for current receiving organization administrators. A readded request includes its new round and retained-work context, even when it already has an assessment ID. Finalized/archive requests have no active participation actions.
 
-## POST /api/v1/campaigns/{campaignId}/participants/{participantId}/invitation
+`POST /campaign-assignments/{id}/accept` and `/decline` require `{invitationRound}`. Only current receiving organization administrators decide. First acceptance creates exactly one organization-owned assessment using the pinned model/profile. Concurrent/repeated acceptance of that round returns the same ID. Reacceptance restores the original ID, lifecycle, content, assignments and profile. An old round returns `409 CAMPAIGN_INVITATION_STALE`; it cannot accept or decline a later invitation. Accepted/declined decisions and removal/reinvitation events are journaled separately.
 
-Return `{"participantId":12,"campaignId":3}` for the existing request. Individual links use `/assessment?campaignId=3&assignmentId=12`; shared organization links use `/dashboard?campaignAssignmentId=12`. Legacy `/assessment?campaignId=3` links remain supported for individual recipients. This endpoint does not send email, change credentials or reactivate declined/revoked requests. Ended campaigns reject link reissue with `400 CAMPAIGN_ENDED`.
+`POST /campaign-assignments/{id}/open` reads the existing exact assessment through independent content authority. Removed and reacceptance-pending work returns `403 CAMPAIGN_PARTICIPATION_INACTIVE` through every content route, including external grants, reviewer routes, evidence and logs. A manager without a separate grant receives campaign summaries only.
 
-## GET /api/v1/campaign-assignments
+The retained invitation-link endpoint does not issue personal invitations; use Dashboard links containing the stable assignment ID. Organization work uses the canonical [assessment collaboration API](shared-assessments.md).
 
-Discover the signed-in person's unstarted individual requests and, for organization administrators, their organization's unstarted requests. Approved members cannot accept for their organization unless they are its administrators. Started work appears in the standard assessment Dashboard, once per exact assessment.
+## Reporting and immutable summaries
 
-## POST /api/v1/campaign-assignments/{id}/accept
+One cohort governs list counters, detail stages, results, dimension queries, charts and export:
 
-The addressed person or receiving organization administrator accepts. Atomically create one fresh assessment against the campaign's exact version; return the assignment summary with its assessment ID. Shared acceptance binds creator attribution to the accepting administrator and assessed subject to the receiving organization. Concurrent/replayed acceptance returns the same assessment. Existing standalone work is never attached. Pending/declined requests grant no assessment content access.
+- Requested denominator: included targets, including pending, declined and closed organizations.
+- Assessment cohort: included targets accepted for the current round, with their retained assessment.
+- Aggregates: completed assessments in that cohort, using existing computed/withheld/unavailable rules. Dimension scoring keeps its own usability and normalized/profile comparisons within that same assessment-ID set.
+- `activeCollaboratorCount`: distinct currently authorized saved contributors. Assignees, invitation recipients and `historicalContributorCount` are separate measures.
 
-## POST /api/v1/campaign-assignments/{id}/decline
+Closed organizations lose ordinary content access; their accepted included results remain in summaries. Removed targets contribute no included metrics. Readded pending targets count as requested invitations but their old results remain excluded until fresh acceptance.
 
-The same recipient authority declines an unstarted pending request. Replays are idempotent. A conflicting final decision returns `409`; new acceptance after expiry returns `410`.
+Finalized/archive results read the versioned `frozen_summary` (`schemaVersion:1`), preserving stored counts, per-target results, levels, dimensions/profile comparisons and roster/source IDs without live-user joins. Frozen contributor metrics are labeled as recorded at freeze time. Cleanup tombstones can update administrative detail without changing stored results.
 
-## POST /api/v1/campaign-assignments/{id}/open
+## Finalization
 
-Return the exact assessment under independent assessment-read authorization. An unstarted individual assignment may start here; shared requests require explicit administrator acceptance first. This route never creates a replacement for an existing assessment. The frontend validates campaign and assignment IDs together and preserves them through account setup and practice navigation.
+1. `POST /campaigns/{id}/finalization-preview` returns `{previewId,impactDigest,revision,targets,expiresAt}`. Each included target lists its saved assessment/status and whether a reviewed disposition is required.
+2. `POST /campaigns/{id}/finalize` accepts `{revision,impactDigest,incompleteDispositions,operationKey}`. The dispositions map uses assignment IDs and exactly `INCOMPLETE` or `UNAVAILABLE` for every unfinished currently accepted assessment. Pending requests without work retain their roster state without fabricating a result.
 
-Shared campaign editing, profiling, staffing, evidence and submission use the existing [shared assessment API](shared-assessments.md). The creator's campaign summary endpoints are never an alternative content API.
+Reviews belong to the actor/campaign/action, expire after ten minutes, and bind source/result content digests as well as management revision. Under organization → campaign → assignment → assessment → actor locks, finalization revalidates the review, closes leases and stores the immutable summary/finalizer snapshot atomically. No respondent/reviewer write, roster/profile/deadline change or automatic reopening is allowed afterwards (`409 CAMPAIGN_FINALIZED`). Assessment lifecycle values and completed scores are preserved.
 
+## Separate reviewed cleanup
 
-## Campaign target profiles
+`POST /campaigns/{id}/cleanup-preview` is available only after finalization. It lists excluded retained assessments, file counts and blockers: unresolved review/corrections, shared file paths or other retained database references. Included work, unrelated organization work and legacy archives cannot be cleanup candidates.
 
-V65 adds an optional `profile` to campaign creation. Send `{"existingProfileId":"small"}` to copy a profile from the exact model version, or `{"customProfile":{"id":"ignored","name":"Campaign target","description":null,"expectedLevel":2,"requirements":[{"elementType":"dimension","dimensionCode":"D","moduleCode":null,"minimumScore":0.75}]}}` to create a campaign-specific profile. The server assigns the custom identity and validates targets, visibility, normalized score limits, duplicate references and maturity levels against the pinned version. Omit/null the selection for no profile. Model definitions are never modified.
+`POST /campaigns/{id}/cleanup` accepts `{previewId,impactDigest,operationKey}`. It rechecks the actor's current reviewed candidates, deletes safe dependent content in one transaction, preserves target/history tombstones and records physical file work. Blocked candidates stay retained. A durable worker removes files only after commit, checks remaining references and confines deletion to evidence storage. Failures are recorded and retried; they do not restore purged content or change final results. Cleanup is never triggered by passing a deadline or finalizing.
 
-Detail includes `targetProfile`, `profileRevision` and `profileLocked`. `PUT /api/v1/campaigns/{id}/profile` accepts `{"revision":0,"selection":{"existingProfileId":"small"}}`, or a custom/null selection. Creator-only updates atomically copy the profile into all existing drafts, increment revisions and supply it to future launches. Updates are blocked after any assessment has been submitted, including while returned. Respondents cannot set or replace campaign profiles through assessment metadata or save payloads.
+Finalization/cleanup use client UUID operation keys. Committed retries return the recorded outcome; reuse for a different action/target/body returns `409 OPERATION_KEY_CONFLICT`. Outcomes contain the operation ID, action and assessment/file counts.
 
-Both campaign modes support inherited target comparisons on final results. Missing campaign profiles do not prevent submission after confirmation; they produce maturity results without profile evaluation. Creator progress/results grants remain summary-only and supply no new access to responses.
+## Legacy archives
 
-
-## Rejected recipients
-
-An individual assignment adds `recipientRejected` and `displayName`. When the
-registration is rejected, campaign-facing DTOs retain assignment IDs/counts and
-return `email: null`, `displayName: "Rejected account"` and `recipientRejected: true`.
-Pending invitations become `ACCOUNT_REJECTED`; prior resolved decisions remain
-historical, with the rejection marker taking precedence over all actions. Screens
-and exports explain that the invitation cannot be accepted. Internal delivery
-recipients remain for the historical unique-person count.
-
-The creator can include an already rejected account as an immediately closed target;
-no actionable invitation is sent. Reissue returns the existing closed-request error.
-Acceptance/opening cannot create work or bind another account. Organization targets
-remain available to their other eligible administrators. Rejected accounts retain
-their unique email; no automatic registration, reactivation or request revival is
-provided. Requested assignment and invited-person counts do not shrink.
+V72 captures individual campaigns before converting their assessments to the unified engine. Each historical participant/assessment remains separate, including multiple entries attributed to one assessed organization. Unstarted entries use only immutable bound-account organization attribution; unknown emails remain unresolved. Later registrations never claim them. Public snapshots contain organization labels/historical-entry IDs and no invitation emails. Archive writes return `409 LEGACY_CAMPAIGN_READ_ONLY`; exact granted content reads remain subject to current access and removal/closure precedence. Manager succession preserves archive access and original creator snapshots.

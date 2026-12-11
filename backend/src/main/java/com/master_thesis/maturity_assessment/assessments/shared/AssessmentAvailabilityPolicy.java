@@ -6,9 +6,7 @@ import com.master_thesis.maturity_assessment.config.CodedResponseStatusException
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-/** One content boundary, evaluated before respondent or reviewer authority.
- * Plan 05 extends campaign facts here when removal rounds/finalization/archive storage exists.
- */
+/** One persisted content boundary, evaluated before respondent or reviewer authority. */
 @Component
 public class AssessmentAvailabilityPolicy {
     public enum Availability {
@@ -20,11 +18,18 @@ public class AssessmentAvailabilityPolicy {
         if (assessment.getAssessedOrganization() != null && assessment.getAssessedOrganization().isClosed())
             return Availability.ORGANIZATION_CLOSED;
         var participant = assessment.getCampaignParticipant();
-        if (participant != null && (participant.getRevokedAt() != null
+        if (participant != null && (!participant.isIncluded() || participant.getRevokedAt() != null
                 || participant.getInvitationStatus() == CampaignInvitationStatus.REVOKED))
             return Availability.CAMPAIGN_REMOVED;
-        if (assessment.getCampaign() != null && assessment.getCampaign().getMode() == com.master_thesis.maturity_assessment.campaigns.models.CampaignMode.INDIVIDUAL)
+        if (participant != null && participant.getCampaign().getKind() != com.master_thesis.maturity_assessment.campaigns.models.CampaignKind.LEGACY_ARCHIVE
+                && (participant.getInvitationStatus() != CampaignInvitationStatus.ACCEPTED
+                    || !java.util.Objects.equals(participant.getAcceptedRound(), participant.getInvitationRound())))
+            return Availability.CAMPAIGN_REACCEPTANCE_REQUIRED;
+        if (assessment.getCampaign() != null && (assessment.getCampaign().getKind() == com.master_thesis.maturity_assessment.campaigns.models.CampaignKind.LEGACY_ARCHIVE
+                || assessment.getCampaign().getMode() == com.master_thesis.maturity_assessment.campaigns.models.CampaignMode.INDIVIDUAL))
             return Availability.LEGACY_ARCHIVE;
+        if (assessment.getCampaign() != null && assessment.getCampaign().getFinalizedAt() != null)
+            return Availability.CAMPAIGN_FINALIZED;
         return Availability.AVAILABLE;
     }
 

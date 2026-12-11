@@ -7,13 +7,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Search, X } from "lucide-react";
 import apiClient from "@/api/axios";
-import type { CampaignDetail, CampaignMode, MaturityModel, MaturityModelSummary } from "@/api/types";
+import type { CampaignDetail, MaturityModel, MaturityModelSummary } from "@/api/types";
 import { PageLoading, SideNavbar } from "@/components";
 import { useAuth } from "@/context";
 import { cn } from "@/lib/utils";
 import { headerButton, primaryButton } from "@/app/organization/components/OrganizationShell";
 import CampaignProfileEditor, { type CampaignProfileSelection } from "../CampaignProfileEditor";
-import { buildCreateCampaignRequest, parseParticipantEmails, toLocalDateTimeInput, type CampaignDraftField } from "../campaignForm";
+import { buildCreateCampaignRequest, toLocalDateTimeInput, type CampaignDraftField } from "../campaignForm";
 import { deadlinePhrase, formatDateTime } from "../[id]/campaignFormat";
 import useTourNavigationGuard from "@/components/guided-tour/useTourNavigationGuard";
 
@@ -36,10 +36,10 @@ export default function NewCampaignPage() {
   const [name, setName] = useState("");
   const [maturityModelId, setMaturityModelId] = useState("");
   const [model, setModel] = useState<MaturityModel | null>(null);
-  const [mode, setMode] = useState<CampaignMode>("SHARED_ORGANIZATION");
+
   const [organizationIds, setOrganizationIds] = useState<number[]>([]);
   const [organizationQuery, setOrganizationQuery] = useState("");
-  const [emails, setEmails] = useState("");
+
   const [initialEndsAt] = useState(() => toLocalDateTimeInput(new Date(Date.now() + 14 * DAY)));
   const [endsAt, setEndsAt] = useState(initialEndsAt);
   const [profile, setProfile] = useState<CampaignProfileSelection>(null);
@@ -70,14 +70,13 @@ export default function NewCampaignPage() {
   }, [maturityModelId]);
 
   const selectedModel = models.find(item => String(item.id) === maturityModelId) ?? null;
-  const dirty = name !== "" || emails !== "" || organizationIds.length > 0 || profile !== null
-    || mode !== "SHARED_ORGANIZATION" || endsAt !== initialEndsAt
+  const dirty = name !== "" || organizationIds.length > 0 || profile !== null
+    || endsAt !== initialEndsAt
     || (maturityModelId !== "" && maturityModelId !== String(models[0]?.id ?? ""));
   useTourNavigationGuard(dirty, submitting);
-  const parsedEmails = useMemo(() => parseParticipantEmails(emails), [emails]);
-  const shared = mode === "SHARED_ORGANIZATION";
-  const targetCount = shared ? organizationIds.length : parsedEmails.emails.length;
-  const targetNames = shared ? organizations.filter(item => organizationIds.includes(item.id)).map(item => item.name) : parsedEmails.emails;
+  const shared = true;
+  const targetCount = organizationIds.length;
+  const targetNames = organizations.filter(item => organizationIds.includes(item.id)).map(item => item.name);
   const visibleOrganizations = useMemo(() => {
     const query = organizationQuery.trim().toLocaleLowerCase();
     return organizations.filter(item => !query || item.name.toLocaleLowerCase().includes(query));
@@ -86,7 +85,7 @@ export default function NewCampaignPage() {
   const edit = <T,>(setter: (value: T) => void) => (value: T) => { setter(value); setError(null); };
 
   const create = async () => {
-    const result = buildCreateCampaignRequest({ name, maturityModelId, endsAt, mode, emails, organizationIds, profile });
+    const result = buildCreateCampaignRequest({ name, maturityModelId, endsAt, organizationIds, profile });
     if ("error" in result) {
       setError({ ...result.error, field: result.field });
       sections.current[result.field]?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -153,23 +152,8 @@ export default function NewCampaignPage() {
                 {fieldError("name")}{fieldError("model")}
               </Step>
 
-              <Step number={2} title={t("answerMode")} help={t("modeFixed")}>
-                <div role="radiogroup" aria-label={t("answerMode")} className="grid gap-3 min-[1360px]:grid-cols-2">
-                  {([
-                    ["SHARED_ORGANIZATION", t("teamChoice"), t("teamChoiceHelp")],
-                    ["INDIVIDUAL", t("individualChoice"), t("individualChoiceHelp")],
-                  ] as const).map(([value, title, description]) => (
-                    <label key={value} className={cn("flex cursor-pointer gap-3 rounded-lg border p-4 transition", mode === value ? "border-indigo-600 bg-indigo-50/40 ring-1 ring-indigo-600" : "border-slate-300 hover:border-slate-400")}>
-                      <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => edit(setMode)(value)} className="mt-0.5 h-[18px] w-[18px] accent-indigo-600" />
-                      <span><span className="block text-[15px] font-semibold text-slate-900">{title}</span><span className="mt-0.5 block text-[13px] leading-relaxed text-slate-600">{description}</span></span>
-                    </label>
-                  ))}
-                </div>
-              </Step>
-
-              <Step number={3} title={t(shared ? "organizations" : "people")} refSetter={element => { sections.current.targets = element; }}
+              <Step number={2} title={t(shared ? "organizations" : "people")} refSetter={element => { sections.current.targets = element; }}
                 help={t(shared ? "organizationTargetsHelp" : "peopleTargetsHelp")}>
-                {shared ? (
                   <>
                     {organizationIds.length > 0 && (
                       <div className="mb-3 flex flex-wrap gap-2">
@@ -200,19 +184,10 @@ export default function NewCampaignPage() {
                       </fieldset>
                     </div>
                   </>
-                ) : (
-                  <label className="block text-sm font-semibold text-slate-800">{t("emailAddresses")}
-                    <textarea rows={6} value={emails} onChange={event => edit(setEmails)(event.target.value)} placeholder={t("emailsPlaceholder")}
-                      className="mt-1.5 w-full rounded-lg border border-slate-300 p-3 font-mono text-sm font-normal focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" aria-invalid={error?.field === "targets"} />
-                    <span className="mt-1 block text-[13px] font-normal text-slate-500">
-                      {t("emailSummary", { valid: parsedEmails.emails.length, invalid: parsedEmails.invalidEmails.length, duplicates: parsedEmails.duplicateEmails.length })}
-                    </span>
-                  </label>
-                )}
                 {fieldError("targets")}
               </Step>
 
-              <Step number={4} title={t("deadline")} help={t("deadlineHelp")} refSetter={element => { sections.current.deadline = element; }}>
+              <Step number={3} title={t("deadline")} help={t("deadlineHelp")} refSetter={element => { sections.current.deadline = element; }}>
                 <div className="flex flex-wrap items-end gap-3">
                   <label className="flex flex-col text-sm font-semibold text-slate-800">{t("endsOn")}
                     <input type="datetime-local" value={endsAt} min={toLocalDateTimeInput(new Date())} onChange={event => edit(setEndsAt)(event.target.value)} className={cn(inputClass, "mt-1.5 w-auto font-normal")} aria-invalid={error?.field === "deadline"} />
@@ -224,7 +199,7 @@ export default function NewCampaignPage() {
                 {fieldError("deadline")}
               </Step>
 
-              <Step number={5} title={t("targetProfile")} optional help={t("profileHelp")}>
+              <Step number={4} title={t("targetProfile")} optional help={t("profileHelp")}>
                 <CampaignProfileEditor model={model} value={profile} onChange={edit(setProfile)} disabled={!model} />
               </Step>
             </form>

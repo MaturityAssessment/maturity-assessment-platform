@@ -57,14 +57,25 @@ public class Campaign {
         }
     }
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(nullable=false, length=24)
+    @org.hibernate.annotations.ColumnDefault("'ORGANIZATION'")
+    private CampaignKind kind = CampaignKind.ORGANIZATION;
+    private Instant finalizedAt;
+    private Long finalizerUserIdSnapshot;
+    private String finalizerNameSnapshot;
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(columnDefinition="jsonb")
+    private com.fasterxml.jackson.databind.JsonNode frozenSummary;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(nullable = false, length = 24, updatable = false)
-    @org.hibernate.annotations.ColumnDefault("'INDIVIDUAL'")
-    private CampaignMode mode = CampaignMode.INDIVIDUAL;
+    @org.hibernate.annotations.ColumnDefault("'SHARED_ORGANIZATION'")
+    private CampaignMode mode = CampaignMode.SHARED_ORGANIZATION;
 
     @Column(nullable = false, length = 150)
     private String name;

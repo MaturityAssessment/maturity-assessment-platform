@@ -40,8 +40,6 @@ public class AccountIdentityLock {
 
     public void bindRegistration(com.master_thesis.maturity_assessment.auth.models.User user, String invitationHash) {
         String email=user.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
-        entities.createNativeQuery("UPDATE campaign_participants SET user_id=:id WHERE organization_id IS NULL AND user_id IS NULL AND acceptor_user_id_snapshot IS NULL AND invitation_status='PENDING' AND lower(btrim(email))=:email")
-            .setParameter("id",user.getId()).setParameter("email",email).executeUpdate();
         entities.createNativeQuery("UPDATE assessment_collaboration_grants SET recipient_user_id=:id WHERE organization_id IS NULL AND recipient_user_id IS NULL AND status='PENDING' AND lower(btrim(email))=:email")
             .setParameter("id",user.getId()).setParameter("email",email).executeUpdate();
         entities.createNativeQuery("UPDATE organization_invitations SET recipient_user_id=:id WHERE recipient_user_id IS NULL AND lower(btrim(email))=:email AND (status='PENDING' OR (status='ACCEPTED' AND token_hash=:hash))")
@@ -51,8 +49,6 @@ public class AccountIdentityLock {
     /** Legacy invitations without a known identity cannot follow an address to another person. */
     public void closeUnboundInvitations(String address) {
         String email=address.trim().toLowerCase(java.util.Locale.ROOT);
-        entities.createNativeQuery("UPDATE campaign_participants SET invitation_status='REVOKED', resolved_at=now() WHERE user_id IS NULL AND lower(btrim(email))=:email AND invitation_status='PENDING'")
-            .setParameter("email",email).executeUpdate();
         entities.createNativeQuery("UPDATE assessment_collaboration_grants SET status='REVOKED' WHERE recipient_user_id IS NULL AND organization_id IS NULL AND lower(btrim(email))=:email AND status='PENDING'")
             .setParameter("email",email).executeUpdate();
         entities.createNativeQuery("UPDATE organization_invitations SET status='REVOKED', resolved_at=now() WHERE recipient_user_id IS NULL AND lower(btrim(email))=:email AND status='PENDING'")

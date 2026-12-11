@@ -35,23 +35,21 @@ test("detects campaign expiration against an injected clock", () => {
 });
 
 const NOW = Date.parse("2026-12-01T12:00:00Z");
-const draft = { name: " Security campaign ", maturityModelId: "9", endsAt: "2026-12-20T18:00", mode: "SHARED_ORGANIZATION" as const, emails: "", organizationIds: [20, 20] };
+const draft = { name: " Security campaign ", maturityModelId: "9", endsAt: "2026-12-20T18:00", organizationIds: [20, 20] };
 
 test("builds a shared-organization request with organizations only", () => {
-  const result = buildCreateCampaignRequest({ ...draft, emails: "ignored@example.com" }, NOW);
+  const result = buildCreateCampaignRequest(draft, NOW);
   assert.ok("request" in result);
   assert.equal(result.request.name, "Security campaign");
   assert.equal(result.request.maturityModelId, 9);
-  assert.equal(result.request.mode, "SHARED_ORGANIZATION");
+  assert.equal(result.request.mode, undefined);
   assert.deepEqual(result.request.organizationIds, [20]);
-  assert.deepEqual(result.request.participantEmails, []);
+  assert.equal(result.request.participantEmails, undefined);
 });
 
-test("builds an individual request with normalized emails only", () => {
-  const result = buildCreateCampaignRequest({ ...draft, mode: "INDIVIDUAL", emails: "A@Example.com\nb@example.com" }, NOW);
-  assert.ok("request" in result);
-  assert.deepEqual(result.request.participantEmails, ["a@example.com", "b@example.com"]);
-  assert.deepEqual(result.request.organizationIds, []);
+test("creation never sends a personal targeting mode or email list", () => {
+  const result = buildCreateCampaignRequest({ ...draft, mode: "INDIVIDUAL", emails: "person@example.com" } as any, NOW);
+  assert.deepEqual(result, { error: { key: "campaignTargetsInvalid" }, field: "targets" });
 });
 
 test("names the first field to fix", () => {
@@ -62,7 +60,5 @@ test("names the first field to fix", () => {
   assert.equal(field({ name: "  " }), "name");
   assert.equal(field({ maturityModelId: "" }), "model");
   assert.equal(field({ organizationIds: [] }), "targets");
-  assert.equal(field({ mode: "INDIVIDUAL", emails: "not-an-email" }), "targets");
-  assert.equal(field({ mode: "INDIVIDUAL", emails: "a@example.com, a@example.com" }), "targets");
   assert.equal(field({ endsAt: "2026-11-30T10:00" }), "deadline");
 });

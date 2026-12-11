@@ -1,6 +1,6 @@
 # Organization owned assessments and member provisioning plan
 
-Prepared on 10 December 2026. Status: agreed roadmap based on the completed product interview. Foundation (01/P1), assessment workflow (02/P2), module collaboration (03/P3), and account deletion/closure (04/P4) are implemented in source; later phases and coordinated application migration/deployment remain pending.
+Prepared on 10 December 2026. Status: agreed roadmap based on the completed product interview. Foundation (01/P1), assessment workflow (02/P2), module collaboration (03/P3), account deletion/closure (04/P4), and organization campaigns (05/P5) are implemented in source; later phases and coordinated application migration/deployment remain pending.
 
 Every assessment belongs to an organization. People contribute to assessments through their current access, while campaigns collect organization assessments. Account affiliation remains fixed: changing organizations requires deleting the old account and registering a new account. This plan covers the data, authorization, backend, frontend, design, migration, and release changes needed to support those rules.
 
@@ -151,6 +151,8 @@ Primary surfaces: [OrganizationService](../../backend/src/main/java/com/master_t
 **Complete when:** platform admins can safely delete a contributing account, confirmed final-admin deletion performs the full closure policy, organization admins cannot delete accounts, and a reused email gains no previous identity or access.
 
 ### P5 Make campaigns organization only and retain removed work
+
+Implemented in source with V72; see [05’s verified checklist and handoff](organization-platform-update/05-organization-campaigns.md#verified-implementation-and-handoff--11-december-2026). Application migration/deployment remain separate.
 
 1. **P5.1 New campaign contract.** Require organization targets and remove individual target fields/mode selection from active creation and target-management APIs. Keep assessment-scoped personal collaboration invitations available inside organization work.
 2. **P5.2 Persistent participation.** Track inclusion/removal independently from invitation status and assessment status. Removing an organization closes sessions and blocks all of its campaign assessment access, including independent collaboration grants to that removed assessment. Retain content and identity in the database.

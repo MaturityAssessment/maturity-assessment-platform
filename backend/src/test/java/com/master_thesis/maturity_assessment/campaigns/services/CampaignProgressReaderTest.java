@@ -39,6 +39,7 @@ class CampaignProgressReaderTest {
 
     private static CampaignParticipant target(CampaignInvitationStatus status, AssessmentStatus assessmentStatus) {
         CampaignParticipant participant = new CampaignParticipant();
+        participant.setCampaign(new com.master_thesis.maturity_assessment.campaigns.models.Campaign());participant.setAcceptedRound(1);
         participant.setInvitationStatus(status);
         if (assessmentStatus != null) {
             Assessment assessment = new Assessment();

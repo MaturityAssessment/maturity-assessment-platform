@@ -107,6 +107,15 @@ public class FileStorageService {
         Files.deleteIfExists(file);
     }
 
+    /** Reviewed cleanup never follows an absolute path, traversal or symlink outside evidence storage. */
+    public void deleteReviewedFile(String filePath) throws IOException {
+        Path relative=Paths.get(filePath), root=getUploadPath().toRealPath();
+        Path target=root.resolve(relative).normalize();
+        if(relative.isAbsolute() || !target.startsWith(root) || target.equals(root))throw new IOException("Invalid evidence path");
+        if(Files.exists(target) && !target.toRealPath().startsWith(root))throw new IOException("Evidence path leaves storage");
+        Files.deleteIfExists(target);
+    }
+
     public boolean isValidFileType(String contentType) {
         if (contentType == null) {
             return false;

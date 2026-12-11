@@ -58,6 +58,8 @@ class CampaignServiceTest {
     private ApplicationEventPublisher eventPublisher;
     private com.master_thesis.maturity_assessment.auth.services.AccountProvisioningService provisioning;
     private CampaignService service;
+    private CampaignAssignmentService assignmentService;
+    private CampaignMutationGuard guard;
     private User creator;
     private MaturityModel model;
 
@@ -75,6 +77,7 @@ class CampaignServiceTest {
         });
         var access = mock(com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class);
         when(access.lockActor(any())).thenAnswer(call -> call.getArgument(0));
+        assignmentService=mock(CampaignAssignmentService.class);guard=mock(CampaignMutationGuard.class);
         service = new CampaignService(
                 campaignRepository,
                 participantRepository,
@@ -83,7 +86,7 @@ class CampaignServiceTest {
                 maturityModelRepository,
                 provisioning,
                 eventPublisher,
-                mock(CampaignAssignmentService.class),
+                assignmentService,
                 mock(CampaignProfileService.class),
                 access,
                 mock(com.master_thesis.maturity_assessment.assessments.shared.PracticeSessionRepository.class),
@@ -93,6 +96,10 @@ class CampaignServiceTest {
 
         org.springframework.test.util.ReflectionTestUtils.setField(service, "identities", mock(com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class));
         org.springframework.test.util.ReflectionTestUtils.setField(service, "progress", mock(CampaignProgressReader.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"guard",guard);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"contributions",mock(com.master_thesis.maturity_assessment.assessments.services.ModuleContributionService.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"jdbc",mock(org.springframework.jdbc.core.JdbcTemplate.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"entities",mock(jakarta.persistence.EntityManager.class));
         creator = new User();
         creator.setId(7L);
         creator.setEmail("curator@example.com");
@@ -107,72 +114,11 @@ class CampaignServiceTest {
         when(campaignRepository.lockById(11L)).thenAnswer(call -> Optional.of(campaign()));
     }
 
-    @Test
-    void createCampaignNormalizesParticipantsAndLinksRealUsers() {
-        CreateCampaignRequest request = request(
-                List.of(" Alice@Example.com ", "BOB@example.com")
-        );
-        when(maturityModelRepository.findById(9L)).thenReturn(Optional.of(model));
-        when(campaignRepository.save(any(Campaign.class))).thenAnswer(invocation -> {
-            Campaign campaign = invocation.getArgument(0);
-            campaign.setId(11L);
-            campaign.setCreatedAt(Instant.parse("2026-07-26T10:00:00Z"));
-            return campaign;
-        });
-        AtomicLong participantIds = new AtomicLong(20);
-        when(participantRepository.saveAll(anyList())).thenAnswer(invocation -> {
-            List<CampaignParticipant> participants = invocation.getArgument(0);
-            participants.forEach(participant -> {
-                participant.setId(participantIds.incrementAndGet());
-                participant.setCreatedAt(Instant.parse("2026-07-26T10:00:00Z"));
-            });
-            return participants;
-        });
-
-        CampaignDetailResponse created = service.createCampaign(request, creator);
-
-        assertEquals(11L, created.getId());
-        assertEquals("Quarterly review", created.getName());
-        assertEquals(2, created.getParticipants().size());
-        assertEquals("alice@example.com", created.getParticipants().get(0).getEmail());
-        assertEquals("bob@example.com", created.getParticipants().get(1).getEmail());
-
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<CampaignParticipant>> participantCaptor =
-                ArgumentCaptor.forClass(List.class);
-        verify(participantRepository).saveAll(participantCaptor.capture());
-        List<CampaignParticipant> storedParticipants = participantCaptor.getValue();
-        assertEquals("alice@example.com", storedParticipants.get(0).getUser().getEmail());
-        assertEquals("bob@example.com", storedParticipants.get(1).getUser().getEmail());
-
-        ArgumentCaptor<CampaignInvitationsCreatedEvent> eventCaptor =
-                ArgumentCaptor.forClass(CampaignInvitationsCreatedEvent.class);
-        verify(eventPublisher).publishEvent(eventCaptor.capture());
-        CampaignInvitationsCreatedEvent event = eventCaptor.getValue();
-        assertEquals("Quarterly review", event.campaignName());
-        assertEquals("Security", event.maturityModelName());
-        assertEquals(3, event.maturityModelVersion());
-        assertEquals(2, event.invitations().size());
-        assertEquals("alice@example.com", event.invitations().get(0).email());
-        assertEquals("bob@example.com", event.invitations().get(1).email());
-        assertEquals(11L, event.invitations().get(0).campaignId());
-    }
-
-    @Test
-    void createCampaignRejectsDuplicateEmailsIgnoringCase() {
-        when(maturityModelRepository.findById(9L)).thenReturn(Optional.of(model));
-
-        IllegalOperationException exception = assertThrows(
-                IllegalOperationException.class,
-                () -> service.createCampaign(
-                        request(List.of("person@example.com", " PERSON@example.com ")),
-                        creator
-                )
-        );
-
-        assertEquals("DUPLICATE_PARTICIPANT_EMAIL", exception.getErrorCode());
-        verify(campaignRepository, never()).save(any(Campaign.class));
-        verify(eventPublisher, never()).publishEvent(any());
+    @Test void personalTargetsAreRejectedBeforeAnyCampaignIsSaved() {
+        org.mockito.Mockito.doThrow(new com.master_thesis.maturity_assessment.config.CodedResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"INVALID_CAMPAIGN_TARGETS","Organizations only"))
+            .when(assignmentService).validateTargets(org.mockito.ArgumentMatchers.isNull(),anyList(),org.mockito.ArgumentMatchers.isNull());
+        assertThrows(com.master_thesis.maturity_assessment.config.CodedResponseStatusException.class,()->service.createCampaign(request(List.of("person@example.com")),creator));
+        verify(campaignRepository,never()).save(any());
     }
 
     @Test
@@ -210,7 +156,8 @@ class CampaignServiceTest {
         Campaign campaign = campaign();
         when(campaignRepository.findByCreatedByIdOrderByCreatedAtDesc(7L))
                 .thenReturn(List.of(campaign));
-        when(participantRepository.countByCampaignId(11L)).thenReturn(5L);
+        when(participantRepository.findWithAssessmentByCampaignId(11L)).thenReturn(List.of(evaluatedAssessment(1L,1L,"a",1,"Initial").getCampaignParticipant(),evaluatedAssessment(2L,2L,"b",1,"Initial").getCampaignParticipant(),new CampaignParticipant(),new CampaignParticipant(),new CampaignParticipant()));
+        participantRepository.findWithAssessmentByCampaignId(11L).forEach(p->p.setCampaign(campaign));
         when(participantRepository.countCompletedByCampaignId(
                 11L,
                 List.of(AssessmentStatus.COMPLETED)
@@ -246,7 +193,7 @@ class CampaignServiceTest {
         DimensionResult highPeople = dimensionResult("people", "People", 4.0); highPeople.setAssessment(high);
         when(campaignRepository.findByIdAndCreatedById(11L, 7L)).thenReturn(Optional.of(campaign));
         when(assessmentRepository.findByCampaignIdOrderByCreatedAtDescIdDesc(11L)).thenReturn(List.of(low, high));
-        when(participantRepository.countByCampaignId(11L)).thenReturn(2L);
+        when(participantRepository.findWithAssessmentByCampaignId(11L)).thenReturn(List.of(low.getCampaignParticipant(),high.getCampaignParticipant()));
         when(dimensionResultRepository.findByCampaignIdAndAssessmentStatus(11L, AssessmentStatus.COMPLETED))
                 .thenReturn(List.of(lowPeople, highPeople));
 
@@ -396,9 +343,9 @@ class CampaignServiceTest {
     private void stubResults(Campaign campaign, List<Assessment> assessments, List<DimensionResult> dimensions) {
         when(campaignRepository.findByIdAndCreatedById(11L, 7L)).thenReturn(Optional.of(campaign));
         when(assessmentRepository.findByCampaignIdOrderByCreatedAtDescIdDesc(11L)).thenReturn(assessments);
-        when(participantRepository.countByCampaignId(11L)).thenReturn((long) assessments.size());
-        when(dimensionResultRepository.findByCampaignIdAndAssessmentStatus(11L, AssessmentStatus.COMPLETED))
-                .thenReturn(dimensions);
+        when(participantRepository.findWithAssessmentByCampaignId(11L)).thenReturn(assessments.stream().map(Assessment::getCampaignParticipant).toList());
+        dimensions.forEach(d->{if(d.getAssessment()==null && !assessments.isEmpty())d.setAssessment(assessments.getFirst());});
+        when(dimensionResultRepository.findByCampaignIdAndAssessmentStatus(11L, AssessmentStatus.COMPLETED)).thenReturn(dimensions);
     }
 
     @Test
@@ -412,14 +359,12 @@ class CampaignServiceTest {
                 .thenReturn(Optional.of(campaign));
         when(assessmentRepository.findByCampaignIdOrderByCreatedAtDescIdDesc(11L))
                 .thenReturn(List.of(first, pending, second));
-        when(participantRepository.countByCampaignId(11L)).thenReturn(4L);
+        var waiting=new CampaignParticipant();waiting.setId(99L);
+        when(participantRepository.findWithAssessmentByCampaignId(11L)).thenReturn(List.of(first.getCampaignParticipant(),pending.getCampaignParticipant(),second.getCampaignParticipant(),waiting));
         when(dimensionResultRepository.findByCampaignIdAndAssessmentStatus(
                 11L,
                 AssessmentStatus.COMPLETED
-        )).thenReturn(List.of(
-                dimensionResult("people", "People", 2.0),
-                dimensionResult("people", "People", 4.0)
-        ));
+        )).thenAnswer(call->{var one=dimensionResult("people","People",2);one.setAssessment(first);var two=dimensionResult("people","People",4);two.setAssessment(second);return List.of(one,two);});
 
         CampaignResultsResponse results = service.getCampaignResults(11L, creator);
 
@@ -443,10 +388,10 @@ class CampaignServiceTest {
         Assessment returned = evaluatedAssessment(35L, 25L, "returned@example.com", 1.0, "Initial"); returned.setStatus(AssessmentStatus.CHANGES_REQUESTED);
         when(campaignRepository.findByIdAndCreatedById(11L,7L)).thenReturn(Optional.of(campaign()));
         when(assessmentRepository.findByCampaignIdOrderByCreatedAtDescIdDesc(11L)).thenReturn(List.of(computed,withheld,unavailable,pending,returned));
-        when(participantRepository.countByCampaignId(11L)).thenReturn(5L);
+        when(participantRepository.findWithAssessmentByCampaignId(11L)).thenReturn(List.of(computed,withheld,unavailable,pending,returned).stream().map(Assessment::getCampaignParticipant).toList());
         DimensionResult hidden = dimensionResult("people","People",99.0); hidden.setScoreState("withheld");
         DimensionResult missing = dimensionResult("people","People",0.0); missing.setAverageScore(null);
-        when(dimensionResultRepository.findByCampaignIdAndAssessmentStatus(11L,AssessmentStatus.COMPLETED)).thenReturn(List.of(dimensionResult("people","People",2.0),dimensionResult("people","People",4.0),hidden,missing));
+        when(dimensionResultRepository.findByCampaignIdAndAssessmentStatus(11L,AssessmentStatus.COMPLETED)).thenAnswer(call->{var rows=List.of(dimensionResult("people","People",2.0),dimensionResult("people","People",4.0),hidden,missing);rows.forEach(d->d.setAssessment(computed));return rows;});
         var result=service.getCampaignResults(11L,creator);
         assertEquals(5,result.getRequestedAssignmentCount());assertEquals(4,result.getSubmittedAssessmentCount());assertEquals(1,result.getReturnedAssessmentCount());assertEquals(3,result.getCompletedAssessmentCount());assertEquals(0.6,result.getCompletionRate());
         assertEquals(1,result.getIncludedResultCount());assertEquals(1,result.getWithheldResultCount());assertEquals(1,result.getUnavailableResultCount());assertEquals(3.0,result.getOverallAverage());
@@ -455,66 +400,11 @@ class CampaignServiceTest {
         assertTrue(result.getParticipants().stream().filter(r->!"computed".equals(r.getScoreState())).allMatch(r->r.getOverallScore()==null));
     }
 
-    @Test
-    void deletesCreatorOwnedCampaignWithoutAssessmentHistory() {
-        Campaign campaign = campaign();
-        when(campaignRepository.findByIdAndCreatedById(11L, 7L))
-                .thenReturn(Optional.of(campaign));
-        when(assessmentRepository.existsByCampaignId(11L)).thenReturn(false);
-
-        service.deleteCampaign(11L, creator);
-
-        verify(campaignRepository).delete(campaign);
-    }
-
-    @Test
-    void deleteCampaignIsScopedToTheAuthenticatedCreator() {
-        when(campaignRepository.findByIdAndCreatedById(44L, 7L))
-                .thenReturn(Optional.empty());
-
-        assertThrows(
-                ResourceNotFoundException.class,
-                () -> service.deleteCampaign(44L, creator)
-        );
-        verify(assessmentRepository, never()).existsByCampaignId(44L);
-        verify(campaignRepository, never()).delete(any(Campaign.class));
-    }
-
-    @Test
-    void rejectsDeletingCampaignWithAssessmentHistory() {
-        Campaign campaign = campaign();
-        when(campaignRepository.findByIdAndCreatedById(11L, 7L))
-                .thenReturn(Optional.of(campaign));
+    @Test void campaignsUseReviewedRetentionInsteadOfWholeCampaignDeletion() {
+        when(guard.lock(11L,creator)).thenReturn(campaign());
         when(assessmentRepository.existsByCampaignId(11L)).thenReturn(true);
-
-        IllegalOperationException exception = assertThrows(
-                IllegalOperationException.class,
-                () -> service.deleteCampaign(11L, creator)
-        );
-
-        assertEquals("CAMPAIGN_HAS_ASSESSMENTS", exception.getErrorCode());
-        verify(campaignRepository, never()).delete(any(Campaign.class));
-    }
-
-    @Test
-    void invitationLinkUsesCampaignId() {
-        Campaign campaign = campaign();
-        CampaignParticipant participant = new CampaignParticipant();
-        participant.setId(21L);
-        participant.setCampaign(campaign);
-        participant.setEmail("person@example.com");
-        when(participantRepository.findByIdAndCampaignIdAndCampaignCreatedById(
-                21L,
-                11L,
-                7L
-        )).thenReturn(Optional.of(participant));
-
-        CampaignInvitationResponse invitation =
-                service.reissueInvitation(11L, 21L, creator);
-
-        assertEquals(21L, invitation.getParticipantId());
-        assertEquals(11L, invitation.getCampaignId());
-        verify(participantRepository).save(participant);
+        assertEquals("CAMPAIGN_HAS_ASSESSMENTS",assertThrows(IllegalOperationException.class,()->service.deleteCampaign(11L,creator,0L)).getErrorCode());
+        verify(campaignRepository,never()).delete(any());
     }
 
     private CreateCampaignRequest request(List<String> participantEmails) {
@@ -546,10 +436,10 @@ class CampaignServiceTest {
     ) {
         CampaignParticipant participant = new CampaignParticipant();
         participant.setId(participantId);
-        participant.setEmail(email);
+        participant.setEmail(email);participant.setInvitationStatus(com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus.ACCEPTED);participant.setAcceptedRound(1);
         Assessment assessment = new Assessment();
         assessment.setId(assessmentId);
-        assessment.setCampaignParticipant(participant);
+        assessment.setCampaignParticipant(participant);participant.setAssessment(assessment);
         assessment.setStatus(AssessmentStatus.COMPLETED);
         assessment.setOverallAverage(score);
         assessment.setOverallMaturityLevel(level);

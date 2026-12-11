@@ -94,12 +94,8 @@ export default function CampaignDetailPage() {
     setCopiedParticipantId(null);
     setActionError(null);
     try {
-      const response = await apiClient.post<CampaignInvitationResponse>(
-        `/api/v1/campaigns/${params.id}/participants/${participantId}/invitation`
-      );
-      const invitationUrl = new URL(campaign?.mode === "SHARED_ORGANIZATION" ? "/filipevm/dashboard" : "/filipevm/assessment", window.location.origin);
-      if (campaign?.mode === "SHARED_ORGANIZATION") invitationUrl.searchParams.set("campaignAssignmentId", String(participantId));
-      else { invitationUrl.searchParams.set("campaignId", String(response.data.campaignId)); invitationUrl.searchParams.set("assignmentId", String(participantId)); }
+      const invitationUrl = new URL("/filipevm/dashboard", window.location.origin);
+      invitationUrl.searchParams.set("campaignAssignmentId", String(participantId));
       try {
         await navigator.clipboard.writeText(invitationUrl.toString());
       } catch {
@@ -120,7 +116,7 @@ export default function CampaignDetailPage() {
     setActionError(null);
     try {
       const { exportCampaignResults } = await import("./campaignResultsExportClient");
-      exportCampaignResults(campaign, results, scaleMax);
+      exportCampaignResults(campaign, results, scaleMax, t);
     } catch (exportError) {
       console.error("Failed to export aggregate campaign results:", exportError);
       setActionError("campaignExport");
@@ -163,8 +159,10 @@ export default function CampaignDetailPage() {
   }
 
   const ended = isCampaignExpired(campaign.endsAt);
-  const attentionCount = attentionGroups(campaign.participants, ended).reduce((sum, group) => sum + group.participants.length, 0);
-  const shared = campaign.mode === "SHARED_ORGANIZATION";
+  const attentionCount = campaign.kind === "LEGACY_ARCHIVE" || campaign.finalizedAt ? 0 : attentionGroups(campaign.participants, ended).reduce((sum, group) => sum + group.participants.length, 0);
+  const shared = true;
+  const readOnly = campaign.kind === "LEGACY_ARCHIVE" || Boolean(campaign.finalizedAt);
+  const includedCampaign = { ...campaign, participants: campaign.participants.filter(p => p.included !== false) };
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row [&>aside]:sticky [&>aside]:top-0">
@@ -179,7 +177,7 @@ export default function CampaignDetailPage() {
               <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">{t(ended ? "endedCampaign" : "campaign")}</p>
               <h1 className="break-words text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{campaign.name}</h1>
               <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                {campaign.maturityModelName} v{campaign.maturityModelVersion} · {t(shared ? "teamMode" : "individualMode")}
+                {campaign.maturityModelName} v{campaign.maturityModelVersion} · {t(campaign.kind === "LEGACY_ARCHIVE" ? "individualMode" : "teamMode")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4">
@@ -187,7 +185,7 @@ export default function CampaignDetailPage() {
                 <p className="text-[15px] font-bold text-slate-900">{deadlinePhrase(campaign.endsAt, undefined, t, locale)}</p>
                 <p className="text-sm text-slate-500">{formatDateTime(campaign.endsAt, locale)}</p>
               </div>
-              {!ended && (
+              {!readOnly && (
                 <button type="button" className={primaryButton} onClick={() => setInviteOpen(true)}>
                   <Plus className="h-4 w-4" aria-hidden="true" />{t(shared ? "inviteOrganizations" : "invitePeople")}
                 </button>
@@ -195,6 +193,8 @@ export default function CampaignDetailPage() {
             </div>
           </header>
 
+          {readOnly && <p role="status" className="mt-5 rounded-lg bg-indigo-50 p-4 text-sm text-indigo-900">{t(campaign.kind === "LEGACY_ARCHIVE" ? "archiveNotice" : "finalizedNotice")}</p>}
+          {results.frozenMetrics && <p className="mt-2 text-sm text-slate-600">{t("frozenMetrics")}</p>}
           <nav aria-label={t("sections")} role="tablist" className="mt-7 flex gap-7 overflow-x-auto overflow-y-hidden border-b border-slate-200">
             {TABS.map(tab => {
               const active = tab === activeTab;
@@ -223,15 +223,17 @@ export default function CampaignDetailPage() {
                 <button type="button" onClick={() => setActionError(null)} className="shrink-0 font-semibold hover:text-red-900">{common("dismissNotice")}</button>
               </div>
             )}
-            {activeTab === "overview" ? (
-              <CampaignOverviewTab campaign={campaign} results={results} scaleMax={scaleMax} ended={ended}
+            {activeTab === "overview" && readOnly ? (
+              <CampaignResultsTab campaign={campaign} results={results} model={maturityModel} scaleMax={scaleMax} ended={true} exporting={exportingAggregate} onExport={() => void exportAggregateResults()} />
+            ) : activeTab === "overview" ? (
+              <CampaignOverviewTab campaign={includedCampaign} results={results} scaleMax={scaleMax} ended={ended}
                 issuingParticipantId={issuingParticipantId} copiedParticipantId={copiedParticipantId}
                 onCopyInvitation={participantId => void copyInvitationLink(participantId)}
                 onShowParticipants={showParticipants}
                 onShowStage={(stage: CampaignStage) => showParticipants(stage)}
                 onOpenTab={setActiveTab} />
             ) : activeTab === "participants" ? (
-              <CampaignParticipantsTab campaign={campaign} ended={ended} filter={participantFilter} onFilter={setParticipantFilter}
+              <CampaignParticipantsTab campaign={campaign} onChanged={() => loadCampaign(true)} ended={ended} filter={participantFilter} onFilter={setParticipantFilter}
                 issuingParticipantId={issuingParticipantId} copiedParticipantId={copiedParticipantId}
                 onCopyInvitation={participantId => void copyInvitationLink(participantId)}
                 onShowResults={() => setActiveTab("results")} />

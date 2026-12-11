@@ -1,5 +1,7 @@
 # Campaigns and shared assessments planning overview
 
+> Superseded for active campaign product behavior by [organization platform plan 05](organization-platform-update/05-organization-campaigns.md), implemented in source with V72. Personal targeting, registration claims, old report scope and roster restrictions below are historical. The original implementation/test evidence remains unchanged.
+
 > Current-rule note (11 December 2026): personal creation/ownership, draft reset/conversion and dual save behavior in this historical plan are superseded by [organization workflow plan 02](organization-platform-update/02-assessment-workflow.md). Its recorded historical migration/test evidence is unchanged. Remaining campaign policy work belongs to plan 05.
 
 Status: the organization foundation, standalone shared assessments and campaign

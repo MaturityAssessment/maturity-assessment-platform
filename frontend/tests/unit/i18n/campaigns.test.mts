@@ -9,24 +9,24 @@ import { requestErrorKey } from "../../../src/i18n/requestError.ts";
 
 const messages = (locale: string) => JSON.parse(readFileSync(new URL(`../../../messages/${locale}.json`, import.meta.url), "utf8"));
 const now = Date.parse("2026-12-03T12:00:00Z");
-const draft = { name: "Authored campaign", maturityModelId: "9", mode: "INDIVIDUAL" as const, emails: "bad-address", organizationIds: [], endsAt: "2026-12-20T18:00" };
+const draft = { name: "Authored campaign", maturityModelId: "9", organizationIds: [], endsAt: "2026-12-20T18:00" };
 
 test("durable campaign validation keeps the corrective identifier and request values across languages", () => {
   const result = buildCreateCampaignRequest(draft, now);
   assert.ok("error" in result);
-  assert.deepEqual(result, { error: { key: "campaignEmailInvalid", values: { email: "bad-address" } }, field: "targets" });
+  assert.deepEqual(result, { error: { key: "campaignOrganizationsRequired" }, field: "targets" });
   for (const locale of ["en", "pt-PT"] as const) {
     const t = createTranslator({ locale, messages: messages(locale), namespace: "errors" });
-    assert.match(t(result.error.key, result.error.values), /bad-address/);
-    const valid = buildCreateCampaignRequest({ ...draft, emails: "A@Example.com" }, now);
+    assert.ok(t(result.error.key));
+    const valid = buildCreateCampaignRequest({ ...draft, organizationIds: [20] }, now);
     assert.ok("request" in valid);
     assert.equal(valid.request.maturityModelId, 9);
-    assert.equal(valid.request.mode, "INDIVIDUAL");
-    assert.deepEqual(valid.request.participantEmails, ["a@example.com"]);
-    assert.deepEqual(valid.request.organizationIds, []);
+    assert.equal(valid.request.mode, undefined);
+    assert.equal(valid.request.participantEmails, undefined);
+    assert.deepEqual(valid.request.organizationIds, [20]);
     assert.equal(valid.request.endsAt, new Date(draft.endsAt).toISOString());
   }
-  const limit = buildCreateCampaignRequest({ ...draft, mode: "SHARED_ORGANIZATION", organizationIds: Array.from({ length: 1001 }, (_, i) => i + 1) }, now);
+  const limit = buildCreateCampaignRequest({ ...draft, organizationIds: Array.from({ length: 1001 }, (_, i) => i + 1) }, now);
   assert.ok("error" in limit);
   assert.deepEqual(limit.error, { key: "campaignTargetLimit", values: { limit: 1000 } });
 });

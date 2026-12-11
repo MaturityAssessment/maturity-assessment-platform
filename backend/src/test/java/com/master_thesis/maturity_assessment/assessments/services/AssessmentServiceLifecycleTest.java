@@ -1709,7 +1709,7 @@ class AssessmentServiceLifecycleTest {
         participant.setId(51L);
         participant.setUser(user);
         participant.setEmail("participant@example.com");
-        participant.setCampaign(campaign);
+        participant.setCampaign(campaign);participant.setInvitationStatus(com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus.ACCEPTED);participant.setAcceptedRound(1);
 
         Assessment assessment = draftAssessment();
         assessment.setUser(null);

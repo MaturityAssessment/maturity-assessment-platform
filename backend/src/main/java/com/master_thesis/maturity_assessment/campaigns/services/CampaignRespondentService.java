@@ -39,7 +39,7 @@ public class CampaignRespondentService {
 
     @Transactional
     public CampaignAssessmentSessionResponse openAssessment(Long campaignId, com.master_thesis.maturity_assessment.auth.models.User user) {
-        CampaignParticipant participant = requireActiveParticipant(campaignId, user, false);
+        CampaignParticipant participant = requireActiveParticipant(campaignId, user);
         if (participant.getAssessment() == null) throw new ResourceNotFoundException("Campaign assessment not found");
         AssessmentResponse assessment = assessmentService.getAssessmentById(participant.getAssessment().getId(), user);
         assessment.setEvidence(
@@ -85,14 +85,14 @@ public class CampaignRespondentService {
     @Transactional(readOnly = true)
     public AssessmentAuditService.LogPage logs(
             Long campaignId, com.master_thesis.maturity_assessment.auth.models.User user, int page, Long questionId) {
-        return assessmentService.getCampaignLogs(requireActiveParticipant(campaignId, user, false), page, questionId);
+        return assessmentService.getCampaignLogs(requireActiveParticipant(campaignId, user), page, questionId);
     }
 
     @Transactional(readOnly = true)
     public AssessmentAuditService.LogPage logs(Long campaignId,
             com.master_thesis.maturity_assessment.auth.models.User user, int page,
             String dimensionId, String moduleCode, Long practiceId, Long questionId) {
-        return assessmentService.getCampaignLogs(requireActiveParticipant(campaignId, user, false),
+        return assessmentService.getCampaignLogs(requireActiveParticipant(campaignId, user),
                 page, dimensionId, moduleCode, practiceId, questionId);
     }
 
@@ -100,35 +100,24 @@ public class CampaignRespondentService {
     public AssessmentAuditService.LogPage logs(Long campaignId,
             com.master_thesis.maturity_assessment.auth.models.User user, int page,
             String dimensionId, String moduleCode, Long practiceId, Long questionId, AssessmentAuditService.Category category) {
-        return assessmentService.getCampaignLogs(requireActiveParticipant(campaignId, user, false),
+        return assessmentService.getCampaignLogs(requireActiveParticipant(campaignId, user),
                 page, dimensionId, moduleCode, practiceId, questionId, category);
     }
 
     @Transactional(readOnly = true)
     public Resource downloadEvidence(Long campaignId, com.master_thesis.maturity_assessment.auth.models.User user, Long evidenceId) throws IOException {
-        CampaignParticipant participant = requireActiveParticipant(campaignId, user, false);
+        CampaignParticipant participant = requireActiveParticipant(campaignId, user);
         return evidenceService.downloadEvidence(evidenceId, participant);
     }
 
-    private CampaignParticipant requireActiveParticipant(Long campaignId, com.master_thesis.maturity_assessment.auth.models.User user, boolean lock) {
-        if (lock) identities.invitations();
+    private CampaignParticipant requireActiveParticipant(Long campaignId, com.master_thesis.maturity_assessment.auth.models.User user) {
         if (user == null || !user.hasOrganizationDataAccess() || user.isPasswordChangeRequired() || user.isProfileCompletionRequired()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account setup and approval are required.");
         }
-        if (lock) access.lockCampaignOrganizations(campaignId,user);
-        if (lock) campaigns.lockById(campaignId).orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
-        CampaignParticipant participant = (lock
-                ? participantRepository.findClaimable(campaignId, user.getEmail(), user.getId())
-                : participantRepository.findByCampaignIdAndUserId(campaignId, user.getId()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "This account is not invited to the campaign. Sign in with the invited email address."));
+        CampaignParticipant participant = participantRepository.findByCampaignIdAndUserId(campaignId,user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,"This account has no historical campaign entry."));
         if (participant.isRecipientRejected() || participant.getInvitationStatus() == CampaignInvitationStatus.ACCOUNT_REJECTED)
             throw new ResponseStatusException(HttpStatus.GONE, "Account registration was rejected; this request is permanently closed.");
-        if (lock && participant.getUser() == null) {
-            if (participant.getAcceptorUserIdSnapshot() != null) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"This invitation belongs to another account.");
-            participant.setUser(user);
-            participantRepository.saveAndFlush(participant);
-        }
         if (participant.getRevokedAt() != null) {
             throw new ResponseStatusException(
                     HttpStatus.GONE,
@@ -140,10 +129,6 @@ public class CampaignRespondentService {
                 || participant.getInvitationStatus() == CampaignInvitationStatus.REVOKED)
             throw new ResponseStatusException(HttpStatus.GONE, "This campaign request is no longer active.");
         if (participant.getAssessment() == null) CampaignPolicy.requireStart(participant.getCampaign());
-        if (lock && participant.getInvitationStatus() != CampaignInvitationStatus.ACCEPTED) {
-            participant.setInvitationStatus(CampaignInvitationStatus.ACCEPTED);
-            participant.setResolvedAt(Instant.now());
-        }
         return participant;
     }
 }

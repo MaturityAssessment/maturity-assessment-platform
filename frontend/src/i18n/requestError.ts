@@ -5,6 +5,12 @@ export type RequestErrorKey = keyof Messages["errors"];
 export type RequestIssue = { key: RequestErrorKey; values?: Record<string, string | number> };
 
 const codeMessages: Record<string, RequestErrorKey> = {
+  CAMPAIGN_STALE: "campaignStale",
+  CAMPAIGN_INVITATION_STALE: "campaignInvitationStale",
+  INVALID_CAMPAIGN_REVIEW: "campaignReviewInvalid",
+  CAMPAIGN_NOT_FINALIZED: "campaignNotFinalized",
+  INVALID_CAMPAIGN_TARGETS: "campaignTargetsInvalid",
+  CAMPAIGN_RETENTION_REQUIRED: "campaignDelete",
   DELETION_PREVIEW_STALE: "deletionPreviewStale",
   DELETION_PREVIEW_REQUIRED: "deletionPreviewRequired",
   DELETION_REPLACEMENT_INVALID: "deletionReplacementInvalid",

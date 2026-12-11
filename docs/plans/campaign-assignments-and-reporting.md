@@ -1,5 +1,7 @@
 # Campaign assignments and reporting plan
 
+> Superseded for active campaign product behavior by [organization platform plan 05](organization-platform-update/05-organization-campaigns.md), implemented in source with V72. Personal targeting, registration claims, old report scope and roster restrictions below are historical. The original implementation/test evidence remains unchanged.
+
 Status: implemented under the accepted [execution contract](campaign-assignments-and-reporting-execution.md). Product rules below are agreed through the interview of 22 November 2026. The user accepted the reporting contract, implementation defaults and reuse of the existing organization/shared foundations on 25 November 2026; see the execution contract for requirements, definition of done and verification limits.
 
 Campaigns coordinate fresh assessments against a common model version and deadline. They may span organizations and use either individual or shared organization mode. [Organizations and membership](organizations-and-membership.md) defines account approval and access; [shared assessments](shared-assessments.md) defines organization-admin management, module assignments and practice editing.

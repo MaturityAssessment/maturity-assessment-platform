@@ -444,28 +444,31 @@ in the question configuration.
 
 ### 10. campaigns
 
-Stores a creator-owned invitation campaign pinned to one exact maturity-model
-version. Approved users with active organization access may create campaigns; management remains creator-only.
+Stores an organization campaign or retained legacy archive pinned to one exact maturity-model version. Eligible accounts may create campaigns; management belongs to the current manager, with reviewed succession and immutable original creator attribution.
 
 | Column              | Type         | Constraints           | Description |
 | ------------------- | ------------ | --------------------- | ----------- |
 | id                  | BIGSERIAL    | PRIMARY KEY           | Campaign ID |
 | name                | VARCHAR(150) | NOT NULL, nonblank    | Display name |
 | ends_at             | TIMESTAMPTZ  | NOT NULL              | Exact campaign expiry instant; extensions only |
-| mode                | VARCHAR(24)  | NOT NULL              | INDIVIDUAL or SHARED_ORGANIZATION, fixed at creation |
+| kind                | VARCHAR(24)  | NOT NULL              | ORGANIZATION or LEGACY_ARCHIVE |
+| mode                | VARCHAR(24)  | NOT NULL              | Internal source provenance; new live campaigns use SHARED_ORGANIZATION |
+| management_revision | BIGINT       | NOT NULL, >= 0        | V71 revision fence, advanced for settings and roster mutations |
+| finalized_at        | TIMESTAMPTZ  | Nullable              | Explicit finalization, distinct from deadline |
+| finalizer_user_id_snapshot / finalizer_name_snapshot | BIGINT / TEXT | Nullable until finalized | Historical finalizer identity |
+| frozen_summary      | JSONB        | schemaVersion=1       | Immutable archive/final roster and administrative result snapshot |
 | maturity_model_id   | BIGINT       | FOREIGN KEY, NOT NULL | Exact maturity-model version |
-| created_by_user_id  | BIGINT       | FOREIGN KEY, NOT NULL | Campaign creator account |
+| created_by_user_id  | BIGINT       | FOREIGN KEY, NOT NULL | Current manager; original creator snapshots remain immutable |
 | created_at          | TIMESTAMPTZ  | NOT NULL              | Creation instant |
 | updated_at          | TIMESTAMPTZ  | NOT NULL              | Last update instant |
 
-`ends_at` must be later than `created_at`. Model and creator deletion is
-restricted while the campaign exists.
+`ends_at` must be later than `created_at`. The exact model is retained; reviewed account deletion transfers management before deleting the live manager. V72 replaces V64 configuration guards so final/archive settings and stored summaries are immutable, while manager succession remains permitted. Deadline/profile/roster mutations require the current management revision. Cleanup is never automatic.
 
 ---
 
 ### 11. campaign_participants
 
-Stores individual or organization assignment requests. The historical `CampaignParticipant` entity and participant IDs remain compatible; each row requests exactly one fresh assessment.
+Stores stable organization assignments and raw legacy archive provenance. Each live campaign/organization has at most one assignment and retained assessment. Reinvitation increments the round and restores that same assessment only after a fresh decision; historical legacy rows are never merged.
 
 | Column                | Type         | Constraints           | Description |
 | --------------------- | ------------ | --------------------- | ----------- |
@@ -475,16 +478,22 @@ Stores individual or organization assignment requests. The historical `CampaignP
 | organization_id       | BIGINT       | FOREIGN KEY, nullable | Organization target; mutually exclusive with email |
 | invitation_status     | VARCHAR(16)  | NOT NULL              | PENDING, ACCEPTED, DECLINED, REVOKED, EXPIRED or ACCOUNT_REJECTED |
 | resolved_at           | TIMESTAMPTZ  | Nullable              | Invitation decision instant |
-| user_id               | BIGINT       | FOREIGN KEY, nullable before recipient registration/acceptance | Individual recipient or accepting organization administrator; known individuals bind at issuance, unknown recipients at registration |
+| user_id               | BIGINT       | FOREIGN KEY, nullable | Live acceptor relation, ON DELETE SET NULL; immutable acceptor snapshots survive |
+| included              | BOOLEAN      | NOT NULL, default true | Reporting inclusion; independent of invitation/status/closure |
+| invitation_round / accepted_round | INTEGER | Positive current round / nullable accepted round | Current-round decisions fence restoration |
+| removed_at / removed_by_user_id_snapshot / removed_by_name_snapshot | TIMESTAMPTZ / BIGINT / TEXT | Nullable | Historical removal attribution |
+| historical_organization_id / historical_organization_name | BIGINT / TEXT | Nullable snapshots | Archive attribution from assessed organization or immutable bound account |
+| historical_target_unresolved | BOOLEAN | NOT NULL | Unknown legacy recipient organization; never inferred from later email |
+| cleaned_at | TIMESTAMPTZ | Nullable | Reviewed excluded-work cleanup tombstone |
 | revoked_at            | TIMESTAMPTZ  |                       | Optional invitation revocation |
 | created_at            | TIMESTAMPTZ  | NOT NULL              | Creation instant |
 | updated_at            | TIMESTAMPTZ  | NOT NULL              | Last update instant |
 
-Email is unique case-insensitively within a campaign, but the same address may
-participate in different campaigns. Deleting an unused campaign cascades its
-memberships. `(campaign_id, user_id)` is unique; `user_id` references `users(id)`
-with deletion restricted. V43 removed `invitation_token_hash` and the former
-accountless access model. See the [identity map](docs/campaign-identity-map.md).
+Historical emails remain private source provenance. The unique live organization-target index does not constrain separate legacy entries with null live organization targets. V72 removes the old `(campaign_id,user_id)` acceptor uniqueness; an acceptor is attribution, not target identity. Registration never claims archived email invitations. Frozen identity validation runs before attribution capture (`campaign_00_assignment_identity`), preventing rebinding of unresolved archives.
+
+V72 adds `campaign_participation_history` (immutable assignment/round events and one terminal decision per round), `campaign_review_operations` (actor-bound preview/digest/expiry, UUID replay key and immutable completed outcome), and `campaign_file_cleanup` (committed operation/path, PENDING/FAILED/BLOCKED/COMPLETED state, attempts and retry diagnostics). These journals retain historical numeric IDs without live-user foreign keys. Safe cleanup removes excluded assessment dependencies, retaining target/journals and frozen results; included and archived targets cannot acquire cleanup timestamps.
+
+See the [campaign API](backend/docs/api/reference/campaigns.md), [identity map](docs/campaign-identity-map.md) and [V72 operations handoff](backend/docs/operations/organization-campaigns.md).
 
 ---
 

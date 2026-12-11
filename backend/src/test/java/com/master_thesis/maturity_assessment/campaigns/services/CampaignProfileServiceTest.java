@@ -33,6 +33,7 @@ class CampaignProfileServiceTest {
     @BeforeEach
     void setup() {
         actor.setId(3L);
+        var guard=mock(CampaignMutationGuard.class);when(guard.lock(7L,actor)).thenReturn(campaign);org.springframework.test.util.ReflectionTestUtils.setField(service,"guard",guard);
         campaign.setCreatedBy(actor);
         campaign.setProfileRevision(4);
         when(campaigns.lockById(7L)).thenReturn(Optional.of(campaign));
@@ -46,13 +47,12 @@ class CampaignProfileServiceTest {
         assertEquals(code, response.getBody().getErrorCode());
         assertEquals(4, campaign.getProfileRevision());
         assertNull(campaign.getTargetProfile());
-        verify(access).lockCampaignOrganizations(7L,actor);
         verify(access,never()).lockActor(any());
     }
 
     @Test
     void staleRevisionRequiresRefreshBeforeMutatingDrafts() {
-        assertContract("CAMPAIGN_PROFILE_STALE", () -> service.update(7L, actor, new CampaignProfileService.Update(3, null)));
+        assertContract("CAMPAIGN_PROFILE_STALE", () -> service.update(7L, actor, new CampaignProfileService.Update(3, null,0L)));
         verifyNoInteractions(assessments, entities);
     }
 
@@ -61,7 +61,7 @@ class CampaignProfileServiceTest {
     void submittedAssessmentsLockProfileWithoutChanges(AssessmentStatus status) {
         var assessment = new Assessment(); assessment.setId(12L); assessment.setStatus(status);
         when(assessments.findByCampaignIdOrderByCreatedAtDescIdDesc(7L)).thenReturn(List.of(assessment));
-        assertContract("CAMPAIGN_PROFILE_LOCKED", () -> service.update(7L, actor, new CampaignProfileService.Update(4, null)));
+        assertContract("CAMPAIGN_PROFILE_LOCKED", () -> service.update(7L, actor, new CampaignProfileService.Update(4, null,0L)));
         assertEquals(status, assessment.getStatus());
         verify(assessments).lockIdentity(12L);
         verify(entities).refresh(assessment);

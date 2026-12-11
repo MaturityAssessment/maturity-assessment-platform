@@ -1,6 +1,6 @@
 # Organization platform update execution plans
 
-Prepared on 10 December 2026. Status: plans 01–04 implemented in source; plans 05–06 and coordinated application migration/deployment remain pending.
+Prepared on 10 December 2026. Status: plans 01–05 implemented in source; plan 06 and coordinated application migration/deployment remain pending.
 
 Source baseline: commit `be3b589`, with Flyway migrations through V67. Recheck the affected source and migration head when implementation begins.
 
@@ -82,3 +82,8 @@ Plan 03 supplies V70, revision-checked explicit assignment modes, lease fencing 
 ## Implementation handoff — 04 (11 December 2026)
 
 Plan 04 supplies V71, actor-bound reviewed account deletion, explicit final-active-admin closure/all-account sweep, manager succession with revision/audit storage, identity-bound invitation suppression and transactional import cancellation callbacks. Historical content/files/contributors/recipient identities and accepted included campaign results remain retained. See [04's verified checklist/results](04-account-deletion-and-organization-closure.md#verified-implementation-and-handoff--11-december-2026), [API](../../../backend/docs/api/reference/account-deletion.md) and [operations handoff](../../../backend/docs/operations/account-deletion-and-organization-closure.md). 05 reuses `CampaignManagerTransfer`/management revision and adds actual archive/finalization scopes; 06 implements the cancellation callbacks against its new batch/outbox storage and real import races. No application-database migration or deployment occurred; REL-01–08 remain pending.
+
+
+## Implementation handoff — 05 (11 December 2026)
+
+Plan 05 supplies **V72 `organization_campaign_lifecycle`**, organization-only authoring, retained inclusion/round history, same-ID restoration, common reporting scope, immutable final/legacy summaries and separate reviewed cleanup with durable file work. It reuses 04's management revisions/transfer adapter and 03's saved-contributor projection. See [verified evidence](05-organization-campaigns.md#verified-implementation-and-handoff--11-december-2026), [API](../../../backend/docs/api/reference/campaigns.md) and [operations handoff](../../../backend/docs/operations/organization-campaigns.md). Unknown historical recipients never bind to later registrations. Plan 06 must share identity/closure and delivery contracts; plan 07 must include archive mappings, frozen snapshots and cleanup worker state in its integrated preflight/restore. No application-database migration or deployment occurred; REL-01–08 remain pending.

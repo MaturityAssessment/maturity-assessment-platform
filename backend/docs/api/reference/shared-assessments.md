@@ -176,3 +176,8 @@ change. A replacement account using the old address cannot inherit the grant.
 Pending invitations for rejected registrations close as `ACCOUNT_REJECTED`.
 
 Grant decisions/revocations increment collaboration revision; repeated decisions do not. Submission requires host authority and complete saved content, independently of the administrator’s module assignments.
+
+
+## Organization campaign availability (V72)
+
+Campaign inclusion and current-round acceptance are independent of assessment lifecycle and organization closure. Removed/reacceptance-pending work denies content through every authority (`CAMPAIGN_PARTICIPATION_INACTIVE`); finalized/archive work is read-only. Closed hosts deny ordinary content while accepted included campaign results remain reportable. See the [organization campaign API](campaigns.md) for same-ID restoration, frozen summaries and separate reviewed cleanup. Account creation never claims unbound legacy campaign emails.

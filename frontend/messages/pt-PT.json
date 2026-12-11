@@ -334,7 +334,11 @@
     "deletionReplacementInvalid": "A eliminação não foi concluída. Escolha um substituto elegível para cada campanha.",
     "deletionSelfForbidden": "Não pode eliminar a sua própria conta, incluindo através do encerramento da organização.",
     "deletionClosureRequired": "Confirme o encerramento da organização e a eliminação de todas as contas indicadas.",
-    "deletionPreviewRequired": "Reveja o impacto da eliminação da conta antes de confirmar."
+    "deletionPreviewRequired": "Reveja o impacto da eliminação da conta antes de confirmar.",
+    "campaignStale": "A campanha foi alterada. Atualize e reveja novamente.",
+    "campaignInvitationStale": "Este convite foi alterado. Reveja o pedido atual.",
+    "campaignReviewInvalid": "Reveja todas as avaliações inacabadas antes de confirmar.",
+    "campaignNotFinalized": "Finalize a campanha antes de rever a limpeza."
   },
   "settings": {
     "title": "Definições",
@@ -745,15 +749,15 @@
         "invitationDescription": "Saiba como as campanhas recolhem avaliações e como acompanhar o progresso.",
         "overview": {
           "title": "Campanhas que coordena",
-          "description": "Use campanhas para solicitar avaliações a pessoas ou organizações e acompanhar o progresso. Os convites que recebe são tratados no Início."
+          "description": "Convide organizações, acompanhe os resultados incluídos e reveja a finalização. O trabalho removido é preservado até uma limpeza revista em separado. Os convites recebidos são tratados no Início."
         },
         "empty": {
           "title": "Decida o que pretende recolher",
-          "description": "Uma campanha solicita avaliações com um modelo de maturidade. Crie uma quando precisar de respostas de pessoas ou organizações e acompanhe o progresso aqui. Os convites que recebe aparecem no Início."
+          "description": "Uma campanha solicita avaliações de organizações com um modelo de maturidade. Crie uma para recolher resultados de organizações. Os convites recebidos são tratados no Início."
         },
         "create": {
           "title": "Escolha os destinatários e o modelo",
-          "description": "Nova campanha permite escolher um modelo, participação individual ou por organização, destinatários e um prazo. A criação da campanha envia convites a esses destinatários. Depois, pode convidar mais participantes na campanha."
+          "description": "Escolha uma versão ativa do modelo, organizações, um prazo e um perfil de referência opcional. Os administradores atuais das organizações decidem a participação. Adicione ou volte a convidar organizações até à finalização."
         },
         "unavailable": {
           "title": "É necessário um modelo ativo",
@@ -769,7 +773,7 @@
         },
         "open": {
           "title": "Abra uma campanha para agir",
-          "description": "Abrir mostra a visão geral, os participantes, os resultados e as definições. Use esta opção para convidar mais participantes e acompanhar os pedidos."
+          "description": "Abra a campanha para gerir organizações incluídas e removidas, acompanhar resultados e rever a finalização. A limpeza de trabalho excluído é uma ação revista em separado após a finalização. Os arquivos históricos são só de leitura."
         }
       },
       "models": {
@@ -2456,7 +2460,7 @@
     "deadline": "Prazo",
     "progress": "Progresso",
     "teamMode": "Uma avaliação em equipa por organização",
-    "individualMode": "Uma avaliação por pessoa",
+    "individualMode": "Entradas históricas de organizações",
     "modelVersion": "{name} · versão {version, number}",
     "returnedCount": "{count, plural, one {# devolvida para alterações} other {# devolvidas para alterações}}",
     "completionShared": "{completed, number} de {total, number} organizações concluíram{working, plural, =0 {} one { · # a responder} other { · # a responder}}",
@@ -2483,7 +2487,7 @@
     "endsTomorrow": "Termina amanhã",
     "endsInDays": "Termina dentro de {days, plural, one {# dia} other {# dias}}",
     "createTitle": "Peça a outros que se avaliem",
-    "createHelp": "Todos respondem ao mesmo modelo dentro do mesmo prazo. Pode ver o progresso e as pontuações finais; as respostas são privadas.",
+    "createHelp": "Convide organizações a contribuir com uma avaliação partilhada para esta campanha.",
     "nameModel": "Nome e modelo",
     "name": "Nome da campanha",
     "namePlaceholder": "Preparação cibernética 2027",
@@ -2731,7 +2735,51 @@
     "resultsBelowTarget": "abaixo do objetivo",
     "resultsWithheld": "Não divulgada",
     "resultsUnavailable": "Não disponível",
-    "organizationClosed": "Organização encerrada"
+    "organizationClosed": "Organização encerrada",
+    "includedOrganizations": "Organizações incluídas",
+    "removedOrganizations": "Organizações removidas",
+    "removeOrganization": "Remover organização",
+    "reinviteOrganization": "Voltar a convidar organização",
+    "removalHelp": "A remoção suspende todo o acesso e exclui a organização dos relatórios. A avaliação guardada é preservada.",
+    "restorationHelp": "É necessária uma nova decisão de um administrador da organização. A aceitação restaura a mesma avaliação e estado. A edição de rascunhos após o prazo exige uma prorrogação.",
+    "cleanedWork": "O trabalho excluído foi eliminado após revisão. O destino histórico permanece.",
+    "archiveNotice": "Arquivo histórico · entradas separadas por organização e resultados fixados. A participação e edição estão encerradas.",
+    "finalizedNotice": "Finalizada · as organizações e os resultados estão fixados. A edição das avaliações e alterações à campanha estão encerradas.",
+    "frozenMetrics": "As métricas de colaboradores foram registadas quando este relatório foi fixado.",
+    "historicalEntry": "Entrada histórica n.º {id}",
+    "unresolvedHistoricalTarget": "Entrada histórica n.º {id} · organização por identificar",
+    "finalizationTitle": "Finalizar campanha",
+    "cleanupTitle": "Limpeza de trabalho excluído",
+    "reviewFinalization": "Rever finalização",
+    "reviewCleanup": "Rever trabalho excluído",
+    "finalizationHelp": "Reveja cada organização incluída e escolha uma classificação para as avaliações inacabadas. A confirmação fixa permanentemente as organizações, o trabalho guardado e os resultados.",
+    "cleanupHelp": "Reveja as avaliações excluídas em separado. Os resultados incluídos, arquivos, revisões pendentes e ficheiros referenciados são preservados. O trabalho elegível é eliminado; a remoção dos ficheiros é agendada após a confirmação.",
+    "confirmFinalization": "Confirmar finalização",
+    "confirmCleanup": "Confirmar limpeza",
+    "reviewCompleted": "A operação revista foi concluída.",
+    "reviewDisposition": "Classificação final",
+    "chooseDisposition": "Escolher classificação",
+    "dispositionIncomplete": "Incompleta",
+    "dispositionUnavailable": "Indisponível",
+    "cleanupFiles": "{count, plural, one {# ficheiro} other {# ficheiros}}",
+    "cleanupBlocked": "Preservada · bloqueada",
+    "cleanupEligible": "Elegível para eliminação",
+    "cleanupNoWork": "Sem avaliação guardada",
+    "cleanupUnresolved": "Uma revisão pendente exige a preservação deste trabalho.",
+    "cleanupRetainedReference": "Uma referência preservada exige a manutenção deste trabalho.",
+    "noCleanupCandidates": "Não existe trabalho excluído elegível para limpeza.",
+    "lifecycleDRAFT": "Rascunho",
+    "lifecyclePENDING_REVIEW": "A aguardar avaliação",
+    "lifecycleCHANGES_REQUESTED": "Correções solicitadas",
+    "lifecycleCOMPLETED": "Concluída",
+    "campaignKind": "Tipo de campanha",
+    "organizationCampaign": "Campanha de organizações",
+    "legacyArchive": "Arquivo histórico",
+    "historicalContributors": "Colaboradores históricos com alterações guardadas",
+    "metricTiming": "Momento das métricas de colaboradores",
+    "metricsCurrent": "Atual",
+    "metricsRecorded": "Registado na finalização ou arquivo",
+    "retainedSettings": "Definições registadas da campanha"
   },
   "editor": {
     "createTitle": "Criar modelo de maturidade",

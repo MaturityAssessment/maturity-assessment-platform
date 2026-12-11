@@ -15,7 +15,8 @@ export const SLOW_ACCEPTANCE_DAYS = 7;
 const CLOSED_STATUSES = new Set(["DECLINED", "REVOKED", "ACCOUNT_REJECTED"]);
 
 export function participantStage(participant: CampaignParticipant): CampaignStage {
-  if (participant.recipientRejected || CLOSED_STATUSES.has(participant.invitationStatus ?? "")) return "closed";
+  if (participant.included === false || participant.recipientRejected || CLOSED_STATUSES.has(participant.invitationStatus ?? "")) return "closed";
+  if ((participant.invitationRound ?? 1) > 1 && (participant.invitationStatus !== "ACCEPTED" || participant.acceptedRound !== participant.invitationRound)) return "waiting";
   switch (participant.assessmentStatus) {
     case "COMPLETED": return "completed";
     case "PENDING_REVIEW": return "review";
@@ -39,7 +40,7 @@ export function stageLabel(stage: CampaignStage, mode: CampaignMode, ended: bool
 
 export function countStages(participants: CampaignParticipant[]): Record<CampaignStage, number> {
   const counts = Object.fromEntries(CAMPAIGN_STAGES.map(stage => [stage, 0])) as Record<CampaignStage, number>;
-  participants.forEach(participant => { counts[participantStage(participant)] += 1; });
+  participants.filter(p => p.included !== false).forEach(participant => { counts[participantStage(participant)] += 1; });
   return counts;
 }
 
@@ -74,6 +75,7 @@ export interface AttentionGroup { reason: AttentionReason; participants: Campaig
 
 /** Requests the creator may want to follow up, grouped by reason; empty groups are left out. */
 export function attentionGroups(participants: CampaignParticipant[], ended: boolean, now = Date.now()): AttentionGroup[] {
+  participants = participants.filter(p => p.included !== false);
   const groups: AttentionGroup[] = [
     { reason: "slow-acceptance", participants: ended ? [] : participants.filter(participant =>
       participantStage(participant) === "waiting" && participant.invitationStatus === "PENDING"

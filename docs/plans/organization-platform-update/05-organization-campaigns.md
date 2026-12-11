@@ -1,6 +1,6 @@
 # Organization campaign lifecycle and retained work
 
-Status: ready for implementation after [01](01-data-ownership-and-access.md), integrating [02](02-assessment-workflow.md) and [03](03-module-collaboration.md). Covers roadmap P5 and the manager-transfer adapter consumed by [04](04-account-deletion-and-organization-closure.md).
+Status: implemented in source and verified on 11 December 2026; deployment/application migration remain separate. Prerequisites: [01](01-data-ownership-and-access.md), integrating [02](02-assessment-workflow.md) and [03](03-module-collaboration.md). Covers roadmap P5 and the manager-transfer adapter consumed by [04](04-account-deletion-and-organization-closure.md).
 
 ## Result
 
@@ -90,13 +90,13 @@ The archive flag must take effect before setting all assessment engine flags to 
 
 ## Ordered work packages and source
 
-- [ ] **CAM-01 Storage/scope and transfer adapter.** Add management/participation fields, decision history, common availability/report scope, safe manager transfer and DTO fixtures.
-- [ ] **CAM-02 Roster/acceptance services.** Organization-only validation, remove/reinvite rounds, exact restoration, current acceptance decisions and after-deadline behavior.
-- [ ] **CAM-03 Authorization integration.** Apply availability to every content/lease/evidence/evaluation/export route, including accepted external grants and campaign respondent adapters.
-- [ ] **CAM-04 Reports.** Replace every count/result/dimension/export input with common scope and 03 contributor reader.
-- [ ] **CAM-05 Finalization/cleanup.** Preview/digest/dispositions, immutable summaries, all-write freeze and reviewed cleanup/outbox operations.
-- [ ] **CAM-06 Legacy archives.** Capture attribution/result fixtures, migrate without merging, implement read-only APIs and UI.
-- [ ] **CAM-07 Pages and regression evidence.** Implement the states below; supply E2/C1 migrations and rehearsal expectations to 07.
+- [x] **CAM-01 Storage/scope and transfer adapter.** Add management/participation fields, decision history, common availability/report scope, safe manager transfer and DTO fixtures.
+- [x] **CAM-02 Roster/acceptance services.** Organization-only validation, remove/reinvite rounds, exact restoration, current acceptance decisions and after-deadline behavior.
+- [x] **CAM-03 Authorization integration.** Apply availability to every content/lease/evidence/evaluation/export route, including accepted external grants and campaign respondent adapters.
+- [x] **CAM-04 Reports.** Replace every count/result/dimension/export input with common scope and 03 contributor reader.
+- [x] **CAM-05 Finalization/cleanup.** Preview/digest/dispositions, immutable summaries, all-write freeze and reviewed cleanup/outbox operations.
+- [x] **CAM-06 Legacy archives.** Capture attribution/result fixtures, migrate without merging, implement read-only APIs and UI.
+- [x] **CAM-07 Pages and regression evidence.** Implement the states below; supply E2/C1 migrations and rehearsal expectations to 07.
 
 Existing sources: [CampaignService](../../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignService.java), [CampaignAssignmentService](../../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignAssignmentService.java), [CampaignPolicy](../../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignPolicy.java), campaign participant/repository/DTOs, dimension repository, campaign response controller/service, `campaignForm.ts`, `campaignStages.ts` and [campaign detail tabs](../../../frontend/src/app/campaigns/[id]/page.tsx).
 
@@ -118,3 +118,43 @@ Complete when the same inclusion/availability rules govern every path, final/leg
 ## Plan 04 prerequisite handoff (11 December 2026)
 
 04 supplies the small `CampaignManagerTransfer` adapter and V71 `campaigns.management_revision`/manager audit storage before the full campaign workstream. Reuse these fields/triggers and adapter; do not allocate another management-revision column or overwrite `original_creator_*` attribution. Succession includes every managed campaign irrespective of mode/deadline; extend verification to finalized/archive storage once introduced here. `CampaignResultsResponse.ParticipantResult.organizationClosed` labels retained included organization results. Closure does not change accepted campaign inclusion. CAM-01 remains unchecked because participation/history/report-scope and other campaign storage are still pending. See the [deletion handoff](../../../backend/docs/operations/account-deletion-and-organization-closure.md).
+
+
+## Verified implementation and handoff — 11 December 2026
+
+Prerequisites were checked against source revision `298fbe8`: plans 01–04 and V68–V71 were present. The existing ownership/availability boundary, canonical creation/practice engine, collaboration projection and manager-transfer adapter were reused. V72 was the next free migration version. The roadmap/product rules remain unchanged. A prerequisite unit fixture using the obsolete `AdminController` constructor argument was corrected.
+
+**CAM-01–07 are verified implementation work, not release approval.** Source includes organization-only target validation; management revisions/current invitation rounds; stable removal/restoration; availability through every canonical/compatibility content boundary; common result/dimension/count/export scope; saved-contributor metrics; reviewed finalization and separate cleanup; immutable archives; English/Portuguese forms, roster cards, request context, settings, tours and export labels. No new assessment lifecycle status, account transfer or individual campaign-targeting writer was introduced.
+
+### Backend and SQL evidence
+
+Executed the selected integrated suite with organization/shared/campaign migration and password/identity databases configured:
+
+```sh
+./mvnw -q '-Dtest=*Test,!MaturityAssessmentApplicationTests,!CampaignPersistenceIntegrationTest,!MaturityModelActivationPersistenceIntegrationTest' test
+```
+
+**772 selected: 737 passed, 35 skipped, zero failures/errors.** This includes **13** `OrganizationCampaignIntegrationTest` cases and **2** `OrganizationCampaignMigrationTest` cases. Final focused archive/SQL/lifecycle checks passed **15/15** after frozen-identity validation was moved ahead of attribution capture; respondent/security/service rechecks passed **24/24** after removing dead personal claim logic and retaining non-mutating organization link copying. Existing shared/organization integration fixtures seed historical archives directly rather than invoking removed personal creation APIs. A final **34/34** reporting/profile/lifecycle selection verifies the shared saved-contributor reader and adds a fourteenth campaign integration case: later campaign profile changes cannot rewrite excluded retained work before restoration.
+
+Disposable PostgreSQL 18 used `/tmp/organization-campaigns-pg`, localhost port 55477, and separate `campaigns_migration`, `campaigns_integration` and `campaigns_password` databases. Environment contracts were `ORGANIZATIONS_TEST_DB_URL`/`ORGANIZATIONS_TEST_DB_USER`, `SHARED_TEST_DB_URL`/`SHARED_TEST_DB_USER`, `SHARED_MIGRATION_DB_URL` and `PASSWORD_TEST_DB_URL`/`PASSWORD_TEST_DB_USER`. No application database was used. The disposable PostgreSQL server was stopped after verification. V72 was rehearsed on representative populated V67 → V68 → V69 → V70 → V71 fixtures and empty supported expansion, including transaction rollback/retry.
+
+Verified retained ID/content/evidence/audit digests and lifecycle; separate same-organization legacy entries; unresolved unclaimed targets; stored raw/normalized dimension/profile comparisons; archive manager/acceptor deletion safety; immutable snapshots and rejected rebinding. PostgreSQL 18 exposed a cached row-descriptor error when a forbidden archive binding reached generic attribution capture in a same-transaction expansion fixture. The new archive identity guard now rejects it first with the required constraint error, and the complete fixtures pass.
+
+Real transactions and bearer HTTP checks cover double acceptance; stale rounds; same-ID/content/profile/assignment retention; old-lease fencing; removed/external/reviewer/log denial; late retained acceptance versus new-work extension; closed included results; computed/withheld/unavailable/returned/pending/removed/readded/declined scope agreement; save/removal and finalization/save/reviewer/roster races; actor/revision/digest/disposition checks; final manager succession; separate cleanup tombstones; shared file/unknown-reference blockers; after-commit file work and failure retry without altering final results. Included and unrelated assessments remain intact.
+
+The **35 opt-in skips** are `AssessmentAuditIntegrationTest` (9), `MaturityModelExcelPersistenceIntegrationTest` (2), `BranchingPersistenceIntegrationTest` (3), `ElementIdentityMigrationTest` (1), `NamedEvidenceRequirementsMigrationTest` (1), `EvidenceQuestionReferencesIntegrationTest` (6), `TargetProfilesPersistenceIntegrationTest` (4), `EvidenceQuestionReferencesMigrationTest` (1), `GatingPersistenceIntegrationTest` (1), `PracticeEvidenceMigrationTest` (6), `EvidenceLifecycleMigrationTest` (1). Their separate environment contracts were not configured. Three older suites tied to default application-schema configuration were explicitly excluded: `MaturityAssessmentApplicationTests` (1), `CampaignPersistenceIntegrationTest` (18), `MaturityModelActivationPersistenceIntegrationTest` (2).
+
+### Frontend evidence
+
+`yarn check:messages`, `yarn typecheck`, `yarn test` (**683 cases**, zero failures/skips), and production `yarn build` passed. The integrated browser selection passed **36 Chromium journeys** across assessment workspace, organization creation, collaboration, deletion, restricted browsing and campaigns. Four campaign journeys were rerun after final form/read-only-settings refinements: desktop and 375px remove → reinvite → current-round accept → same-ID restoration → reviewed finalization, plus English and Portuguese read-only archives retaining distinct historical rows. Tests exercise actual page navigation/components with stateful API fixtures; separate backend HTTP/service tests use real PostgreSQL. They do not substitute for plan 07's deployed full-stack smoke gate.
+
+The mobile finalized-settings view was inspected from `/tmp/organization-campaign-finalized-mobile.png`; frozen settings show recorded values, with cleanup as a separate review. Browser checks cover no active archive controls, explicit unfinished dispositions, stable operation keys, retained-work explanation and no page-level horizontal overflow. Existing modal focus/keyboard behavior is reused. No separate Storybook bundle or unrelated model-editor browser suite was run.
+
+### Migration versions, remaining gaps and next-plan handoff
+
+- **V72 `organization_campaign_lifecycle`** is 05's E2/campaign C1 portion; historical migrations V1–V71 were not edited. It archives/snapshots before campaign engine conversion, fences leases, replaces V64 validation and preserves raw legacy source IDs without merging. V71 remains the owner of manager revisions/journals.
+- No plan 05 feature gap remains from these checks. Full historical fresh-schema Flyway validation, production preflight/content/file inventory, paired database/file backup-and-restore, real deployed full-stack smoke and maintenance-window rollout remain **plan 07** gates. They were not run here. REL-01–08 remain unchecked. Source readiness is distinct from deployment or application-database migration.
+- **Plan 06:** use current organization/account authority, the existing identity barrier and closure cancellation callbacks. Do not revive campaign email claiming or dispatch unapproved credentials. New account IDs cannot inherit archived targets or old contribution/access identities. V73 is the next candidate only after rechecking the migration head; it is not reserved.
+- **Plan 07:** include V72, exported `historical_*`/frozen roster/source-ID mappings, finalization/disposition operations, cleanup queue states and both campaign worker shutdowns in cutover/recovery. Run the remaining combined import/closure/delivery races and actual release smoke. Cleanup remains a later explicitly reviewed operation; never run it during migration or deadline maintenance.
+
+See the [current API](../../../backend/docs/api/reference/campaigns.md), [workflow](../../../backend/docs/api/workflows/campaigns.md) and [operations handoff](../../../backend/docs/operations/organization-campaigns.md).

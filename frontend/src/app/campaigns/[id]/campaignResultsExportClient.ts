@@ -1,12 +1,14 @@
 "use client";
 
 import * as XLSX from "xlsx";
+import type { CampaignTranslator } from "../campaignStages";
 import type { CampaignDetail, CampaignResults } from "@/api/types";
 
 export function exportCampaignResults(
   campaign: CampaignDetail,
   results: CampaignResults,
-  scaleMax: number
+  scaleMax: number,
+  t?: CampaignTranslator
 ) {
   const workbook = XLSX.utils.book_new();
   workbook.Props = {
@@ -22,7 +24,9 @@ export function exportCampaignResults(
     ["Maturity model", campaign.maturityModelName],
     ["Model version", campaign.maturityModelVersion],
     ["Requested assignments", results.requestedAssignmentCount],
-    ["Mode", campaign.mode],
+    [t?.("campaignKind") ?? "Campaign kind", campaign.kind === "LEGACY_ARCHIVE" ? t?.("legacyArchive") ?? "Legacy archive" : t?.("organizationCampaign") ?? "Organization campaign"],
+    [t?.("metricTiming") ?? "Contributor metric timing", results.frozenMetrics ? t?.("metricsRecorded") ?? "Recorded at finalization or archive" : t?.("metricsCurrent") ?? "Current"],
+    [t?.("historicalContributors") ?? "Historical saved contributors", results.historicalContributorCount ?? 0],
     ["Participating organizations", results.participatingOrganizationCount],
     ["Invited people", results.invitedPeopleCount],
     ["Active collaborators", results.activeCollaboratorCount],
@@ -39,7 +43,7 @@ export function exportCampaignResults(
   summary["!cols"] = [{ wch: 28 }, { wch: 65 }];
   XLSX.utils.book_append_sheet(workbook, summary, "Summary");
 
-  const requests = XLSX.utils.json_to_sheet((campaign.participants ?? []).map((request) => ({
+  const requests = XLSX.utils.json_to_sheet((campaign.participants ?? []).filter(p => p.included !== false).map((request) => ({
     "Assignment ID": request.id,
     "Assignment target": request.recipientRejected ? "Rejected account" : request.displayName || request.organizationName || request.email,
     "Invitation": request.recipientRejected ? "Account rejected — invitation cannot be accepted" : request.invitationStatus,

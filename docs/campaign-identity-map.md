@@ -3,6 +3,12 @@
 Updated against repository source on 2026-11-28. This is a source audit, not a
 verification that any particular deployed database has applied its migrations.
 
+## Organization platform update — 11 December 2026
+
+V72 and [plan 05](plans/organization-platform-update/05-organization-campaigns.md) supersede the active personal-target/claim behavior described in the historical audit below. New campaigns target organizations only. Stable assignments retain inclusion, invitation rounds and the exact assessment through removal/reacceptance. Legacy individual rows become read-only organization-attributed archives; unclaimed recipients remain unresolved and never attach to later accounts. Managers can be replaced during reviewed deletion without changing original creator attribution or frozen summaries. See the [current API](../backend/docs/api/reference/campaigns.md) and [operations handoff](../backend/docs/operations/organization-campaigns.md).
+
+The remaining sections preserve the earlier identity audit and are historical where they describe personal authoring/registration claims.
+
 ## Current account model
 
 All authenticated people are organization-bound `User` accounts. `UserRole` contains

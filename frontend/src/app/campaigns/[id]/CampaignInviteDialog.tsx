@@ -7,7 +7,6 @@ import { requestErrorKey, type RequestIssue } from "@/i18n/requestError";
 import type { CampaignDetail, CampaignParticipant } from "@/api/types";
 import { Modal } from "@/components/ui/modal";
 import { primaryButton } from "@/app/organization/components/OrganizationShell";
-import { parseParticipantEmails } from "../campaignForm";
 import { targetName } from "../campaignStages";
 import { deadlinePhrase, formatDay } from "./campaignFormat";
 
@@ -19,11 +18,10 @@ export default function CampaignInviteDialog({ open, campaign, onClose, onSent }
   const common = useTranslations("common");
   const errorText = useTranslations("errors");
   const locale = useLocale();
-  const shared = campaign.mode === "SHARED_ORGANIZATION";
+  const shared = true;
   const [organizations, setOrganizations] = useState<{ id: number; name: string }[]>([]);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
-  const [emails, setEmails] = useState("");
   const [preview, setPreview] = useState<CampaignParticipant[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<RequestIssue | null>(null);
@@ -38,22 +36,18 @@ export default function CampaignInviteDialog({ open, campaign, onClose, onSent }
       .finally(() => setLoadingOrganizations(false));
   }, [open, shared]);
 
-  const existing = useMemo(() => new Map(campaign.participants.filter(item => item.organizationId != null).map(item => [item.organizationId!, item])), [campaign.participants]);
+  const existing = useMemo(() => new Map(campaign.participants.filter(item => item.organizationId != null && item.included !== false).map(item => [item.organizationId!, item])), [campaign.participants]);
   const visible = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
     return organizations.filter(organization => !normalized || organization.name.toLocaleLowerCase().includes(normalized))
       .sort((left, right) => Number(existing.has(left.id)) - Number(existing.has(right.id)) || left.name.localeCompare(right.name));
   }, [existing, organizations, query]);
 
-  const reset = () => { setQuery(""); setSelected([]); setEmails(""); setPreview(null); setError(null); };
+  const reset = () => { setQuery(""); setSelected([]); setPreview(null); setError(null); };
   const close = () => { if (busy) return; reset(); onClose(); };
   const submit = async () => {
-    const parsed = parseParticipantEmails(shared ? "" : emails);
-    if (parsed.invalidEmails.length) { setError({ key: "campaignEmailInvalid", values: { email: parsed.invalidEmails[0] } }); return; }
-    const body = { participantEmails: shared ? [] : parsed.emails, organizationIds: shared ? selected : [] };
-    if (body.organizationIds.length + body.participantEmails.length === 0) {
-      setError({ key: shared ? "campaignOrganizationsRequired" : "campaignEmailsRequired" }); return;
-    }
+    const body = { organizationIds: selected, revision: campaign.managementRevision };
+    if (!selected.length) { setError({ key: "campaignOrganizationsRequired" }); return; }
     setBusy(true); setError(null);
     try {
       if (!preview) {
@@ -94,7 +88,7 @@ export default function CampaignInviteDialog({ open, campaign, onClose, onSent }
               </>
             )}
           </div>
-        ) : shared ? (
+        ) : (
           <>
             <label className="block text-sm font-semibold text-slate-800">{t("findOrganizations")}
               <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t("typeName")}
@@ -118,12 +112,6 @@ export default function CampaignInviteDialog({ open, campaign, onClose, onSent }
             </fieldset>
             <p className="text-sm text-slate-500">{t("selected", { count: selected.length })}</p>
           </>
-        ) : (
-          <label className="block text-sm font-semibold text-slate-800">{t("emailAddresses")}
-            <textarea rows={5} value={emails} onChange={event => setEmails(event.target.value)} placeholder={t("emailsHelp")}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 p-3 text-sm font-normal focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
-            <span className="mt-1 block text-[13px] font-normal text-slate-500">{t("registerFirst")}</span>
-          </label>
         )}
         {error && <p role="alert" className="text-sm text-red-700">{errorText(error.key, error.values)}</p>}
       </div>
