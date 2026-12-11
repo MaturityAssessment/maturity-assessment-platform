@@ -33,6 +33,11 @@ public class AssessmentAccess {
             || grants.existsByAssessmentIdAndStatusAndOrganizationId(assessment.getId(), CollaborationGrant.Status.ACCEPTED, user.getOrganization().getId());
     }
     public void requireWritable(Assessment assessment) { availability.requireWritable(assessment); }
+    public boolean canEditModule(Assessment assessment, User user, Long moduleId) {
+        return canRead(assessment, user) && availability.writable(assessment)
+            && com.master_thesis.maturity_assessment.campaigns.services.CampaignPolicy.editable(assessment)
+            && (!assessment.isModuleAssignmentsEnabled() || assignments.existsByAssessmentIdAndModuleIdAndUserId(assessment.getId(), moduleId, user.getId()));
+    }
 
     public boolean manages(Assessment assessment, User user) {
         return canRead(assessment, user) && user.isOrganizationAdministrator()
@@ -74,10 +79,14 @@ public class AssessmentAccess {
      * Native FOR SHARE is deliberate: Hibernate lock names are not lock evidence.
      */
     public Assessment lockForMutation(Long id, User actor) {
+        return lockForMutation(id, actor, java.util.List.of());
+    }
+    public Assessment lockForMutation(Long id, User actor, java.util.Collection<Long> additionalOrganizations) {
         identities.invitations();
         Assessment observed = entities.find(Assessment.class, id);
         if (observed == null) throw new com.master_thesis.maturity_assessment.config.ResourceNotFoundException("Assessment not found");
         java.util.SortedSet<Long> organizationIds = new java.util.TreeSet<>();
+        organizationIds.addAll(additionalOrganizations);
         organizationIds.add(organizationId(observed));
         if (actor != null && actor.getOrganization() != null) organizationIds.add(actor.getOrganization().getId());
         for (Long organizationId : organizationIds)

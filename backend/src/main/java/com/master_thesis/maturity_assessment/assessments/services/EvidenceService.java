@@ -269,6 +269,9 @@ public class EvidenceService {
 
         for (Evidence evidence : existing) {
             if (!retainedIds.contains(evidence.getId())) {
+                // The aggregate may have been loaded for prerequisite validation.
+                // Keep it in sync so CascadeType.ALL cannot re-persist this row.
+                if (assessment.getEvidence() != null) assessment.getEvidence().removeIf(item -> evidence.getId().equals(item.getId()));
                 evidenceRepository.delete(evidence);
                 if (effectiveType(evidence) == EvidenceType.FILE) scheduleDeleteAfterCommit(evidence.getFilePath());
             }

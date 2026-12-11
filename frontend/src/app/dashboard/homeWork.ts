@@ -65,6 +65,7 @@ export type HomeModule = {
   total: number;
   state: HomeModuleState;
   assignees: CollaborationPerson[];
+  contributors?: CollaborationPerson[];
   /** The person answers this module: assigned to it, or the assessment is their own. */
   mine: boolean;
 };
@@ -137,7 +138,10 @@ export function buildWorkDetail(
   const modules: HomeModule[] = [...byModule.values()].map(moduleSteps => {
     const current = moduleSteps[0].module;
     const id = current.id ?? 0;
-    const assignees = shared ? collaboration?.assignments.find(item => item.moduleId === id)?.people ?? [] : [];
+    const assignees = assessment.moduleAssignmentsEnabled ? collaboration?.assignments.find(item => item.moduleId === id)?.people ?? [] : [];
+    const contributors = collaboration?.contributors?.find(item => item.moduleId === id)?.people.map(person => ({
+      id: person.userId, name: person.name, organizationName: person.organizationName, email: "",
+    })) ?? [];
     const mine = canEditModule(assessment,id);
     const done = moduleSteps.filter(step => answered.has(step.key)).length;
     if (!next && mine) {
@@ -155,7 +159,7 @@ export function buildWorkDetail(
     return {
       id, name: current.name, answered: done, total: moduleSteps.length,
       state: moduleState(done, moduleSteps.length, assessment.moduleAssignmentsEnabled === true && collaboration !== null && assignees.length === 0),
-      assignees, mine,
+      assignees, contributors, mine,
     };
   });
 

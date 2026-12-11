@@ -1,6 +1,6 @@
 import type { AssessmentResponse, UserDTO } from "@/api/types";
 import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
-import type { CollaborationPerson, CollaborationState } from "./sharedAssessments";
+import type { CollaborationPerson, CollaborationState, ModuleContributor } from "./sharedAssessments";
 
 export type TeamModule = {
   moduleId: number;
@@ -10,6 +10,8 @@ export type TeamModule = {
   assignees: CollaborationPerson[];
   /** Assigned people who lost reading access; saving the module's assignees drops them. */
   inactiveAssignees: CollaborationPerson[];
+  contributors: ModuleContributor[];
+  historicalAttributionIncomplete: boolean;
   answeredPractices: number;
   totalPractices: number;
   /** Name of someone editing one of this module's practices right now. */
@@ -27,15 +29,26 @@ export function buildTeamModules(modules: ModuleInput[], state: CollaborationSta
     : state?.assignments.flatMap(assignment => assignment.people.map(person => person.id)));
   return modules.map(module => {
     const people = state?.assignments.find(assignment => assignment.moduleId === module.moduleId)?.people ?? [];
-    const editor = state?.practices.find(practice => module.practiceIds.includes(practice.practiceId));
+    const editors = state?.practices.filter(practice => module.practiceIds.includes(practice.practiceId));
+    const contributions = state?.contributors?.find(item => item.moduleId === module.moduleId);
     return {
       moduleId: module.moduleId, name: module.name, dimensionName: module.dimensionName,
       assignees: people.filter(person => eligible.has(person.id)),
       inactiveAssignees: people.filter(person => !eligible.has(person.id)),
+      contributors: contributions?.people ?? [],
+      historicalAttributionIncomplete: contributions?.historicalAttributionIncomplete ?? false,
       answeredPractices: module.answeredPractices, totalPractices: module.practiceIds.length,
-      activeEditorName: editor?.editorName,
+      activeEditorName: editors?.length ? [...new Set(editors.map(editor => editor.editorName))].join(", ") : undefined,
     };
   });
+}
+
+/** Saved history supplies open-mode filters; current grants and assignments do not. */
+export function contributorPeople(modules: TeamModule[]): ModuleContributor[] {
+  return [...new Map(modules.flatMap(module => module.contributors).map(person => [person.userId, person])).values()];
+}
+export function contributedModules(modules: TeamModule[], userId: number | null): TeamModule[] {
+  return userId === null ? modules : modules.filter(module => module.contributors.some(person => person.userId === userId));
 }
 
 /** Team members a viewer can see: managers get everyone with access, others only people with modules. */

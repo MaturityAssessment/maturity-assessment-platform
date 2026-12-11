@@ -18,6 +18,7 @@ const model = {
 const joana = { id: 7, name: "Joana Lopes", email: "joana@example.com", organizationName: "Org" };
 const rui = { ...joana, id: 8, name: "Rui Costa", email: "rui@example.com" };
 const collaboration = (people = [joana]): CollaborationState => ({
+  moduleAssignmentsEnabled: true, collaborationRevision: 0, contributors: [],
   assignments: [{ moduleId: 101, people }], eligiblePeople: [], invitations: [], practices: [],
 });
 const assessment: AssessmentResponse = {

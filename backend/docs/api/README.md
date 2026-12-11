@@ -109,6 +109,7 @@ Personal mutation mappings are retained only to return coded retirement response
 | `POST/PUT` | [`/api/v1/assessments/{id}/practices/{practiceId}/lease`](reference/shared-assessments.md#post-apiv1assessmentsidpracticespracticeidlease) |
 | `POST` | [`/api/v1/assessments/{id}/practices/{practiceId}/lease/release`](reference/shared-assessments.md#post-apiv1assessmentsidpracticespracticeidleaserelease) |
 | `PUT` | [`/api/v1/assessments/{id}/practices/{practiceId}`](reference/shared-assessments.md#put-apiv1assessmentsidpracticespracticeid) |
+| `PUT` | [`/api/v1/assessments/{id}/module-assignment-mode`](reference/shared-assessments.md#put-apiv1assessmentsidmodule-assignment-mode) |
 | `PUT` | [`/api/v1/assessments/{id}/modules/{moduleId}/assignees`](reference/shared-assessments.md#put-apiv1assessmentsidmodulesmoduleidassignees) |
 | `POST` | [`/api/v1/assessments/{id}/collaboration-invitations`](reference/shared-assessments.md#post-apiv1assessmentsidcollaboration-invitations) |
 | `GET/POST` | [Incoming collaboration invitations and decisions](reference/shared-assessments.md#get-apiv1assessmentscollaboration-invitations) |

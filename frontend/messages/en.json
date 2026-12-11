@@ -215,7 +215,7 @@
     "sharedRecipientRequired": "Choose either a person by email or an organization.",
     "sharedAlreadyAccessible": "Your organization already has access to this assessment.",
     "sharedEmailInvalid": "Enter a valid collaborator email address.",
-    "sharedWorkflowRequired": "Use the Team tab and assigned practice editor to change shared work.",
+    "sharedWorkflowRequired": "Use the practice editor to change assessment responses and evidence.",
     "assessmentResponseInvalid": "An answer no longer matches this model. Refresh the assessment and select the affected answer again.",
     "assessmentAnswerLength": "Answers and justifications may contain at most 10,000 characters.",
     "evidenceSnapshotInvalid": "Some evidence no longer matches this practice. Reopen the practice and check its evidence before saving again.",
@@ -327,7 +327,9 @@
     "organizationAdminRequired": "Only an active organization administrator can create assessments.",
     "individualAssessmentsRemoved": "Open the organization assessment to continue. Your saved work is retained.",
     "operationKeyConflict": "This request changed. Try creating the assessment again.",
-    "assessmentSelectionRequired": "Choose the assessment you want to open."
+    "assessmentSelectionRequired": "Choose the assessment you want to open.",
+    "collaborationStale": "Team access changed. Review the refreshed Team tab before saving again.",
+    "moduleAssignmentsDisabled": "Module assignments are disabled. Review the current Team settings."
   },
   "settings": {
     "title": "Settings",
@@ -408,7 +410,7 @@
     "assessmentName": "Assessment name",
     "createShared": "Create shared assessment",
     "collaborationInvitations": "Collaboration invitations",
-    "sharedDescription": "Your organization and collaboration assessments appear below. Organization administrators start shared work and assign modules.",
+    "sharedDescription": "Your organization and collaboration assessments appear below. Authorized collaborators can contribute to available modules.",
     "dismissSubmission": "Dismiss submission status",
     "submitted": "Assessment submitted",
     "resultsReady": "Your results are ready",
@@ -560,7 +562,10 @@
       "name": "Assessment name",
       "start": "Create assessment",
       "starting": "Starting…",
-      "chooseModel": "Choose a model to continue."
+      "chooseModel": "Choose a model to continue.",
+      "assignedPeopleColumn": "Assigned people",
+      "contributorsColumn": "Contributors",
+      "noSavedContributors": "No contributions yet"
     }
   },
   "tours": {
@@ -643,15 +648,15 @@
         },
         "emptyMember": {
           "title": "When you join team work",
-          "description": "Team assessments will appear here when they are available to you. Ask an organization administrator to add you to an assessment; you can then see your assignments and open the work."
+          "description": "Organization assessments appear here when available to you. Open an assessment to see saved contributions and work where your access allows."
         },
         "workAdmin": {
           "title": "Keep team work moving",
           "description": "Check progress, contributors, and review status here. Open an exact assessment to coordinate its work. New assessment creates another named instance for your organization."
         },
         "workMember": {
-          "title": "Find your team assignments",
-          "description": "Check each assessment for the modules assigned to you and its current status. Open it to contribute where your permissions allow, or read work that is awaiting review."
+          "title": "Find your organization work",
+          "description": "Check each assessment and its current status. Open it to contribute to available modules or read work that is awaiting review."
         },
         "results": {
           "title": "Return to completed results",
@@ -1612,7 +1617,7 @@
     "noneSelected": "None selected",
     "noAnswerShort": "No answer",
     "none": "None",
-    "noContributors": "No contributors assigned",
+    "noContributors": "No people assigned",
     "detailsUpdated": "Assessment details updated",
     "invitationPending": "Invitation awaiting acceptance",
     "readingGranted": "Assessment reading access granted",
@@ -1659,7 +1664,7 @@
     "tourDimensionsTitle": "Work through each dimension",
     "tourDimensionsBody": "Each dimension lists its modules, who answers them and how many practices are done. Open a module to answer its practices.",
     "tourProgressTitle": "See what needs you",
-    "tourProgressBody": "This column shows what to do next, such as assigning people or reviewing and submitting, and how far the assessment has come.",
+    "tourProgressBody": "This column shows the next steps, review and submission, and how far the assessment has come.",
     "tourAutosaveTitle": "Your work saves automatically",
     "tourAutosaveBody": "Watch this indicator to confirm that changes are saved. If saving fails, it will show an error and let you retry.",
     "tourJourneyTitle": "Continue where you left off",
@@ -1802,7 +1807,7 @@
       "sharedCreated": "{actor} started shared work for the organization.",
       "sharedConverted": "{actor} converted the draft to shared work, retaining its saved content.",
       "detailsChanged": "{actor} updated the shared assessment details.",
-      "assigneesChanged": "{actor} changed the contributors assigned to {target}.",
+      "assigneesChanged": "{actor} changed the people assigned to {target}.",
       "invited": "{actor} invited a collaborator.",
       "accepted": "{actor} accepted the collaboration invitation.",
       "declined": "{actor} declined the collaboration invitation.",
@@ -1823,9 +1828,10 @@
       "evidenceAdded": "{actor} added evidence for {target}.",
       "evidenceChanged": "{actor} updated evidence for {target}.",
       "evidenceRemoved": "{actor} removed evidence from {target}.",
-      "updated": "{actor} updated {target}."
+      "updated": "{actor} updated {target}.",
+      "assignmentModeChanged": "{actor} changed module assignment settings for {target}."
     },
-    "logContributors": "Contributors: {names}",
+    "logContributors": "Assigned people: {names}",
     "logName": "Name: {name}",
     "logContext": "Context: {context}",
     "logReview": "Review: {status}",
@@ -1845,7 +1851,7 @@
     "unassignedModules": "{count, plural, one {# module has nobody assigned:} other {# modules have nobody assigned:}}",
     "peopleShown": "Showing {shown, number} of {total, number} people",
     "peopleCount": "{count, plural, one {# person} other {# people}}",
-    "removeAccessConfirm": "Remove access for {name}? Their module assignments are removed too.",
+    "removeAccessConfirm": "Remove access for {name}? Saved contributions remain in the history.",
     "personYou": "{name} (you)",
     "showPerson": "Show {name}",
     "assignPerson": "Assign {name} to {module}",
@@ -1987,7 +1993,34 @@
     },
     "organizationOwner": "Organization: {name}",
     "openEditingHelp": "Everyone with assessment access can contribute to every module.",
-    "createdBy": "Created by"
+    "createdBy": "Created by",
+    "enableAssignments": "Enable assignments",
+    "disableAssignments": "Disable assignments",
+    "strictEditingHelp": "Only explicitly assigned people can edit each module. Contributors show saved work and keep their history.",
+    "emptyAssignmentSetup": "Editing is paused. Assign people to each module and save their selection to let them contribute. Administrators also need an assignment to edit.",
+    "strictNoAssignments": "Editing is paused until an organization administrator assigns people to modules.",
+    "filterContributors": "Filter by contributor",
+    "allContributors": "All contributors",
+    "formerContributor": "Former contributor",
+    "deletedContributor": "Account deleted",
+    "assignedPeopleHeading": "Assigned people",
+    "workedOnModule": "Worked on this module",
+    "editingNow": "Editing now",
+    "editAssignees": "Assign people to {module}",
+    "noSavedContributions": "No contributions yet",
+    "incompleteContributions": "Some saved work has no reliable historical author. The contributor history may be incomplete.",
+    "contributionDates": "First saved {first} · Last saved {last}",
+    "noContributorMatches": "No modules match this contributor.",
+    "selectAssigneesHelp": "Select everyone who may edit this module, then save. Removing someone ends their current editing access.",
+    "enableAssignmentsConfirm": "Enable assignments? Editing will pause for everyone, including administrators. Each module starts with no assignees. Assign people and save each module to resume editing.",
+    "disableAssignmentsConfirm": "Disable assignments? All authorized collaborators can edit every available module again. Existing assignments are cleared; contributor history is kept.",
+    "reviewCollaborationChanges": "Team access changed. Your selection is kept. Review the current state before saving again.",
+    "currentAssignees": "Currently assigned: {names}",
+    "reviewedTeamChanges": "I have reviewed the changes",
+    "saveTeamChanges": "Save changes",
+    "assignmentsEnabled": "Module assignments enabled",
+    "assignmentsDisabled": "Module assignments disabled",
+    "readingPracticeAccess": "Reading this practice. Editing is unavailable with your current access."
   },
   "evidence": {
     "closeDialog": "Close evidence dialog",
@@ -2294,8 +2327,8 @@
     "assignedPeople": "Assigned: {names}",
     "teamTitle": "Team assessments in progress",
     "allAssessments": "All assessments",
-    "teamEmptyAdmin": "No team assessment is in progress. Start one and assign its modules to the people who will answer them.",
-    "teamEmptyMember": "No team assessment is in progress. Administrators start team assessments and assign modules.",
+    "teamEmptyAdmin": "No assessment is in progress. Start one for your organization to contribute together.",
+    "teamEmptyMember": "No assessment is in progress. Organization administrators can start one.",
     "assignedModules": "{count, plural, one {You answer # module} other {You answer # modules}}",
     "notAssigned": "Not assigned to you",
     "waitingReview": "Waiting for expert review",
@@ -2385,7 +2418,9 @@
     "optional": "(optional)",
     "assessmentNamePlaceholder": "For example, IT Governance 2027",
     "starting": "Starting…",
-    "startAssessment": "Start assessment"
+    "startAssessment": "Start assessment",
+    "noSavedContributors": "No saved contributions yet",
+    "savedContributors": "Contributors: {names}"
   },
   "campaigns": {
     "title": "Campaigns",

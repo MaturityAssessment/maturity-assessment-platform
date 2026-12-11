@@ -37,6 +37,21 @@ FROM campaigns c JOIN campaign_participants p ON p.campaign_id=c.id LEFT JOIN as
 GROUP BY 1,2,3,4 ORDER BY 1,3,4;
 SELECT id,campaign_id,email,user_id FROM campaign_participants WHERE organization_id IS NULL AND user_id IS NULL ORDER BY id;
 SELECT assessment_id,module_id,array_agg(user_id ORDER BY user_id) AS assignees FROM assessment_module_assignments GROUP BY 1,2 ORDER BY 1,2;
+-- Explicit mode/revision may not exist at V67; JSON access keeps this read-only inventory compatible.
+SELECT id,to_jsonb(a)->'module_assignments_enabled' AS assignment_mode,
+ to_jsonb(a)->'collaboration_revision' AS collaboration_revision FROM assessments a ORDER BY id;
+SELECT ma.assessment_id,ma.module_id,ma.user_id,
+ (m.id IS NULL OR d.maturity_model_id IS DISTINCT FROM a.maturity_model_id) AS wrong_model,
+ (m.visible=false) AS hidden_module,u.approval_status,u.organization_access
+FROM assessment_module_assignments ma JOIN assessments a ON a.id=ma.assessment_id
+LEFT JOIN modules m ON m.id=ma.module_id LEFT JOIN dimensions d ON d.id=m.dimension_id
+LEFT JOIN users u ON u.id=ma.user_id ORDER BY 1,2,3;
+-- Include consumed records: consolidation retains the original contribution interval.
+SELECT assessment_id,target_type,action,count(*) AS original_events,
+ count(consumed_by_id) AS consumed_events,min(occurred_at),max(occurred_at)
+FROM assessment_logs WHERE actor_role='RESPONDENT' AND action IN
+ ('ANSWER_ADDED','ANSWER_CHANGED','ANSWER_REMOVED','JUSTIFICATION_CHANGED','EVIDENCE_ADDED','EVIDENCE_CHANGED','EVIDENCE_REMOVED')
+GROUP BY 1,2,3 ORDER BY 1,2,3;
 SELECT id,assessment_id,practice_id,editor_id,expires_at,revision FROM assessment_practice_sessions ORDER BY id;
 -- Avoid selecting bearer tokens, refresh tokens, passwords or invitation token hashes.
 SELECT status,count(*),count(recipient_user_id) AS bound_recipients FROM organization_invitations GROUP BY status;

@@ -5,6 +5,8 @@ import { readFileSync as readMessages } from "node:fs";
 import test from "node:test";
 import {
   buildTeamModules,
+  contributorPeople,
+  contributedModules,
   groupByOrganization,
   initials,
   isSharedWorkEditable,
@@ -22,6 +24,7 @@ const ta = createTranslator({ locale: "en", messages: l06Messages, namespace: "a
 const person = (id: number, name: string, organizationName = "Example Org") => ({ id, name, email: `${name.split(" ")[0].toLowerCase()}@example.com`, organizationName });
 const ana = person(1, "Ana Costa"), miguel = person(2, "Miguel Reis", "Test Org"), rita = person(3, "Rita Pereira", "Test Org"), you = person(4, "Renato Marques");
 const state = {
+  moduleAssignmentsEnabled: true, collaborationRevision: 0, contributors: [],
   eligiblePeople: [you, ana, miguel, rita],
   assignments: [{ moduleId: 10, people: [ana, person(9, "Former Member")] }, { moduleId: 11, people: [ana, miguel] }],
   invitations: [],
@@ -114,4 +117,15 @@ test("only people with modules stays empty when nobody has assignments", () => {
   const selected = keepPeopleWithModules(state.eligiblePeople, null, new Map());
   assert.deepEqual(visiblePeople(state.eligiblePeople, selected), []);
   assert.deepEqual(visibleModules(modules, selected), []);
+});
+
+test("saved-contributor filters include former identities independently of assignees and current access", () => {
+  const former = { userId: 99, name: "Former colleague", organizationName: "Former org", accountDeleted: true, firstContributedAt: "2020-01-01", lastContributedAt: "2020-02-01" };
+  const open = { ...state, moduleAssignmentsEnabled: false, assignments: [], contributors: [{ moduleId: 10, people: [former], historicalAttributionIncomplete: true }] };
+  const rows = buildTeamModules([{ moduleId: 10, name: "History", dimensionName: "D", practiceIds: [1], answeredPractices: 1 }, { moduleId: 11, name: "Empty", dimensionName: "D", practiceIds: [2], answeredPractices: 0 }], open);
+  assert.deepEqual(contributorPeople(rows), [former]);
+  assert.deepEqual(contributedModules(rows,99).map(m => m.moduleId), [10]);
+  assert.equal(contributedModules(rows,null).length,2);
+  assert.equal(rows[0].historicalAttributionIncomplete,true);
+  assert.deepEqual(rows[0].assignees,[]);
 });

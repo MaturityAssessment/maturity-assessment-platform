@@ -18,7 +18,7 @@ export default function SharedAssessmentPanel({ assessment, user, activePractice
   const assigned = activePractice && canEditModule(assessment,activePractice.module.id);
   const error = shared.error || shared.refreshError;
   const notices = [
-    activePractice && editable && !assigned && <p key="read">{ta("readingPractice")}</p>,
+    activePractice && editable && !assigned && <p key="read">{ta(assessment.moduleAssignmentsEnabled ? "readingPractice" : "readingPracticeAccess")}</p>,
     activePractice && occupied && (!user || occupied.editorId !== user.id) && !shared.canEditPractice && <p key="occupied" role="status" className="text-amber-900"><strong>{ta("occupiedPractice", { name: occupied.editorName })}</strong>{editable && assigned ? ta("occupiedHelp") : ""}</p>,
     activePractice && editable && assigned && !occupied && !shared.lease && shared.busy && <p key="opening" role="status">{ta("openingPractice")}</p>,
     shared.suspended && <p key="suspended" role="status" className="text-amber-900"><strong>{ta("editingStopped")}</strong> {ta("editingStoppedHelp")}{shared.hasRecovery && ta("unsavedKept")} <button className="font-medium text-indigo-800 underline" onClick={shared.editHere}>{ta("editHere")}</button></p>,

@@ -80,9 +80,9 @@ export function AvatarStack({ people, max = 4 }: { people: CollaborationPerson[]
   );
 }
 
-export function uniquePeople(modules: HomeModule[]) {
+export function uniquePeople(modules: HomeModule[], strict = true) {
   const people = new Map<number, CollaborationPerson>();
-  for (const entry of modules) for (const person of entry.assignees) people.set(person.id, person);
+  for (const entry of modules) for (const person of strict ? entry.assignees : entry.contributors ?? []) people.set(person.id, person);
   return [...people.values()];
 }
 

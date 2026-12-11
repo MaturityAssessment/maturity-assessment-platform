@@ -48,6 +48,7 @@ class AssessmentLanguageErrorContractTest {
         Module module = new Module(); module.setId(9L); module.setDimension(dimension);
         Practice practice = new Practice(); practice.setId(11L); practice.setModule(module);
         when(access.canRead(assessment, actor)).thenReturn(true);
+        when(access.canEditModule(assessment, actor, module.getId())).thenReturn(true);
         when(practices.findById(11L)).thenReturn(Optional.of(practice));
         when(assignments.existsByAssessmentIdAndModuleIdAndUserId(41L, 9L, 3L)).thenReturn(true);
     }

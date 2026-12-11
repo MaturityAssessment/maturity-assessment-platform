@@ -5,6 +5,8 @@ export type RequestErrorKey = keyof Messages["errors"];
 export type RequestIssue = { key: RequestErrorKey; values?: Record<string, string | number> };
 
 const codeMessages: Record<string, RequestErrorKey> = {
+  COLLABORATION_STALE: "collaborationStale",
+  MODULE_ASSIGNMENTS_DISABLED: "moduleAssignmentsDisabled",
   ASSESSMENT_NAME_INVALID: "assessmentNameInvalid",
   ASSESSMENT_NAME_EXISTS: "assessmentNameExists",
   MODEL_VERSION_NOT_ACTIVE: "sharedModelInactive",

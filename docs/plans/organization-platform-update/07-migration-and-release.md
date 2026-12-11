@@ -4,7 +4,7 @@ Status: execution runbook specification for roadmap P7. Implement and integrate 
 
 ## Migration ownership and ledger
 
-The original baseline ends at [V67](../../../backend/src/main/resources/db/migration/V67__add_stable_model_element_keys.sql). Plans 01/02 now allocate V68/V69 below. Check the repository again before assigning subsequent Flyway versions. The logical labels below define dependencies; they are not file names or permission to edit historical migrations.
+The original baseline ends at [V67](../../../backend/src/main/resources/db/migration/V67__add_stable_model_element_keys.sql). Plans 01–03 now allocate V68–V70 below. Check the repository again before assigning subsequent Flyway versions. The logical labels below define dependencies; they are not file names or permission to edit historical migrations.
 
 | Label | Owner/input | Ordered content | Gate |
 | --- | --- | --- | --- |
@@ -107,8 +107,11 @@ Complete the release only when the agreed product matrix, preserved-content comp
 | --- | --- | --- | --- |
 | V68 `organization_ownership_foundation` | 01's E1 portion: closure metadata, immutable attribution, nullable creator/uploader/acceptor, historical invitation IDs, mode/revision and operation/preview envelopes | Implemented; disposable SQL upgrade/fresh expansion and PostgreSQL service tests recorded in 01 | No application DB migration/deployment performed. Other E1 portions belong to 03/04; E2/E3, the remaining C1 portions and C2 remain unallocated. |
 | V69 `organization_assessment_workflow` | 02's direct C1 portion: naming map/backfill, name constraints, old draft-index removal, direct engine conversion and lease fencing | Implemented; UTF-8 disposable upgrade/empty expansion and PostgreSQL HTTP/concurrency tests recorded in 02 | No campaign flag conversion or full C1/release completion. 03 owns remaining modes/contributors; 05 archives before converting campaign flags. No application migration/deployment. |
+| V70 `module_collaboration` | 03’s E1/C1 portion: contributor/gap storage and backfill, final assignment defaults and lease fencing | Implemented; disposable SQL upgrade/empty expansion and PostgreSQL HTTP/history/concurrency checks recorded in 03 | No application migration/deployment. 04 deletion, 05 campaign/archive integration, other release scopes and REL-01–08 remain pending. |
 
-Use the [foundation inventory/runbook](../../../backend/docs/operations/organization-platform-update-foundation.md) and [read-only preflight SQL](../../../backend/docs/operations/organization-platform-update-preflight.sql). Existing strict shared work remains strict during E1; 03's C1 supplies agreed final assignment defaults and lease fencing. Preserve the normalized organization-name reservation and rejection trigger until the reviewed 04 deletion integration.
+V70 `module_collaboration` supplies 03's E1/C1 portion: indexed contributor/gap storage, original/consumed-event backfill, final explicit modes and lease fencing. It follows V68/V69 and has populated-upgrade and empty-expansion disposable SQL coverage plus PostgreSQL service/HTTP/race checks. See [03's verified evidence](03-module-collaboration.md#verified-implementation-and-handoff--11-december-2026) and [operations handoff](../../../backend/docs/operations/module-collaboration.md). No application-database migration or deployment occurred; REL-01–08 remain open.
+
+Use the [foundation inventory/runbook](../../../backend/docs/operations/organization-platform-update-foundation.md) and [read-only preflight SQL](../../../backend/docs/operations/organization-platform-update-preflight.sql). V68 retains strict shared behavior during expansion; V70 supplies the agreed final defaults and fences leases during coordinated cutover. Preserve the normalized organization-name reservation and rejection trigger until the reviewed 04 deletion integration.
 
 The 01 verification record excludes three legacy tests tied to the default application schema and reports every opt-in skip. It does not substitute for the full coordinated release matrix, file/DB backup restore, C1 content comparison or rollout smoke test. REL-01–08 remain unchecked.
 

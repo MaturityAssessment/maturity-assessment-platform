@@ -13,7 +13,9 @@ public final class SharedContracts {
         public void unknown(String field, Object value) { throw new IllegalArgumentException("Unsupported assessment creation field: " + field); }
     }
     public record Metadata(long revision, String name, String context, LocalDate referenceDate, Map<String, String> profilingAnswers) {}
-    public record Assign(Set<Long> userIds) {}
+    public record Assign(Set<Long> userIds, Long revision) {}
+    public record AssignmentMode(Boolean enabled, Long revision) {}
+    public record ModeChanged(AssessmentResponse assessment, State collaboration) {}
     public record Invite(String email, Long organizationId) {}
     public record Invitation(Long id, Long assessmentId, String assessmentName, String email, Long organizationId, String organizationName,
                              String status, Instant expiresAt) {}
@@ -33,5 +35,9 @@ public final class SharedContracts {
     public record Submit(boolean acknowledgeActiveEditors, boolean acknowledgeMissingProfile) {
         public Submit(boolean acknowledgeActiveEditors) { this(acknowledgeActiveEditors, false); }
     }
-    public record State(List<Assignment> assignments, List<Person> eligiblePeople, List<Invitation> invitations, List<Occupancy> practices) {}
+    public record Contributor(Long userId, String name, String organizationName, boolean accountDeleted,
+                              Instant firstContributedAt, Instant lastContributedAt) {}
+    public record Contributions(Long moduleId, List<Contributor> people, boolean historicalAttributionIncomplete) {}
+    public record State(boolean moduleAssignmentsEnabled, long collaborationRevision, List<Contributions> contributors,
+                        List<Assignment> assignments, List<Person> eligiblePeople, List<Invitation> invitations, List<Occupancy> practices) {}
 }

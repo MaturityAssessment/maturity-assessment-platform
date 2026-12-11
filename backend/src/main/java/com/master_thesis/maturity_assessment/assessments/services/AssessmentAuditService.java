@@ -24,6 +24,8 @@ import java.util.*;
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.MANDATORY)
 public class AssessmentAuditService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private ModuleContributionService contributions;
     private final AssessmentLogRepository repository;
     private final QuestionRepository questionRepository;
     private final ObjectMapper mapper;
@@ -281,6 +283,7 @@ public class AssessmentAuditService {
         entry.setAfterValue(after);
         entry.setOccurredAt(Instant.now());
         repository.lockAssessment(assessment.getId());
+        if (contributions != null) contributions.project(assessment, actor, role, action, targetId, before, after, entry.getOccurredAt());
         AssessmentLog previous = repository.findTopByAssessmentIdOrderByIdDesc(assessment.getId()).orElse(null);
         boolean consolidate = canConsolidate(previous, entry, consolidationMillis);
         if (consolidate) entry.setBeforeValue(previous.getBeforeValue());

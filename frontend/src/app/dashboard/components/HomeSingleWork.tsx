@@ -85,22 +85,23 @@ function ModuleTable({ view, userId }: { view: HomeWorkView; userId?: number }) 
         <thead className="border-y border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
           <tr>
             <th scope="col" className="px-5 py-2.5">{t("moduleColumn")}</th>
-            {shared && <th scope="col" className="hidden w-[24%] px-3 py-2.5 md:table-cell">{t("answeredByColumn")}</th>}
+            {shared && <th scope="col" className="hidden w-[24%] px-3 py-2.5 md:table-cell">{t(view.item.assessment.moduleAssignmentsEnabled ? "assignedPeopleColumn" : "contributorsColumn")}</th>}
             <th scope="col" className="hidden w-[26%] px-3 py-2.5 sm:table-cell">{t("practicesColumn")}</th>
             <th scope="col" className="w-36 px-5 py-2.5 text-right">{t("statusColumn")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {detail.modules.map(module => <ModuleRow key={module.id} module={module} shared={shared} userId={userId} />)}
+          {detail.modules.map(module => <ModuleRow key={module.id} module={module} shared={shared} strict={view.item.assessment.moduleAssignmentsEnabled === true} userId={userId} />)}
         </tbody>
       </table>
     </section>
   );
 }
 
-function ModuleRow({ module, shared, userId }: { module: HomeModule; shared: boolean; userId?: number }) {
+function ModuleRow({ module, shared, strict, userId }: { module: HomeModule; shared: boolean; strict: boolean; userId?: number }) {
   const t = useTranslations("dashboard.home");
-  const names = module.assignees.map(person => person.id === userId ? t("you") : person.name.trim().split(/\s+/)[0]);
+  const people = strict ? module.assignees : module.contributors ?? [];
+  const names = people.map(person => person.id === userId ? t("you") : person.name.trim().split(/\s+/)[0]);
   return (
     <tr className={module.mine && shared ? "bg-indigo-50/50" : ""}>
       <td className="px-5 py-3">
@@ -109,15 +110,15 @@ function ModuleRow({ module, shared, userId }: { module: HomeModule; shared: boo
       </td>
       {shared && (
         <td className="hidden px-3 py-3 md:table-cell">
-          {module.assignees.length ? (
+          {people.length ? (
             <span className="flex min-w-0 items-center gap-2">
-              <span className="flex shrink-0">{module.assignees.slice(0, 2).map((person, index) => <span key={person.id} className={index ? "-ml-1" : ""}><Avatar id={person.id} name={person.name} /></span>)}</span>
+              <span className="flex shrink-0">{people.slice(0, 2).map((person, index) => <span key={person.id} className={index ? "-ml-1" : ""}><Avatar id={person.id} name={person.name} /></span>)}</span>
               <span className="truncate text-slate-700" title={names.join(", ")}>{names.join(", ")}</span>
             </span>
           ) : (
             <span className="flex items-center gap-2 text-slate-500">
-              <span className="h-6 w-6 shrink-0 rounded-full border border-dashed border-amber-500" aria-hidden="true" />
-              {t("noOneYet")}
+              {strict && <span className="h-6 w-6 shrink-0 rounded-full border border-dashed border-amber-500" aria-hidden="true" />}
+              {t(strict ? "noOneYet" : "noSavedContributors")}
             </span>
           )}
         </td>

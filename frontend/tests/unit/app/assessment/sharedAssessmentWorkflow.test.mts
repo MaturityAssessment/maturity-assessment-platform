@@ -483,3 +483,22 @@ test("the Team tab shows refresh errors even when a previous team snapshot exist
   assert.match(html, /Could not update the assessment/);
   assert.match(html, /Try again/);
 });
+
+
+test("open Team shows saved history and occupancy without assignment cues for ordinary readers", () => {
+  const module={ id: 7, name: "Delivery", visible: true, practices: [] };
+  const html=renderSharedComponent("AssessmentTeamTab", { ...teamProps, assessment: { ...assessment, moduleAssignmentsEnabled: false }, model: { dimensions: [{ name: "D", modules: [module] }] }, state: { ...emptyState, moduleAssignmentsEnabled: false, collaborationRevision: 0, contributors: [{ moduleId: 7, historicalAttributionIncomplete: true, people: [{ userId: 99, name: "Former colleague", organizationName: "Guest", accountDeleted: true, firstContributedAt: "2020-01-01", lastContributedAt: "2020-02-01" }] }] } });
+  assert.match(html,/Former colleague/); assert.match(html,/Account deleted/); assert.match(html,/historical author/);
+  assert.doesNotMatch(html,/Assigned people|Enable assignments|no one assigned|Nobody can edit|Your modules/);
+});
+
+test("a mode round trip during editing fences the lease and keeps unsaved local recovery", async () => {
+  const initial={ ...assessment, collaborationRevision: 0, moduleAssignmentsEnabled: false, permissions: { ...assessment.permissions, canEditAllModules: true } };
+  const h=harness({ assessment: initial, autoEditPracticeId: 11, userId: 3 });
+  try {
+    await pump(h);h.setUnsaved(true);
+    h.setGet(async url => ({ data: url.endsWith("collaboration") ? { ...emptyState, moduleAssignmentsEnabled: false, collaborationRevision: 2 } : { ...initial, collaborationRevision: 2 } }));
+    h.tick(8000);await pump(h);
+    assert.equal(h.render().lease,null);assert.equal(h.render().hasRecovery,true);assert.match(h.render().error,/not saved|kept/i);
+  } finally { h.dispose(); }
+});

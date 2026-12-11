@@ -1,360 +1,108 @@
 "use client";
-import { useFormatter } from "next-intl";
-
-import type { AssessmentTranslator } from "@/app/assessment/assessmentMessages";
-import { useTranslations } from "next-intl";
-
+import { useFormatter, useTranslations } from "next-intl";
 import apiClient from "@/api/axios";
 import type { AssessmentResponse, MaturityModel, UserDTO } from "@/api/types";
 import { Modal } from "@/components/ui/modal";
 import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { formatAssessmentTimestamp, formatCalendarDate } from "./assessmentDates";
 import type { AssessmentPracticeStep } from "./AssessmentStep";
-import {
-  buildTeamModules,
-  groupByOrganization,
-  initials,
-  isSharedWorkEditable,
-  keepPeopleWithModules,
-  moduleCounts,
-  personLabel,
-  rankPeople,
-  searchPeople,
-  teamPeople,
-  visibleModules,
-  visiblePeople,
-  type PeopleSelection,
-  type TeamModule,
-} from "./assessmentTeam";
-import type { CollaborationPerson, CollaborationState } from "./sharedAssessments";
+import { buildTeamModules, contributorPeople, contributedModules, isSharedWorkEditable, personLabel, type TeamModule } from "./assessmentTeam";
+import { canEditModule, type CollaborationState } from "./sharedAssessments";
 
 const primary = "inline-flex min-h-11 items-center justify-center rounded-lg bg-indigo-600 px-5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50";
-const secondary = "inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50";
+const secondary = "inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50";
 const field = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base";
-const QUICK_FILTER_SIZE = 6;
-
 type Props = {
-  assessment: AssessmentResponse;
-  model: MaturityModel;
-  user: UserDTO | null;
-  state: CollaborationState | null;
-  sharedError: string | null;
-  practiceSteps: AssessmentPracticeStep[];
-  /** Practice keys whose questions are answered. */
-  answeredPracticeKeys: ReadonlySet<string>;
-  practiceHref: (step: AssessmentPracticeStep) => string;
-  onRefresh: (assessment?: AssessmentResponse) => Promise<void> | void;
-  onSubmit: () => void;
-  submitting: boolean;
+  assessment: AssessmentResponse; model: MaturityModel; user: UserDTO | null;
+  state: CollaborationState | null; sharedError: string | null; practiceSteps: AssessmentPracticeStep[];
+  answeredPracticeKeys: ReadonlySet<string>; practiceHref: (step: AssessmentPracticeStep) => string;
+  onRefresh: (assessment?: AssessmentResponse) => Promise<void> | void; onSubmit: () => void; submitting: boolean;
 };
 
 export default function AssessmentTeamTab(props: Props) {
-  const { assessment } = props;
-  return <div id="assessment-panel-team" role="tabpanel" aria-labelledby="assessment-tab-team" className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-10">
-    <TeamWorkspace {...props} />
-  </div>;
+  return <div id="assessment-panel-team" role="tabpanel" aria-labelledby="assessment-tab-team" className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-10"><TeamWorkspace {...props} /></div>;
 }
-
-function TeamWorkspace({ assessment, model, user, state, sharedError, practiceSteps, answeredPracticeKeys, practiceHref, onRefresh, onSubmit, submitting }: Props) {
+function TeamWorkspace({ assessment, model, state, sharedError, practiceSteps, answeredPracticeKeys, practiceHref, onRefresh, onSubmit, submitting }: Props) {
+  const ta = useTranslations("assessment"), errors = useTranslations("errors");
   const format = useFormatter();
-  const ta = useTranslations("assessment");
-  const errors = useTranslations("errors");
-  const admin = Boolean(assessment.permissions?.canManage);
-  const editable = isSharedWorkEditable(assessment);
+  const admin = Boolean(assessment.permissions?.canManage), editable = isSharedWorkEditable(assessment);
   const strict = assessment.moduleAssignmentsEnabled === true;
-  const canAssign = strict && admin && editable;
-  const base = `/api/v1/assessments/${assessment.id}`;
-  const [busy, setBusy] = useState(false); const [error, setError] = useState<RequestErrorKey | null>(null);
-  const [view, setView] = useState<"grid" | "list">("grid");
-  const [selected, setSelected] = useState<PeopleSelection>(null);
-  const [inviteOpen, setInviteOpen] = useState(false); const [detailsOpen, setDetailsOpen] = useState(false);
-
-  const modules = useMemo(() => buildTeamModules(model.dimensions.flatMap(dimension => dimension.modules.filter(module => module.visible !== false).map(module => {
-    const steps = practiceSteps.filter(step => step.module.id === module.id);
-    return { moduleId: module.id!, name: module.name, dimensionName: dimension.name, practiceIds: steps.map(step => step.practice.id!),
-      answeredPractices: steps.filter(step => answeredPracticeKeys.has(step.key)).length };
+  const [inviteOpen, setInviteOpen] = useState(false), [detailsOpen, setDetailsOpen] = useState(false);
+  const [modeOpen, setModeOpen] = useState(false), [assigning, setAssigning] = useState<TeamModule | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false), [error, setError] = useState<RequestErrorKey | null>(null);
+  const modules = useMemo(() => buildTeamModules(model.dimensions.flatMap(d => d.modules.filter(m => m.visible !== false).map(m => {
+    const steps = practiceSteps.filter(step => step.module.id === m.id);
+    return { moduleId: m.id!, name: m.name, dimensionName: d.name, practiceIds: steps.map(s => s.practice.id!), answeredPractices: steps.filter(s => answeredPracticeKeys.has(s.key)).length };
   })), state, admin), [model, practiceSteps, answeredPracticeKeys, state, admin]);
-  const people = useMemo(() => teamPeople(state, admin), [state, admin]);
-  const counts = useMemo(() => moduleCounts(modules), [modules]);
-  const online = new Set(state?.practices.map(practice => practice.editorId));
-  const shownPeople = visiblePeople(people, selected);
-  const unassigned = strict ? modules.filter(module => module.assignees.length === 0) : [];
-  const mine = modules.filter(module => assessment.permissions?.canEditAllModules || module.assignees.some(person => person.id === user?.id));
-
-  const run = async (action?: () => Promise<unknown>) => {
-    setBusy(true); setError(null);
-    try { await action?.(); await onRefresh(); } catch (e) { setError(requestErrorKey(e, "sharedOperation")); } finally { setBusy(false); }
-  };
-  const setAssignees = (module: TeamModule, ids: number[]) => run(() => apiClient.put(`${base}/modules/${module.moduleId}/assignees`, { userIds: ids }));
-  const toggle = (module: TeamModule, personId: number) => {
-    const ids = module.assignees.map(person => person.id);
-    void setAssignees(module, ids.includes(personId) ? ids.filter(id => id !== personId) : [...ids, personId]);
-  };
-
-  const nextStep = practiceSteps.find(step => mine.some(module => module.moduleId === step.module.id) && !answeredPracticeKeys.has(step.key))
-    ?? practiceSteps.find(step => mine.some(module => module.moduleId === step.module.id));
-
+  const people = contributorPeople(modules);
+  const mine = modules.filter(m => canEditModule(assessment, m.moduleId));
+  const next = practiceSteps.find(s => mine.some(m => m.moduleId === s.module.id) && !answeredPracticeKeys.has(s.key)) ?? practiceSteps.find(s => mine.some(m => m.moduleId === s.module.id));
+  const run = async (action: () => Promise<unknown>) => { setBusy(true); setError(null); try { await action(); await onRefresh(); } catch(e) { setError(requestErrorKey(e, "sharedOperation")); } finally { setBusy(false); } };
   return <div className="flex flex-col gap-4">
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0 flex-[1_1_320px]">
-        <h1 className="text-2xl font-bold text-slate-900">{ta(strict ? "moduleAssignments" : "teamHeading")}</h1>
-        <p className="mt-1 text-slate-600">{strict ? admin ? ta("assignModulesHelp") : ta("moduleAssignmentsHelp") : ta("openEditingHelp")} {ta("teamReadHelp")}</p>
-      </div>
-      {admin && editable && <button type="button" className={primary} onClick={() => setInviteOpen(true)}>{ta("invitePeople")}</button>}
+      <div><h1 className="text-2xl font-bold text-slate-900">{ta("teamHeading")}</h1><p className="mt-1 text-slate-600">{ta(strict ? "strictEditingHelp" : "openEditingHelp")}</p></div>
+      {admin && editable && state && <div className="flex flex-wrap gap-2"><button className={secondary} onClick={() => setModeOpen(true)}>{ta(strict ? "disableAssignments" : "enableAssignments")}</button><button className={primary} onClick={() => setInviteOpen(true)}>{ta("invitePeople")}</button></div>}
     </div>
-
-    {!admin && mine.length > 0 && <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-indigo-200 bg-white px-5 py-4">
-      <p className="min-w-0 flex-[1_1_260px]"><strong>{ta("yourModules", { names: mine.map(module => module.name).join(", ") })}</strong>{" "}
-        <span className="text-slate-600">{ta("answeredPractices", { count: mine.reduce((sum, module) => sum + module.answeredPractices, 0), total: mine.reduce((sum, module) => sum + module.totalPractices, 0) })}</span></p>
-      {nextStep && editable && <Link href={practiceHref(nextStep)} className={primary}>{ta("continuePart")}</Link>}
-    </div>}
-
-    {state && unassigned.length > 0 && <p role="status" className="rounded-xl border border-orange-300 bg-orange-50 px-4 py-3 text-orange-950">
-      <strong>{ta("unassignedModules", { count: unassigned.length })}</strong>{" "}
-      {unassigned.map(module => module.name).join(", ")}. {admin ? ta("unassignedAdminHelp") : ta("unassignedHelp")}
-    </p>}
-    {(error || sharedError) && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-      {error ? errors(error) : sharedError}{" "}<button type="button" className="font-semibold underline" disabled={busy} onClick={() => void run()}>{ta("tryAgain")}</button>
-    </div>}
-
-    {!state ? !(error || sharedError) && <p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-600">{ta("loadingTeam")}</p> : !strict ? <div className="space-y-2">{modules.map(module => <div key={module.moduleId} className="rounded-lg border bg-white p-4"><strong>{module.name}</strong><p>{ta("answeredPractices", { count: module.answeredPractices, total: module.totalPractices })}</p></div>)}</div> : <>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div role="group" aria-label={ta("view")} className="hidden rounded-lg bg-slate-200 p-0.5 sm:inline-flex">
-          {([["grid", ta("grid")], ["list", ta("list")]] as const).map(([option, label]) => <button key={option} type="button" aria-pressed={view === option} onClick={() => setView(option)}
-            className={cn("min-h-9 rounded-md px-3.5 text-sm", view === option ? "bg-white font-bold text-slate-900 shadow-sm" : "font-medium text-slate-700")}>{label}</button>)}
-        </div>
-        <PeopleFilter people={people} counts={counts} viewerId={user?.id} online={online} selected={selected} onChange={setSelected} />
-        <span className="text-sm text-slate-600">{selected !== null ? ta("peopleShown", { shown: shownPeople.length, total: people.length }) : ta("peopleCount", { count: people.length })}</span>
-        {admin && <button type="button" onClick={() => setSelected(keepPeopleWithModules(people, selected, counts))}
-          className="min-h-10 rounded-full border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-900 hover:bg-slate-50">{ta("peopleWithModules")}</button>}
-        {selected !== null && <button type="button" onClick={() => setSelected(null)} className="min-h-10 px-2 text-sm font-semibold text-indigo-700 hover:text-indigo-900">{ta("clearFilters")}</button>}
-      </div>
-
-      {view === "grid" && <div className="hidden sm:block">
-        <AssignmentGrid modules={modules} people={shownPeople} counts={counts} online={online} viewerId={user?.id} canAssign={canAssign} busy={busy} onToggle={toggle} />
-      </div>}
-      <div className={cn(view === "grid" && "sm:hidden")}>
-        <AssignmentList modules={visibleModules(modules, selected)} people={people} counts={counts} canAssign={canAssign} busy={busy}
-          onAssign={(module, personId) => void setAssignees(module, [...module.assignees.map(person => person.id), personId])}
-          onRemove={(module, personId) => void setAssignees(module, module.assignees.map(person => person.id).filter(id => id !== personId))} />
+    {strict && state && modules.every(m => !m.assignees.length) && <p role="status" className="rounded-xl border border-orange-300 bg-orange-50 p-4">{ta(admin ? "emptyAssignmentSetup" : "strictNoAssignments")}</p>}
+    {strict && mine.length > 0 && <p>{ta("yourModules", { names: mine.map(m => m.name).join(", ") })}</p>}
+    {next && editable && <div><Link href={practiceHref(next)} className={primary}>{ta("continuePart")}</Link></div>}
+    {(error || sharedError) && <p role="alert" className="text-red-700">{error ? errors(error) : sharedError} <button className={secondary} onClick={() => void run(async () => {})}>{ta("tryAgain")}</button></p>}
+    {!state ? !(error || sharedError) && <p role="status">{ta("loadingTeam")}</p> : <>
+      <label className="flex max-w-md flex-col gap-1 text-sm font-semibold">{ta("filterContributors")}<select className={field} value={selected ?? ""} onChange={e => setSelected(e.target.value ? Number(e.target.value) : null)}><option value="">{ta("allContributors")}</option>{people.map(p => <option key={p.userId} value={p.userId}>{p.name || ta("formerContributor")}</option>)}</select></label>
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div aria-hidden className={cn("hidden gap-4 border-b p-4 font-semibold md:grid", strict ? "md:grid-cols-5" : "md:grid-cols-4")}><span>{ta("module")}</span><span>{ta("progress")}</span>{strict && <span>{ta("assignedPeopleHeading")}</span>}<span>{ta("workedOnModule")}</span><span>{ta("editingNow")}</span></div>
+        <ul>{contributedModules(modules, selected).map(m => <li key={m.moduleId} className={cn("grid gap-3 border-b border-slate-100 p-4 last:border-b-0", strict ? "md:grid-cols-5" : "md:grid-cols-4")}>
+          <div><h2 className="font-bold">{m.name}</h2><p className="text-sm text-slate-600">{m.dimensionName}</p></div>
+          <p>{ta("countProgress", { count: m.answeredPractices, total: m.totalPractices })}</p>
+          {strict && <div><p className="text-sm font-semibold md:sr-only">{ta("assignedPeopleHeading")}</p><p>{[...m.assignees, ...m.inactiveAssignees].map(p => personLabel(p)).join(", ") || ta("nobodyCanEdit")}</p>{admin && editable && <button className={secondary} onClick={() => setAssigning(m)}>{ta("editAssignees", { module: m.name })}</button>}</div>}
+          <div><p className="text-sm font-semibold md:sr-only">{ta("workedOnModule")}</p>{m.contributors.length ? <ul>{m.contributors.map(p => <li key={p.userId} className="mb-1 text-sm"><span>{p.name || ta("formerContributor")}{p.accountDeleted && ` · ${ta("deletedContributor")}`}</span><span className="block text-slate-600">{p.organizationName}</span><span className="block text-slate-600">{ta("contributionDates", { first: formatDate(format,p.firstContributedAt), last: formatDate(format,p.lastContributedAt) })}</span></li>)}</ul> : <p className="text-sm text-slate-600">{ta("noSavedContributions")}</p>}{m.historicalAttributionIncomplete && <p className="mt-2 text-sm text-slate-600">{ta("incompleteContributions")}</p>}</div>
+          <div><p className="text-sm font-semibold md:sr-only">{ta("editingNow")}</p><p>{m.activeEditorName || "—"}</p></div>
+        </li>)}</ul>
+        {contributedModules(modules,selected).length === 0 && <p className="p-4">{ta("noContributorMatches")}</p>}
       </div>
     </>}
-
-    {state && admin && <AccessSection assessment={assessment} state={state} admin={admin && editable} busy={busy}
-      onRevoke={(id, label) => { if (window.confirm(ta("removeAccessConfirm", { name: label }))) void run(() => apiClient.post(`${base}/collaboration-invitations/${id}/revoke`)); }} />}
-
-    <section aria-labelledby="team-about-title" className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm">
-      <h2 id="team-about-title" className="font-semibold text-slate-600">{ta("about")}</h2>
-      {assessment.campaignName && <span>{ta("campaignName", { name: assessment.campaignName })}</span>}
-      {assessment.campaignEndsAt && <span>{ta("campaignCloses", { date: formatDate(format, assessment.campaignEndsAt) })}</span>}
-      {assessment.referenceDate && <span>{ta("teamReferenceDate", { date: formatDate(format, assessment.referenceDate) })}</span>}
-      {assessment.context && <span className="min-w-0 basis-full text-slate-600 sm:basis-auto">{assessment.context}</span>}
-      <span className="flex-1" />
-      {admin && editable && <button type="button" className={secondary} onClick={() => setDetailsOpen(true)}>{ta("editDetails")}</button>}
-    </section>
-
-    {assessment.permissions?.canSubmit ? <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-      <p className="min-w-0 flex-[1_1_320px] text-sm text-slate-700"><strong className="text-slate-900">{ta("submittingHeading")}</strong> {ta("teamSubmitHelp")}</p>
-      <button type="button" className={secondary} disabled={submitting} onClick={onSubmit}>{assessment.status === "CHANGES_REQUESTED" ? ta("resubmitTeam") : ta("submitTeam")}</button>
-    </section> : <p className="text-sm text-slate-600">{ta("teamSubmitAdmin")}</p>}
-
+    {state && admin && <AccessSection assessment={assessment} state={state} admin={editable} busy={busy} onRevoke={(id,label) => { if(window.confirm(ta("removeAccessConfirm", { name: label }))) void run(() => apiClient.post(`/api/v1/assessments/${assessment.id}/collaboration-invitations/${id}/revoke`)); }} />}
+    <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4"><h2 className="font-semibold">{ta("about")}</h2>{assessment.context && <p>{assessment.context}</p>}{assessment.referenceDate && <p>{ta("teamReferenceDate", { date: formatDate(format,assessment.referenceDate) })}</p>}{admin && editable && <button className={secondary} onClick={() => setDetailsOpen(true)}>{ta("editDetails")}</button>}</section>
+    {assessment.permissions?.canSubmit ? <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4"><p className="flex-1">{ta("teamSubmitHelp")}</p><button className={secondary} disabled={submitting} onClick={onSubmit}>{ta(assessment.status === "CHANGES_REQUESTED" ? "resubmitTeam" : "submitTeam")}</button></section> : <p className="text-sm text-slate-600">{ta("teamSubmitAdmin")}</p>}
     {inviteOpen && <InviteDialog assessment={assessment} onClose={() => setInviteOpen(false)} onInvited={() => void onRefresh()} />}
-    {detailsOpen && <DetailsDialog assessment={assessment} onClose={() => setDetailsOpen(false)} onSaved={updated => { setDetailsOpen(false); void onRefresh(updated); }} />}
+    {detailsOpen && <DetailsDialog assessment={assessment} onClose={() => setDetailsOpen(false)} onSaved={a => { setDetailsOpen(false); void onRefresh(a); }} />}
+    {modeOpen && state && <CollaborationDialog assessment={assessment} state={state} onClose={() => setModeOpen(false)} onRefresh={onRefresh} />}
+    {assigning && state && <CollaborationDialog assessment={assessment} state={state} module={assigning} onClose={() => setAssigning(null)} onRefresh={onRefresh} />}
   </div>;
 }
 
-function Avatar({ person, online, size = "md", className }: { person: CollaborationPerson; online?: boolean; size?: "sm" | "md"; className?: string }) {
-  return <span aria-hidden="true" className={cn("relative inline-flex shrink-0 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-950",
-    size === "sm" ? "size-7 text-[11px]" : "size-8 text-xs", className)}>
-    {initials(person)}
-    {online && <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-white bg-emerald-500" />}
-  </span>;
-}
-
-function PeopleFilter({ people, counts, viewerId, online, selected, onChange }: {
-  people: CollaborationPerson[]; counts: Map<number, number>; viewerId?: number; online: Set<number>;
-  selected: PeopleSelection; onChange: (ids: PeopleSelection) => void;
-}) {
-  const ta = useTranslations("assessment");
-  const [open, setOpen] = useState(false); const [query, setQuery] = useState("");
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent | KeyboardEvent) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close); document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
-  }, [open]);
-  const ranked = rankPeople(people, counts, viewerId);
-  const quick = ranked.slice(0, QUICK_FILTER_SIZE);
-  const toggle = (id: number) => {
-    const next = selected?.includes(id) ? selected.filter(value => value !== id) : [...(selected ?? []), id];
-    onChange(next.length ? next : null);
+/** Draft selection and its expected state survive polling and stale saves. */
+function CollaborationDialog({ assessment, state, module, onClose, onRefresh }: { assessment: AssessmentResponse; state: CollaborationState; module?: TeamModule; onClose: () => void; onRefresh: Props["onRefresh"] }) {
+  const ta = useTranslations("assessment"), errors = useTranslations("errors");
+  const [ids,setIds] = useState(module?.assignees.map(p => p.id) ?? []);
+  const [expected,setExpected] = useState(state.collaborationRevision);
+  const [busy,setBusy] = useState(false), [stale,setStale] = useState(false), [error,setError] = useState<RequestErrorKey | null>(null);
+  const enabled = useRef(!assessment.moduleAssignmentsEnabled).current;
+  const currentIds = state.assignments.find(a => a.moduleId === module?.moduleId)?.people.map(p => p.id) ?? [];
+  const changed = stale || state.collaborationRevision !== expected;
+  const save = async () => {
+    setBusy(true); setError(null);
+    try {
+      const base = `/api/v1/assessments/${assessment.id}`;
+      if(module) await apiClient.put(`${base}/modules/${module.moduleId}/assignees`, { userIds: ids, revision: expected });
+      else await apiClient.put(`${base}/module-assignment-mode`, { enabled, revision: expected });
+      await onRefresh(); onClose();
+    } catch(e) { const key=requestErrorKey(e,"sharedOperation"); setError(key); if(key === "collaborationStale") { setStale(true); try { await onRefresh(); } catch { /* Keep the draft and stale state until refresh succeeds. */ } } }
+    finally { setBusy(false); }
   };
-  const label = (person: CollaborationPerson) => person.id === viewerId ? ta("personYou", { name: personLabel(person) }) : personLabel(person);
-  return <div ref={ref} className="relative flex items-center">
-    <div role="group" aria-label={ta("filterPeople")} className="flex items-center pl-1.5">
-      {quick.map((person, index) => <button key={person.id} type="button" aria-pressed={Boolean(selected?.includes(person.id))} title={label(person)}
-        aria-label={ta("showPerson", { name: label(person) })} onClick={() => toggle(person.id)} style={{ zIndex: QUICK_FILTER_SIZE - index }}
-        className={cn("-ml-1.5 rounded-full p-0.5", Boolean(selected?.includes(person.id)) ? "bg-indigo-600" : "bg-white")}>
-        <Avatar person={person} online={online.has(person.id)} className="size-9" />
-      </button>)}
-      {people.length > quick.length && <button type="button" aria-expanded={open} aria-label={ta("choosePeople")} onClick={() => { setOpen(value => !value); setQuery(""); }}
-        className="-ml-1.5 inline-flex size-10 items-center justify-center rounded-full border-2 border-white bg-slate-200 text-xs font-bold text-slate-900">+{people.length - quick.length}</button>}
-      {people.length <= quick.length && people.length > 1 && <button type="button" aria-expanded={open} onClick={() => { setOpen(value => !value); setQuery(""); }}
-        className="ml-2 min-h-10 px-1 text-sm font-semibold text-indigo-700">{ta("choose")}</button>}
-    </div>
-    {open && <div className="absolute left-0 top-full z-30 mt-2 w-[min(400px,calc(100vw-2rem))] rounded-xl border border-slate-300 bg-white p-3 shadow-xl">
-      <label htmlFor="team-people-search" className="mb-1.5 block text-sm text-slate-600">{ta("showPeople")}</label>
-      <input id="team-people-search" autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder={ta("searchPeople")} className={field} />
-      <div className="mt-2 max-h-72 overflow-y-auto">
-        {groupByOrganization(ta, searchPeople(ranked, query)).map(group => <div key={group.key}>
-          <div className="px-2 pb-0.5 pt-2 text-xs font-bold text-slate-600">{group.organization}</div>
-          {group.members.map(person => <label key={person.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 hover:bg-slate-50">
-            <input type="checkbox" className="size-4 accent-indigo-600" checked={Boolean(selected?.includes(person.id))} onChange={() => toggle(person.id)} />
-            <Avatar person={person} size="sm" />
-            <span className="min-w-0 flex-1 truncate">{label(person)}</span>
-            <span className="text-xs text-slate-600">{moduleLabel(ta, counts.get(person.id) ?? 0)}</span>
-          </label>)}
-        </div>)}
-        {searchPeople(people, query).length === 0 && <p className="p-2 text-sm text-slate-600">{ta("nobodyMatches")}</p>}
-      </div>
-    </div>}
-  </div>;
-}
-
-function AssignmentGrid({ modules, people, counts, online, viewerId, canAssign, busy, onToggle }: {
-  modules: TeamModule[]; people: CollaborationPerson[]; counts: Map<number, number>; online: Set<number>; viewerId?: number;
-  canAssign: boolean; busy: boolean; onToggle: (module: TeamModule, personId: number) => void;
-}) {
-  const ta = useTranslations("assessment");
-  const scroller = useRef<HTMLDivElement>(null);
-  const [overflow, setOverflow] = useState({ left: false, right: false });
-  useEffect(() => {
-    const element = scroller.current; if (!element) return;
-    const measure = () => setOverflow({ left: element.scrollLeft > 0, right: element.scrollLeft + element.clientWidth < element.scrollWidth - 1 });
-    measure(); element.addEventListener("scroll", measure, { passive: true });
-    const observer = new ResizeObserver(measure); observer.observe(element);
-    return () => { element.removeEventListener("scroll", measure); observer.disconnect(); };
-  }, [people.length]);
-  const scroll = (direction: number) => scroller.current?.scrollBy({ left: direction * 320, behavior: "smooth" });
-  const scrolling = overflow.left || overflow.right;
-  const sticky = cn("sticky left-0 z-10 bg-white", scrolling && "shadow-[6px_0_8px_-6px_rgba(15,23,42,0.25)]");
-  if (people.length === 0) return <p className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-600">{ta("nobodyMatchesFilter")}</p>;
-  return <div>
-    <div className="relative">
-      <div ref={scroller} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-        <table className="w-full border-collapse">
-          <thead><tr>
-            <th scope="col" className={cn(sticky, "min-w-60 border-b border-slate-200 px-5 py-3.5 text-left text-sm font-semibold text-slate-600")}>{ta("module")}</th>
-            {people.map(person => <th key={person.id} scope="col" className="w-[104px] min-w-[104px] border-b border-slate-200 px-1.5 py-3 align-bottom font-normal">
-              <div className="flex flex-col items-center gap-1 text-center">
-                <Avatar person={person} online={online.has(person.id)} />
-                <span title={personLabel(person)} className="line-clamp-2 break-words text-[13px] font-bold leading-tight text-slate-900">{person.id === viewerId ? ta("you") : personLabel(person)}</span>
-                <span className="text-xs leading-tight text-slate-600">{moduleLabel(ta, counts.get(person.id) ?? 0)}</span>
-              </div>
-            </th>)}
-            <th scope="col" className="w-44 border-b border-slate-200 px-5 py-3.5 text-left text-sm font-semibold text-slate-600">{ta("progress")}</th>
-          </tr></thead>
-          <tbody>{modules.map(module => <tr key={module.moduleId} className="border-t border-slate-100">
-            <th scope="row" className={cn(sticky, "px-5 py-2.5 text-left font-semibold text-slate-900")}>
-              {module.name}<ModuleNote module={module} />
-            </th>
-            {people.map(person => {
-              const on = module.assignees.some(assignee => assignee.id === person.id);
-              const name = personLabel(person);
-              return <td key={person.id} className={cn("p-1 text-center", person.id === viewerId && "bg-slate-50")}>
-                {canAssign ? <button type="button" role="checkbox" aria-checked={on} disabled={busy} onClick={() => onToggle(module, person.id)}
-                  aria-label={ta(on ? "removePerson" : "assignPerson", { name, module: module.name })}
-                  className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-indigo-50 disabled:cursor-wait">
-                  <span aria-hidden="true" className={cn("flex size-6 items-center justify-center rounded-md text-sm font-bold text-white", on ? "bg-indigo-600" : "border-2 border-slate-400 bg-white")}>{on && "✓"}</span>
-                </button> : on ? <span role="img" aria-label={ta("personModule", { name, module: module.name })} className="font-bold text-indigo-700">✓</span> : null}
-              </td>;
-            })}
-            <td className="whitespace-nowrap px-5 py-2.5 text-sm text-slate-700"><Progress module={module} /></td>
-          </tr>)}</tbody>
-        </table>
-      </div>
-      {overflow.right && <div aria-hidden="true" className="pointer-events-none absolute inset-y-px right-px w-14 rounded-r-2xl bg-gradient-to-r from-white/0 to-white" />}
-    </div>
-    {scrolling && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600">
-      <span>{ta("scrollPeopleHelp", { count: people.length })}</span>
-      <span className="flex gap-1.5">
-        <button type="button" aria-label={ta("scrollEarlier")} disabled={!overflow.left} onClick={() => scroll(-1)} className={cn(secondary, "size-9 px-0")}><ChevronLeft className="size-4" /></button>
-        <button type="button" aria-label={ta("scrollMore")} disabled={!overflow.right} onClick={() => scroll(1)} className={cn(secondary, "size-9 px-0")}><ChevronRight className="size-4" /></button>
-      </span>
-    </div>}
-  </div>;
-}
-
-function AssignmentList({ modules, people, counts, canAssign, busy, onAssign, onRemove }: {
-  modules: TeamModule[]; people: CollaborationPerson[]; counts: Map<number, number>; canAssign: boolean; busy: boolean;
-  onAssign: (module: TeamModule, personId: number) => void; onRemove: (module: TeamModule, personId: number) => void;
-}) {
-  const ta = useTranslations("assessment");
-  const [picking, setPicking] = useState<number | null>(null); const [query, setQuery] = useState("");
-  if (modules.length === 0) return <p className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-600">{ta("noSelectedAssignments")}</p>;
-  return <ul className="rounded-2xl border border-slate-200 bg-white">
-    {modules.map((module, index) => {
-      const candidates = searchPeople(people.filter(person => !module.assignees.some(assignee => assignee.id === person.id)), query);
-      const open = picking === module.moduleId;
-      return <li key={module.moduleId} className={cn("px-4 py-3 sm:px-5", index > 0 && "border-t border-slate-100")}>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-          <div className="min-w-0 flex-[1_1_220px]">
-            <div className="font-semibold text-slate-900">{module.name}</div>
-            <div className="text-[13px] text-slate-600">{module.dimensionName} · {ta("practicesProgress", { count: module.answeredPractices, total: module.totalPractices })}</div>
-            <ModuleNote module={module} hideProgress />
-          </div>
-          <ul aria-label={ta("modulePeople", { name: module.name })} className="flex flex-[2_1_260px] flex-wrap gap-1.5">
-            {[...module.assignees, ...module.inactiveAssignees].map(person => {
-              const inactive = module.inactiveAssignees.includes(person);
-              return <li key={person.id} className={cn("inline-flex items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2.5 text-sm", inactive ? "border border-dashed border-slate-300 text-slate-600" : "bg-slate-100")}>
-                <Avatar person={person} size="sm" />{personLabel(person)}{inactive && ta("noAccess")}
-                {canAssign && !inactive && <button type="button" disabled={busy} onClick={() => onRemove(module, person.id)} aria-label={ta("removePerson", { name: personLabel(person), module: module.name })}
-                  className="-mr-1.5 inline-flex size-7 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200"><X className="size-3.5" /></button>}
-              </li>;
-            })}
-            {canAssign && <li><button type="button" aria-expanded={open} onClick={() => { setPicking(open ? null : module.moduleId); setQuery(""); }}
-              className={cn("min-h-9 rounded-full border border-dashed px-3 text-sm font-semibold", module.assignees.length ? "border-slate-400 text-slate-700" : "border-orange-400 text-orange-800")}>{ta("assign")}</button></li>}
-          </ul>
-        </div>
-        {open && <div className="mt-2.5 max-w-md rounded-xl border border-slate-300 p-2.5 shadow-lg">
-          <label htmlFor={`assign-${module.moduleId}`} className="mb-1.5 block text-[13px] text-slate-600">{ta("giveModule", { name: module.name })}</label>
-          <input id={`assign-${module.moduleId}`} autoFocus value={query} onChange={event => setQuery(event.target.value)}
-            onKeyDown={event => { if (event.key === "Escape") setPicking(null); }} placeholder={ta("searchPeople")} className={field} />
-          {candidates.slice(0, 5).map(person => <button key={person.id} type="button" disabled={busy} onClick={() => { onAssign(module, person.id); setPicking(null); }}
-            className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left hover:bg-slate-50">
-            <Avatar person={person} size="sm" /><span className="min-w-0 flex-1 truncate">{personLabel(person)}</span>
-            <span className="text-xs text-slate-600">{person.organizationName} · {moduleLabel(ta, counts.get(person.id) ?? 0)}</span>
-          </button>)}
-          <p className="px-2 pt-1.5 text-[13px] text-slate-600">{candidates.length > 5 ? ta("morePeople", { count: candidates.length - 5 }) : candidates.length === 0 ? ta("inviteFirst") : ""}</p>
-        </div>}
-      </li>;
-    })}
-  </ul>;
-}
-
-function ModuleNote({ module, hideProgress }: { module: TeamModule; hideProgress?: boolean }) {
-  const ta = useTranslations("assessment");
-  const [text, tone] = module.assignees.length === 0 ? [ta("nobodyCanEdit"), "text-orange-700"]
-    : module.activeEditorName ? [ta("answeringNow", { name: module.activeEditorName }), "text-amber-800"]
-    : module.totalPractices > 0 && module.answeredPractices === module.totalPractices ? [ta("allAnsweredCheck"), "text-emerald-700"]
-    : hideProgress ? ["", ""] : [ta("practiceCount", { count: module.totalPractices }), "text-slate-600"];
-  return text ? <div className={cn("text-[13px] font-normal", tone)}>{text}</div> : null;
-}
-
-function Progress({ module }: { module: TeamModule }) {
-  const ta = useTranslations("assessment");
-  const percent = module.totalPractices ? Math.round(module.answeredPractices / module.totalPractices * 100) : 0;
-  return <div className="flex items-center gap-2.5">
-    <div aria-hidden="true" className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-teal-600" style={{ width: `${percent}%` }} /></div>
-    {ta("countProgress", { count: module.answeredPractices, total: module.totalPractices })}
-  </div>;
+  return <Modal isOpen title={module ? ta("editAssignees",{ module: module.name }) : ta(enabled ? "enableAssignments" : "disableAssignments")} onClose={onClose} closeButtonDisabled={busy} maxWidth="lg">
+    <form className="space-y-4" onSubmit={e => { e.preventDefault(); void save(); }}>
+      <p>{ta(module ? "selectAssigneesHelp" : enabled ? "enableAssignmentsConfirm" : "disableAssignmentsConfirm")}</p>
+      {module && <fieldset className="max-h-72 overflow-auto"><legend className="font-semibold">{ta("assignedPeopleHeading")}</legend>{state.eligiblePeople.map(p => <label key={p.id} className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={ids.includes(p.id)} disabled={busy} onChange={e => setIds(current => e.target.checked ? [...current,p.id] : current.filter(id => id !== p.id))} /><span>{personLabel(p)}<span className="block text-sm text-slate-600">{p.organizationName}</span></span></label>)}</fieldset>}
+      {changed && <div role="status" className="rounded-lg bg-amber-50 p-3"><p>{ta("reviewCollaborationChanges")}</p>{module && <p>{ta("currentAssignees",{ names: state.eligiblePeople.filter(p => currentIds.includes(p.id)).map(personLabel).join(", ") || ta("nobodyCanEdit") })}</p>}<button type="button" className={secondary} onClick={() => {setExpected(state.collaborationRevision);setStale(false);setError(null);}}>{ta("reviewedTeamChanges")}</button></div>}
+      {error && <p role="alert" className="text-red-700">{errors(error)}</p>}
+      <div className="flex justify-end gap-2"><button type="button" disabled={busy} className={secondary} onClick={onClose}>{ta("cancel")}</button><button className={primary} disabled={busy || changed || Boolean(module && !state.moduleAssignmentsEnabled)}>{busy ? ta("saving") : ta("saveTeamChanges")}</button></div>
+    </form>
+  </Modal>;
 }
 
 function AccessSection({ assessment, state, admin, busy, onRevoke }: {
@@ -456,5 +204,4 @@ export function DetailsDialog({ assessment, onClose, onSaved }: { assessment: As
   </Modal>;
 }
 
-function moduleLabel(ta: AssessmentTranslator, count: number) { return ta("moduleCount", { count }); }
 function formatDate(format: ReturnType<typeof useFormatter>, value: string) { return value.length === 10 ? formatCalendarDate(format, value) : formatAssessmentTimestamp(format, value, false); }

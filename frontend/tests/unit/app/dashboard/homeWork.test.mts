@@ -104,6 +104,7 @@ test("personal work: every module is the viewer's and the next practice is the f
 
 test("team work: next practice only in assigned modules, unassigned modules marked once people are known", () => {
   const collaboration: CollaborationState = {
+  moduleAssignmentsEnabled: true, collaborationRevision: 0, contributors: [],
     assignments: [{ moduleId: 101, people: [{ id: 8, name: "Joana Lopes", email: "j@example.com", organizationName: "Org" }] }],
     eligiblePeople: [], invitations: [], practices: [],
   };
@@ -228,4 +229,13 @@ test("initials use the first and last word", () => {
   assert.equal(initials("pedro"), "P");
   assert.equal(initials("  "), "?");
   assert.equal(initials("Test User #3"), "TU");
+});
+
+test("open work shows saved contributors rather than stale assignees and still offers all eligible modules", () => {
+  const former={userId:99,name:"Former colleague",organizationName:"Guest",accountDeleted:true,firstContributedAt:"2020-01-01",lastContributedAt:"2020-02-01"};
+  const state={moduleAssignmentsEnabled:false,collaborationRevision:2,contributors:[{moduleId:101,people:[former],historicalAttributionIncomplete:false}],assignments:[{moduleId:101,people:[{id:7,name:"Assigned only",email:"private@example.test",organizationName:"Org"}]}],eligiblePeople:[],invitations:[],practices:[]};
+  const detail=buildWorkDetail(assessment({moduleAssignmentsEnabled:false}),MODEL,state);
+  assert.deepEqual(detail.modules[0].assignees,[]);
+  assert.deepEqual(detail.modules[0].contributors?.map(p=>p.id),[99]);
+  assert.equal(detail.modules[1].mine,true);assert.equal(detail.modules[1].state,"todo");
 });

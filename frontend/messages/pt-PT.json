@@ -215,7 +215,7 @@
     "sharedRecipientRequired": "Escolha uma pessoa por email ou uma organização.",
     "sharedAlreadyAccessible": "A sua organização já tem acesso a esta avaliação.",
     "sharedEmailInvalid": "Introduza um endereço de email válido para o colaborador.",
-    "sharedWorkflowRequired": "Use o separador Equipa e o editor da prática atribuída para alterar trabalho partilhado.",
+    "sharedWorkflowRequired": "Utilize o editor de práticas para alterar respostas e evidências da avaliação.",
     "assessmentResponseInvalid": "Uma resposta já não corresponde a este modelo. Atualize a avaliação e selecione novamente a resposta afetada.",
     "assessmentAnswerLength": "As respostas e justificações podem conter, no máximo, 10 000 caracteres.",
     "evidenceSnapshotInvalid": "Algumas evidências já não correspondem a esta prática. Volte a abrir a prática e verifique as evidências antes de guardar novamente.",
@@ -327,7 +327,9 @@
     "organizationAdminRequired": "Só um administrador ativo da organização pode criar avaliações.",
     "individualAssessmentsRemoved": "Abra a avaliação da organização para continuar. O trabalho guardado foi mantido.",
     "operationKeyConflict": "Este pedido foi alterado. Tente criar a avaliação novamente.",
-    "assessmentSelectionRequired": "Escolha a avaliação que pretende abrir."
+    "assessmentSelectionRequired": "Escolha a avaliação que pretende abrir.",
+    "collaborationStale": "O acesso da equipa mudou. Reveja o separador Equipa atualizado antes de voltar a guardar.",
+    "moduleAssignmentsDisabled": "As atribuições de módulos estão desativadas. Reveja as definições atuais da Equipa."
   },
   "settings": {
     "title": "Definições",
@@ -408,7 +410,7 @@
     "assessmentName": "Nome da avaliação",
     "createShared": "Criar avaliação partilhada",
     "collaborationInvitations": "Convites de colaboração",
-    "sharedDescription": "As avaliações da organização e de colaboração aparecem abaixo. Os administradores da organização iniciam o trabalho partilhado e atribuem módulos.",
+    "sharedDescription": "As avaliações da organização e de colaboração aparecem abaixo. Os colaboradores autorizados podem contribuir nos módulos disponíveis.",
     "dismissSubmission": "Fechar estado da submissão",
     "submitted": "Avaliação submetida",
     "resultsReady": "Os seus resultados estão disponíveis",
@@ -560,7 +562,10 @@
       "name": "Nome da avaliação",
       "start": "Criar avaliação",
       "starting": "A iniciar…",
-      "chooseModel": "Escolha um modelo para continuar."
+      "chooseModel": "Escolha um modelo para continuar.",
+      "assignedPeopleColumn": "Pessoas atribuídas",
+      "contributorsColumn": "Autores de contributos",
+      "noSavedContributors": "Ainda sem contributos"
     }
   },
   "tours": {
@@ -643,15 +648,15 @@
         },
         "emptyMember": {
           "title": "Quando participar no trabalho de equipa",
-          "description": "As avaliações de equipa aparecerão aqui quando estiverem disponíveis para si. Peça a um administrador da organização que o adicione a uma avaliação; poderá então consultar as atribuições e abrir o trabalho."
+          "description": "As avaliações da organização aparecem aqui quando estão disponíveis para si. Abra uma avaliação para ver os contributos guardados e trabalhar onde o seu acesso permite."
         },
         "workAdmin": {
           "title": "Acompanhe o trabalho da equipa",
           "description": "Veja o progresso, os participantes e o estado de revisão. Abra a avaliação pretendida para coordenar o trabalho. Nova avaliação cria outra avaliação com nome para a sua organização."
         },
         "workMember": {
-          "title": "Encontre as suas atribuições",
-          "description": "Consulte os módulos que lhe foram atribuídos e o estado de cada avaliação. Abra-a para contribuir de acordo com as suas permissões ou ler trabalho que aguarda revisão."
+          "title": "Encontre o trabalho da organização",
+          "description": "Consulte cada avaliação e o seu estado atual. Abra-a para contribuir nos módulos disponíveis ou ler trabalho que aguarda revisão."
         },
         "results": {
           "title": "Volte aos resultados concluídos",
@@ -1612,7 +1617,7 @@
     "noneSelected": "Nenhuma opção selecionada",
     "noAnswerShort": "Sem resposta",
     "none": "Nenhum",
-    "noContributors": "Sem colaboradores atribuídos",
+    "noContributors": "Sem pessoas atribuídas",
     "detailsUpdated": "Detalhes da avaliação atualizados",
     "invitationPending": "Convite a aguardar aceitação",
     "readingGranted": "Acesso de leitura à avaliação concedido",
@@ -1659,7 +1664,7 @@
     "tourDimensionsTitle": "Avance em cada dimensão",
     "tourDimensionsBody": "Cada dimensão lista os seus módulos, quem lhes responde e quantas práticas estão concluídas. Abra um módulo para responder às suas práticas.",
     "tourProgressTitle": "Veja o que precisa de si",
-    "tourProgressBody": "Esta coluna mostra o que fazer a seguir, como atribuir pessoas ou rever e submeter, e quanto da avaliação já está feito.",
+    "tourProgressBody": "Esta coluna mostra os próximos passos, a revisão e a submissão, e o progresso da avaliação.",
     "tourAutosaveTitle": "O trabalho é guardado automaticamente",
     "tourAutosaveBody": "Observe este indicador para confirmar que as alterações estão guardadas. Se ocorrer uma falha, será apresentado um erro e poderá tentar novamente.",
     "tourJourneyTitle": "Continue onde parou",
@@ -1802,7 +1807,7 @@
       "sharedCreated": "{actor} iniciou trabalho partilhado da organização.",
       "sharedConverted": "{actor} converteu o rascunho em trabalho partilhado, mantendo o conteúdo guardado.",
       "detailsChanged": "{actor} atualizou os detalhes da avaliação partilhada.",
-      "assigneesChanged": "{actor} alterou os colaboradores atribuídos a {target}.",
+      "assigneesChanged": "{actor} alterou as pessoas atribuídas a {target}.",
       "invited": "{actor} convidou um colaborador.",
       "accepted": "{actor} aceitou o convite de colaboração.",
       "declined": "{actor} recusou o convite de colaboração.",
@@ -1823,9 +1828,10 @@
       "evidenceAdded": "{actor} adicionou evidências para {target}.",
       "evidenceChanged": "{actor} atualizou as evidências de {target}.",
       "evidenceRemoved": "{actor} removeu evidências de {target}.",
-      "updated": "{actor} atualizou {target}."
+      "updated": "{actor} atualizou {target}.",
+      "assignmentModeChanged": "{actor} alterou as definições de atribuição de módulos de {target}."
     },
-    "logContributors": "Colaboradores: {names}",
+    "logContributors": "Pessoas atribuídas: {names}",
     "logName": "Nome: {name}",
     "logContext": "Contexto: {context}",
     "logReview": "Revisão: {status}",
@@ -1845,7 +1851,7 @@
     "unassignedModules": "{count, plural, one {# módulo sem pessoas atribuídas:} other {# módulos sem pessoas atribuídas:}}",
     "peopleShown": "A mostrar {shown, number} de {total, number} pessoas",
     "peopleCount": "{count, plural, one {# pessoa} other {# pessoas}}",
-    "removeAccessConfirm": "Remover o acesso de {name}? As atribuições de módulos também serão removidas.",
+    "removeAccessConfirm": "Remover o acesso de {name}? Os contributos guardados permanecem no histórico.",
     "personYou": "{name} (eu)",
     "showPerson": "Mostrar {name}",
     "assignPerson": "Atribuir {name} a {module}",
@@ -1987,7 +1993,34 @@
     },
     "organizationOwner": "Organização: {name}",
     "openEditingHelp": "Todas as pessoas com acesso à avaliação podem contribuir para todos os módulos.",
-    "createdBy": "Criado por"
+    "createdBy": "Criado por",
+    "enableAssignments": "Ativar atribuições",
+    "disableAssignments": "Desativar atribuições",
+    "strictEditingHelp": "Só as pessoas explicitamente atribuídas podem editar cada módulo. O histórico de contributos mostra trabalho guardado e é preservado.",
+    "emptyAssignmentSetup": "A edição está suspensa. Atribua pessoas a cada módulo e guarde a seleção para permitir contributos. Os administradores também precisam de uma atribuição para editar.",
+    "strictNoAssignments": "A edição está suspensa até um administrador da organização atribuir pessoas aos módulos.",
+    "filterContributors": "Filtrar por autor de contributos",
+    "allContributors": "Todos os autores de contributos",
+    "formerContributor": "Antigo colaborador",
+    "deletedContributor": "Conta eliminada",
+    "assignedPeopleHeading": "Pessoas atribuídas",
+    "workedOnModule": "Trabalharam neste módulo",
+    "editingNow": "A editar agora",
+    "editAssignees": "Atribuir pessoas a {module}",
+    "noSavedContributions": "Ainda sem contributos",
+    "incompleteContributions": "Algum trabalho guardado não tem autoria histórica fiável. O histórico de contributos pode estar incompleto.",
+    "contributionDates": "Primeiro registo em {first} · Último registo em {last}",
+    "noContributorMatches": "Nenhum módulo corresponde a este autor de contributos.",
+    "selectAssigneesHelp": "Selecione todas as pessoas que podem editar este módulo e guarde. Remover alguém termina o seu acesso de edição atual.",
+    "enableAssignmentsConfirm": "Ativar atribuições? A edição será suspensa para todos, incluindo administradores. Cada módulo começa sem pessoas atribuídas. Atribua pessoas e guarde cada módulo para retomar a edição.",
+    "disableAssignmentsConfirm": "Desativar atribuições? Todos os colaboradores autorizados poderão voltar a editar os módulos disponíveis. As atribuições atuais são removidas e o histórico de contributos é preservado.",
+    "reviewCollaborationChanges": "O acesso da equipa mudou. A sua seleção foi mantida. Reveja o estado atual antes de voltar a guardar.",
+    "currentAssignees": "Pessoas atualmente atribuídas: {names}",
+    "reviewedTeamChanges": "Já revi as alterações",
+    "saveTeamChanges": "Guardar alterações",
+    "assignmentsEnabled": "Atribuições de módulos ativadas",
+    "assignmentsDisabled": "Atribuições de módulos desativadas",
+    "readingPracticeAccess": "Está a ler esta prática. A edição não está disponível com o seu acesso atual."
   },
   "evidence": {
     "closeDialog": "Fechar diálogo de evidências",
@@ -2294,8 +2327,8 @@
     "assignedPeople": "Pessoas atribuídas: {names}",
     "teamTitle": "Avaliações de equipa em curso",
     "allAssessments": "Todas as avaliações",
-    "teamEmptyAdmin": "Não há avaliações de equipa em curso. Inicie uma e atribua os módulos às pessoas que vão responder.",
-    "teamEmptyMember": "Não há avaliações de equipa em curso. Os administradores iniciam as avaliações de equipa e atribuem os módulos.",
+    "teamEmptyAdmin": "Não há avaliações em curso. Inicie uma para a sua organização contribuir em conjunto.",
+    "teamEmptyMember": "Não há avaliações em curso. Os administradores da organização podem iniciar uma.",
     "assignedModules": "{count, plural, one {Responde a # módulo} other {Responde a # módulos}}",
     "notAssigned": "Sem atribuição para si",
     "waitingReview": "A aguardar revisão por um especialista",
@@ -2385,7 +2418,9 @@
     "optional": "(opcional)",
     "assessmentNamePlaceholder": "Por exemplo, Governação de TI 2027",
     "starting": "A iniciar…",
-    "startAssessment": "Iniciar avaliação"
+    "startAssessment": "Iniciar avaliação",
+    "noSavedContributors": "Ainda sem contributos guardados",
+    "savedContributors": "Autores de contributos: {names}"
   },
   "campaigns": {
     "title": "Campanhas",

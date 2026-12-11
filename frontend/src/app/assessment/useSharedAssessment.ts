@@ -65,6 +65,8 @@ export default function useSharedAssessment(options: Options) {
     const current = leaseRef.current;
     const moduleId = latest.current.steps.find(s => s.practice.id === current?.practiceId)?.module.id;
     if (current && startingToken === current.token && (!snapshot.data.permissions?.canEditResponses ||
+        (snapshot.data.collaborationRevision! > (latest.current.assessment?.collaborationRevision ?? 0) &&
+          !collaboration.data.practices.some(p => p.practiceId === current.practiceId && p.editorId === latest.current.userId)) ||
         !canEditModule(snapshot.data,moduleId) ||
         new Date(current.expiresAt).getTime() <= Date.now() ||
         !["DRAFT", "CHANGES_REQUESTED"].includes(snapshot.data.status || ""))) {

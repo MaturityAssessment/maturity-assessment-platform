@@ -200,3 +200,11 @@ test("repeated administrative actions collapse only for the same actor and targe
   ], activityModel);
   assert.deepEqual(items.map(item => item.id), [4, 2, 1]);
 });
+
+test("mode and assignment activity names settings separately from saved contributions", () => {
+  const mode={...log,action:"MODULE_ASSIGNMENT_MODE_CHANGED",targetType:"ASSESSMENT"};
+  assert.match(describeAssessmentLog(ta,mode),/module assignment settings/);
+  assert.equal(formatLogValue(ta,mode,{enabled:true,assignments:[]}),"Module assignments enabled");
+  assert.equal(formatLogValue(ta,mode,{enabled:false}),"Module assignments disabled");
+  assert.equal(formatLogValue(ta,{...log,action:"MODULE_ASSIGNEES_CHANGED"},{assignees:["Ana"]}),"Assigned people: Ana");
+});

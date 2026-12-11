@@ -31,6 +31,7 @@ import static com.master_thesis.maturity_assessment.assessments.shared.SharedCon
 
 @Service @RequiredArgsConstructor @Transactional(rollbackFor = Exception.class)
 public class SharedAssessmentService {
+    private final ModuleContributionService contributions;
     @org.springframework.beans.factory.annotation.Autowired
     private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock identities;
     private final AssessmentRepository assessments;
@@ -140,27 +141,40 @@ public class SharedAssessmentService {
     @Transactional(readOnly = true)
     public State state(Long id, User actor) {
         Assessment assessment = found(id); access.requireRead(assessment, actor);
+        boolean manager = access.manages(assessment, actor);
         Map<Long, List<Person>> groups = assignments.findByAssessmentIdOrderByIdAsc(id).stream()
             .collect(Collectors.groupingBy(ModuleAssignment::getModuleId, LinkedHashMap::new,
-                Collectors.mapping(a -> person(a.getUser()), Collectors.toList())));
+                Collectors.mapping(a -> manager ? person(a.getUser()) : new Person(a.getUser().getId(), a.getUser().getName(), "", a.getUser().getOrganization().getName()), Collectors.toList())));
         List<Occupancy> occupancy = sessions.findByAssessmentId(id).stream().filter(s -> s.active(Instant.now()))
             .map(s -> new Occupancy(s.getPracticeId(), s.getEditor().getId(), s.getEditor().getName(), s.getExpiresAt(), s.getRevision())).toList();
-        boolean manager = access.manages(assessment, actor);
-        return new State(groups.entrySet().stream().map(e -> new Assignment(e.getKey(), e.getValue())).toList(),
+        return new State(assessment.isModuleAssignmentsEnabled(), assessment.getCollaborationRevision(), contributions.read(id),
+            assessment.isModuleAssignmentsEnabled() ? groups.entrySet().stream().map(e -> new Assignment(e.getKey(), e.getValue())).toList() : List.of(),
             manager ? eligible(assessment).stream().map(SharedAssessmentService::person).toList() : List.of(),
             manager ? grants.findByAssessmentIdOrderByIdAsc(id).stream().map(this::invitation).toList() : List.of(), occupancy);
     }
 
     public State assign(Long id, Long moduleId, User actor, Assign request) {
-        Assessment assessment = managed(id, actor);
+        identities.invitations();
+        Set<Long> desired = request.userIds() == null ? Set.of() : request.userIds();
+        if (desired.stream().anyMatch(Objects::isNull)) throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_ASSIGNEE_INVALID", "Assignee IDs must be valid.");
+        // Lock selected external organizations before the assessment; membership
+        // writers take exclusive organization locks. Refresh users in ID order.
+        var targetUsers = users.findAllById(desired);
+        Assessment assessment = access.lockForMutation(id, actor, targetUsers.stream().map(u -> u.getOrganization().getId()).toList());
+        targetUsers.stream().map(User::getOrganization).distinct().forEach(entities::refresh);
+        var userIds = new TreeSet<>(desired); userIds.add(actor.getId());
+        for (Long userId : userIds) users.findByIdForUpdate(userId).ifPresent(entities::refresh);
+        actor = access.lockActor(actor); access.requireManager(assessment, actor);
         editable(assessment);
+        collaborationRevision(assessment, request.revision());
+        if (!assessment.isModuleAssignmentsEnabled()) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "MODULE_ASSIGNMENTS_DISABLED", "Enable module assignments before assigning people.");
         Module module = modules(assessment).stream().filter(m -> m.getId().equals(moduleId) && !Boolean.FALSE.equals(m.getVisible()))
             .findFirst().orElseThrow(() -> new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "Module does not belong to this assessment."));
-        Set<Long> desired = request.userIds() == null ? Set.of() : request.userIds();
         Map<Long, User> available = eligible(assessment).stream().collect(Collectors.toMap(User::getId, u -> u));
         if (!available.keySet().containsAll(desired)) throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_ASSIGNEE_INVALID", "Every assignee must have current reading access and an approved account.");
         List<ModuleAssignment> existing = assignments.findByAssessmentIdOrderByIdAsc(id).stream().filter(a -> a.getModuleId().equals(moduleId)).toList();
         Set<Long> previous = existing.stream().map(a -> a.getUser().getId()).collect(Collectors.toSet());
+        if (previous.equals(desired)) return state(id, actor);
         assignments.deleteAll(existing.stream().filter(a -> !desired.contains(a.getUser().getId())).toList());
         for (Long userId : desired) if (!previous.contains(userId)) {
             ModuleAssignment assignment = new ModuleAssignment(); assignment.setAssessment(assessment); assignment.setModuleId(moduleId);
@@ -169,9 +183,33 @@ public class SharedAssessmentService {
         Set<Long> practiceIds = module.getPractices().stream().map(Practice::getId).collect(Collectors.toSet());
         for (PracticeSession session : sessions.findByAssessmentId(id))
             if (session.getEditor() != null && practiceIds.contains(session.getPracticeId()) && !desired.contains(session.getEditor().getId())) session.close();
-        record(assessment, actor, "MODULE_ASSIGNEES_CHANGED", "MODULE", moduleId, module.getName(), Map.of("userIds", desired,
-            "assignees", desired.stream().map(userId -> Objects.toString(available.get(userId).getName(), available.get(userId).getEmail())).toList()));
+        assessment.setCollaborationRevision(assessment.getCollaborationRevision() + 1);
+        audit.record(assessment, actor, "MODULE_ASSIGNEES_CHANGED", "MODULE", moduleId, module.getName(), json.valueToTree(Map.of("userIds", previous,
+            "assignees", existing.stream().map(a -> Objects.toString(a.getUser().getName(), "")).toList())), json.valueToTree(Map.of("userIds", desired,
+            "assignees", desired.stream().map(userId -> Objects.toString(available.get(userId).getName(), "")).toList())));
         assignments.flush(); return state(id, actor);
+    }
+
+    public ModeChanged assignmentMode(Long id, User actor, AssignmentMode request) {
+        Assessment assessment = managed(id, actor);
+        editable(assessment);
+        if (request.enabled() == null) throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "Assignment mode is required.");
+        collaborationRevision(assessment, request.revision());
+        if (assessment.isModuleAssignmentsEnabled() != request.enabled()) {
+            var previous = assignments.findByAssessmentIdOrderByIdAsc(id);
+            var before = Map.of("enabled", assessment.isModuleAssignmentsEnabled(), "assignments", previous.stream()
+                .map(a -> Map.of("moduleId", a.getModuleId(), "userId", a.getUser().getId())).toList());
+            sessions.findByAssessmentId(id).forEach(PracticeSession::close);
+            assignments.deleteAll(previous); assignments.flush();
+            assessment.setModuleAssignmentsEnabled(request.enabled());
+            assessment.setCollaborationRevision(assessment.getCollaborationRevision() + 1);
+            audit.record(assessment, actor, "MODULE_ASSIGNMENT_MODE_CHANGED", "ASSESSMENT", id, "Module assignments", json.valueToTree(before), json.valueToTree(Map.of("enabled", request.enabled())));
+        }
+        return new ModeChanged(detail(assessment, actor), state(id, actor));
+    }
+    private void collaborationRevision(Assessment assessment, Long expected) {
+        if (expected == null || expected < 0) throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "A collaboration revision is required.");
+        if (assessment.getCollaborationRevision() != expected) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "COLLABORATION_STALE", "Team access changed. Review the refreshed state before saving.");
     }
 
     public Invitation invite(Long id, User actor, Invite request) {
@@ -223,6 +261,7 @@ public class SharedAssessmentService {
         if (grant.getStatus() != CollaborationGrant.Status.PENDING || !grant.getExpiresAt().isAfter(Instant.now())) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "INVITATION_NOT_PENDING", "This invitation is no longer pending.");
         if(grant.getOrganization()==null) grant.setRecipientUserId(actor.getId());
         grant.setStatus(accept ? CollaborationGrant.Status.ACCEPTED : CollaborationGrant.Status.DECLINED); grant.setAcceptedBy(actor.getId());
+        assessment.setCollaborationRevision(assessment.getCollaborationRevision() + 1);
         record(assessment, actor, accept ? "COLLABORATION_ACCEPTED" : "COLLABORATION_DECLINED", "COLLABORATION", grantId, "Collaboration invitation", Map.of());
         return invitation(grant);
     }
@@ -231,7 +270,9 @@ public class SharedAssessmentService {
         Assessment assessment = managed(id, actor);
         CollaborationGrant grant = grants.findById(grantId).orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
         if (!grant.getAssessment().getId().equals(id)) throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "Invitation belongs to another assessment.");
+        if (grant.getStatus() == CollaborationGrant.Status.REVOKED) return invitation(grant);
         grant.setStatus(CollaborationGrant.Status.REVOKED); grants.flush();
+        assessment.setCollaborationRevision(assessment.getCollaborationRevision() + 1);
         for (PracticeSession session : sessions.findByAssessmentId(id))
             if (session.getEditor() != null && !access.canRead(assessment, session.getEditor())) session.close();
         record(assessment, actor, "COLLABORATION_REVOKED", "COLLABORATION", grantId, "Collaboration invitation", Map.of());
@@ -241,7 +282,6 @@ public class SharedAssessmentService {
     public Lease acquire(Long id, Long practiceId, User actor) {
         Assessment assessment = locked(id, actor); actor = access.lockActor(actor);
         Practice practice = editablePractice(assessment, practiceId, actor);
-        assessmentService.requireModuleUnlockedForEvidence(assessment, practice);
         Instant now = Instant.now();
         // The newest view takes over the actor's own session (reload, another tab); the old token is fenced out.
         PracticeSession current = sessions.findByEditorId(actor.getId()).orElse(null);
@@ -322,8 +362,9 @@ public class SharedAssessmentService {
         Module module = practice.getModule();
         if (module == null || module.getDimension() == null || !assessment.getMaturityModelId().equals(module.getDimension().getMaturityModel().getId()) || Boolean.FALSE.equals(module.getVisible()))
             throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "Practice does not belong to this assessment.");
-        if (assessment.isModuleAssignmentsEnabled() && !assignments.existsByAssessmentIdAndModuleIdAndUserId(assessment.getId(), module.getId(), actor.getId()))
+        if (!access.canEditModule(assessment, actor, module.getId()))
             throw AssessmentAccess.denied("Only module assignees may edit this practice. Administrators must assign themselves too.");
+        assessmentService.requireModuleUnlockedForEvidence(assessment, practice);
         return practice;
     }
     private PracticeSession requireLease(Long id, Long practiceId, User actor, String token) {

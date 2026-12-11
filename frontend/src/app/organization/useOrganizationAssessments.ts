@@ -29,7 +29,8 @@ export default function useOrganizationAssessments(organizationId: number | unde
       setTeams(Object.fromEntries(states.flatMap((state, index) => {
         if (state.status !== "fulfilled") return [];
         const people = new Map<number, CollaborationPerson>();
-        state.value.data.assignments.forEach(assignment => assignment.people.forEach(person => people.set(person.id, person)));
+        if (inProgress[index].moduleAssignmentsEnabled) state.value.data.assignments.forEach(assignment => assignment.people.forEach(person => people.set(person.id, person)));
+        else state.value.data.contributors?.forEach(module => module.people.forEach(person => people.set(person.userId, { id: person.userId, name: person.name, email: "", organizationName: person.organizationName })));
         return [[inProgress[index].id, [...people.values()]]];
       })));
     } catch (loadError) {

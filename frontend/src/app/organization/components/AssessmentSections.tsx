@@ -29,12 +29,12 @@ function SectionCard({ id, title, aside, children, helpTourTarget }: { id: strin
   );
 }
 
-function People({ people }: { people: CollaborationPerson[] }) {
+function People({ people, strict }: { people: CollaborationPerson[]; strict: boolean }) {
   const t = useTranslations("organization");
-  if (people.length === 0) return <span className="text-sm text-amber-800">{t("unassigned")}</span>;
+  if (people.length === 0) return <span className="text-sm text-amber-800">{t(strict ? "unassigned" : "noSavedContributors")}</span>;
   const shown = people.slice(0, 4);
   return (
-    <div className="flex" title={people.map(person => person.name).join(", ")} aria-label={t("assignedPeople", { names: people.map(person => person.name).join(", ") })}>
+    <div className="flex" title={people.map(person => person.name).join(", ")} aria-label={t(strict ? "assignedPeople" : "savedContributors", { names: people.map(person => person.name).join(", ") })}>
       {shown.map((person, index) => <span key={person.id} className={index ? "-ml-1.5 rounded-full ring-2 ring-white" : "rounded-full ring-2 ring-white"}><Avatar text={initials(person)} size="sm" /></span>)}
       {people.length > shown.length && <span className="-ml-1.5 rounded-full ring-2 ring-white"><Avatar text={`+${people.length - shown.length}`} size="sm" tone="slate" /></span>}
     </div>
@@ -65,8 +65,8 @@ export function TeamAssessments({ assessments, models, teams, administrator, onS
               <div className="min-w-0 flex-[1_1_220px]">
                 <p className="font-semibold text-slate-900">{getAssessmentName(assessment, models, t)}</p>
                 <p className="text-sm text-slate-600">{modelLabel(assessment, models, t("organization.modelFallback"))} · {t("dashboard.updatedAt", { date: formatRelativeDate(assessment.updatedAt || assessment.createdAt, t, format) })}</p>
-                {!waiting && !changes && <div className="mt-2"><People people={teams[assessment.id] ?? []} /></div>}
-                {!administrator && !waiting && (assigned > 0 || (teams[assessment.id]?.length ?? 0) > 0) && (
+                {!waiting && !changes && <div className="mt-2"><People people={teams[assessment.id] ?? []} strict={assessment.moduleAssignmentsEnabled === true} /></div>}
+                {assessment.moduleAssignmentsEnabled && !administrator && !waiting && (assigned > 0 || (teams[assessment.id]?.length ?? 0) > 0) && (
                   <p className={`mt-0.5 text-sm ${assigned > 0 ? "font-semibold text-indigo-700" : "text-slate-500"}`}>
                     {assigned > 0 ? t("organization.assignedModules", { count: assigned }) : t("organization.notAssigned")}
                   </p>

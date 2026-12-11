@@ -1591,7 +1591,7 @@ export default function AssessmentFlow() {
           )}
           {!showModulePage && activePracticeStep && (
             <AssessmentStep
-              assessmentContext={loadedAssessment ? { id: loadedAssessment.id, name: loadedAssessment.name, organizationName: loadedAssessment.assessedOrganizationName } : undefined}
+              assessmentContext={loadedAssessment ? { id: loadedAssessment.id, name: loadedAssessment.name, organizationName: loadedAssessment.assessedOrganizationName, moduleAssignmentsEnabled: loadedAssessment.moduleAssignmentsEnabled } : undefined}
               currentEvidenceFreshness={loadedAssessment?.currentEvidenceFreshness}
               historicalEvidenceValidity={loadedAssessment?.historicalEvidenceValidity}
               readOnly={!canChangeResponses}

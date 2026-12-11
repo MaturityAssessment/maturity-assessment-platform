@@ -14,6 +14,7 @@ export function describeAssessmentLog(ta: AssessmentTranslator, log: AssessmentL
     case "ASSESSMENT_CONVERTED_TO_SHARED": return ta("logDescriptions.sharedConverted", { actor, target });
     case "SHARED_DETAILS_CHANGED": return ta("logDescriptions.detailsChanged", { actor, target });
     case "MODULE_ASSIGNEES_CHANGED": return ta("logDescriptions.assigneesChanged", { actor, target });
+    case "MODULE_ASSIGNMENT_MODE_CHANGED": return ta("logDescriptions.assignmentModeChanged", { actor, target });
     case "COLLABORATION_INVITED": return ta("logDescriptions.invited", { actor, target });
     case "COLLABORATION_ACCEPTED": return ta("logDescriptions.accepted", { actor, target });
     case "COLLABORATION_DECLINED": return ta("logDescriptions.declined", { actor, target });
@@ -58,6 +59,9 @@ function displayAnswer(ta: AssessmentTranslator, value: Record<string, unknown>,
 /** Display saved values without exposing the audit storage schema in the UI. */
 export function formatLogValue(ta: AssessmentTranslator, log: AssessmentLog, value: unknown, question?: Question, format?: ReturnType<typeof useFormatter>): string {
   if (value == null) return ta("none");
+  if (log.action === "MODULE_ASSIGNMENT_MODE_CHANGED" && typeof value === "object") {
+    return ta((value as { enabled?: boolean }).enabled ? "assignmentsEnabled" : "assignmentsDisabled");
+  }
   if (log.action === "MODULE_ASSIGNEES_CHANGED" && typeof value === "object") {
     const names = (value as { assignees?: string[] }).assignees;
     return names?.length ? ta("logContributors", { names: names.join(", ") }) : ta("noContributors");

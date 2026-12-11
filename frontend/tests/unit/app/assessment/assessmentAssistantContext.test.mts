@@ -38,3 +38,10 @@ test("builds item-specific assistant context without a draft response", () => {
   assert.match(context, /Clarify which schedule is followed\./);
   assert.match(context, /draft response and uploaded evidence have not been shared/i);
 });
+
+
+test("assistant context describes explicit editing mode independently of contribution history", () => {
+  const input={ modelName: "Model", dimensionName: "D", moduleName: "M", practiceName: "P", question, modelMaxLevel: 5 };
+  assert.match(buildAssessmentAssistantContext({ ...input, assessment: { id: 1, moduleAssignmentsEnabled: false } }), /Team shows saved contributions/);
+  assert.match(buildAssessmentAssistantContext({ ...input, assessment: { id: 1, moduleAssignmentsEnabled: true } }), /requires explicit assignment/);
+});

@@ -1,7 +1,7 @@
 import type { Question, QuestionEvaluationResponse } from "@/api/types";
 
 export interface AssessmentAssistantContextInput {
-  assessment?: { id: number; name?: string; organizationName?: string };
+  assessment?: { id: number; name?: string; organizationName?: string; moduleAssignmentsEnabled?: boolean };
   modelName: string;
   dimensionName: string;
   moduleName: string;
@@ -30,6 +30,9 @@ export function buildAssessmentAssistantContext({
 
   if (assessment) {
     lines.unshift(`Assessment #${assessment.id}: ${assessment.name || ""}`, `Assessed organization: ${assessment.organizationName || ""}`);
+    if (assessment.moduleAssignmentsEnabled !== undefined) lines.push(assessment.moduleAssignmentsEnabled
+      ? "Module editing requires explicit assignment. Saved contributions do not grant editing access."
+      : "All currently authorized collaborators may edit available modules. Team shows saved contributions, not assignments.");
   }
 
   if (practiceDescription?.trim()) {
