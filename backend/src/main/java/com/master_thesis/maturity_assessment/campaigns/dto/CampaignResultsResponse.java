@@ -65,6 +65,7 @@ public class CampaignResultsResponse {
         private Long participantId;
         private Long organizationId;
         private String organizationName;
+        private boolean organizationClosed;
         private String scoreState;
         private String email;
         private String displayName;

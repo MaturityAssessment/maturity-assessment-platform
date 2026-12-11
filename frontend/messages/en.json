@@ -329,7 +329,12 @@
     "operationKeyConflict": "This request changed. Try creating the assessment again.",
     "assessmentSelectionRequired": "Choose the assessment you want to open.",
     "collaborationStale": "Team access changed. Review the refreshed Team tab before saving again.",
-    "moduleAssignmentsDisabled": "Module assignments are disabled. Review the current Team settings."
+    "moduleAssignmentsDisabled": "Module assignments are disabled. Review the current Team settings.",
+    "deletionPreviewStale": "Deletion did not complete because the impact changed or expired. Review the updated impact.",
+    "deletionReplacementInvalid": "Deletion did not complete. Choose an eligible replacement for every campaign.",
+    "deletionSelfForbidden": "You cannot delete your own account, including as part of organization closure.",
+    "deletionClosureRequired": "Confirm organization closure and deletion of every listed account.",
+    "deletionPreviewRequired": "Review the account deletion impact before confirming."
   },
   "settings": {
     "title": "Settings",
@@ -2373,7 +2378,7 @@
     "notSet": "Not set",
     "giveAccess": "Give access",
     "editPerson": "Edit {name}",
-    "peopleAccessHelp": "People need platform approval and access from an administrator. Removing access keeps the account and everything it contributed. At least one administrator must keep access.",
+    "peopleAccessHelp": "People need platform approval and access from an administrator. Removing access keeps the account and everything it contributed. At least one administrator must keep access. Only platform administrators can permanently delete accounts.",
     "invitationLinkHelp": "Invitation links are shown once, when created. Use “Send again” to get a new link.",
     "historySubtitle": "Browse all assessments for your organization, including previous results and work in progress.",
     "historyLoading": "Loading assessment history",
@@ -2725,7 +2730,8 @@
     "resultsOverall": "Overall",
     "resultsBelowTarget": "below target",
     "resultsWithheld": "Withheld",
-    "resultsUnavailable": "Not available"
+    "resultsUnavailable": "Not available",
+    "organizationClosed": "Closed organization"
   },
   "editor": {
     "createTitle": "Create maturity model",
@@ -4046,6 +4052,31 @@
     "awaitingEvaluation": "Awaiting evaluation",
     "resultsPending": "Results pending",
     "awaitingResubmission": "Awaiting resubmission",
-    "draftAssessment": "Draft assessment"
+    "draftAssessment": "Draft assessment",
+    "accountsDeleted": "Deleted {count} accounts.",
+    "organizationClosed": "Organization closed. Deleted {count} accounts."
+  },
+  "deletion": {
+    "title": "Delete account",
+    "closureTitle": "Close organization and delete accounts",
+    "loading": "Loading deletion review…",
+    "refresh": "Review updated impact",
+    "action": "Permanently delete account",
+    "closeAction": "Close {organization} and delete accounts",
+    "deleting": "Deleting accounts…",
+    "retained": "Retained work: {assessments} assessments, {evidence} evidence items and {campaignResults} completed campaign results. Saved answers, scores, feedback, files and history stay.",
+    "permanent": "Deletion permanently removes sign-in access and releases the email for a new registration. A new account receives no previous permissions. Registration rejection is a separate action that keeps the email reserved.",
+    "closureHelp": "Deleting the last active administrator closes {organization} and deletes every remaining account, including pending and rejected accounts. Included campaign results remain available to authorized campaign managers.",
+    "accounts": "Accounts to delete",
+    "replacements": "Campaign manager replacements",
+    "replacementHelp": "Choose a current eligible account for every campaign. This transfers campaign management without granting access to assessment content.",
+    "search": "Search replacement managers",
+    "managerFor": "New manager for {campaign}",
+    "selectManager": "Select a replacement manager",
+    "candidateError": "Could not load eligible managers. Try another search.",
+    "noCandidates": "No eligible managers match this search.",
+    "confirmClosure": "I confirm closing {organization} and permanently deleting all {count} listed accounts.",
+    "selfBlocked": "This closure includes your own account. Another platform administrator outside this organization must perform it.",
+    "stale": "The reviewed impact changed or expired. Refresh and review it again before deleting."
   }
 }

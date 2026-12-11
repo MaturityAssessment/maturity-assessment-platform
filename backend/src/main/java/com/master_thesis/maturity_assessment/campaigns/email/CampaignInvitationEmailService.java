@@ -44,7 +44,7 @@ public class CampaignInvitationEmailService {
 
         for (CampaignInvitationsCreatedEvent.Invitation invitation : event.invitations()) {
             try {
-                delivery.deliver(invitation.email(), () -> mailSender.send(buildMessage(event, invitation)));
+                delivery.deliverInvitation("campaign", invitation.assignmentId(), invitation.recipientUserId(), invitation.email(), () -> mailSender.send(buildMessage(event, invitation)));
                 log.info("Sent campaign invitation email to {}", invitation.email());
             } catch (MailException exception) {
                 log.error(

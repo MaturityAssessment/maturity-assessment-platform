@@ -32,6 +32,7 @@ class MaturityModelExcelWorkflowTest {
 
     private MaturityModelService modelService() {
         MaturityModelService service = new MaturityModelService();
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "accountIdentities", org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class));
         ReflectionTestUtils.setField(service, "objectMapper", mapper);
         return service;
     }

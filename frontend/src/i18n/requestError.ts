@@ -5,6 +5,11 @@ export type RequestErrorKey = keyof Messages["errors"];
 export type RequestIssue = { key: RequestErrorKey; values?: Record<string, string | number> };
 
 const codeMessages: Record<string, RequestErrorKey> = {
+  DELETION_PREVIEW_STALE: "deletionPreviewStale",
+  DELETION_PREVIEW_REQUIRED: "deletionPreviewRequired",
+  DELETION_REPLACEMENT_INVALID: "deletionReplacementInvalid",
+  DELETION_SELF_FORBIDDEN: "deletionSelfForbidden",
+  ORGANIZATION_CLOSURE_CONFIRMATION_REQUIRED: "deletionClosureRequired",
   COLLABORATION_STALE: "collaborationStale",
   MODULE_ASSIGNMENTS_DISABLED: "moduleAssignmentsDisabled",
   ASSESSMENT_NAME_INVALID: "assessmentNameInvalid",

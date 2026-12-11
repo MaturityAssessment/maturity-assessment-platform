@@ -1,6 +1,6 @@
 # Account deletion and organization closure
 
-Status: ready for implementation after [01](01-data-ownership-and-access.md), with the manager-transfer adapter from [05](05-organization-campaigns.md). Covers roadmap P4. Follows the identity/lock/revision contracts in [00](00-shared-contracts.md).
+Status: implemented in source on 11 December 2026; current-schema checks verified, downstream 05/06 integration checks pending. [01](01-data-ownership-and-access.md)–[03](03-module-collaboration.md) prerequisites are present; the narrow manager-transfer adapter for [05](05-organization-campaigns.md) is supplied here. Application migration/deployment remain separate. Covers roadmap P4. Follows the identity/lock/revision contracts in [00](00-shared-contracts.md).
 
 ## Result
 
@@ -77,12 +77,12 @@ Invitation recipient IDs remain historical scalar IDs with immutable-binding che
 
 ## Work packages
 
-- [ ] **DEL-01 Preview/service contracts.** Implement impact reader, expiry/digest, immutable operation/target storage, blockers and candidate search using existing platform-admin user visibility.
-- [ ] **DEL-02 Manager succession.** Integrate 05's transactional adapter, including campaigns managed by swept accounts and stale management revisions.
-- [ ] **DEL-03 Deletion and closure transaction.** Implement the ordered service, snapshot preservation, reference detachment, token/session/grant invalidation and closure hook. Apply the narrow trigger change through the migration ledger.
-- [ ] **DEL-04 Controller hardening.** Route every explicit delete action through the service. Keep ordinary reject separate and last-admin access/demotion protection unchanged.
-- [ ] **DEL-05 UI.** Build both review variants and replacement selection; update People access-removal copy and admin list after success.
-- [ ] **DEL-06 Integration/concurrency/migration tests.** Prove the cases below and supply data fixtures to 07.
+- [x] **DEL-01 Preview/service contracts.** Implement impact reader, expiry/digest, immutable operation/target storage, blockers and candidate search using existing platform-admin user visibility.
+- [x] **DEL-02 Manager succession.** Integrate 05's transactional adapter, including campaigns managed by swept accounts and stale management revisions.
+- [x] **DEL-03 Deletion and closure transaction.** Implement the ordered service, snapshot preservation, reference detachment, token/session/grant invalidation and closure hook. Apply the narrow trigger change through the migration ledger.
+- [x] **DEL-04 Controller hardening.** Route every explicit delete action through the service. Keep ordinary reject separate and last-admin access/demotion protection unchanged.
+- [x] **DEL-05 UI.** Build both review variants and replacement selection; update People access-removal copy and admin list after success.
+- [ ] **DEL-06 Integration/concurrency/migration tests.** Current-schema service/HTTP/concurrency/migration checks and 07 fixtures are verified below. Completion of the full cross-plan matrix awaits 05 finalized/archive storage and 06 real import approval/delivery races; callback participation/rollback is verified, not a substitute for those dependency checks.
 
 Preview and UI can use fixtures before DEL-03. Actual deletion cannot be enabled before 01 safe references and 05 succession are integrated.
 
@@ -103,3 +103,58 @@ Required fixtures: deleted assessment creator; deleted evidence uploader; accept
 Required races: delete versus registration/invitation issuance/save; two admin deletes; revoke/demote versus delete; new member or campaign management transfer after preview; repeated commit key; closure versus import approval/delivery. Verify all-or-nothing outcomes, retained files/results and old-token/old-link denial.
 
 Complete when only platform admins can delete through a current review, every swept account email is released, no historical content/identity is transferred or erased, managers are replaced, and org closure leaves included campaign results readable through authorized summary routes.
+
+
+## Verified implementation and handoff — 11 December 2026
+
+### Prerequisites and implementation
+
+Verified the agreed roadmap, execution index, shared contract, release ledger, current reference inventory and V68–V70 code/migrations before enabling reviewed deletion. No product rule changed. Plan 05's complete workstream is pending; its required transactional manager adapter was implemented as the bounded prerequisite here. No import tables/worker exist; both transactional cancellation callbacks are available for 06.
+
+`AccountDeletionService` and its private operation repository implement actor-bound ten-minute previews, complete closure account sets, retained counts, self-sweep blockers, eligible manager search, locked digest rechecks and immutable replay outcomes. The controller delegates explicit reviewed POSTs and retires legacy DELETE with `409 DELETION_PREVIEW_REQUIRED` for all states; reject remains separate. `CampaignManagerTransfer` handles all modes/deadlines, preserves original creator snapshots and records acting/old/new manager attribution. V71 adds management/roster revision fencing, deletion journals and narrowly authorized rejected-row deletion without changing historical migrations.
+
+Deletion closes leases/revisions, tokens, assignments, personal grants, pending membership/unbound invitations, detaches nullable live attribution and deletes exactly the reviewed accounts. Accepted organization grants keep historical acceptors unless closure affects their organization/host; accepted campaign inclusion is preserved. Closure sets V68 metadata, invokes database-only cancellation hooks and denies ordinary retained content through the common policy. Model mutation/author writers participate in the identity barrier and revalidate stale principals. After-commit invitation workers check exact request/recipient identity. No mail/network/file deletion occurs in the deletion transaction.
+
+Admin Users supplies normal/closure reviews, searchable unselected campaign successors, full accessible account lists, retained-work copy, explicit closure consent, blockers, per-campaign errors, expiry/stale refresh with eligible selections retained, retry-safe keys and refreshed counts/results. Pending/rejected account rows expose permanent deletion separately from rejection. People explains access removal versus permanent platform-admin deletion. Campaign results mark closed organizations. English/Portuguese and narrow/focus behavior are covered.
+
+### Executed verification
+
+PostgreSQL **18.7**, UTF-8 / `C`, isolated `/tmp/account-deletion-pg` server at `127.0.0.1:55474`. Disposable databases: `deletion_service`, `deletion_migration`, `deletion_shared_migrations`, `deletion_password`. Migration fixtures create private rollback-isolated schemas; runtime suites create/drop schema only in these disposable databases. No application database, deployed service or real email delivery was used. The disposable PostgreSQL server was stopped after verification.
+
+From `backend/`, with explicit disposable `SHARED_TEST_DB_URL`, `ORGANIZATIONS_TEST_DB_URL`, `SHARED_MIGRATION_DB_URL`, `PASSWORD_TEST_DB_URL`, their user settings and `SPRING_DATASOURCE_*` overrides:
+
+```sh
+./mvnw -q '-Dtest=*Test,!MaturityAssessmentApplicationTests,!CampaignPersistenceIntegrationTest,!MaturityModelActivationPersistenceIntegrationTest' test
+```
+
+**761 selected: 726 passed, 35 skipped, zero failures/errors.** Includes **18** `AccountDeletionIntegrationTest` cases and **3** `AccountDeletionMigrationTest` cases, plus existing organization/shared/password/campaign/migration/model/security regressions. Final controller-cleanup verification separately passed all **34** deletion/migration/admin/password security checks with zero skips/failures/errors. Earlier runs exposed legacy tests expecting DELETE to reject a registration and missing security mocks; these were updated to the new reviewed contract and rerun successfully.
+
+Migration coverage rehearses representative populated V67 → V68 → V69 → V70 → V71 and supported empty expansion. It compares retained assessment/answer/review/score/evidence-path/audit content, tests unauthorized/preview-only/wrong-transaction rejected deletion, authorized exact-target deletion and email release, immutable history/recipient binding, campaign revision, and rollback after an injected post-expansion SQL failure followed by retry. Historical V43 reset is not replayed.
+
+Runtime coverage proves creator/uploader/model/contributor/acceptor history, physical evidence-byte retention, accepted organization/personal grants, pending/rejected sweeps and standalone deletion, current platform authority and actor binding, full-set self protection, invalid/inside-set successors, legacy/expired manager succession, membership/roster/saved-work staleness, expiry, retry-key conflicts/replays, two concurrent deletes, atomic rollback after manager transfer, last-admin revoke/demotion protection, old bearer/lease denial and fresh-ID email registration. Barrier races cover deletion versus save, registration, invitation issuance, demotion and authenticated model mutation; queued delivery checks cover deletion/email reuse/host closure. Cancellation callback participation/rollback is verified with a test participant.
+
+From `frontend/`:
+
+```sh
+yarn check:messages
+yarn typecheck
+yarn test
+yarn test:browser accountDeletion.spec.ts moduleCollaboration.spec.ts assessmentWorkspace.spec.ts organizationAssessmentWorkflow.spec.ts organizationBrowsing.spec.ts guidedTourOptOut.spec.ts
+yarn build
+```
+
+**Passed:** message key/ICU parity, TypeScript, **87 reported unit-test files**, **34 Chromium journeys** and production build. Six new deletion journeys cover English/Portuguese at desktop/375px, successors/explicit consent, fresh review after stale response, retained eligible selections, pending/rejected actions, blockers, same-body/key network retry and cancel focus return. Browser tests run the actual Next application with mocked HTTP; PostgreSQL service/HTTP/race tests independently verify server behavior. Final dialog loading cleanup passed those six journeys again and the production build with no new lint warning. The initial browser selector expected a button instead of the existing tab; it was corrected. A hook-dependency lint warning was fixed before final build.
+
+### Skips and remaining release work
+
+The **35 opt-in skips** are `AssessmentAuditIntegrationTest` (9), `MaturityModelExcelPersistenceIntegrationTest` (2), `BranchingPersistenceIntegrationTest` (3), `ElementIdentityMigrationTest` (1), `NamedEvidenceRequirementsMigrationTest` (1), `EvidenceQuestionReferencesIntegrationTest` (6), `TargetProfilesPersistenceIntegrationTest` (4), `EvidenceQuestionReferencesMigrationTest` (1), `GatingPersistenceIntegrationTest` (1), `PracticeEvidenceMigrationTest` (6), `EvidenceLifecycleMigrationTest` (1). Their separate environment contracts were not configured. Three older default-application-schema suites were explicitly excluded: `MaturityAssessmentApplicationTests` (1), `CampaignPersistenceIntegrationTest` (18), `MaturityModelActivationPersistenceIntegrationTest` (2). No separate Storybook bundle or unrelated model-editor browser suites were run.
+
+No known plan-04 implementation gap remains within the current schema. DEL-06 remains unchecked for its unperformed downstream integration cases; the verified portions above are complete. **05** must test succession against its actual finalized/archive representation when added, reusing the adapter/revision. **06** must implement the provided cancellation callbacks against real batch/delivery storage and add closure-versus-import approval/delivery races. Hook simulation is not evidence that import functionality exists. Full historical fresh-schema replay, actual-data preflight/content/file inventories, paired DB/file backup restore, complete 05–06 integration and release/recovery remain unperformed under **07**. REL-01–08 remain unchecked. Source readiness does not establish old-client/new-schema compatibility.
+
+### Next-plan handoff
+
+**05:** Reuse `CampaignManagerTransfer`, `campaigns.management_revision`, immutable `original_creator_*`, `campaign_manager_changes`, and `organizationClosed` result labels. Preserve accepted included results after closure; integrate finalized/archive/report-scope facts into the same availability policy. Do not duplicate revision/manager storage or rebind acceptors by email.
+
+**06:** Implement both `OrganizationClosureParticipant.deleteAccounts` and `.closeOrganization` in the same transaction, cancel all affected pending provisioning/submissions/deliveries and recheck closure under the exclusive identity barrier during approval. Bind deliveries to exact current identity; cancellation failure must roll back deletion. See the [operations handoff](../../../backend/docs/operations/account-deletion-and-organization-closure.md).
+
+**07:** V71 is 04's E1 portion. Apply it only after V68–V70 during the coordinated migration, preserve all content/file inventories and test the paired recovery procedure. No application-database migration or deployment occurred.

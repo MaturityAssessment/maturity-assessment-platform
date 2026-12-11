@@ -147,6 +147,7 @@ class WorkbookIdentityTest {
     @Test void parseEndpointValidatesSourceOwnershipAndNewModelImportDiscardsExportedIdentities() throws Exception {
         var original = source();
         var models = org.mockito.Mockito.spy(new MaturityModelService());
+        org.springframework.test.util.ReflectionTestUtils.setField(models, "accountIdentities", org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class));
         org.mockito.Mockito.doReturn(original).when(models).getMaturityModelById(9L);
         var controller = new com.master_thesis.maturity_assessment.maturity_models.controllers.MaturityModelController(models, excel);
         var file = new org.springframework.mock.web.MockMultipartFile("file", "export.xlsx", "", excel.exportMaturityModelToXlsx(original));

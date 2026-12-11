@@ -15,7 +15,10 @@ public record CampaignInvitationsCreatedEvent(
         invitations = List.copyOf(invitations);
     }
 
-    public record Invitation(String email, Long campaignId, boolean pendingApproval, boolean awaitingCredentials, boolean registrationRequired, Long assignmentId, boolean organizationTarget) {
+    public record Invitation(String email, Long campaignId, boolean pendingApproval, boolean awaitingCredentials, boolean registrationRequired, Long assignmentId, boolean organizationTarget, Long recipientUserId) {
+        public Invitation(String email, Long campaignId, boolean pendingApproval, boolean awaitingCredentials, boolean registrationRequired, Long assignmentId, boolean organizationTarget) {
+            this(email,campaignId,pendingApproval,awaitingCredentials,registrationRequired,assignmentId,organizationTarget,null);
+        }
         public Invitation(String email, Long campaignId, boolean pendingApproval, boolean awaitingCredentials, boolean registrationRequired) {
             this(email, campaignId, pendingApproval, awaitingCredentials, registrationRequired, null, false);
         }

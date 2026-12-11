@@ -98,13 +98,9 @@ User requests for an admin password reset are not implemented.
 
 ## DELETE /api/v1/admin/users/{id}
 
-Delete an approved user and the assessments selected by that user's ID. Removing a pending registration instead performs retained rejection. Rejected accounts cannot be purged through this endpoint.
+Returns `409 DELETION_PREVIEW_REQUIRED` without changing the account, including pending and rejected registrations. Explicit deletion never implies registration rejection or assessment cleanup.
 
-**Request:** Numeric user `id`; no body.
-**Response:** `200`, no body.
-**Errors:** `400` when deleting your own account; `404` if absent. Other database
-relationships can still cause a `500` integrity error. `400 USER_HAS_CAMPAIGN_MEMBERSHIPS` prevents deletion of approved campaign members; `400 REJECTED_ACCOUNT_RETAINED` preserves a rejected account and reserved email. This is not a general
-campaign/evidence cleanup endpoint.
+Platform administrators use `POST /api/v1/admin/users/{id}/deletion-preview`, searchable `GET .../deletion-candidates`, and `POST .../delete`. The [reviewed deletion contract](account-deletion.md) describes the ten-minute review, replacements, idempotency, retained history and confirmed final-administrator closure.
 
 ## PATCH /api/v1/admin/users/{id}/approve
 
@@ -123,8 +119,6 @@ Reject a pending registration while retaining its account ID, unique email, fixe
 **Response:** `200`, no body.
 **Errors:** `400` for your own account or an approved account; `404` if absent. Repeating rejection of the same rejected account returns `200` without changing its decision timestamp/actor. The ordinary approve endpoint cannot reactivate a rejected account.
 
-Admin listing supports `approvalStatus=REJECTED`; admin UserDTO includes `rejectedAt` and `rejectedByUserId` audit snapshots. General deletion and updates cannot release a rejected email or replace its identity (`400 REJECTED_ACCOUNT_RETAINED`). New registration/admin provisioning with a reserved email returns the existing duplicate-email conflict. Reconsideration requires a separately reviewed administrator identity-verification workflow; mailbox ownership alone does not establish the original person.
+Admin listing supports `approvalStatus=REJECTED`; admin UserDTO includes `rejectedAt` and `rejectedByUserId` audit snapshots. Ordinary updates cannot release a rejected email or replace its identity (`400 REJECTED_ACCOUNT_RETAINED`). Explicit reviewed permanent deletion can release it; rejection itself remains retained. New registration/admin provisioning with a reserved email returns the existing duplicate-email conflict. Reconsideration requires a separately reviewed administrator identity-verification workflow; mailbox ownership alone does not establish the original person.
 
-Organization affiliation cannot be changed through these endpoints. Account removal
-returns `409` if it would remove the last active organization administrator. Explicit
-platform succession repair is described in [organization reconciliation](organizations.md#platform-reconciliation).
+Organization affiliation cannot be changed through these endpoints. Demotion and access removal return `409` for the last active organization administrator. Confirmed reviewed account deletion closes the organization and sweeps all remaining accounts. Platform succession repair is described in [organization reconciliation](organizations.md#platform-reconciliation).

@@ -37,6 +37,7 @@ class AdminUserControllerSecurityTest {
     @MockitoBean private com.master_thesis.maturity_assessment.organizations.OrganizationService organizations;
     @MockitoBean private com.master_thesis.maturity_assessment.campaigns.repository.CampaignParticipantRepository participants;
     @Autowired private MockMvc mvc;
+    @MockitoBean private com.master_thesis.maturity_assessment.auth.deletion.AccountDeletionService deletion;
     @MockitoBean private UserRepository users;
     @MockitoBean private AssessmentRepository assessments;
     @MockitoBean private PasswordService passwords;

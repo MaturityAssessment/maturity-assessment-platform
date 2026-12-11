@@ -111,3 +111,8 @@ Extend admin provisioning/security, organization integration, account identity a
 Test blank/missing/formula/oversized/malformed workbooks; boolean defaults; duplicates/cross-org identities; unchanged same-org pending/rejected users; disallowed org-admin nominations; no valid new-org admin; failure halfway through inserts; registration during review; double acceptance; consent lost; organization closed; outbox crash/failure/expiry; password changed before retry; approved existing-org import without org consent; absence of email before platform acceptance.
 
 Complete when the three approval paths, whole-list atomicity, fixed affiliation, existing-account skips and post-approval delivery are enforced by the service and visible accurately in both interfaces.
+
+
+## Plan 04 cancellation handoff (11 December 2026)
+
+Implement both `OrganizationClosureParticipant` callbacks: `deleteAccounts(Set<Long>,UUID)` cancels exact-account deliveries/provisioning for every reviewed deletion, while `closeOrganization(long,Set<Long>,UUID)` also cancels all pending batches/provisioning/delivery for a closed host, including staged future accounts. They run in the deletion transaction under the exclusive identity barrier and must perform database changes only. Callback failure rolls the entire deletion back. Approval/provisioning must take the same barrier and recheck `closed_at`; after-commit delivery must verify exact identities and cancellation. The callback contract/rollback is verified by 04; real import approval/delivery races remain this plan's work because its storage/worker does not yet exist. See the [operations handoff](../../../backend/docs/operations/account-deletion-and-organization-closure.md#import-cancellation-contract-for-plan-06).

@@ -329,7 +329,12 @@
     "operationKeyConflict": "Este pedido foi alterado. Tente criar a avaliação novamente.",
     "assessmentSelectionRequired": "Escolha a avaliação que pretende abrir.",
     "collaborationStale": "O acesso da equipa mudou. Reveja o separador Equipa atualizado antes de voltar a guardar.",
-    "moduleAssignmentsDisabled": "As atribuições de módulos estão desativadas. Reveja as definições atuais da Equipa."
+    "moduleAssignmentsDisabled": "As atribuições de módulos estão desativadas. Reveja as definições atuais da Equipa.",
+    "deletionPreviewStale": "A eliminação não foi concluída porque o impacto mudou ou expirou. Reveja o impacto atualizado.",
+    "deletionReplacementInvalid": "A eliminação não foi concluída. Escolha um substituto elegível para cada campanha.",
+    "deletionSelfForbidden": "Não pode eliminar a sua própria conta, incluindo através do encerramento da organização.",
+    "deletionClosureRequired": "Confirme o encerramento da organização e a eliminação de todas as contas indicadas.",
+    "deletionPreviewRequired": "Reveja o impacto da eliminação da conta antes de confirmar."
   },
   "settings": {
     "title": "Definições",
@@ -2373,7 +2378,7 @@
     "notSet": "Por definir",
     "giveAccess": "Dar acesso",
     "editPerson": "Editar {name}",
-    "peopleAccessHelp": "As pessoas precisam de aprovação da plataforma e de acesso concedido por um administrador. A remoção do acesso mantém a conta e todos os seus contributos. Pelo menos um administrador tem de manter o acesso.",
+    "peopleAccessHelp": "As pessoas precisam de aprovação da plataforma e de acesso concedido por um administrador. A remoção do acesso mantém a conta e todos os seus contributos. Pelo menos um administrador tem de manter o acesso. Apenas os administradores da plataforma podem eliminar contas permanentemente.",
     "invitationLinkHelp": "As ligações dos convites são mostradas uma única vez, ao serem criadas. Use «Enviar novamente» para obter uma nova ligação.",
     "historySubtitle": "Consulte todas as avaliações da sua organização, incluindo resultados anteriores e trabalho em curso.",
     "historyLoading": "A carregar o histórico de avaliações",
@@ -2725,7 +2730,8 @@
     "resultsOverall": "Global",
     "resultsBelowTarget": "abaixo do objetivo",
     "resultsWithheld": "Não divulgada",
-    "resultsUnavailable": "Não disponível"
+    "resultsUnavailable": "Não disponível",
+    "organizationClosed": "Organização encerrada"
   },
   "editor": {
     "createTitle": "Criar modelo de maturidade",
@@ -4046,6 +4052,31 @@
     "awaitingEvaluation": "A aguardar revisão",
     "resultsPending": "Resultados pendentes",
     "awaitingResubmission": "A aguardar nova submissão",
-    "draftAssessment": "Avaliação em rascunho"
+    "draftAssessment": "Avaliação em rascunho",
+    "accountsDeleted": "{count} contas eliminadas.",
+    "organizationClosed": "Organização encerrada. {count} contas eliminadas."
+  },
+  "deletion": {
+    "title": "Eliminar conta",
+    "closureTitle": "Encerrar organização e eliminar contas",
+    "loading": "A carregar a revisão da eliminação…",
+    "refresh": "Rever impacto atualizado",
+    "action": "Eliminar conta permanentemente",
+    "closeAction": "Encerrar {organization} e eliminar contas",
+    "deleting": "A eliminar contas…",
+    "retained": "Trabalho mantido: {assessments} avaliações, {evidence} elementos de evidência e {campaignResults} resultados de campanha concluídos. As respostas, pontuações, comentários, ficheiros e histórico são mantidos.",
+    "permanent": "A eliminação remove permanentemente o acesso e liberta o email para um novo registo. Uma nova conta não recebe as permissões anteriores. A rejeição do registo é uma ação distinta que mantém o email reservado.",
+    "closureHelp": "Eliminar o último administrador ativo encerra {organization} e elimina todas as contas restantes, incluindo contas pendentes e rejeitadas. Os resultados incluídos nas campanhas continuam disponíveis aos gestores autorizados.",
+    "accounts": "Contas a eliminar",
+    "replacements": "Substituição de gestores de campanha",
+    "replacementHelp": "Escolha uma conta elegível para cada campanha. A transferência da gestão não concede acesso ao conteúdo das avaliações.",
+    "search": "Pesquisar gestores substitutos",
+    "managerFor": "Novo gestor de {campaign}",
+    "selectManager": "Selecionar gestor substituto",
+    "candidateError": "Não foi possível carregar os gestores elegíveis. Tente outra pesquisa.",
+    "noCandidates": "Nenhum gestor elegível corresponde à pesquisa.",
+    "confirmClosure": "Confirmo o encerramento de {organization} e a eliminação permanente das {count} contas indicadas.",
+    "selfBlocked": "Este encerramento inclui a sua própria conta. Outro administrador da plataforma de fora desta organização tem de o executar.",
+    "stale": "O impacto revisto mudou ou expirou. Atualize e reveja antes de eliminar."
   }
 }

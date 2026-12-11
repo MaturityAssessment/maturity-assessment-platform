@@ -843,7 +843,7 @@ Missing profiles are optional for submission with explicit acknowledgement. Asse
 `users.approval_status` includes `REJECTED`. `rejected_at` and `rejected_by_user_id`
 retain the decision time and administrator ID snapshot. Rejected users keep their
 primary key, unique normalized email, fixed organization and contribution links.
-A database trigger prevents their deletion, email release, decision alteration or
+A database trigger prevents ordinary deletion (V71 permits an explicitly reviewed executing deletion operation), email edits, decision alteration or
 implicit reactivation. Application rejection also increments the credential version
 and deletes persisted refresh tokens. Audit attribution is not reassigned to a
 shared ghost identity.
@@ -904,3 +904,12 @@ V70 follows V68/V69. `module_assignments_enabled` and `collaboration_revision` r
 `assessment_module_contribution_gaps` has primary key `(assessment_id,module_id)` and records incomplete historical authorship without inventing a person. The V70 backfill includes consumed/consolidated events with their original timestamps. Question practice/module mapping and retained evidence snapshots provide the module; no assignee, creator or email matching supplies authorship. Both tables retain assessment/module identity. Live projection upserts share the content/audit transaction, exclude no-op snapshots and evaluator events, and keep min/max contribution times. Contribution rows never participate in authorization.
 
 Mode transitions audit the previous mode/assignment set, close sessions and clear active assignments. Complete module-assignee changes record previous/next IDs and increment collaboration revision. Same-state requests with the current revision do not clear assignments. V70 is source implementation and disposable rehearsal evidence, not application migration/deployment approval; see the [operations handoff](backend/docs/operations/module-collaboration.md).
+
+
+## Reviewed deletion and campaign succession V71
+
+`account_deletion_operations` persists actor identity/name/email snapshots, target/organization IDs, immutable reviewed impact/digest/expiry, a unique actor/operation UUID key, request digest, executing transaction ID, completion timestamp and result. `account_deletion_targets(operation_id,user_id_snapshot)` records the full reviewed set with no live-user FK. `campaign_manager_changes` records campaign/old/new manager/actor snapshots under the operation. Completed records and target/manager history cannot be edited or deleted; target insertion requires a preview-state operation. There is no automatic expiration cleanup of these audit records.
+
+V71 replaces V66's rejected-account trigger with transaction-scoped authorization: deletion of a rejected row requires a marker matching a persisted executing operation containing that account ID and the current PostgreSQL transaction ID. Email/decision edits remain blocked. The application transitions preview → executing → completed only after locked authority/digest/replacement/closure checks. Failure rolls back marker, journal and all account/manager mutations.
+
+`campaigns.management_revision` is nonnegative, defaults to zero and advances for campaign settings/manager changes and roster changes. Original creator snapshots remain immutable while `created_by_user_id` changes to an eligible live manager. Accepted campaign participation/results stay retained when an acceptor is deleted. Closure metadata uses the reviewed operation UUID already supplied by V68. No assessment/content/evidence/result/contributor row is deleted by V71 or the account-deletion transaction. See the [API](backend/docs/api/reference/account-deletion.md) and [operations handoff](backend/docs/operations/account-deletion-and-organization-closure.md).

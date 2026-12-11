@@ -79,6 +79,27 @@ public class MaturityModelService {
         @Autowired
         private ObjectMapper objectMapper;
 
+        @Autowired private com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock accountIdentities;
+        @Autowired private jakarta.persistence.EntityManager accountEntities;
+
+        private void modelIdentityBarrier() {
+                accountIdentities.invitations();
+                var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                if (authentication != null && authentication.getPrincipal() instanceof User actor) currentCreator(actor);
+        }
+
+        private User currentCreator(User creator) {
+                if (creator == null) return null;
+                accountIdentities.existingAccount(creator.getId());
+                User current = accountEntities.find(User.class, creator.getId(), jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+                if (current == null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED);
+                accountEntities.refresh(current);
+                com.master_thesis.maturity_assessment.organizations.OrganizationAuthorization.requireDataAccess(current);
+                if (current.getRole() == com.master_thesis.maturity_assessment.auth.models.UserRole.USER)
+                        throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+                return current;
+        }
+
         public List<MaturityModelSummaryDTO> getAllMaturityModels(Long domainId) {
                 List<MaturityModel> models;
                 if (domainId != null) {
@@ -115,6 +136,7 @@ public class MaturityModelService {
         @Transactional
         public List<MaturityModelSummaryDTO> updateMaturityModelSettings(
                         Long id, String name, String description, Long domainId) {
+                modelIdentityBarrier();
                 if (name == null || name.isBlank()) {
                         throw new IllegalOperationException("MODEL_NAME_REQUIRED", "Model name is required.");
                 }
@@ -166,6 +188,8 @@ public class MaturityModelService {
 
         @Transactional
         public MaturityModelDTO createMaturityModel(MaturityModelDTO maturityModelDTO, User creator) {
+                modelIdentityBarrier();
+                creator = currentCreator(creator);
                 // A domain is required when creating a model
                 if (maturityModelDTO.getDomainId() == null) {
                         throw new IllegalOperationException(
@@ -236,18 +260,22 @@ public class MaturityModelService {
                 return document;
         }
 
+        @Transactional
         public MaturityModelDTO createFromEditor(MaturityModelEditorDTO editor) {
                 return createFromEditor(editor, null);
         }
 
+        @Transactional
         public MaturityModelDTO createFromEditor(MaturityModelEditorDTO editor, User creator) {
                 return createMaturityModel(fromEditorDocument(editor), creator);
         }
 
+        @Transactional
         public MaturityModelDTO createVersionFromEditor(Long sourceId, MaturityModelEditorDTO editor) {
                 return createVersionFromEditor(sourceId, editor, null);
         }
 
+        @Transactional
         public MaturityModelDTO createVersionFromEditor(
                         Long sourceId,
                         MaturityModelEditorDTO editor,
@@ -257,6 +285,7 @@ public class MaturityModelService {
 
         @Transactional
         public MaturityModelDTO deleteMaturityModel(Long id) {
+                modelIdentityBarrier();
                 MaturityModel model = maturityModelRepository.findById(id)
                                 .orElseThrow(() -> new RuntimeException("Maturity model not found with id: " + id));
                 
@@ -1722,6 +1751,7 @@ public class MaturityModelService {
 
         @Transactional
         public MaturityModelDTO activateMaturityModel(Long id) {
+                modelIdentityBarrier();
                 MaturityModel modelToActivate = maturityModelRepository.findById(id)
                                 .orElseThrow(() -> new RuntimeException("Maturity model not found with id: " + id));
 
@@ -1748,6 +1778,7 @@ public class MaturityModelService {
 
         @Transactional
         public MaturityModelDTO deactivateMaturityModel(Long id) {
+                modelIdentityBarrier();
                 MaturityModel model = maturityModelRepository.findById(id)
                                 .orElseThrow(() -> new RuntimeException("Maturity model not found with id: " + id));
                 model.setIsActive(false);
@@ -1765,6 +1796,8 @@ public class MaturityModelService {
                         Long id,
                         MaturityModelDTO maturityModelDTO,
                         User creator) {
+                modelIdentityBarrier();
+                creator = currentCreator(creator);
                 MaturityModel existingModel = maturityModelRepository.findById(id)
                                 .orElseThrow(() -> new RuntimeException("Maturity model not found"));
                 // Settings belong to the lineage; version edits may contain stale values.

@@ -113,3 +113,8 @@ Extend existing campaign service/respondent/security/integration/migration, shar
 Prove all aggregate scopes agree for completed/withheld/unavailable/returned/pending/removed/readded/closed targets; old acceptance rounds fail; double acceptance creates one assessment; old leases remain fenced; removal races save/evaluation; finalization races review/save/roster change; cleanup cannot delete an included/archived/shared-reference file; manager deletion preserves final/archive access.
 
 Complete when the same inclusion/availability rules govern every path, final/legacy summaries survive account deletion and excluded cleanup, and no active individual campaign-targeting branch remains.
+
+
+## Plan 04 prerequisite handoff (11 December 2026)
+
+04 supplies the small `CampaignManagerTransfer` adapter and V71 `campaigns.management_revision`/manager audit storage before the full campaign workstream. Reuse these fields/triggers and adapter; do not allocate another management-revision column or overwrite `original_creator_*` attribution. Succession includes every managed campaign irrespective of mode/deadline; extend verification to finalized/archive storage once introduced here. `CampaignResultsResponse.ParticipantResult.organizationClosed` labels retained included organization results. Closure does not change accepted campaign inclusion. CAM-01 remains unchecked because participation/history/report-scope and other campaign storage are still pending. See the [deletion handoff](../../../backend/docs/operations/account-deletion-and-organization-closure.md).

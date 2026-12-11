@@ -1,6 +1,6 @@
 # Organization platform update execution plans
 
-Prepared on 10 December 2026. Status: plans 01–03 implemented in source; plans 04–06 and coordinated application migration/deployment remain pending.
+Prepared on 10 December 2026. Status: plans 01–04 implemented in source; plans 05–06 and coordinated application migration/deployment remain pending.
 
 Source baseline: commit `be3b589`, with Flyway migrations through V67. Recheck the affected source and migration head when implementation begins.
 
@@ -77,3 +77,8 @@ Plan 02 supplies canonical retry-safe named creation, exact organization/grant d
 ## Implementation handoff — 03 (11 December 2026)
 
 Plan 03 supplies V70, revision-checked explicit assignment modes, lease fencing and transactionally saved contributor history/backfill. Team and open-mode organization/dashboard views use saved contributions separately from current assignees. See [03's verified checklist/results](03-module-collaboration.md#verified-implementation-and-handoff--11-december-2026) and [operations handoff](../../../backend/docs/operations/module-collaboration.md). Plan 04 must preserve contributor snapshot IDs and close/delete live references under the shared lock order; plan 05 can consume `ModuleContributionService.count` for historical saved contributors, keeping access counts separate. Campaign availability/archive/reporting and actual application migration/deployment remain later work.
+
+
+## Implementation handoff — 04 (11 December 2026)
+
+Plan 04 supplies V71, actor-bound reviewed account deletion, explicit final-active-admin closure/all-account sweep, manager succession with revision/audit storage, identity-bound invitation suppression and transactional import cancellation callbacks. Historical content/files/contributors/recipient identities and accepted included campaign results remain retained. See [04's verified checklist/results](04-account-deletion-and-organization-closure.md#verified-implementation-and-handoff--11-december-2026), [API](../../../backend/docs/api/reference/account-deletion.md) and [operations handoff](../../../backend/docs/operations/account-deletion-and-organization-closure.md). 05 reuses `CampaignManagerTransfer`/management revision and adds actual archive/finalization scopes; 06 implements the cancellation callbacks against its new batch/outbox storage and real import races. No application-database migration or deployment occurred; REL-01–08 remain pending.

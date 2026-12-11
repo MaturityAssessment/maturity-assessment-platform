@@ -35,7 +35,7 @@ class MaturityModelWorkbookImportTest {
         return model;
     }
     private MaturityModelService models() {
-        var service = new MaturityModelService(); ReflectionTestUtils.setField(service, "objectMapper", mapper); return service;
+        var service = new MaturityModelService(); ReflectionTestUtils.setField(service, "objectMapper", mapper); org.springframework.test.util.ReflectionTestUtils.setField(service, "accountIdentities", org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class)); return service;
     }
     private byte[] workbook(Consumer<Workbook> edit) throws Exception {
         try (Workbook book = WorkbookFactory.create(new ByteArrayInputStream(excel.exportMaturityModelToXlsx(model())));

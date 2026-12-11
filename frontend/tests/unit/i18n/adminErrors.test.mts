@@ -30,3 +30,9 @@ test("empty and broad legacy errors retain action-specific guidance without expo
     assert.equal(adminErrorKey(error, "create"), "adminCreateFailed");
   }
 });
+
+test("reviewed deletion errors give distinct remedies", () => {
+  for (const [code, key] of Object.entries({ DELETION_PREVIEW_REQUIRED: "deletionPreviewRequired", DELETION_PREVIEW_STALE: "deletionPreviewStale", DELETION_REPLACEMENT_INVALID: "deletionReplacementInvalid", DELETION_SELF_FORBIDDEN: "deletionSelfForbidden", ORGANIZATION_CLOSURE_CONFIRMATION_REQUIRED: "deletionClosureRequired" })) {
+    assert.equal(adminErrorKey(failure(code, 409), "delete"), key);
+  }
+});

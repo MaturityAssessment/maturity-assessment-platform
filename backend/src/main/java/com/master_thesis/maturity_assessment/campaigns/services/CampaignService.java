@@ -313,12 +313,12 @@ public class CampaignService {
         if (!c.getCreatedBy().getId().equals(actor.getId())) throw new ResourceNotFoundException("Campaign not found");
     }
 
-    private static CampaignInvitationsCreatedEvent.Invitation invitationFor(CampaignParticipant target, String email) {
+    private CampaignInvitationsCreatedEvent.Invitation invitationFor(CampaignParticipant target, String email) {
         User recipient = target.getUser();
         return new CampaignInvitationsCreatedEvent.Invitation(email, target.getCampaign().getId(),
             recipient != null && recipient.getApprovalStatus() != UserApprovalStatus.APPROVED,
             recipient != null && recipient.isInitialCredentialsPending(), recipient == null && target.getOrganization() == null,
-            target.getId(), target.getOrganization() != null);
+            target.getId(), target.getOrganization() != null, provisioning.findInvitee(email)==null?null:provisioning.findInvitee(email).getId());
     }
 
     private CampaignParticipant newParticipant(
@@ -591,6 +591,7 @@ public class CampaignService {
         result.setAssessmentId(assessment.getId());
         if (participant != null && participant.getOrganization() != null) {
             result.setOrganizationId(participant.getOrganization().getId()); result.setOrganizationName(participant.getOrganization().getName());
+            result.setOrganizationClosed(participant.getOrganization().isClosed());
         }
         result.setScoreState("withheld".equals(assessment.getScoreState()) ? "withheld" : usable(assessment.getScoreState(), assessment.getOverallAverage()) ? "computed" : "unavailable");
         result.setOverallScore(usable(assessment.getScoreState(), assessment.getOverallAverage()) ? assessment.getOverallAverage() : null);

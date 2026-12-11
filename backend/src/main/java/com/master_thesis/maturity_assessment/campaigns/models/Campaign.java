@@ -86,6 +86,10 @@ public class Campaign {
     @org.hibernate.annotations.ColumnDefault("0")
     private long profileRevision;
 
+    @Column(name="management_revision", nullable=false, insertable=false, updatable=false)
+    @org.hibernate.annotations.ColumnDefault("0")
+    private long managementRevision;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

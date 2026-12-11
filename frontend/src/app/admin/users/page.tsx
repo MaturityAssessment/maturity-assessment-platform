@@ -17,6 +17,8 @@ import type { CreateUserRequest, UpdateUserRequest, UserDTO } from "@/api/types"
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DashboardPanel } from "@/components/dashboard/DashboardPrimitives";
+import AccountDeletionModal from "@/components/admin/AccountDeletionModal";
+import type { DeletionOutcome } from "@/api/accountDeletion";
 import AdminBreadcrumb from "@/components/admin/AdminBreadcrumb";
 
 type UserMode = UserDTO["approvalStatus"];
@@ -46,10 +48,9 @@ export default function UserManagementPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserDTO | null>(null);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<UserDTO | null>(null);
   const [userToReset, setUserToReset] = useState<UserDTO | null>(null);
-  const [success, setSuccess] = useState<{ key: "userCreated" | "passwordSent" | "registrationRejected"; values?: { email: string } } | null>(null);
+  const [success, setSuccess] = useState<{ key: "userCreated" | "passwordSent" | "registrationRejected" | "accountsDeleted" | "organizationClosed"; values?: { email?: string; count?: number } } | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const handleCreateUser = async (data: CreateUserRequest) => {
@@ -158,21 +159,10 @@ export default function UserManagementPage() {
     }
   };
 
-  const handleDeleteUser = async () => {
-    if (!userToDelete) return;
-
-    try {
-      await apiClient.delete(`/api/v1/admin/users/${userToDelete.id}`);
-      setUsers((current) =>
-        current.filter((user) => user.id !== userToDelete.id)
-      );
-      setIsDeleteModalOpen(false);
-      setUserToDelete(null);
-      setError(null);
-    } catch (err: any) {
-      console.error("Error deleting user:", err);
-      setError(adminErrorKey(err, "delete"));
-    }
+  const handleDeleted = async (outcome: DeletionOutcome) => {
+    setUserToDelete(null);
+    await fetchUsers();
+    setSuccess({ key: outcome.organizationClosed ? "organizationClosed" : "accountsDeleted", values: { count: outcome.deletedAccountCount } });
   };
 
   const handleApproveUser = async (id: number) => {
@@ -242,7 +232,7 @@ export default function UserManagementPage() {
                 {t(`admin.${success.key}`, success.values)}
               </p>
             )}
-            {error && !isDeleteModalOpen && !isEditModalOpen && (
+            {error && !userToDelete && !isEditModalOpen && (
               <div
                 role="alert"
                 className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
@@ -486,13 +476,15 @@ export default function UserManagementPage() {
                                   >
                                     <KeyRound className="h-4 w-4" aria-hidden="true" />
                                   </button>
+
+                                </>
+                              )}
                                   {user.id !== currentUser?.id && (
                                     <button
                                       type="button"
                                       onClick={() => {
                                         setError(null);
                                         setUserToDelete(user);
-                                        setIsDeleteModalOpen(true);
                                       }}
                                       className="rounded-md p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
                                       aria-label={t("admin.deleteUserLabel", { email: user.email })}
@@ -501,8 +493,6 @@ export default function UserManagementPage() {
                                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                                     </button>
                                   )}
-                                </>
-                              )}
                             </div>
                           </td>
                         </tr>
@@ -535,16 +525,7 @@ export default function UserManagementPage() {
       )}
 
       {userToDelete && (
-        <DeleteConfirmModal
-          isOpen={isDeleteModalOpen}
-          user={userToDelete}
-          onClose={() => {
-            setIsDeleteModalOpen(false);
-            setUserToDelete(null);
-          }}
-          error={error}
-          onConfirm={handleDeleteUser}
-        />
+        <AccountDeletionModal userId={userToDelete.id} onClose={() => setUserToDelete(null)} onDeleted={handleDeleted} />
       )}
     </>
   );
@@ -760,54 +741,6 @@ function EditUserModal({
           </select>
         </div>
       </form>
-    </Modal>
-  );
-}
-
-function DeleteConfirmModal({
-  user,
-  onClose,
-  onConfirm,
-  isOpen,
-  error,
-}: {
-  user: UserDTO;
-  onClose: () => void;
-  onConfirm: () => Promise<void>;
-  isOpen: boolean;
-  error: RequestErrorKey | null;
-}) {
-  const t = useTranslations();
-  return (
-    <Modal
-      className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
-      isOpen={isOpen}
-      onClose={onClose}
-      title={t("admin.deleteUser")}
-      maxWidth="md"
-      footer={
-        <div className="flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
-          >
-            {t("common.actions.cancel")}
-          </button>
-          <button
-            type="button"
-            onClick={() => void onConfirm()}
-            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-red-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
-          >
-            {t("admin.deleteUser")}
-          </button>
-        </div>
-      }
-    >
-      {error && <p role="alert" className="mb-4 text-sm text-red-700">{t(`errors.${error}`)}</p>}
-      <p className="text-sm leading-6 text-slate-600">
-        {t.rich("admin.deleteUserConfirm", { address: user.email, email: (chunks) => <span className="font-semibold text-slate-900">{chunks}</span> })}
-      </p>
     </Modal>
   );
 }

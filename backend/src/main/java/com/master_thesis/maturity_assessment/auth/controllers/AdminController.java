@@ -25,8 +25,6 @@ import com.master_thesis.maturity_assessment.auth.repository.UserRepository;
 import com.master_thesis.maturity_assessment.auth.services.PasswordService;
 import com.master_thesis.maturity_assessment.auth.services.AdminUserService;
 import com.master_thesis.maturity_assessment.config.IllegalOperationException;
-import com.master_thesis.maturity_assessment.assessments.models.Assessment;
-import com.master_thesis.maturity_assessment.assessments.repository.AssessmentRepository;
 
 import java.util.List;
 import java.util.LinkedHashMap;
@@ -37,28 +35,19 @@ import java.util.stream.Collectors;
 public class AdminController {
 
     private final UserRepository userRepository;
-    private final AssessmentRepository assessmentRepository;
     private final AdminUserService adminUserService;
     private final PasswordService passwordService;
 
     public AdminController(UserRepository userRepository,
-                           AssessmentRepository assessmentRepository,
                            AdminUserService adminUserService,
                            PasswordService passwordService) {
         this.userRepository = userRepository;
-        this.assessmentRepository = assessmentRepository;
         this.adminUserService = adminUserService;
         this.passwordService = passwordService;
     }
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.master_thesis.maturity_assessment.auth.services.AccountProvisioningService provisioning;
-    @org.springframework.beans.factory.annotation.Autowired
-    private com.master_thesis.maturity_assessment.campaigns.repository.CampaignParticipantRepository participants;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    private com.master_thesis.maturity_assessment.organizations.OrganizationService organizations;
-
     @org.springframework.beans.factory.annotation.Autowired
     private com.master_thesis.maturity_assessment.auth.services.AccountRejectionService rejection;
     @org.springframework.beans.factory.annotation.Autowired
@@ -157,38 +146,46 @@ public class AdminController {
         return ResponseEntity.ok(toUserDTO(user));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.master_thesis.maturity_assessment.auth.deletion.AccountDeletionService deletion;
+
+    @PostMapping("/{id}/deletion-preview")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<com.master_thesis.maturity_assessment.auth.deletion.AccountDeletionContracts.Preview> deletionPreview(@PathVariable Long id) {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(deletion.preview(id, currentActorId()));
+    }
+
+    @GetMapping("/{id}/deletion-candidates")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<com.master_thesis.maturity_assessment.auth.deletion.AccountDeletionContracts.Candidate>> deletionCandidates(
+            @PathVariable Long id, @RequestParam(defaultValue="") String search) {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(deletion.candidates(id, currentActorId(), search));
+    }
+
+    @PostMapping("/{id}/delete")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<com.master_thesis.maturity_assessment.auth.deletion.AccountDeletionContracts.Outcome> deleteReviewed(
+            @PathVariable Long id, @Valid @RequestBody com.master_thesis.maturity_assessment.auth.deletion.AccountDeletionContracts.Delete request) {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(deletion.delete(id, currentActorId(), request));
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
-        // Removal of a registration is rejection, including when it has no bound requests yet.
-        // Take the exclusive barrier before any organization/user row lock.
-        identities.rejection();
-        User currentUser = getCurrentUser();
-        if (currentUser == null) {
-            return ResponseEntity.status(401).build();
-        }
+        throw new com.master_thesis.maturity_assessment.config.CodedResponseStatusException(
+            org.springframework.http.HttpStatus.CONFLICT,"DELETION_PREVIEW_REQUIRED","Review account deletion before confirming it.");
+    }
 
-        // Prevent deleting yourself
-        if (currentUser.getId().equals(id)) {
-            return ResponseEntity.badRequest().build();
-        }
+    @org.springframework.web.bind.annotation.ExceptionHandler(com.master_thesis.maturity_assessment.auth.deletion.DeletionReplacementException.class)
+    public ResponseEntity<java.util.Map<String,Object>> invalidReplacements(com.master_thesis.maturity_assessment.auth.deletion.DeletionReplacementException failure) {
+        return ResponseEntity.status(409).cacheControl(org.springframework.http.CacheControl.noStore()).body(java.util.Map.of(
+            "errorCode",failure.getErrorCode(),"message",failure.getReason(),"campaignIds",failure.getCampaignIds()));
+    }
 
-        if (!userRepository.existsById(id)) {
-            return ResponseEntity.notFound().build();
-        }
-
-        User target = userRepository.findById(id).orElseThrow();
-        if (target.getApprovalStatus() == UserApprovalStatus.PENDING) {
-            rejection.reject(id, currentUser.getId());
-            return ResponseEntity.ok().build();
-        }
-        if (target.getApprovalStatus() == UserApprovalStatus.REJECTED) {
-            throw new IllegalOperationException("REJECTED_ACCOUNT_RETAINED", "Rejected accounts retain their identity and reserved email.");
-        }
-
-        throw new IllegalOperationException("ACCOUNT_DELETION_REQUIRES_REVIEW",
-                "Account deletion requires the reviewed deletion operation, which is not enabled yet.");
+    private long currentActorId() {
+        User actor=getCurrentUser();
+        if(actor==null)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED);
+        return actor.getId();
     }
 
     @PatchMapping("/{id}/approve")

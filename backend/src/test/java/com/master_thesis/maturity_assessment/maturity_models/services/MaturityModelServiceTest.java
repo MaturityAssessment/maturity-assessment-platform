@@ -64,6 +64,7 @@ class MaturityModelServiceTest {
         assessmentRepository = mock(AssessmentRepository.class);
         domainRepository = mock(DomainRepository.class);
         service = new MaturityModelService();
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "accountIdentities", org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class));
         ReflectionTestUtils.setField(service, "maturityModelRepository", maturityModelRepository);
         ReflectionTestUtils.setField(service, "assessmentRepository", assessmentRepository);
         ReflectionTestUtils.setField(service, "domainRepository", domainRepository);
@@ -443,6 +444,12 @@ class MaturityModelServiceTest {
         creator.setId(42L);
         creator.setName("Model Curator");
         creator.setEmail("curator@example.com");
+        creator.setRole(com.master_thesis.maturity_assessment.auth.models.UserRole.CURATOR);
+        creator.setOrganizationAccess(com.master_thesis.maturity_assessment.organizations.OrganizationAccess.ACTIVE);
+        var organization=new com.master_thesis.maturity_assessment.organizations.Organization();organization.setId(1L);organization.setName("Author organization");creator.setOrganization(organization);
+        var currentAccounts=org.mockito.Mockito.mock(jakarta.persistence.EntityManager.class);
+        org.mockito.Mockito.when(currentAccounts.find(User.class,42L,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)).thenReturn(creator);
+        ReflectionTestUtils.setField(service,"accountEntities",currentAccounts);
 
         MaturityModelDTO response = service.createFromEditor(editor, creator);
         assertEquals(practice.getEvidenceRequirements(), response.getDimensions().getFirst().getModules().getFirst().getPractices().getFirst().getEvidenceRequirements());

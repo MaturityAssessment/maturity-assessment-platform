@@ -411,7 +411,7 @@ class OrganizationIntegrationTest {
         assertThrows(ResponseStatusException.class, () -> provisioning.approve(pending.getId()));
         assertThrows(com.master_thesis.maturity_assessment.config.IllegalOperationException.class, () -> passwords.resetPassword(pending.getId()));
         http.perform(delete("/api/v1/admin/users/" + pending.getId()).header("Authorization", "Bearer " + jwt.generateAccessToken(admin)))
-            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("REJECTED_ACCOUNT_RETAINED"));
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.errorCode").value("DELETION_PREVIEW_REQUIRED"));
         http.perform(put("/api/v1/admin/users/" + pending.getId()).header("Authorization", "Bearer " + jwt.generateAccessToken(admin))
             .contentType("application/json").content("{\"email\":\"released@example.test\"}"))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("REJECTED_ACCOUNT_RETAINED"));
@@ -428,12 +428,12 @@ class OrganizationIntegrationTest {
         http.perform(get("/api/v1/admin/users?approvalStatus=REJECTED").header("Authorization", "Bearer " + jwt.generateAccessToken(admin)))
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(pending.getId()));
     }
-    @Test void ordinaryPendingAccountDeletionUsesRetainedRejection() throws Exception {
+    @Test void legacyDeleteRequiresReviewAndDoesNotInterpretDeletionAsRejection() throws Exception {
         User admin = platformAdministrator();
         User pending = service.register(registration("removed@example.test", admin.getOrganization().getId(), null, null));
         http.perform(delete("/api/v1/admin/users/" + pending.getId()).header("Authorization", "Bearer " + jwt.generateAccessToken(admin)))
-            .andExpect(status().isOk());
-        assertEquals(UserApprovalStatus.REJECTED, reload(pending).getApprovalStatus());
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.errorCode").value("DELETION_PREVIEW_REQUIRED"));
+        assertEquals(UserApprovalStatus.PENDING, reload(pending).getApprovalStatus());
     }
     @Test void rejectionClosesPersonalCollaborationAndMembershipButPreservesOrganizationTargets() {
         User admin = platformAdministrator();

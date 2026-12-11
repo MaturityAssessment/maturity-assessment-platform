@@ -39,6 +39,7 @@ class PasswordControllerSecurityTest {
     @MockitoBean private com.master_thesis.maturity_assessment.auth.services.AccountProvisioningService provisioning;
     @MockitoBean private com.master_thesis.maturity_assessment.organizations.OrganizationService organizations;
     @MockitoBean private com.master_thesis.maturity_assessment.campaigns.repository.CampaignParticipantRepository participants;
+    @MockitoBean private com.master_thesis.maturity_assessment.auth.deletion.AccountDeletionService deletion;
     @Autowired private MockMvc mvc;
     @MockitoBean private UserRepository users;
     @MockitoBean private AssessmentRepository assessments;

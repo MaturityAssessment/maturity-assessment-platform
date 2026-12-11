@@ -594,6 +594,7 @@ export interface CampaignParticipantDimensionScore {
 }
 
 export interface CampaignParticipantResult {
+  organizationClosed?: boolean;
   displayName?: string;
   organizationId?: number | null;
   organizationName?: string | null;

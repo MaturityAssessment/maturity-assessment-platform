@@ -6,8 +6,9 @@
 
 Public registration creates a `USER` with `approvalStatus: "PENDING"`. It returns
 a submission message, not tokens. An admin approves the account through
-`PATCH /api/v1/admin/users/{id}/approve`. Rejecting a pending registration deletes
-the account; there is no persisted `REJECTED` status. Admin-created users are
+`PATCH /api/v1/admin/users/{id}/approve`. Rejecting a pending registration retains
+the account with `REJECTED` status, immutable identity and a reserved email. Only
+explicit [reviewed permanent deletion](reference/account-deletion.md) releases that email; a subsequent registration gets a fresh account ID and normal approvals. Admin-created users are
 immediately platform-`APPROVED`; joining an existing organization still requires
 its administrator to grant organization data access. Every account has one fixed
 organization. See [organization membership](reference/organizations.md).

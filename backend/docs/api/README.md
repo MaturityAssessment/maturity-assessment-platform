@@ -61,6 +61,9 @@ Personal mutation mappings are retained only to return coded retirement response
 | `POST` | [`/api/v1/admin/users`](reference/administration.md#post-apiv1adminusers) |
 | `PUT` | [`/api/v1/admin/users/{id}`](reference/administration.md#put-apiv1adminusersid) |
 | `POST` | [`/api/v1/admin/users/{id}/reset-password`](reference/administration.md#post-apiv1adminusersidreset-password) |
+| `POST` | [`/api/v1/admin/users/{id}/deletion-preview`](reference/account-deletion.md#post-apiv1adminusersiddeletion-preview) |
+| `GET` | [`/api/v1/admin/users/{id}/deletion-candidates`](reference/account-deletion.md#get-apiv1adminusersiddeletion-candidatessearch) |
+| `POST` | [`/api/v1/admin/users/{id}/delete`](reference/account-deletion.md#post-apiv1adminusersiddelete) |
 | `DELETE` | [`/api/v1/admin/users/{id}`](reference/administration.md#delete-apiv1adminusersid) |
 | `PATCH` | [`/api/v1/admin/users/{id}/approve`](reference/administration.md#patch-apiv1adminusersidapprove) |
 | `PATCH` | [`/api/v1/admin/users/{id}/reject`](reference/administration.md#patch-apiv1adminusersidreject) |

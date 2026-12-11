@@ -31,8 +31,8 @@ class CampaignInvitationEmailServiceTest {
         properties.setFrontendBaseUrl("https://assessments.example.com/");
         service = new CampaignInvitationEmailService(mailSender, properties);
         var policy = mock(com.master_thesis.maturity_assessment.auth.services.InvitationDeliveryPolicy.class);
-        org.mockito.Mockito.doAnswer(call -> { ((Runnable) call.getArgument(1)).run(); return null; })
-            .when(policy).deliver(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.doAnswer(call -> { ((Runnable) call.getArgument(4)).run(); return null; })
+            .when(policy).deliverInvitation(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any());
         org.springframework.test.util.ReflectionTestUtils.setField(service, "delivery", policy);
     }
 

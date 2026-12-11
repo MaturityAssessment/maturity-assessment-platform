@@ -196,7 +196,7 @@ public class OrganizationService {
         invitations.saveAndFlush(invite);
         String baseUrl = frontendBaseUrl == null || frontendBaseUrl.isBlank() ? "http://localhost:3000/filipevm" : frontendBaseUrl.trim();
         String url = baseUrl.replaceAll("/+$", "") + "/register?invitation=" + token;
-        events.publishEvent(new OrganizationInvitationMail(email, org.getName(), url));
+        events.publishEvent(new OrganizationInvitationMail(email, org.getName(), url, invite.getId(), invite.getRecipientUserId()));
         return view(invite, url);
     }
 
