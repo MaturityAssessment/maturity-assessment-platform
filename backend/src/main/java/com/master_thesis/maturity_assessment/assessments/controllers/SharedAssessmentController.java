@@ -20,10 +20,10 @@ public class SharedAssessmentController {
     private final ObjectMapper json;
     private static <T> ResponseEntity<T> response(T body) { return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body); }
     @GetMapping("/visible") public ResponseEntity<List<AssessmentResponse>> visible(@AuthenticationPrincipal User actor) { return response(shared.visible(actor)); }
-    @PostMapping("/shared") public ResponseEntity<AssessmentResponse> create(@AuthenticationPrincipal User actor, @RequestBody Create request) { return response(shared.create(actor, request)); }
+    @PostMapping({"/organization", "/shared"}) public ResponseEntity<AssessmentResponse> create(@AuthenticationPrincipal User actor, @RequestBody Create request) { return response(shared.create(actor, request)); }
     @PostMapping("/{id}/convert-to-shared") public ResponseEntity<AssessmentResponse> convert(@PathVariable Long id, @AuthenticationPrincipal User actor) { return response(shared.convert(id, actor)); }
     @GetMapping("/{id}/collaboration") public ResponseEntity<State> state(@PathVariable Long id, @AuthenticationPrincipal User actor) { return response(shared.state(id, actor)); }
-    @PutMapping("/{id}/shared-details") public ResponseEntity<AssessmentResponse> metadata(@PathVariable Long id, @AuthenticationPrincipal User actor, @RequestBody Metadata request) { return response(shared.metadata(id, actor, request)); }
+    @PutMapping({"/{id}/details", "/{id}/shared-details"}) public ResponseEntity<AssessmentResponse> metadata(@PathVariable Long id, @AuthenticationPrincipal User actor, @RequestBody Metadata request) { return response(shared.metadata(id, actor, request)); }
     @PutMapping("/{id}/modules/{moduleId}/assignees") public ResponseEntity<State> assign(@PathVariable Long id, @PathVariable Long moduleId, @AuthenticationPrincipal User actor, @RequestBody Assign request) { return response(shared.assign(id, moduleId, actor, request)); }
     @PostMapping("/{id}/collaboration-invitations") public ResponseEntity<Invitation> invite(@PathVariable Long id, @AuthenticationPrincipal User actor, @RequestBody Invite request) { return response(shared.invite(id, actor, request)); }
     @PostMapping("/{id}/collaboration-invitations/{grantId}/revoke") public ResponseEntity<Invitation> revoke(@PathVariable Long id, @PathVariable Long grantId, @AuthenticationPrincipal User actor) { return response(shared.revoke(id, grantId, actor)); }
@@ -41,5 +41,5 @@ public class SharedAssessmentController {
         return response(shared.save(id, practiceId, actor, json.readValue(write, PracticeWrite.class),
             json.readValue(metadata, new TypeReference<List<EvidenceSubmissionItemRequest>>() {}), files, keys));
     }
-    @PostMapping("/{id}/shared-submit") public ResponseEntity<AssessmentResponse> submit(@PathVariable Long id, @AuthenticationPrincipal User actor, @RequestBody Submit request) { return response(shared.submit(id, actor, request)); }
+    @PostMapping({"/{id}/submit", "/{id}/shared-submit"}) public ResponseEntity<AssessmentResponse> submit(@PathVariable Long id, @AuthenticationPrincipal User actor, @RequestBody Submit request) { return response(shared.submit(id, actor, request)); }
 }

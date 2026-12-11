@@ -1,6 +1,11 @@
 -- Read-only V67+ foundation inventory. Run with psql and retain output externally.
 -- This script does not create schema, infer affiliations, mutate accounts, or read files.
 BEGIN READ ONLY;
+-- Plan 02: UTF8 is required for Unicode names to have the same 255-character
+-- semantics in the API and PostgreSQL varchar/index expressions. Non-UTF8 blocks release.
+SELECT datname,pg_encoding_to_char(encoding) AS encoding,datcollate,datctype,
+       encoding=pg_char_to_encoding('UTF8') AS workflow_encoding_supported
+FROM pg_database WHERE datname=current_database();
 SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank;
 SELECT conrelid::regclass AS table_name, conname, pg_get_constraintdef(oid) AS definition
 FROM pg_constraint WHERE confrelid='users'::regclass OR conrelid IN

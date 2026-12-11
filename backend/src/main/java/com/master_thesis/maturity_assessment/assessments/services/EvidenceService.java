@@ -67,7 +67,7 @@ public class EvidenceService {
 
     @Transactional
     public EvidenceDTO uploadEvidence(MultipartFile file, Long assessmentId, Long practiceId, User user, java.time.LocalDate collectedAt) throws IOException {
-        return createFileEvidence(file, assessmentId, practiceId, user, null, collectedAt);
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
@@ -79,18 +79,7 @@ public class EvidenceService {
             String description,
             java.time.LocalDate collectedAt
     ) throws IOException {
-        Assessment assessment = requireOwnedAssessment(assessmentId, user);
-        Practice practice = requirePracticeForModel(practiceId, assessment.getMaturityModelId());
-        assessmentService.requireModuleUnlockedForEvidence(assessment, practice);
-        if (collectedAt == null || collectedAt.isAfter(java.time.LocalDate.now(java.time.ZoneOffset.UTC))) {
-            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DATE_INVALID", "A valid collectedAt date is required for new evidence.");
-        }
-        requireRoomForEvidence(assessmentId, practiceId);
-        Evidence evidence = createFileEntity(file, assessment, practice, user, description);
-        evidence.setCollectedAt(collectedAt);
-        Evidence saved = evidenceRepository.saveAndFlush(evidence);
-        auditService.evidenceChanged(assessment, user, Map.of(), List.of(saved));
-        return toDTO(saved);
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
@@ -102,25 +91,10 @@ public class EvidenceService {
             String url,
             java.time.LocalDate collectedAt
     ) {
-        Assessment assessment = requireOwnedAssessment(assessmentId, user);
-        Practice practice = requirePracticeForModel(practiceId, assessment.getMaturityModelId());
-        assessmentService.requireModuleUnlockedForEvidence(assessment, practice);
-        if (collectedAt == null || collectedAt.isAfter(java.time.LocalDate.now(java.time.ZoneOffset.UTC))) {
-            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DATE_INVALID", "A valid collectedAt date is required for new evidence.");
-        }
-        requireRoomForEvidence(assessmentId, practiceId);
-        Evidence evidence = createUrlEntity(assessment, practice, user, description, url);
-        evidence.setCollectedAt(collectedAt);
-        Evidence saved = evidenceRepository.saveAndFlush(evidence);
-        auditService.evidenceChanged(assessment, user, Map.of(), List.of(saved));
-        return toDTO(saved);
+        throw IndividualAssessmentRetired.error();
     }
 
-    /**
-     * Reconciles evidence for an assessment. When authoritative is true, metadata is
-     * the complete desired snapshot. Otherwise existing evidence is retained and the
-     * supplied items are appended (legacy multipart compatibility).
-     */
+    /** Retired whole-assessment adapter. Use the leased practice command. */
     @Transactional
     public List<EvidenceDTO> synchronizeEvidence(
             Long assessmentId,
@@ -131,16 +105,7 @@ public class EvidenceService {
             List<String> evidenceFileKeys,
             boolean authoritative
     ) throws IOException {
-        return synchronizeEvidenceForUploader(
-                assessmentId,
-                maturityModelId,
-                user,
-                null,
-                metadata,
-                evidenceFiles,
-                evidenceFileKeys,
-                authoritative
-        );
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
@@ -153,58 +118,24 @@ public class EvidenceService {
             List<String> evidenceFileKeys,
             boolean authoritative
     ) throws IOException {
-        return synchronizeEvidenceForUploader(
-                assessmentId,
-                maturityModelId,
-                null,
-                participant,
-                metadata,
-                evidenceFiles,
-                evidenceFileKeys,
-                authoritative
-        );
-    }
-
-    private List<EvidenceDTO> synchronizeEvidenceForUploader(
-            Long assessmentId,
-            Long maturityModelId,
-            User user,
-            CampaignParticipant campaignParticipant,
-            List<EvidenceSubmissionItemRequest> metadata,
-            List<MultipartFile> evidenceFiles,
-            List<String> evidenceFileKeys,
-            boolean authoritative
-    ) throws IOException {
-        return synchronizeEvidenceForUploader(assessmentId, maturityModelId, user, campaignParticipant,
-                metadata, evidenceFiles, evidenceFileKeys, authoritative, null, null);
+        throw IndividualAssessmentRetired.error();
     }
 
     List<EvidenceDTO> synchronizeSharedPractice(Assessment assessment, Practice practice, User actor,
             List<EvidenceSubmissionItemRequest> metadata, List<MultipartFile> files, List<String> keys) throws IOException {
         if (metadata == null || metadata.stream().anyMatch(item -> item == null || !practice.getId().equals(item.getPracticeId())))
             throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Evidence must be a complete snapshot of the leased practice only.");
-        return synchronizeEvidenceForUploader(assessment.getId(), assessment.getMaturityModelId(), actor, null,
-                metadata, files, keys, true, assessment, practice.getId());
+        return synchronizePracticeEvidence(assessment, practice.getId(), actor, metadata, files, keys);
     }
 
-    private List<EvidenceDTO> synchronizeEvidenceForUploader(Long assessmentId, Long maturityModelId, User user,
-            CampaignParticipant campaignParticipant, List<EvidenceSubmissionItemRequest> metadata,
-            List<MultipartFile> evidenceFiles, List<String> evidenceFileKeys, boolean authoritative,
-            Assessment authorizedSharedAssessment, Long practiceScope) throws IOException {
+    private List<EvidenceDTO> synchronizePracticeEvidence(Assessment assessment, Long practiceScope, User user,
+            List<EvidenceSubmissionItemRequest> metadata, List<MultipartFile> evidenceFiles, List<String> evidenceFileKeys) throws IOException {
         requireTransaction();
-        Assessment assessment = authorizedSharedAssessment != null ? authorizedSharedAssessment : requireOwnedAssessment(
-                assessmentId,
-                user,
-                campaignParticipant
-        );
-        if (maturityModelId == null || !maturityModelId.equals(assessment.getMaturityModelId())) {
-            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Evidence does not match the assessment maturity model.");
-        }
-
+        Long assessmentId=assessment.getId(), maturityModelId=assessment.getMaturityModelId();
         List<EvidenceSubmissionItemRequest> items = metadata == null ? List.of() : metadata;
         Map<String, MultipartFile> filesByKey = mapAndValidateFiles(evidenceFiles, evidenceFileKeys);
         List<Evidence> existing = evidenceRepository.findByAssessmentIdOrderByIdAsc(assessmentId).stream()
-            .filter(item -> practiceScope == null || practiceScope.equals(item.getPractice().getId())).toList();
+            .filter(item -> practiceScope.equals(item.getPractice().getId())).toList();
         var auditBefore = auditService.evidence(existing);
         Map<Long, Evidence> existingById = existing.stream()
                 .collect(Collectors.toMap(Evidence::getId, evidence -> evidence));
@@ -225,7 +156,7 @@ public class EvidenceService {
             validateRequirement(item, practices.get(item.getPracticeId()), previous);
         }
 
-        List<Evidence> desired = authoritative ? new ArrayList<>() : new ArrayList<>(existing);
+        List<Evidence> desired = new ArrayList<>();
         Set<Long> retainedIds = new HashSet<>();
         Set<String> referencedFileKeys = new HashSet<>();
         Map<Evidence, String> clientKeysByEvidence = new IdentityHashMap<>();
@@ -252,9 +183,6 @@ public class EvidenceService {
                 if (persistedType != item.getType()) {
                     throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_TYPE_LOCKED", "Persisted evidence type cannot be changed.");
                 }
-                if (!authoritative) {
-                    throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_SNAPSHOT_INVALID", "Persisted evidence IDs require authoritative snapshot mode.");
-                }
             }
 
             Evidence synchronizedItem;
@@ -266,7 +194,6 @@ public class EvidenceService {
                             assessment,
                             practice,
                             user,
-                            campaignParticipant,
                             item.getDescription()
                     );
                 } else {
@@ -291,7 +218,6 @@ public class EvidenceService {
                             assessment,
                             practice,
                             user,
-                            campaignParticipant,
                             item.getDescription(),
                             item.getUrl()
                     );
@@ -314,7 +240,7 @@ public class EvidenceService {
                 synchronizedItem.setAssessment(assessment);
                 synchronizedItem.setPractice(practice);
                 if (persisted == null) {
-                    synchronizedItem.setUploadedBy(campaignParticipant == null ? user : campaignParticipant.getUser());
+                    synchronizedItem.setUploadedBy(user);
                 }
                 synchronizedItem.setEvidenceType(EvidenceType.TEXT);
                 synchronizedItem.setDescription(text.trim());
@@ -341,19 +267,15 @@ public class EvidenceService {
 
         validateItemCounts(desired, previousGroups);
 
-        if (authoritative) {
-            for (Evidence evidence : existing) {
-                if (!retainedIds.contains(evidence.getId())) {
-                    evidenceRepository.delete(evidence);
-                    if (effectiveType(evidence) == EvidenceType.FILE) {
-                        scheduleDeleteAfterCommit(evidence.getFilePath());
-                    }
-                }
+        for (Evidence evidence : existing) {
+            if (!retainedIds.contains(evidence.getId())) {
+                evidenceRepository.delete(evidence);
+                if (effectiveType(evidence) == EvidenceType.FILE) scheduleDeleteAfterCommit(evidence.getFilePath());
             }
         }
 
         evidenceRepository.flush();
-        auditService.evidenceChanged(assessment, campaignParticipant == null ? user : campaignParticipant.getUser(), auditBefore, desired);
+        auditService.evidenceChanged(assessment, user, auditBefore, desired);
         return desired.stream()
                 .sorted(Comparator.comparing(Evidence::getId))
                 .map(evidence -> toDTO(evidence, clientKeysByEvidence.get(evidence)))
@@ -431,7 +353,7 @@ public class EvidenceService {
             Long assessmentId,
             CampaignParticipant participant
     ) {
-        Assessment assessment = requireOwnedAssessment(assessmentId, null, participant, false);
+        Assessment assessment = requireCampaignRead(assessmentId, participant);
         return evidenceRepository.findByAssessmentIdOrderByIdAsc(assessment.getId()).stream()
                 .map(this::toDTO)
                 .toList();
@@ -465,7 +387,7 @@ public class EvidenceService {
     ) throws IOException {
         Evidence evidence = evidenceRepository.findById(evidenceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Evidence not found"));
-        requireOwnedAssessment(evidence.getAssessment().getId(), null, participant, false);
+        requireCampaignRead(evidence.getAssessment().getId(), participant);
         if (effectiveType(evidence) != EvidenceType.FILE) {
             throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DOWNLOAD_TYPE", "Only file evidence can be downloaded.");
         }
@@ -474,26 +396,7 @@ public class EvidenceService {
 
     @Transactional
     public void deleteEvidence(Long evidenceId, User user) {
-        Evidence evidence = evidenceRepository.findById(evidenceId)
-                .orElseThrow(() -> new ResourceNotFoundException("Evidence not found"));
-        access.lockForMutation(evidence.getAssessment().getId(), user);
-        user = access.lockActor(user);
-        if (evidence.getAssessment().isShared()) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "SHARED_WORKFLOW_REQUIRED", "Use the leased practice save to change shared evidence.");
-        if (!access.manages(evidence.getAssessment(), user)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to delete this evidence.");
-        }
-
-        if (evidence.getAssessment().getStatus() == AssessmentStatus.COMPLETED
-                || evidence.getAssessment().getStatus() == AssessmentStatus.PENDING_REVIEW) {
-            throw new CodedResponseStatusException(HttpStatus.CONFLICT, "EVIDENCE_SUBMITTED_LOCKED", "Submitted evidence is immutable. Use the assessment revision workflow.");
-        }
-        assessmentService.requireModuleUnlockedForEvidence(evidence.getAssessment(), evidence.getPractice());
-        if (effectiveType(evidence) == EvidenceType.FILE) {
-            scheduleDeleteAfterCommit(evidence.getFilePath());
-        }
-        var auditBefore = auditService.evidence(List.of(evidence));
-        evidenceRepository.delete(evidence);
-        auditService.evidenceChanged(evidence.getAssessment(), user, auditBefore, List.of());
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
@@ -508,25 +411,7 @@ public class EvidenceService {
 
     @Transactional
     public void clearEvidenceForDraft(Long assessmentId, User user) {
-        requireTransaction();
-        Assessment assessment = requireOwnedAssessment(assessmentId, user);
-        if (assessment.getStatus() != AssessmentStatus.DRAFT) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Only a draft assessment can have its evidence cleared."
-            );
-        }
-
-        List<Evidence> evidenceItems = evidenceRepository.findByAssessmentIdOrderByIdAsc(assessmentId);
-        for (Evidence evidence : evidenceItems) {
-            if (effectiveType(evidence) == EvidenceType.FILE) {
-                scheduleDeleteAfterCommit(evidence.getFilePath());
-            }
-        }
-        var auditBefore = auditService.evidence(evidenceItems);
-        evidenceRepository.deleteAll(evidenceItems);
-        evidenceRepository.flush();
-        auditService.evidenceChanged(assessment, user, auditBefore, List.of());
+        throw IndividualAssessmentRetired.error();
     }
 
     private Map<String, MultipartFile> mapAndValidateFiles(
@@ -592,17 +477,6 @@ public class EvidenceService {
             User user,
             String description
     ) throws IOException {
-        return createFileEntity(file, assessment, practice, user, null, description);
-    }
-
-    private Evidence createFileEntity(
-            MultipartFile file,
-            Assessment assessment,
-            Practice practice,
-            User user,
-            CampaignParticipant campaignParticipant,
-            String description
-    ) throws IOException {
         if (file == null || file.isEmpty()) {
             throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_FILE_REQUIRED", "Evidence file is required for FILE evidence.");
         }
@@ -620,7 +494,6 @@ public class EvidenceService {
         evidence.setFileSize(file.getSize());
         evidence.setFileType(file.getContentType());
         evidence.setUploadedBy(user);
-        if (campaignParticipant != null) evidence.setUploadedBy(campaignParticipant.getUser());
         return evidence;
     }
 
@@ -628,17 +501,6 @@ public class EvidenceService {
             Assessment assessment,
             Practice practice,
             User user,
-            String description,
-            String url
-    ) {
-        return createUrlEntity(assessment, practice, user, null, description, url);
-    }
-
-    private Evidence createUrlEntity(
-            Assessment assessment,
-            Practice practice,
-            User user,
-            CampaignParticipant campaignParticipant,
             String description,
             String url
     ) {
@@ -654,7 +516,6 @@ public class EvidenceService {
         evidence.setFileSize(0L);
         evidence.setFileType("URL");
         evidence.setUploadedBy(user);
-        if (campaignParticipant != null) evidence.setUploadedBy(campaignParticipant.getUser());
         return evidence;
     }
 
@@ -681,35 +542,13 @@ public class EvidenceService {
         }
     }
 
-    private Assessment requireOwnedAssessment(Long assessmentId, User user) {
-        return requireOwnedAssessment(assessmentId, user, null);
-    }
-
-    private Assessment requireOwnedAssessment(
-            Long assessmentId,
-            User user,
-            CampaignParticipant participant
-    ) {
-        return requireOwnedAssessment(assessmentId, user, participant, true);
-    }
-
-    private Assessment requireOwnedAssessment(Long assessmentId, User user, CampaignParticipant participant, boolean mutation) {
-        if (mutation) {
-            access.lockForMutation(assessmentId, participant == null ? user : participant.getUser());
-            user = access.lockActor(participant == null ? user : participant.getUser());
-        }
+    private Assessment requireCampaignRead(Long assessmentId, CampaignParticipant participant) {
         Assessment assessment = assessmentRepository.findById(assessmentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
-        if (mutation && assessment.isShared()) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "SHARED_WORKFLOW_REQUIRED", "Use the leased practice save to change shared evidence.");
-        boolean authenticatedOwner = assessment.getCampaign() == null && assessmentService.hasRespondentReadAccess(assessment, user);
-        access.requireRead(assessment, participant == null ? user : participant.getUser());
-        boolean campaignOwner = participant != null
-                && participant.getId() != null
-                && assessment.getCampaignParticipant() != null
-                && assessment.getCampaignParticipant().getId().equals(participant.getId());
-        if (!authenticatedOwner && !campaignOwner) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to modify this assessment.");
-        }
+            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+        access.requireRead(assessment, participant == null ? null : participant.getUser());
+        if (participant == null || assessment.getCampaignParticipant() == null
+                || !assessment.getCampaignParticipant().getId().equals(participant.getId()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Assessment access denied.");
         return assessment;
     }
 

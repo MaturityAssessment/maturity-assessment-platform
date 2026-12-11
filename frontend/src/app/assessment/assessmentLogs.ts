@@ -9,6 +9,7 @@ export function describeAssessmentLog(ta: AssessmentTranslator, log: AssessmentL
   switch (log.action) {
     case "ASSESSMENT_STATUS_CHANGED": return ta("logDescriptions.statusChanged", { actor, target });
     case "ASSESSMENT_CREATED": return ta("logDescriptions.created", { actor, target });
+    case "ORGANIZATION_ASSESSMENT_CREATED":
     case "SHARED_ASSESSMENT_CREATED": return ta("logDescriptions.sharedCreated", { actor, target });
     case "ASSESSMENT_CONVERTED_TO_SHARED": return ta("logDescriptions.sharedConverted", { actor, target });
     case "SHARED_DETAILS_CHANGED": return ta("logDescriptions.detailsChanged", { actor, target });

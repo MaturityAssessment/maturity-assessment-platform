@@ -68,22 +68,12 @@ public class AssessmentController {
             @RequestParam(value = "evidenceFileKey", required = false) List<String> evidenceFileKeys,
             @RequestParam(value = "evidenceMetadata", required = false) String evidenceMetadataJson
     ) throws java.io.IOException {
-        AssessmentRequest request = parseAssessment(assessmentJson);
-        boolean metadataProvided = evidenceMetadataJson != null;
-        AssessmentResponse response = evidenceWorkflowService.submitAssessment(
-                request,
-                getCurrentUser(),
-                parseEvidenceMetadata(evidenceMetadataJson),
-                evidenceFiles,
-                evidenceFileKeys,
-                metadataProvided
-        );
-        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(response);
+        throw com.master_thesis.maturity_assessment.assessments.services.IndividualAssessmentRetired.error();
     }
 
     @PostMapping(value = "/drafts", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<AssessmentResponse> saveJsonDraft(@RequestBody AssessmentRequest request) {
-        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(evidenceWorkflowService.saveJsonDraft(request, getCurrentUser()));
+        throw com.master_thesis.maturity_assessment.assessments.services.IndividualAssessmentRetired.error();
     }
 
     @PostMapping(value = "/drafts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -93,27 +83,14 @@ public class AssessmentController {
             @RequestParam(value = "evidenceFileKey", required = false) List<String> evidenceFileKeys,
             @RequestParam(value = "evidenceMetadata", required = false) String evidenceMetadataJson
     ) throws java.io.IOException {
-        AssessmentRequest request = parseAssessment(assessmentJson);
-        boolean metadataProvided = evidenceMetadataJson != null;
-        AssessmentResponse response = evidenceWorkflowService.saveMultipartDraft(
-                request,
-                getCurrentUser(),
-                parseEvidenceMetadata(evidenceMetadataJson),
-                evidenceFiles,
-                evidenceFileKeys,
-                metadataProvided
-        );
-        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(response);
+        throw com.master_thesis.maturity_assessment.assessments.services.IndividualAssessmentRetired.error();
     }
 
     @PutMapping("/drafts/by-model/{maturityModelId}")
     public ResponseEntity<AssessmentResponse> ensureDraftByMaturityModel(
             @PathVariable Long maturityModelId
     ) {
-        User user = getCurrentUser();
-        AssessmentResponse response = assessmentService.ensureDraftForModel(maturityModelId, user);
-        response.setEvidence(evidenceService.getEvidenceByAssessment(response.getId(), user));
-        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(response);
+        throw com.master_thesis.maturity_assessment.assessments.services.IndividualAssessmentRetired.error();
     }
 
     @PutMapping(value = "/drafts/{draftId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -124,16 +101,7 @@ public class AssessmentController {
             @RequestParam(value = "evidenceFileKey", required = false) List<String> evidenceFileKeys,
             @RequestParam("evidenceMetadata") String evidenceMetadataJson
     ) throws java.io.IOException {
-        AssessmentRequest request = parseAssessment(assessmentJson);
-        AssessmentResponse response = evidenceWorkflowService.saveMultipartDraft(
-                draftId,
-                request,
-                getCurrentUser(),
-                parseEvidenceMetadata(evidenceMetadataJson),
-                evidenceFiles,
-                evidenceFileKeys
-        );
-        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(response);
+        throw com.master_thesis.maturity_assessment.assessments.services.IndividualAssessmentRetired.error();
     }
 
     @PostMapping(value = "/drafts/{draftId}/submit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -144,21 +112,12 @@ public class AssessmentController {
             @RequestParam(value = "evidenceFileKey", required = false) List<String> evidenceFileKeys,
             @RequestParam("evidenceMetadata") String evidenceMetadataJson
     ) throws java.io.IOException {
-        AssessmentRequest request = parseAssessment(assessmentJson);
-        AssessmentResponse response = evidenceWorkflowService.submitAssessment(
-                draftId,
-                request,
-                getCurrentUser(),
-                parseEvidenceMetadata(evidenceMetadataJson),
-                evidenceFiles,
-                evidenceFileKeys
-        );
-        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(response);
+        throw com.master_thesis.maturity_assessment.assessments.services.IndividualAssessmentRetired.error();
     }
 
     @PutMapping("/drafts/{draftId}/reset")
     public ResponseEntity<AssessmentResponse> resetDraft(@PathVariable Long draftId) {
-        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(evidenceWorkflowService.resetDraft(draftId, getCurrentUser()));
+        throw com.master_thesis.maturity_assessment.assessments.services.IndividualAssessmentRetired.error();
     }
 
     @GetMapping
@@ -279,8 +238,7 @@ public class AssessmentController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('USER','CURATOR','ADMIN')")
     public ResponseEntity<Void> deleteAssessment(@PathVariable Long id) {
-        evidenceWorkflowService.deleteAssessment(id, getCurrentUser());
-        return ResponseEntity.noContent().build();
+        throw com.master_thesis.maturity_assessment.assessments.services.IndividualAssessmentRetired.error();
     }
 
     private AssessmentRequest parseAssessment(String assessmentJson) {

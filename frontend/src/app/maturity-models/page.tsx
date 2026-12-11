@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import ModelLibraryTabs from "@/components/navigation/ModelLibraryTabs";
 import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
 import DraftSelectionModal from "@/components/assessment/DraftSelectionModal";
 import ModelCatalogActions from "./ModelCatalogActions";
 import { ModelCatalogLoadError } from "@/components/maturity-models/ModelCatalogEmptyState";
@@ -24,6 +26,13 @@ export default function MaturityModelsPage() {
   const catalog = useMaturityModelCatalog(portal.id === "studio");
   const canCreateInView = catalog.canManage && portal.id === "studio";
   const assessmentStart = useModelAssessmentStart();
+  const legacyQuery = useSearchParams();
+  const openedLegacy = useRef(false);
+  useEffect(() => {
+    const id = Number(legacyQuery.get("assessmentModelId"));
+    const model = catalog.modelGroups.flatMap(group => group.versions).find(item => item.id === id);
+    if (!openedLegacy.current && model) { openedLegacy.current = true; void assessmentStart.startAssessment(model); }
+  }, [legacyQuery,catalog.modelGroups,assessmentStart]);
 
   const handleModelClick = (modelId: number) => {
     router.push(`${paths.models}/${modelId}`);
@@ -124,6 +133,7 @@ export default function MaturityModelsPage() {
         error={assessmentStart.error}
         onClose={assessmentStart.closeSelection}
         onContinueDraft={assessmentStart.continueDraft}
+        canCreate={assessmentStart.canStart}
         onStartNew={assessmentStart.startNew}
       />
     </>

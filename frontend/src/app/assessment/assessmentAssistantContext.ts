@@ -1,6 +1,7 @@
 import type { Question, QuestionEvaluationResponse } from "@/api/types";
 
 export interface AssessmentAssistantContextInput {
+  assessment?: { id: number; name?: string; organizationName?: string };
   modelName: string;
   dimensionName: string;
   moduleName: string;
@@ -12,6 +13,7 @@ export interface AssessmentAssistantContextInput {
 }
 
 export function buildAssessmentAssistantContext({
+  assessment,
   modelName,
   dimensionName,
   moduleName,
@@ -25,6 +27,10 @@ export function buildAssessmentAssistantContext({
     `Maturity model: ${modelName}`,
     `Location: ${dimensionName} > ${moduleName} > ${practiceName}`,
   ];
+
+  if (assessment) {
+    lines.unshift(`Assessment #${assessment.id}: ${assessment.name || ""}`, `Assessed organization: ${assessment.organizationName || ""}`);
+  }
 
   if (practiceDescription?.trim()) {
     lines.push(`Practice description: ${practiceDescription.trim()}`);

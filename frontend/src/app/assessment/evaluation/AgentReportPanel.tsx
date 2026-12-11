@@ -289,7 +289,8 @@ function buildAgentAssessmentExport(
       maturityModelName: maturityModel?.name || null,
       domainName:
         assessment.domainName || maturityModel?.domain?.name || null,
-      respondentEmail: assessment.userEmail || null,
+      assessedOrganization: { id: assessment.assessedOrganizationId, name: assessment.assessedOrganizationName },
+      creator: assessment.creator || null,
     },
     maturityScale: {
       maxLevel: maxScale,

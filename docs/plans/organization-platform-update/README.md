@@ -1,6 +1,6 @@
 # Organization platform update execution plans
 
-Prepared on 10 December 2026. Status: plan 01 implemented; later plans and coordinated application migration/deployment remain pending.
+Prepared on 10 December 2026. Status: plans 01 and 02 implemented in source; plans 03–06 and coordinated application migration/deployment remain pending.
 
 Source baseline: commit `be3b589`, with Flyway migrations through V67. Recheck the affected source and migration head when implementation begins.
 
@@ -68,3 +68,7 @@ The contract fixtures, parser, page layouts, and read-only preflight can be deve
 ## Implementation handoff — 01 (10 December 2026)
 
 Plan 01 supplies V68 (its E1 portion), canonical organization/grant content access, safe attribution and restricted-account model/account browsing. See its completion evidence and the [reference inventory](../../../backend/docs/operations/organization-platform-update-foundation.md). Plan 02 can consume those storage/DTO/access contracts; plan 03 owns the final assignment-mode defaults and contributor history, and plan 05 supplies persisted campaign availability facts. Actual application migration/deployment, account deletion and C1 remain separate unfinished work.
+
+## Implementation handoff — 02 (11 December 2026)
+
+Plan 02 supplies canonical retry-safe named creation, exact organization/grant discovery, one practice save engine and coded retirement of personal writes. V69 is its direct-assessment C1 portion, preserving saved content and recording the deterministic naming map. See [02's verified checklist/results](02-assessment-workflow.md#verified-implementation-and-handoff--11-december-2026) and [operations handoff](../../../backend/docs/operations/organization-assessment-workflow.md). New creation starts open; 03 owns the final existing-shared mode defaults, activation/history and collaboration revisions. Legacy individual campaign content is read-only through a compatibility guard; 05 owns persisted archives/reporting and remaining campaign controls. No application-database migration/deployment was performed.

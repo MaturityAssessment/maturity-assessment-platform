@@ -68,11 +68,12 @@ class CampaignRespondentServiceTest {
 
     @Test
     void opensOnlyTheAssessmentOwnedByTheInvitationParticipant() {
-        when(participantRepository.findClaimable(1L, "respondent@example.com", 2L))
+        when(participantRepository.findByCampaignIdAndUserId(1L, 2L))
                 .thenReturn(Optional.of(participant));
         AssessmentResponse assessment = new AssessmentResponse();
         assessment.setId(31L);
-        when(assessmentService.ensureCampaignAssessment(participant))
+        var stored = new com.master_thesis.maturity_assessment.assessments.models.Assessment(); stored.setId(31L); participant.setAssessment(stored);
+        when(assessmentService.getAssessmentById(31L,participant.getUser()))
                 .thenReturn(assessment);
         when(evidenceService.getEvidenceByAssessment(31L, participant))
                 .thenReturn(List.of());
@@ -82,13 +83,13 @@ class CampaignRespondentServiceTest {
         assertEquals("Security review", session.getCampaignName());
         assertEquals("respondent@example.com", session.getParticipantEmail());
         assertEquals(31L, session.getAssessment().getId());
-        verify(assessmentService).ensureCampaignAssessment(participant);
+        verify(assessmentService, never()).ensureCampaignAssessment(participant);
     }
 
     @Test
     void rejectsRevokedInvitationsBeforeCreatingAnAssessment() {
         participant.setRevokedAt(Instant.now());
-        when(participantRepository.findClaimable(1L, "respondent@example.com", 2L))
+        when(participantRepository.findByCampaignIdAndUserId(1L, 2L))
                 .thenReturn(Optional.of(participant));
 
         ResponseStatusException exception = assertThrows(
@@ -103,7 +104,7 @@ class CampaignRespondentServiceTest {
     @Test
     void rejectsExpiredCampaignsBeforeCreatingAnAssessment() {
         participant.getCampaign().setEndsAt(Instant.now().minusSeconds(1));
-        when(participantRepository.findClaimable(1L, "respondent@example.com", 2L))
+        when(participantRepository.findByCampaignIdAndUserId(1L, 2L))
                 .thenReturn(Optional.of(participant));
 
         ResponseStatusException exception = assertThrows(

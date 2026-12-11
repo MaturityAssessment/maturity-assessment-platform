@@ -10,7 +10,6 @@ import {
   ArrowUpDown,
   Search,
   SlidersHorizontal,
-  Trash2,
   X,
 } from "lucide-react";
 import type { AssessmentResponse } from "@/api/types";
@@ -100,13 +99,11 @@ function SortableHeader({
 export default function AllAssessmentsPanel({
   assessments,
   onOpen,
-  onDeleteDraft,
   scope = "workspace",
   action,
 }: {
   assessments: DashboardAssessmentView[];
   onOpen: (assessment: AssessmentResponse) => void;
-  onDeleteDraft?: (assessment: AssessmentResponse) => void;
   scope?: "workspace" | "organization";
   action?: ReactNode;
 }) {
@@ -398,7 +395,7 @@ export default function AllAssessmentsPanel({
                             <span className="block truncate text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
                               {assessment.name}
                             </span>
-                            <span className="mt-1 block text-xs text-slate-500">{assessment.assessment.assessedOrganizationName}{assessment.assessment.campaignName ? ` · ${assessment.assessment.campaignName}` : ""} · {assessment.assessment.shared ? t("dashboard.shared") : t("dashboard.individual")} · {assessment.assessment.permissions?.canManage ? t("dashboard.manageSubmit") : assessment.assessment.permissions?.canEditResponses ? t("common.actions.edit") : t("dashboard.read")}</span>
+                            <span className="mt-1 block text-xs text-slate-500">{assessment.assessment.assessedOrganizationName}{assessment.assessment.campaignName ? ` · ${assessment.assessment.campaignName}` : ""} · {assessment.assessment.permissions?.canManage ? t("dashboard.manageSubmit") : assessment.assessment.permissions?.canEditResponses ? t("common.actions.edit") : t("dashboard.read")}</span>
                             {assessment.assessment.profiling && <span className="mt-1 block text-xs text-indigo-700">{assessment.assessment.profiling.complete ? t("dashboard.profile", { name: assessment.assessment.profiling.profileName || t("dashboard.noProfile") }) : t("dashboard.profilingIncomplete")}</span>}
                             {assessment.version != null && (
                               <span className="mt-0.5 block text-xs text-slate-500">
@@ -441,18 +438,7 @@ export default function AllAssessmentsPanel({
                                 : assessment.isCompleted ? t("dashboard.viewResults") : t("dashboard.readAssessment")}
                             </button>
                           )}
-                          {onDeleteDraft && assessment.isDraft && !assessment.assessment.shared && assessment.assessment.permissions?.canDelete !== false && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onDeleteDraft(assessment.assessment)
-                              }
-                              className="rounded-md p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
-                              aria-label={t("dashboard.deleteDraftLabel", { name: assessment.name })}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          )}
+
                         </div>
                       </td>
                     </tr>

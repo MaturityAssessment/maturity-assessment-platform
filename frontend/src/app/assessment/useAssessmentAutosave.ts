@@ -3,7 +3,6 @@
 import { requestErrorKey, type RequestIssue } from "@/i18n/requestError";
 import { useTranslations } from "next-intl";
 
-import apiClient from "@/api/axios";
 import type {
   AssessmentData,
   AssessmentResponse,
@@ -24,7 +23,6 @@ import {
   type AssessmentSaveStatus,
 } from "./assessmentAutosave";
 import {
-  buildEvidencePayload,
   validateEvidenceForSave,
   type AssessmentEvidenceByField,
 } from "./assessmentEvidence";
@@ -47,7 +45,7 @@ type LatestAssessmentState = {
 };
 
 type AssessmentAutosaveOptions = LatestAssessmentState & {
-  saveSnapshot?: (snapshot: SharedSaveSnapshot) => Promise<AssessmentResponse>;
+  saveSnapshot: (snapshot: SharedSaveSnapshot) => Promise<AssessmentResponse>;
   setEvidenceFiles: Dispatch<
     SetStateAction<AssessmentEvidenceByField>
   >;
@@ -183,33 +181,9 @@ export default function useAssessmentAutosave({
       throw new AutosaveValidationError(validationError);
     }
 
-    const payload = new FormData();
-    payload.append(
-      "assessment",
-      JSON.stringify({
-        maturityModelId: snapshot.maturityModelId,
-        referenceDate: snapshot.referenceDate,
-        profilingAnswers: snapshot.profilingAnswers,
-        questionResponses: snapshot.questionResponses,
-        respondentUpdatedResponseKeys:
-          snapshot.respondentUpdatedResponseKeys,
-      })
-    );
-    const { metadata, uploads } = buildEvidencePayload(
-      snapshot.evidenceFiles
-    );
-    payload.append("evidenceMetadata", JSON.stringify(metadata));
-    uploads.forEach(({ itemKey, file }) => {
-      payload.append("evidenceFile", file);
-      payload.append("evidenceFileKey", itemKey);
-    });
-
-    const response = saveSnapshotRef.current ? { data: await saveSnapshotRef.current(snapshot) } : await apiClient.put<AssessmentResponse>(
-      snapshot.campaignId
-        ? `/api/v1/campaign-response/${snapshot.campaignId}`
-        : `/api/v1/assessments/drafts/${snapshot.draftId}`,
-      payload
-    );
+    if (!saveSnapshotRef.current) throw new AutosaveValidationError({ key: "sharedSessionEnded" });
+    const response = { data: await saveSnapshotRef.current(snapshot) };
+    if (latestRef.current.draftId !== snapshot.draftId || !mountedRef.current) return snapshot.revision;
 
     const current = latestRef.current;
     const reconciledEvidence = reconcileSavedEvidence(

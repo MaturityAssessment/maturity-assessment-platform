@@ -47,7 +47,8 @@ function exportWorkbook(data: AssessmentResultsExportData) {
     ["Maturity model", data.modelName],
     ["Model version", data.modelVersion ?? ""],
     ["Domain", data.domainName],
-    ["Respondent", data.respondent],
+    ["Organization", data.respondent],
+    ["Created by", data.creator || ""],
     ["Completed", formatDate(data.completedAt)],
     ["Overall maturity level", data.overallMaturityLevel],
     ["Overall score", data.overallScore ?? "Withheld"],
@@ -203,7 +204,7 @@ function AssessmentResultsDocument({
           )}
           {data.domainName && <Detail label="Domain" value={data.domainName} />}
           {data.respondent && (
-            <Detail label="Respondent" value={data.respondent} />
+            <><Detail label="Organization" value={data.respondent} />{data.creator && <Detail label="Created by" value={data.creator} />}</>
           )}
         </View>
 

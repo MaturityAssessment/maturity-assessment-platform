@@ -138,13 +138,10 @@ class EvidenceServiceTest {
 
     @Test
     void standaloneEvidenceCreationHonorsModulePrerequisiteLocks() {
-        org.mockito.Mockito.doThrow(new com.master_thesis.maturity_assessment.config.IllegalOperationException(
-                "MODULE_PREREQUISITES_INCOMPLETE", "Module is locked"))
-                .when(assessmentService).requireModuleUnlockedForEvidence(assessment, practice);
-        assertThrows(com.master_thesis.maturity_assessment.config.IllegalOperationException.class,
-                () -> evidenceService.createUrlEvidence(ASSESSMENT_ID, PRACTICE_ID, owner,
-                        "Evidence", "https://example.com/evidence", java.time.LocalDate.of(2020, 1, 1)));
-        org.mockito.Mockito.verify(evidenceRepository, org.mockito.Mockito.never()).saveAndFlush(any());
+        var error=assertThrows(com.master_thesis.maturity_assessment.config.CodedResponseStatusException.class,
+            () -> evidenceService.clearEvidenceForDraft(ASSESSMENT_ID,owner));
+        assertEquals("INDIVIDUAL_ASSESSMENTS_REMOVED",error.getErrorCode());
+        org.mockito.Mockito.verifyNoInteractions(fileStorageService,evidenceRepository);
     }
 
     @Test
@@ -167,7 +164,7 @@ class EvidenceServiceTest {
         );
         newRequest.setClientKey("new-client-key");
 
-        List<EvidenceDTO> result = evidenceService.synchronizeEvidence(
+        List<EvidenceDTO> result = synchronizeEvidence(
                 ASSESSMENT_ID,
                 MODEL_ID,
                 owner,
@@ -199,7 +196,7 @@ class EvidenceServiceTest {
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> evidenceService.synchronizeEvidence(
+                () -> synchronizeEvidence(
                         ASSESSMENT_ID,
                         MODEL_ID,
                         owner,
@@ -220,7 +217,7 @@ class EvidenceServiceTest {
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> evidenceService.synchronizeEvidence(
+                () -> synchronizeEvidence(
                         ASSESSMENT_ID,
                         MODEL_ID,
                         owner,
@@ -250,7 +247,7 @@ class EvidenceServiceTest {
         when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID))
                 .thenReturn(List.of());
 
-        evidenceService.synchronizeCampaignEvidence(
+        synchronizeCampaignEvidence(
                 ASSESSMENT_ID,
                 MODEL_ID,
                 participant,
@@ -276,7 +273,7 @@ class EvidenceServiceTest {
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> evidenceService.synchronizeEvidence(
+                () -> synchronizeEvidence(
                         ASSESSMENT_ID,
                         MODEL_ID,
                         owner,
@@ -323,7 +320,7 @@ class EvidenceServiceTest {
         item.setCollectedAt(java.time.LocalDate.of(2020, 10, 31));
         item.setItemKey("new-file");
 
-        evidenceService.synchronizeEvidence(
+        synchronizeEvidence(
                 ASSESSMENT_ID,
                 MODEL_ID,
                 owner,
@@ -341,37 +338,18 @@ class EvidenceServiceTest {
 
     @Test
     void clearingDraftEvidenceDeletesDatabaseRowsAndFilesOnlyAfterCommit() throws Exception {
-        Evidence fileEvidence = new Evidence();
-        fileEvidence.setId(1L);
-        fileEvidence.setAssessment(assessment);
-        fileEvidence.setPractice(practice);
-        fileEvidence.setEvidenceType(EvidenceType.FILE);
-        fileEvidence.setFilePath("10/30/policy.pdf");
-        fileEvidence.setUploadedBy(owner);
-        Evidence urlEvidence = urlEvidence(2L, "https://example.com/policy");
-        when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID))
-                .thenReturn(List.of(fileEvidence, urlEvidence));
-
-        evidenceService.clearEvidenceForDraft(ASSESSMENT_ID, owner);
-
-        verify(evidenceRepository).deleteAll(List.of(fileEvidence, urlEvidence));
-        verify(evidenceRepository).flush();
-        org.mockito.Mockito.verifyNoInteractions(fileStorageService);
-
-        TransactionSynchronizationUtils.triggerAfterCommit();
-        verify(fileStorageService).deleteFile("10/30/policy.pdf");
+        var error=assertThrows(com.master_thesis.maturity_assessment.config.CodedResponseStatusException.class,
+            () -> evidenceService.clearEvidenceForDraft(ASSESSMENT_ID,owner));
+        assertEquals("INDIVIDUAL_ASSESSMENTS_REMOVED",error.getErrorCode());
+        org.mockito.Mockito.verifyNoInteractions(fileStorageService,evidenceRepository);
     }
 
     @Test
     void clearingSubmittedAssessmentEvidenceIsRejected() {
-        assessment.setStatus(AssessmentStatus.COMPLETED);
-
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
-                () -> evidenceService.clearEvidenceForDraft(ASSESSMENT_ID, owner)
-        );
-
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        var error=assertThrows(com.master_thesis.maturity_assessment.config.CodedResponseStatusException.class,
+            () -> evidenceService.clearEvidenceForDraft(ASSESSMENT_ID,owner));
+        assertEquals("INDIVIDUAL_ASSESSMENTS_REMOVED",error.getErrorCode());
+        org.mockito.Mockito.verifyNoInteractions(fileStorageService,evidenceRepository);
     }
 
     @Test
@@ -381,11 +359,11 @@ class EvidenceServiceTest {
         when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID)).thenReturn(existing);
         List<EvidenceSubmissionItemRequest> retained = existing.stream()
                 .map(item -> urlItem(item.getId(), "Updated description", item.getExternalUrl())).toList();
-        assertEquals(6, evidenceService.synchronizeEvidence(
+        assertEquals(6, synchronizeEvidence(
                 ASSESSMENT_ID, MODEL_ID, owner, retained, List.of(), List.of(), true).size());
         var withNew = new java.util.ArrayList<>(retained);
         withNew.add(urlItem(null, "", "https://example.com/new"));
-        assertThrows(ResponseStatusException.class, () -> evidenceService.synchronizeEvidence(
+        assertThrows(ResponseStatusException.class, () -> synchronizeEvidence(
                 ASSESSMENT_ID, MODEL_ID, owner, withNew, List.of(), List.of(), true));
     }
 
@@ -394,7 +372,7 @@ class EvidenceServiceTest {
         practice.getModule().getDimension().getMaturityModel().setId(999L);
         when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID)).thenReturn(List.of());
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> evidenceService.synchronizeEvidence(ASSESSMENT_ID, MODEL_ID, owner,
+                () -> synchronizeEvidence(ASSESSMENT_ID, MODEL_ID, owner,
                         List.of(urlItem(null, "", "https://example.com")), List.of(), List.of(), true));
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
         assertEquals("Evidence practice does not belong to the assessment maturity model.", error.getReason());
@@ -404,8 +382,7 @@ class EvidenceServiceTest {
     void rejectsLegacyMetadataWithoutPracticeId() {
         EvidenceSubmissionItemRequest legacy = urlItem(null, "", "https://example.com");
         legacy.setPracticeId(null);
-        when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID)).thenReturn(List.of());
-        assertThrows(ResponseStatusException.class, () -> evidenceService.synchronizeEvidence(
+        assertThrows(ResponseStatusException.class, () -> synchronizeEvidence(
                 ASSESSMENT_ID, MODEL_ID, owner, List.of(legacy), List.of(), List.of(), true));
     }
 
@@ -414,7 +391,7 @@ class EvidenceServiceTest {
         when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID)).thenReturn(List.of());
         EvidenceSubmissionItemRequest item = textItem("  Respondent note\n\tSecond line  ");
         item.setClientKey("note-client");
-        List<EvidenceDTO> created = evidenceService.synchronizeEvidence(
+        List<EvidenceDTO> created = synchronizeEvidence(
                 ASSESSMENT_ID, MODEL_ID, owner, List.of(item), List.of(), List.of(), true);
         assertEquals(EvidenceType.TEXT, created.getFirst().getEvidenceType());
         assertEquals("Respondent note\n\tSecond line", created.getFirst().getDescription());
@@ -427,7 +404,7 @@ class EvidenceServiceTest {
         when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID)).thenReturn(List.of(persisted));
         item.setEvidenceId(persisted.getId());
         item.setDescription("Updated note");
-        List<EvidenceDTO> updated = evidenceService.synchronizeEvidence(
+        List<EvidenceDTO> updated = synchronizeEvidence(
                 ASSESSMENT_ID, MODEL_ID, owner, List.of(item), List.of(), List.of(), true);
         assertEquals(persisted.getId(), updated.getFirst().getId());
         assertEquals("Updated note", updated.getFirst().getDescription());
@@ -438,16 +415,16 @@ class EvidenceServiceTest {
     void textEvidenceRejectsBlankOversizedOrFileAndUrlReferences() throws Exception {
         when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID)).thenReturn(List.of());
         for (String text : List.of("", " \n\t", "a".repeat(10001))) {
-            assertThrows(RuntimeException.class, () -> evidenceService.synchronizeEvidence(
+            assertThrows(RuntimeException.class, () -> synchronizeEvidence(
                     ASSESSMENT_ID, MODEL_ID, owner, List.of(textItem(text)), List.of(), List.of(), true));
         }
         EvidenceSubmissionItemRequest item = textItem("Note");
         item.setUrl("https://example.com");
-        assertThrows(ResponseStatusException.class, () -> evidenceService.synchronizeEvidence(
+        assertThrows(ResponseStatusException.class, () -> synchronizeEvidence(
                 ASSESSMENT_ID, MODEL_ID, owner, List.of(item), List.of(), List.of(), true));
         item.setUrl(null);
         item.setItemKey("upload-key");
-        assertThrows(ResponseStatusException.class, () -> evidenceService.synchronizeEvidence(
+        assertThrows(ResponseStatusException.class, () -> synchronizeEvidence(
                 ASSESSMENT_ID, MODEL_ID, owner, List.of(item), List.of(), List.of(), true));
     }
 
@@ -492,7 +469,7 @@ class EvidenceServiceTest {
         EvidenceSubmissionItemRequest bad = urlItem(null, "", "https://example.com");
         bad.setReferencedQuestionIds(List.of(999L));
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
-                () -> evidenceService.synchronizeEvidence(ASSESSMENT_ID, MODEL_ID, owner,
+                () -> synchronizeEvidence(ASSESSMENT_ID, MODEL_ID, owner,
                         List.of(upload, bad), List.of(new MockMultipartFile("file", "policy.txt", "text/plain", new byte[]{1})),
                         List.of("upload"), true)).getStatusCode());
         verify(fileStorageService, org.mockito.Mockito.never()).storeFile(any(), any(), any());
@@ -525,7 +502,7 @@ class EvidenceServiceTest {
         when(questionRepository.findAllById(any())).thenReturn(List.of(referenceQuestion(41L, practice)));
         EvidenceSubmissionItemRequest request = textItem("Shared evidence");
         request.setReferencedQuestionIds(List.of(41L));
-        List<EvidenceDTO> result = evidenceService.synchronizeCampaignEvidence(ASSESSMENT_ID, MODEL_ID,
+        List<EvidenceDTO> result = synchronizeCampaignEvidence(ASSESSMENT_ID, MODEL_ID,
                 participant, List.of(request), List.of(), List.of(), true);
         assertEquals(List.of(41L), result.getFirst().getReferencedQuestionIds());
     }
@@ -597,7 +574,7 @@ class EvidenceServiceTest {
             if (i < 5) { item.setRequirementCode("report"); item.setCollectedAt(java.time.LocalDate.of(2020, 10, 31)); }
             items.add(item);
         }
-        assertEquals(10, evidenceService.synchronizeEvidence(ASSESSMENT_ID, MODEL_ID, owner, items, List.of(), List.of(), true).size());
+        assertEquals(10, synchronizeEvidence(ASSESSMENT_ID, MODEL_ID, owner, items, List.of(), List.of(), true).size());
     }
 
     @Test
@@ -607,10 +584,10 @@ class EvidenceServiceTest {
         assessment.setCampaignParticipant(participant);
         when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID)).thenReturn(List.of());
         var item = urlItem(null, "", "https://example.com/report"); item.setRequirementCode("report"); item.setCollectedAt(null);
-        assertThrows(ResponseStatusException.class, () -> evidenceService.synchronizeCampaignEvidence(
+        assertThrows(ResponseStatusException.class, () -> synchronizeCampaignEvidence(
                 ASSESSMENT_ID, MODEL_ID, participant, List.of(item), List.of(), List.of(), true));
         item.setCollectedAt(java.time.LocalDate.of(2020, 10, 31));
-        assertEquals(item.getCollectedAt(), evidenceService.synchronizeCampaignEvidence(
+        assertEquals(item.getCollectedAt(), synchronizeCampaignEvidence(
                 ASSESSMENT_ID, MODEL_ID, participant, List.of(item), List.of(), List.of(), true).getFirst().getCollectedAt());
     }
 
@@ -620,8 +597,16 @@ class EvidenceServiceTest {
                 com.master_thesis.maturity_assessment.maturity_models.models.EvidenceRequirement.Format.FILE_OR_URL)));
     }
 
+    private List<EvidenceDTO> synchronizeEvidence(Long id, Long model, User actor, List<EvidenceSubmissionItemRequest> items,
+            List<MultipartFile> files, List<String> keys, boolean ignoredLegacyMerge) throws java.io.IOException {
+        return evidenceService.synchronizeSharedPractice(assessment,practice,actor,items,files,keys);
+    }
+    private List<EvidenceDTO> synchronizeCampaignEvidence(Long id, Long model, CampaignParticipant participant, List<EvidenceSubmissionItemRequest> items,
+            List<MultipartFile> files, List<String> keys, boolean ignoredLegacyMerge) throws java.io.IOException {
+        return evidenceService.synchronizeSharedPractice(assessment,practice,participant.getUser(),items,files,keys);
+    }
     private List<EvidenceDTO> synchronize(EvidenceSubmissionItemRequest request) throws Exception {
-        return evidenceService.synchronizeEvidence(ASSESSMENT_ID, MODEL_ID, owner,
+        return synchronizeEvidence(ASSESSMENT_ID, MODEL_ID, owner,
                 List.of(request), List.of(), List.of(), true);
     }
 

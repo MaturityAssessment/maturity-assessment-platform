@@ -463,24 +463,12 @@ public class AssessmentService {
 
     @Transactional
     public AssessmentResponse createAssessment(AssessmentRequest request, User user) {
-        return submitAssessment(request, user, null, null);
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
     public AssessmentResponse submitDraft(Long draftId, AssessmentRequest request, User user) {
-        Assessment draft = requireOwnedRespondentAssessmentForUpdate(draftId, user);
-        user = assessmentAccess.lockActor(user);
-        assessmentAccess.requireManager(draft,user);
-        if (request == null || request.getMaturityModelId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Maturity model is required.");
-        }
-        if (!Objects.equals(draft.getMaturityModelId(), request.getMaturityModelId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Draft does not belong to the requested maturity model."
-            );
-        }
-        return submitAssessment(request, user, null, draft);
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
@@ -488,23 +476,12 @@ public class AssessmentService {
             AssessmentRequest request,
             CampaignParticipant participant
     ) {
-        Assessment assessment = requireCampaignRespondentAssessmentForUpdate(participant);
-        if (request == null || request.getMaturityModelId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Maturity model is required.");
-        }
-        if (!Objects.equals(assessment.getMaturityModelId(), request.getMaturityModelId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Draft does not belong to the requested maturity model."
-            );
-        }
-        return submitAssessment(request, null, participant, assessment);
+        throw IndividualAssessmentRetired.error();
     }
 
     private AssessmentResponse submitAssessment(
             AssessmentRequest request,
             User user,
-            CampaignParticipant campaignParticipant,
             Assessment targetDraft
     ) {
         if (request == null || request.getMaturityModelId() == null) {
@@ -550,11 +527,9 @@ public class AssessmentService {
         int overallLevelNumber = maturityScoringService.mapScoreToLevel(overallPercentage, maxLevelNumber);
         String overallMaturityLevelName = maturityScoringService.getLevelName(overallLevelNumber, modelLevels);
 
-        Assessment assessment = targetDraft != null
-                ? targetDraft
-                : getOrCreateDraftAssessment(user, request.getMaturityModelId());
+        Assessment assessment = Objects.requireNonNull(targetDraft, "An exact assessment is required");
         var auditBefore = auditService.state(assessment);
-        applyProfiling(assessment, request, model, campaignParticipant != null, true);
+        applyProfiling(assessment, request, model, true);
         assessment.setOverallAverage(overallAverage);
         assessment.setOverallPercentageScore(overallPercentage);
         assessment.setOverallMaturityLevel(overallMaturityLevelName);
@@ -563,11 +538,11 @@ public class AssessmentService {
                 assessment,
                 isAutoEvaluated ? AssessmentStatus.COMPLETED : AssessmentStatus.PENDING_REVIEW
         );
-        populateAssessmentRequestFields(assessment, request, user, campaignParticipant);
+        updateReferenceDate(assessment, request);
         if (isAutoEvaluated) snapshotTargetComparison(assessment, model, overallLevelNumber);
 
         Assessment savedAssessment = assessmentRepository.save(assessment);
-        User submittingActor = user == null ? savedAssessment.getUser() : user;
+        User submittingActor = user;
         auditService.assessmentDetailsChanged(savedAssessment, submittingActor, auditBefore);
         synchronizeQuestionResponses(
                 savedAssessment,
@@ -599,130 +574,22 @@ public class AssessmentService {
 
     @Transactional
     public AssessmentResponse saveDraft(AssessmentRequest request, User user) {
-        validateDraftRequest(request);
-
-        Assessment assessment = getOrCreateDraftAssessment(user, request.getMaturityModelId());
-        var auditBefore = auditService.state(assessment);
-        applyProfiling(assessment, request, maturityModelRepository.findById(request.getMaturityModelId()).orElseThrow(), false, false);
-        populateAssessmentRequestFields(assessment, request, user, null);
-        initializeDraftState(assessment);
-
-        Assessment savedAssessment = assessmentRepository.save(assessment);
-        auditService.assessmentChanged(savedAssessment, user, auditBefore, null);
-        synchronizeQuestionResponses(savedAssessment, request, false, false, null, user);
-        AssessmentResponse response = convertToResponse(savedAssessment, List.of());
-        viewerPermissions(response, savedAssessment, user);
-        enrichModelMetadata(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
     public AssessmentResponse ensureDraftForModel(Long maturityModelId, User user) {
-        MaturityModel model = maturityModelRepository.findById(maturityModelId)
-                .orElseThrow(() -> new ResourceNotFoundException("Maturity model not found"));
-        if (!Boolean.TRUE.equals(model.getIsActive())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "A draft can only be started for an active maturity model."
-            );
-        }
-        User lockedUser = lockUserForDraftCreation(user);
-        Optional<Assessment> existing = assessmentRepository
-                .findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
-                        lockedUser.getId(),
-                        maturityModelId,
-                        AssessmentStatus.DRAFT
-                );
-        Assessment assessment = existing.orElseGet(() -> {
-            Assessment created = new Assessment();
-            created.setUser(lockedUser);
-            created.setMaturityModelId(maturityModelId);
-            initializeDraftState(created);
-            var auditBefore = auditService.state(created);
-            Assessment saved = assessmentRepository.saveAndFlush(created);
-            auditService.assessmentChanged(saved, lockedUser, auditBefore, null);
-            return saved;
-        });
-
-        AssessmentResponse response = convertToResponse(assessment, List.of());
-        viewerPermissions(response, assessment, lockedUser);
-        enrichModelMetadata(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
     public AssessmentResponse ensureCampaignAssessment(CampaignParticipant participant) {
-        if (participant == null || participant.getId() == null || participant.getUser() == null
-                || participant.getCampaign() == null
-                || participant.getCampaign().getMaturityModel() == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Campaign invitation is invalid.");
-        }
-
-        Assessment assessment = participant.getAssessment();
-        if (assessment != null) assessmentAccess.requireRead(assessment, participant.getUser());
-        if (assessment == null) {
-            assessmentAccess.lockActor(participant.getUser());
-            com.master_thesis.maturity_assessment.campaigns.services.CampaignPolicy.requireStart(participant.getCampaign());
-            assessment = new Assessment();
-            assessment.setUser(participant.getUser());
-            assessment.setCampaign(participant.getCampaign());
-            assessment.setTargetProfile(participant.getCampaign().getTargetProfile());
-            if (assessment.getTargetProfile() != null) assessment.setProfiling(new AssessmentProfiling(true, Map.of(), assessment.getTargetProfile().id(), assessment.getTargetProfile().name()));
-            assessment.setCampaignParticipant(participant);
-            assessment.setMaturityModelId(participant.getCampaign().getMaturityModel().getId());
-            initializeDraftState(assessment);
-            var auditBefore = auditService.state(assessment);
-            assessment = assessmentRepository.saveAndFlush(assessment);
-            auditService.assessmentChanged(assessment, participant.getUser(), auditBefore, null);
-            participant.setAssessment(assessment);
-        }
-
-        AssessmentResponse response = convertToResponse(assessment);
-        enrichModelMetadata(response);
-        viewerPermissions(response, assessment, participant.getUser());
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
     public AssessmentResponse saveDraft(Long draftId, AssessmentRequest request, User user) {
-        Assessment assessment = requireOwnedRespondentAssessmentForUpdate(draftId, user);
-        boolean changesRequested =
-                resolveAssessmentStatus(assessment) == AssessmentStatus.CHANGES_REQUESTED;
-        if (request == null || request.getMaturityModelId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Maturity model is required to save a draft.");
-        }
-        if (!Objects.equals(assessment.getMaturityModelId(), request.getMaturityModelId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Draft does not belong to the requested maturity model."
-            );
-        }
-        validateDraftRequest(request);
-        if (changesRequested) {
-            validateAcceptedResponsesUnchanged(assessment, request);
-        }
-
-        var auditBefore = auditService.state(assessment);
-        applyProfiling(assessment, request, maturityModelRepository.findById(request.getMaturityModelId()).orElseThrow(), false, false);
-        populateAssessmentRequestFields(assessment, request, user, null);
-        if (!changesRequested) {
-            initializeDraftState(assessment);
-        }
-        Assessment savedAssessment = assessmentRepository.save(assessment);
-        auditService.assessmentChanged(savedAssessment, user, auditBefore, null);
-        synchronizeQuestionResponses(
-                savedAssessment,
-                request,
-                false,
-                changesRequested, null, user
-        );
-        if (changesRequested) {
-            applyRespondentUpdateMarkers(savedAssessment, request, false, user);
-        }
-        AssessmentResponse response = convertToResponse(savedAssessment, List.of());
-        viewerPermissions(response, savedAssessment, user);
-        enrichModelMetadata(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
@@ -730,62 +597,12 @@ public class AssessmentService {
             AssessmentRequest request,
             CampaignParticipant participant
     ) {
-        Assessment assessment = requireCampaignRespondentAssessmentForUpdate(participant);
-        boolean changesRequested =
-                resolveAssessmentStatus(assessment) == AssessmentStatus.CHANGES_REQUESTED;
-        if (request == null || request.getMaturityModelId() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Maturity model is required to save a draft."
-            );
-        }
-        if (!Objects.equals(assessment.getMaturityModelId(), request.getMaturityModelId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Draft does not belong to the requested maturity model."
-            );
-        }
-        validateDraftRequest(request);
-        if (changesRequested) {
-            validateAcceptedResponsesUnchanged(assessment, request);
-        }
-
-        var auditBefore = auditService.state(assessment);
-        populateAssessmentRequestFields(assessment, request, null, participant);
-        if (!changesRequested) {
-            initializeDraftState(assessment);
-        }
-        Assessment savedAssessment = assessmentRepository.save(assessment);
-        auditService.assessmentChanged(savedAssessment, participant.getUser(), auditBefore, null);
-        synchronizeQuestionResponses(savedAssessment, request, false, changesRequested, null, participant.getUser());
-        if (changesRequested) {
-            applyRespondentUpdateMarkers(savedAssessment, request, false, participant.getUser());
-        }
-        AssessmentResponse response = convertToResponse(savedAssessment, List.of());
-        viewerPermissions(response, savedAssessment, participant.getUser());
-        enrichModelMetadata(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
     public AssessmentResponse resetDraft(Long draftId, User user) {
-        Assessment assessment = requireOwnedDraftForUpdate(draftId, user);
-        var auditBefore = auditService.state(assessment);
-        var previousResponses = auditService.responses(questionEvaluationRepository.findByAssessmentIdOrderByIdAsc(draftId));
-        dimensionResultRepository.deleteByAssessmentId(draftId);
-        questionEvaluationRepository.deleteByAssessmentId(draftId);
-
-        assessment.setEvaluatorInsight(null);
-        assessment.setProfiling(null);
-        initializeDraftState(assessment);
-
-        Assessment savedAssessment = assessmentRepository.save(assessment);
-        auditService.responsesChanged(savedAssessment, user, previousResponses, List.of());
-        auditService.assessmentChanged(savedAssessment, user, auditBefore, "ASSESSMENT_RESET");
-        AssessmentResponse response = convertToResponse(savedAssessment, List.of());
-        viewerPermissions(response, assessment, user);
-        enrichModelMetadata(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     private void validateDraftRequest(AssessmentRequest request) {
@@ -1038,61 +855,6 @@ public class AssessmentService {
     @org.springframework.beans.factory.annotation.Autowired
     private com.master_thesis.maturity_assessment.assessments.shared.CollaborationGrantRepository collaborationGrants;
 
-    private Assessment requireOwnedRespondentAssessmentForUpdate(Long draftId, User user) {
-        Assessment assessment = assessmentAccess.lockForMutation(draftId, user);
-        user = assessmentAccess.lockActor(user);
-        if (assessment.isShared() || assessment.getCampaign() != null || !assessmentAccess.canRead(assessment, user)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to modify this draft.");
-        }
-        AssessmentStatus status = resolveAssessmentStatus(assessment);
-        if (status != AssessmentStatus.DRAFT
-                && status != AssessmentStatus.CHANGES_REQUESTED) {
-            throw new CodedResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "ASSESSMENT_NOT_EDITABLE", "Only a draft or returned assessment can be modified."
-            );
-        }
-        return assessment;
-    }
-
-    private Assessment requireCampaignRespondentAssessmentForUpdate(
-            CampaignParticipant participant
-    ) {
-        if (participant == null || participant.getId() == null
-                || participant.getAssessment() == null
-                || participant.getAssessment().getId() == null) {
-            throw new ResourceNotFoundException("Campaign assessment not found");
-        }
-        Assessment assessment = assessmentAccess.lockForMutation(participant.getAssessment().getId(), participant.getUser());
-        if (assessment.getCampaignParticipant() == null || !assessment.getCampaignParticipant().getId().equals(participant.getId()))
-            throw new ResourceNotFoundException("Campaign assessment not found");
-        if (assessment.isShared()) throw new CodedResponseStatusException(HttpStatus.FORBIDDEN, "SHARED_WORKFLOW_REQUIRED", "Shared work requires practice-scoped saves and administrator submission.");
-        AssessmentStatus status = resolveAssessmentStatus(assessment);
-        if (status != AssessmentStatus.DRAFT
-                && status != AssessmentStatus.CHANGES_REQUESTED) {
-            throw new CodedResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "ASSESSMENT_NOT_EDITABLE", "Only a draft or returned assessment can be modified."
-            );
-        }
-        assessmentAccess.lockActor(participant.getUser());
-        com.master_thesis.maturity_assessment.campaigns.services.CampaignPolicy.requireEditable(assessment);
-        return assessment;
-    }
-
-    private Assessment requireOwnedDraftForUpdate(Long draftId, User user) {
-        Assessment assessment =
-                requireOwnedRespondentAssessmentForUpdate(draftId, user);
-        assessmentAccess.requireManager(assessment, assessmentAccess.lockActor(user));
-        if (resolveAssessmentStatus(assessment) != AssessmentStatus.DRAFT) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Only a draft assessment can be reset."
-            );
-        }
-        return assessment;
-    }
-
     private void validateAcceptedResponsesUnchanged(
             Assessment assessment,
             AssessmentRequest request
@@ -1244,29 +1006,8 @@ public class AssessmentService {
                 "Response for question '" + responseKey + "' " + detail);
     }
 
-    private Assessment getOrCreateDraftAssessment(User user, Long maturityModelId) {
-        User lockedUser = lockUserForDraftCreation(user);
-        return assessmentRepository
-                .findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
-                        lockedUser.getId(),
-                        maturityModelId,
-                        AssessmentStatus.DRAFT
-                )
-                .orElseGet(Assessment::new);
-    }
-
-    private User lockUserForDraftCreation(User user) {
-        if (user == null || user.getId() == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not authenticated.");
-        }
-        assessmentAccess.lockAccountOrganization(user);
-        User current = assessmentAccess.lockActor(user);
-        assessmentAccess.requireManagerForOrganization(current.getOrganization().getId(),current);
-        return current;
-    }
-
     private void applyProfiling(Assessment assessment, AssessmentRequest request, MaturityModel model,
-                                boolean campaign, boolean submitting) {
+                                boolean submitting) {
         if (assessment.getCampaign() != null) {
             var selected = assessment.getTargetProfile();
             assessment.setProfiling(selected == null ? null : new AssessmentProfiling(true, Map.of(), selected.id(), selected.name()));
@@ -1315,14 +1056,7 @@ public class AssessmentService {
                                 || !"computed".equals(assessment.getScoreState()) ? null : level));
     }
 
-    private void populateAssessmentRequestFields(
-            Assessment assessment,
-            AssessmentRequest request,
-            User user,
-            CampaignParticipant campaignParticipant
-    ) {
-        if (assessment.getId() == null && assessment.getUser() == null) assessment.setUser(campaignParticipant == null ? user : campaignParticipant.getUser());
-        assessment.setMaturityModelId(request.getMaturityModelId());
+    private void updateReferenceDate(Assessment assessment, AssessmentRequest request) {
         if (request.getReferenceDate() != null) {
             if (request.getReferenceDate().isAfter(java.time.LocalDate.now(java.time.ZoneOffset.UTC))) {
                 throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_REFERENCE_DATE_INVALID", "Assessment reference date cannot be in the future.");
@@ -1333,58 +1067,25 @@ public class AssessmentService {
         } else if (assessment.getReferenceDate() == null) {
             assessment.setReferenceDate(java.time.LocalDate.now(java.time.ZoneOffset.UTC));
         }
-        if (campaignParticipant != null) {
-            assessment.setCampaign(campaignParticipant.getCampaign());
-            assessment.setCampaignParticipant(campaignParticipant);
-        }
     }
 
     public List<AssessmentResponse> getDraftsByUser(User user) {
-        List<Assessment> assessments = assessmentRepository
-                .findByCampaignIsNullAndSharedFalseAndUserIdAndStatusOrderByUpdatedAtDescIdDesc(user.getId(), AssessmentStatus.DRAFT);
-        List<AssessmentResponse> responses = assessments.stream()
-                .map(assessment -> { AssessmentResponse response=convertToResponse(assessment,List.of()); viewerPermissions(response,assessment,user); return response; })
-                .collect(Collectors.toList());
-        applyModelMetadata(responses);
-        return responses;
+        return getOrganizationAssessments(user).stream().filter(a -> AssessmentStatus.DRAFT.name().equals(a.getStatus())).toList();
     }
 
     public AssessmentResponse getDraftByMaturityModel(Long maturityModelId, User user) {
-        Assessment assessment = assessmentRepository
-                .findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(user.getId(), maturityModelId, AssessmentStatus.DRAFT)
-                .orElseThrow(() -> new ResourceNotFoundException("Draft assessment not found"));
-        AssessmentResponse response = convertToResponse(assessment, List.of());
-        viewerPermissions(response,assessment,user);
-        enrichModelMetadata(response);
-        return response;
+        var matches = getOrganizationAssessments(user).stream().filter(a -> Objects.equals(a.getMaturityModelId(), maturityModelId)).toList();
+        if (matches.isEmpty()) throw new ResourceNotFoundException("Assessment not found");
+        if (matches.size() != 1) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "ASSESSMENT_SELECTION_REQUIRED", "Choose an exact assessment.");
+        return getAssessmentById(matches.getFirst().getId(), user);
     }
 
     public List<AssessmentResponse> getDraftsByMaturityModelLineage(Long maturityModelId, User user) {
-        MaturityModel selectedModel = maturityModelRepository.findById(maturityModelId)
-                .orElseThrow(() -> new ResourceNotFoundException("Maturity model not found"));
-        Long lineageRootId = selectedModel.getBaseModelId() != null
-                ? selectedModel.getBaseModelId()
-                : selectedModel.getId();
-
-        Set<Long> lineageModelIds = maturityModelRepository
-                .findByBaseModelIdOrderByVersionAsc(lineageRootId)
-                .stream()
-                .map(MaturityModel::getId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        lineageModelIds.add(selectedModel.getId());
-
-        List<AssessmentResponse> responses = assessmentRepository
-                .findByCampaignIsNullAndSharedFalseAndUserIdAndStatusAndMaturityModelIdInOrderByUpdatedAtDescIdDesc(
-                        user.getId(),
-                        AssessmentStatus.DRAFT,
-                        lineageModelIds
-                )
-                .stream()
-                .map(assessment -> { AssessmentResponse response=convertToResponse(assessment,List.of()); viewerPermissions(response,assessment,user); return response; })
-                .collect(Collectors.toList());
-        applyModelMetadata(responses);
-        return responses;
+        MaturityModel selected = maturityModelRepository.findById(maturityModelId).orElseThrow(() -> new ResourceNotFoundException("Maturity model not found"));
+        Long rootId = selected.getBaseModelId() == null ? selected.getId() : selected.getBaseModelId();
+        Set<Long> ids = maturityModelRepository.findByBaseModelIdOrderByVersionAsc(rootId).stream().map(MaturityModel::getId).collect(Collectors.toSet());
+        ids.add(selected.getId());
+        return getOrganizationAssessments(user).stream().filter(a -> ids.contains(a.getMaturityModelId())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -1477,18 +1178,20 @@ public class AssessmentService {
 
     AssessmentResponse submitShared(Assessment assessment, User actor, boolean acknowledgeMissingProfile) {
         AssessmentRequest request = persistedSharedRequest(assessment); request.setAcknowledgeMissingProfile(acknowledgeMissingProfile);
-        return submitAssessment(request, actor, null, assessment);
+        return submitAssessment(request, actor, assessment);
     }
 
     void updateSharedMetadata(Assessment assessment, com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Metadata metadata, User actor) {
-        TextLimits.requireAtMost(metadata.name(), 255, "Assessment name");
+        String name=assessment.getCampaign()==null ? SharedAssessmentService.directName(metadata.name()) : metadata.name();
+        if(name!=null && name.codePointCount(0,name.length())>255)
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST,"ASSESSMENT_NAME_INVALID","Assessment names allow at most 255 characters.");
         TextLimits.requireAtMost(metadata.context(), TextLimits.OPEN_ANSWER, "Assessment context");
         var before = auditService.state(assessment);
         AssessmentRequest request = persistedSharedRequest(assessment);
         request.setReferenceDate(metadata.referenceDate()); request.setProfilingAnswers(metadata.profilingAnswers());
-        applyProfiling(assessment, request, maturityModelRepository.findById(assessment.getMaturityModelId()).orElseThrow(), false, false);
-        populateAssessmentRequestFields(assessment, request, actor, null);
-        assessment.setName(metadata.name()); assessment.setContext(metadata.context());
+        applyProfiling(assessment, request, maturityModelRepository.findById(assessment.getMaturityModelId()).orElseThrow(), false);
+        updateReferenceDate(assessment, request);
+        assessment.setName(name); assessment.setContext(metadata.context());
         assessment.setMetadataRevision(assessment.getMetadataRevision() + 1);
         auditService.assessmentDetailsChanged(assessment, actor, before);
     }
@@ -2554,7 +2257,6 @@ public class AssessmentService {
     private record ScoreNode(Double score, double weight, int totalQuestions, double totalScore,
                              double includedCount, double coverage, String state) {}
 
-
     private boolean isEligibleForManualEvaluation(QuestionInfo questionInfo, Object responseValue) {
         if (questionInfo == null) {
             return false;
@@ -2694,7 +2396,6 @@ public class AssessmentService {
         List<DimensionResult> dimensionResults = dimensionResultRepository.findByAssessmentId(assessment.getId());
         AssessmentResponse response = convertToResponse(assessment, dimensionResults);
 
-
         if (assessment.getCampaign() != null) {
             response.setCampaignId(assessment.getCampaign().getId()); response.setCampaignEndsAt(assessment.getCampaign().getEndsAt());
             response.setCampaignName(assessment.getCampaign().getName());
@@ -2790,13 +2491,10 @@ public class AssessmentService {
         MaturityModel model = maturityModelRepository.findById(request.getMaturityModelId()).orElse(null);
         if (model == null || !hasModulePrerequisites(model)) return null;
         Assessment assessment;
-        if (participant != null) assessment = requireCampaignRespondentAssessmentForUpdate(participant);
-        else if (draftId != null) assessment = requireOwnedRespondentAssessmentForUpdate(draftId, user);
-        else {
-            User lockedUser = lockUserForDraftCreation(user);
-            assessment = assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
-                    lockedUser.getId(), request.getMaturityModelId(), AssessmentStatus.DRAFT).orElse(null);
-        }
+        Long exactId = participant != null && participant.getAssessment() != null ? participant.getAssessment().getId() : draftId;
+        if (exactId == null) throw IndividualAssessmentRetired.error();
+        assessment = assessmentAccess.lockForMutation(exactId, user == null ? participant.getUser() : user);
+        assessmentAccess.requireRead(assessment, user == null ? participant.getUser() : user);
         Map<String, PrerequisiteResponse> responses = new HashMap<>();
         Map<Long, PrerequisiteEvidence> evidence = new HashMap<>();
         if (assessment != null && assessment.getId() != null) {

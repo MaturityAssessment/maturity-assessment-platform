@@ -1,5 +1,7 @@
 # Shared assessments plan
 
+> Current-rule note (11 December 2026): personal creation/ownership, draft reset/conversion and dual save behavior in this historical plan are superseded by [organization workflow plan 02](organization-platform-update/02-assessment-workflow.md). Its recorded historical migration/test evidence is unchanged. Remaining campaign policy work belongs to plan 05.
+
 Status: standalone scope implemented under the accepted
 [execution contract](shared-assessments-execution.md). Product rules below were
 agreed through the interview of 22 November 2026. The 25 November standalone scope

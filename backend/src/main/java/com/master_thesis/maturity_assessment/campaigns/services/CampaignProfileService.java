@@ -56,6 +56,7 @@ public class CampaignProfileService {
         List<Assessment> drafts = new ArrayList<>();
         for (Assessment a : assessments.findByCampaignIdOrderByCreatedAtDescIdDesc(campaignId)) {
             assessments.lockIdentity(a.getId()); entities.refresh(a);
+            access.requireWritable(a);
             if (a.getStatus() != AssessmentStatus.DRAFT) throw new IllegalOperationException("CAMPAIGN_PROFILE_LOCKED", "Campaign profile is locked after the first assessment submission.");
             drafts.add(a);
         }

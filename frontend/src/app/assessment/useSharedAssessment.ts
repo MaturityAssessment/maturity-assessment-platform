@@ -50,7 +50,7 @@ export default function useSharedAssessment(options: Options) {
   const idleRef = useRef(false);
   const [failed, setFailed] = useState<{ practiceId: number; retry: boolean } | null>(null);
   const leavingRef = useRef<Promise<boolean> | null>(null);
-  const assessmentId = options.assessment?.shared ? options.assessment.id : null;
+  const assessmentId = options.assessment?.id ?? null;
   const activeToken = lease?.token;
   const base = assessmentId ? `/api/v1/assessments/${assessmentId}` : "";
   const refresh = useCallback(async () => {
@@ -59,6 +59,7 @@ export default function useSharedAssessment(options: Options) {
     const [collaboration, snapshot] = await Promise.all([
       apiClient.get<CollaborationState>(`${base}/collaboration`), apiClient.get<AssessmentResponse>(base),
     ]);
+    if (latest.current.assessment?.id !== assessmentId) return;
     setState(collaboration.data);
     setRefreshError(null);
     const current = leaseRef.current;
@@ -70,7 +71,7 @@ export default function useSharedAssessment(options: Options) {
       loseRef.current({ key: "sharedAuthorityEnded" });
     }
     latest.current.onRefresh(snapshot.data, leaseRef.current?.practiceId ?? recovery.current?.practiceId);
-  }, [base]);
+  }, [base, assessmentId]);
   const lose = useCallback((message: RequestIssue) => {
     if (leaseRef.current) setSuspended(leaseRef.current.practiceId);
     if (leaseRef.current && latest.current.hasUnsaved()) recovery.current = leaseRef.current;
@@ -206,8 +207,10 @@ export default function useSharedAssessment(options: Options) {
     setBusy(true); setError(null);
     try {
       const response = await apiClient.post<PracticeLease>(`${base}/practices/${practiceId}/lease`);
+      if (latest.current.assessment?.id !== assessmentId) return;
       leaseRef.current = response.data;
       const snapshot = await apiClient.get<AssessmentResponse>(base);
+      if (latest.current.assessment?.id !== assessmentId) return;
       const preserve = recovery.current?.practiceId === practiceId;
       if (preserve && recovery.current!.revision !== response.data.revision &&
           !window.confirm(ta("restorePracticeConfirm"))) recovery.current = null;

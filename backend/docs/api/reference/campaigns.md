@@ -4,6 +4,8 @@
 
 Every route requires bearer authentication, platform approval, active access in the account's fixed organization, and completed account setup. Any such account may create campaigns. Campaign management is creator-only; platform or organization administration supplies no campaign ownership bypass. Missing or inaccessible campaigns return `404`. Responses use `Cache-Control: no-store`.
 
+Plan 02 integration: new organization assessments use the canonical practice engine and open editing defaults. Individual respondent writes are retired; legacy individual assessment content is read-only, including inherited profile rewrites. Existing management/UI target-mode controls remain until plan 05. See [current campaign workflow](../workflows/campaigns.md) before using those compatibility fields.
+
 ## GET /api/v1/campaigns
 
 Return the current creator's campaigns, newest first. Summaries include exact model/version, mode, deadline, requested assignment count (`participantCount`) and completed assessment count (`completedParticipantCount`). Completion now means `COMPLETED`; it excludes pending review.

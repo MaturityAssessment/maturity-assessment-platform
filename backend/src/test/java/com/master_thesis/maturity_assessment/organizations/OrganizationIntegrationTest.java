@@ -226,7 +226,7 @@ class OrganizationIntegrationTest {
             String token = "Bearer " + jwt.generateAccessToken(reader); String route = "/api/v1/evidence/" + file.getId() + "/download";
             http.perform(get("/api/v1/evidence/assessment/" + work.getId()).header("Authorization", token)).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(file.getId()));
             http.perform(get(route).header("Authorization", token)).andExpect(status().isOk()).andExpect(content().string("retained evidence")).andExpect(header().string("Cache-Control", "no-store"));
-            http.perform(delete("/api/v1/evidence/" + file.getId()).header("Authorization", token)).andExpect(status().isForbidden());
+            http.perform(delete("/api/v1/evidence/" + file.getId()).header("Authorization", token)).andExpect(status().isGone());
             http.perform(get(route).header("Authorization", "Bearer " + jwt.generateAccessToken(outsider))).andExpect(status().isForbidden());
             service.changeMember(owner, reader.getId(), new MemberChange(OrganizationAccess.REVOKED, null, null));
             http.perform(get(route).header("Authorization", token)).andExpect(status().isForbidden());
@@ -318,8 +318,8 @@ class OrganizationIntegrationTest {
         http.perform(get("/api/v1/assessments/organization").header("Authorization", "Bearer " + readToken))
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(work.getId()));
         http.perform(get("/api/v1/assessments/" + work.getId() + "/logs").header("Authorization", "Bearer " + readToken)).andExpect(status().isOk());
-        http.perform(put("/api/v1/assessments/drafts/" + work.getId() + "/reset").header("Authorization", "Bearer " + readToken)).andExpect(status().isForbidden());
-        http.perform(delete("/api/v1/assessments/" + work.getId()).header("Authorization", "Bearer " + readToken)).andExpect(status().isForbidden());
+        http.perform(put("/api/v1/assessments/drafts/" + work.getId() + "/reset").header("Authorization", "Bearer " + readToken)).andExpect(status().isGone());
+        http.perform(delete("/api/v1/assessments/" + work.getId()).header("Authorization", "Bearer " + readToken)).andExpect(status().isGone());
         http.perform(get("/api/v1/assessments/" + work.getId()).header("Authorization", "Bearer " + otherToken)).andExpect(status().isForbidden());
         http.perform(patch("/api/v1/organizations/me/members/" + owner.getId()).header("Authorization", "Bearer " + readToken)
             .contentType("application/json").content("{\"administrator\":true}" )).andExpect(status().isForbidden());
@@ -345,9 +345,11 @@ class OrganizationIntegrationTest {
         CampaignParticipant invited = participants.findByCampaignIdOrderByCreatedAtAsc(created.getId()).getFirst();
         assertNull(invited.getUser());
         User recipient = service.register(registration("future@example.test", null, "Recipient", null)); recipient = provisioning.approve(recipient.getId());
-        var session = responses.openAssessment(created.getId(), recipient);
+        User registeredRecipient=recipient;
+        assertThrows(com.master_thesis.maturity_assessment.config.ResourceNotFoundException.class,
+            () -> responses.openAssessment(created.getId(), registeredRecipient));
         assertEquals(recipient.getId(), participants.findById(invited.getId()).orElseThrow().getUser().getId());
-        assertEquals(recipient.getId(), assessments.findById(session.getAssessment().getId()).orElseThrow().getUser().getId());
+        assertEquals(0, assessments.count()); // Legacy bookmarks never create work while reading.
         assertEquals("Recipient", reload(recipient).getOrganizationName());
     }
 

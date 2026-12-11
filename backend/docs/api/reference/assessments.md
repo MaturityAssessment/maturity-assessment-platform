@@ -1,241 +1,65 @@
-# Assessments
+# Organization assessments
 
-[API index](../README.md#endpoint-index) · [Assessment workflow](../workflows/assessments.md)
+[API index](../README.md) · [Workflow](../workflows/assessments.md) · [Practice and collaboration contract](shared-assessments.md)
 
-Sources: [controller](../../../src/main/java/com/master_thesis/maturity_assessment/assessments/controllers/AssessmentController.java),
-[DTOs](../../../src/main/java/com/master_thesis/maturity_assessment/assessments/dto/),
-[service](../../../src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java),
-[evidence workflow](../../../src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentEvidenceWorkflowService.java).
+All assessment content requires completed account setup, platform approval and active access in the caller's fixed organization. The assessed organization owns the work; creator identity is immutable historical attribution. Evaluator authority remains separate from respondent editing.
 
-All operations require a bearer token. Success is `200` with
-[AssessmentResponse](#assessment-response), unless an operation says otherwise.
-Use the exact-draft write endpoints for individual work. Shared work uses the
-[practice lease and scoped-write contracts](shared-assessments.md).
-Use the exact-draft write endpoints for new individual clients. They preserve the assessment
-ID across saves and submission and reject writes after the row stops being editable.
+## POST /api/v1/assessments/organization
 
-Modules with prerequisites remain locked until all referenced earlier modules in
-the same dimension have complete required answers and evidence. Draft saves
-retain unchanged content in a module that becomes locked, but reject new or
-changed answers/evidence there. Submission also requires all prerequisites to be
-complete. Violations return `400 MODULE_PREREQUISITES_INCOMPLETE`; no partial save
-is committed. Optional unanswered questions do not block unlocking. See the
-[model contract](maturity-models.md#model-contracts) for authoring rules.
-
-## Assessment request
-
-| Field | Contract |
-|---|---|
-| `maturityModelId` | Required numeric ID of the exact model version |
-| `questionResponses` | Required object keyed by response key; `{}` is valid for an empty draft |
-| `profilingAnswers` | Optional question-ID/option-ID map; see [profiling](#assessment-profiling-and-target-comparison) |
-| `respondentUpdatedResponseKeys` | Optional array of response-key strings recording corrections to flagged items |
-
-Each response entry contains required `questionId` and `response`, plus optional
-`respondentJustification`. Single-choice (`multiple_choice`) answers also support
-`choiceIndex`, the zero-based index in the question's choices. Send it with the
-selected option's score as `response`; the server validates that they match and
-returns `choiceIndex` in the question evaluation. This distinguishes options
-with equal scores. Legacy answers without an index retain their score.
-Omit unanswered questions instead of sending null or
-blank answers. Text answers and justifications are limited to 10,000 characters.
-The legacy top-level `responses` field is explicitly rejected.
-
-Build keys from the full public model read:
-`{dimension.id}_{module.code}_{practice.id}_{question.id}`. Practice and question
-IDs are numeric database IDs, not editor codes. For example, dimension
-`engineering`, module `delivery`, practice `12`, and question `42` give
-`engineering_delivery_12_42`. Each key must match its supplied question ID and
-belong to the selected model.
+Only an active host organization administrator may create work. Send JSON:
 
 ```json
-{
-  "maturityModelId": 1,
-  "questionResponses": {
-    "engineering_delivery_12_42": {
-      "questionId": 42,
-      "response": 1,
-      "respondentJustification": "All changes receive a review."
-    },
-    "engineering_delivery_12_43": {
-      "questionId": 43,
-      "response": [0, 2]
-    }
-  },
-  "respondentUpdatedResponseKeys": []
-}
+{"maturityModelId": 3, "name": "Quarterly capability review", "context": "Optional context", "operationKey": "d62eacbd-dd10-43af-9295-01d4b820e7ae"}
 ```
 
-Use [question-type values](maturity-models.md#question-types). Boolean dependency
-visibility recognizes numeric/string affirmative values and JSON `true`.
-Evidence belongs to practices and uses `practiceId` in the metadata; it never
-creates a question response.
+Returns `200 AssessmentResponse`, including the exact ID, organization, creator snapshot, availability and viewer permissions. No organization/campaign/user field is accepted. Names are required, trimmed, at most 255 characters and unique case-insensitively across all direct history in the organization. Campaign names are exempt. Multiple distinct names for the same model/version are supported. Activity is rechecked under a model row lock; existing work keeps its pinned model version.
 
-For `multiple_selection`, send an array of unique zero-based indexes into that
-question's `choices`, as for question 43 in the example. `[]` means “none apply”
-and counts as an answer, including for a required question; omit an unanswered
-question. Scalar scores, labels, duplicate indexes, fractional indexes, and
-indexes outside the configured options are rejected with `400` on save or submit.
-Use indexes from the assessment's exact model version; options with equal raw
-values remain distinct choices.
+The UUID key identifies a request, including retries after a lost response. Repeating the same request returns the original ID after current authority is rechecked, including after model deactivation. A changed body with the same key returns `409 OPERATION_KEY_CONFLICT`. Name conflicts return `409 ASSESSMENT_NAME_EXISTS`; invalid names return `400 ASSESSMENT_NAME_INVALID`; inactive models return `409 MODEL_VERSION_NOT_ACTIVE`.
 
-For questions with `allowNotApplicable: true`, send `response: {"notApplicable": true}`
-and omit `choiceIndex`. This distinct N/A answer is supported for every question
-type, counts as an answer to required questions, and receives the curator's
-`notApplicableScore` in 0–1. Disabled or malformed N/A answers are rejected on
-save and submit. N/A does not activate dependent questions or waive practice
-evidence requirements. Evaluation returns the same tagged response and its
-normalized initial score; accepting N/A needs no manual score, including for
-open answers. An adjusted N/A score must also be in 0–1.
+`POST /api/v1/assessments/shared` is a compatibility alias with the identical request and authority.
 
-Saves replace the complete answer map, not just changed keys. On returned
-assessments, accepted answers and their justifications must remain unchanged.
-Record flagged corrections in `respondentUpdatedResponseKeys`; submission fails
-with `409` until every flagged item has been marked updated (in this request or
-a previous save).
+## PUT /api/v1/assessments/{id}/details
+
+Host administrators update editable assessment metadata with `{revision, name, context, referenceDate, profilingAnswers}`. `revision` is the current `metadataRevision`. Returns the canonical response. A stale revision returns `409 ASSESSMENT_DETAILS_STALE` without changes; rename applies the same direct-name rule as creation. Profiling is locked after first submission. `/{id}/shared-details` is an identical compatibility alias.
+
+## POST /api/v1/assessments/{id}/submit
+
+Host administrators submit `{acknowledgeActiveEditors, acknowledgeMissingProfile}` JSON. Submission validates latest committed practice answers/evidence, prerequisites, profiling confirmation and returned corrections while holding the assessment lock. Unsaved client snapshots are never accepted. Active editors require explicit acknowledgement (`409 ACTIVE_EDITORS_ACKNOWLEDGEMENT_REQUIRED`). Success closes every lease atomically and returns `COMPLETED` for automatic models or `PENDING_REVIEW` for manual models. `/{id}/shared-submit` is an identical compatibility alias.
+
+## Practice request
+
+All live organization work uses the [same practice lease and multipart save](shared-assessments.md#put-apiv1assessmentsidpracticespracticeid). A read grant or creator snapshot never substitutes for current module eligibility and a lease. An open assessment permits every eligible respondent to edit; strict assessments require explicit module assignment, including for administrators.
 
 ## Multipart request
 
-| Part | Contract |
-|---|---|
-| `assessment` | Required JSON string using AssessmentRequest above |
-| `evidenceMetadata` | JSON array of the complete evidence snapshot; required on exact-draft and campaign writes |
-| `evidenceFile` | Optional repeated file part for new/replacement files |
-| `evidenceFileKey` | Optional repeated string; pairs each file by position with a metadata `itemKey` |
+Send `practice` JSON containing `{token, revision, questionResponses, respondentUpdatedResponseKeys}` plus required `evidenceMetadata` and optional paired `evidenceFile`/`evidenceFileKey` fields. The payload replaces only that leased practice, preserving other practices. Keep the assessment ID and pinned model version in navigation. Evidence notes, URLs, source dates, named requirements and retained file IDs follow the [evidence reference](evidence.md).
 
-Send `evidenceMetadata` as `[]` when no evidence is retained. Existing evidence
-must be included using `evidenceId`; omitting it removes it. See
-[upload/retention examples](evidence.md#upload-and-retain-evidence) and limits.
+## Retired personal writes
 
-```bash
-curl --fail-with-body -X PUT "$API_ORIGIN/api/v1/assessments/drafts/25" \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -F 'assessment={"maturityModelId":1,"questionResponses":{"engineering_delivery_12_42":{"questionId":42,"response":1}}};type=application/json' \
-  -F 'evidenceMetadata=[]'
-```
+Each route below returns `410 INDIVIDUAL_ASSESSMENTS_REMOVED` before processing content/files. No draft is created/reset/converted, no answer snapshot is applied, and no files are scheduled for deletion:
 
-Replace all IDs/keys with your model and draft. The example removes existing
-evidence; use the real retained snapshot if the draft already has evidence.
+- `POST /api/v1/assessments` (multipart).
+- `POST /api/v1/assessments/drafts` (JSON or multipart).
+- `PUT /api/v1/assessments/drafts/by-model/{maturityModelId}`.
+- `PUT /api/v1/assessments/drafts/{draftId}`.
+- `POST /api/v1/assessments/drafts/{draftId}/submit`.
+- `PUT /api/v1/assessments/drafts/{draftId}/reset`.
+- `POST /api/v1/assessments/{id}/convert-to-shared`.
+- `DELETE /api/v1/assessments/{id}`.
 
-## PUT /api/v1/assessments/drafts/by-model/{maturityModelId}
+## Discovery and exact reads
 
-Ensure the current user has a `DRAFT` for an active model version.
+| Route | Behavior |
+| --- | --- |
+| `GET /api/v1/assessments/visible` | Organization and accepted person/organization grants, deduplicated by ID; canonical permissions and attribution. |
+| `GET /api/v1/assessments` or `/organization` | Compatibility discovery using the same organization/grant boundary. |
+| `GET /api/v1/assessments/{id}` | Exact assessment, subject to current content/reviewer access. |
+| `GET /api/v1/assessments/drafts` | Accessible `DRAFT` rows. |
+| `GET /api/v1/assessments/drafts/by-model/{maturityModelId}` | Reads a single accessible instance only; zero gives 404, several give `409 ASSESSMENT_SELECTION_REQUIRED`. |
+| `GET /api/v1/assessments/drafts/by-model-lineage/{maturityModelId}` | All accessible instances/versions in that model lineage for an explicit picker. |
+| `GET /api/v1/assessments/all` or `/pending` | Existing curator/admin review scope, subject to availability. |
 
-**Access:** Authenticated. **Request:** Numeric model ID; no body.
-**Response:** Existing draft, or a newly created empty draft, including evidence.
-Repeated calls reuse the user's draft for that exact version.
-**Errors:** `404` model missing; `409` model inactive. This endpoint finds `DRAFT`
-rows, not `CHANGES_REQUESTED` rows; resume a returned assessment by its ID.
-
-## PUT /api/v1/assessments/drafts/{draftId}
-
-Save the exact draft's complete answer/evidence snapshot.
-
-**Access:** Owner only, including for curator/admin callers.
-**Request:** Numeric assessment `draftId`; required [multipart contract](#multipart-request).
-**Response:** Same assessment ID, remaining `DRAFT` or `CHANGES_REQUESTED`.
-**Errors:** `400` invalid data/model mismatch/evidence placement; `403` non-owner;
-`404` missing draft; `409` non-editable state or changed accepted answers; upload
-errors as described in [evidence](evidence.md).
-Answer/evidence persistence runs in one transaction; a rejected snapshot is not
-partially saved to the database.
-
-## POST /api/v1/assessments/drafts/{draftId}/submit
-
-Submit the exact draft and calculate its results.
-
-**Access:** Owner. **Request:** Numeric draft ID; required multipart contract.
-**Response:** Same ID with `COMPLETED` for auto-evaluated models or
-`PENDING_REVIEW` for manual models.
-**Errors:** Save errors above, plus `400` for missing visible required answers
-or required evidence, and `409` for unresolved flagged corrections.
-Retrying after a successful submission returns `409`; no fallback row is created.
-If the client loses the success response, retrieve the assessment to inspect its state.
-
-## PUT /api/v1/assessments/drafts/{draftId}/reset
-
-**Access:** Owner. **Request:** Numeric draft ID; no body.
-**Response:** Same draft ID with answers, evaluations, evidence, dimension results,
-and evaluator insight cleared; draft scores reset.
-**Errors:** `403` non-owner; `404` absent; `409` unless status is exactly `DRAFT`.
-Returned assessments cannot be reset through this operation.
-
-## POST /api/v1/assessments/drafts
-
-Compatibility save that locates or creates a draft by user/model.
-
-**Access:** Authenticated. **Request:** Two supported content types:
-
-- `application/json`: AssessmentRequest; existing evidence is preserved.
-- `multipart/form-data`: AssessmentRequest part plus optional evidence fields.
-  Providing `evidenceMetadata` enables full-snapshot evidence replacement;
-  omitting it preserves existing evidence and rejects file/key parts.
-
-**Response:** Saved draft. **Errors:** `400` invalid request, question keys,
-model or evidence data; `404` missing model in draft validation.
-This route does not provide the exact-ID guarantees of `PUT /drafts/{draftId}`.
-The old file-only contract is no longer accepted. Uploads require explicit
-metadata containing `practiceId`; use exact-draft writes.
-
-## POST /api/v1/assessments
-
-Compatibility submission that locates or creates an assessment by user/model.
-
-**Access:** Authenticated. **Request:** Multipart; `assessment` required,
-`evidenceMetadata` optional, file/key parts optional. Metadata presence controls
-snapshot versus compatibility evidence behavior as for the collection draft save.
-**Response:** `COMPLETED` or `PENDING_REVIEW` AssessmentResponse.
-**Errors:** `400` invalid response/evidence data or missing required content;
-upload limits apply. Prefer exact-draft submission for stale-request protection.
-
-## GET /api/v1/assessments
-
-**Access:** Authenticated. **Request:** No body/filters.
-**Response:** Array of the user's assessments across statuses, ordered newest
-creation first, then ID descending. Invitation-only assessments have no user
-owner and are accessed through campaign routes.
-
-## GET /api/v1/assessments/drafts
-
-**Access:** Authenticated. **Request:** No body/filters.
-**Response:** Array of the user's `DRAFT` rows, ordered by latest update then ID
-descending. Does not include returned (`CHANGES_REQUESTED`) assessments.
-
-## GET /api/v1/assessments/drafts/by-model/{maturityModelId}
-
-**Access:** Authenticated; own draft only. **Request:** Numeric exact model ID; no body.
-**Response:** Existing `DRAFT` with evidence. Creates nothing.
-**Errors:** `404` if no draft exists for that user/version.
-
-## GET /api/v1/assessments/drafts/by-model-lineage/{maturityModelId}
-
-**Access:** Authenticated; own drafts only. **Request:** Numeric model ID; no body.
-**Response:** Array of `DRAFT` rows across that model's lineage, latest update/ID
-first. Useful for discovering drafts on older versions; does not migrate them.
-**Errors:** `404` if the selected model is absent.
-
-## GET /api/v1/assessments/all
-
-**Access:** Curator/admin. **Request:** No body/filters.
-**Response:** AssessmentResponse array across users and statuses, including
-respondent identity and campaign metadata when available. Evidence is not
-automatically populated by this list endpoint.
-
-## GET /api/v1/assessments/pending
-
-**Access:** Curator/admin. **Request:** No body/filters.
-**Response:** Array restricted to `PENDING_REVIEW`, latest update/ID first,
-including respondent identity where available.
-
-## GET /api/v1/assessments/{id}
-
-**Access:** Owner or curator/admin. Evidence retrieval additionally denies
-curator/admin access to another user's `DRAFT`, so that full-detail request
-returns `403` even though the assessment service alone permits the role.
-**Request:** Numeric assessment ID; no body.
-**Response:** AssessmentResponse with evidence.
-**Errors:** `403` non-owner/access denied; missing assessment currently returns
-`500` from the generic service exception.
+List/history reads never create, claim, reset or convert work. Exact-ID bookmarks, including `draftId`, remain supported. Model-only legacy URLs open an explicit picker. Removed/closed content is denied, while legacy individual campaign content is read-only and retains its lifecycle.
 
 ## PUT /api/v1/assessments/{id}/evaluation/reviews
 
@@ -314,11 +138,7 @@ implementation returns all persisted response values, not only open-answer text.
 
 ## DELETE /api/v1/assessments/{id}
 
-**Access:** Owner or curator/admin. **Request:** Numeric ID; no body.
-**Response:** `204`, no body. Deletes the assessment and associated records;
-the workflow schedules stored evidence files for deletion after commit.
-**Errors:** Missing assessment and unauthorized ownership currently throw generic
-exceptions and return `500`, rather than dedicated `404`/`403` responses.
+Retired: `410 INDIVIDUAL_ASSESSMENTS_REMOVED`, with no content/file changes. This update adds no organization assessment deletion operation.
 
 ## Assessment response
 
@@ -630,14 +450,9 @@ omitted optional targets impose no requirement.
 The respondent results view and individual PDF/Excel reports include the saved
 comparison. Reports also include profiling question/answer labels.
 
-## Shared work and dashboard discovery
+## Organization work and dashboard discovery
 
-Use [shared assessment operations](shared-assessments.md) for visible discovery,
-creation/conversion, accepted grants, assignments, metadata, leases, scoped writes
-and persisted-only submission. Exact detail adds assessed-organization identity,
-shared mode, creator/campaign context and viewer-specific permissions. Personal
-by-model draft lookups exclude shared work. Legacy snapshot, direct evidence
-mutation, reset and deletion routes cannot mutate shared work.
+All respondent editing uses practice saves, regardless of the retained compatibility `shared` flag. Visible lists carry `permissions`, `moduleAssignmentsEnabled`, `collaborationRevision`, `availability`, stable organization ownership and `creator: {userId, name, accountDeleted}`. `canEditAllModules` represents open editing; `assignedModuleIds` applies only in strict mode. `canDelete` is false. Attribution never grants authority.
 
 ## Consecutive activity consolidation (V63)
 
@@ -653,7 +468,7 @@ before pagination. Existing history is not retroactively consolidated.
 
 ## Optional target profiles and submission confirmation
 
-For every standalone or campaign, individual or shared assessment, submitting without an actual selected profile requires `acknowledgeMissingProfile: true`. Multipart routes carry this boolean inside the `assessment` JSON; shared submission carries it alongside `acknowledgeActiveEditors`. Without acknowledgement the server returns `400 PROFILE_CONFIRMATION_REQUIRED` and keeps the assessment editable. Clients must ask the submitting person to confirm before setting the flag, including on resubmission.
+For every live direct or organization campaign assessment, submitting without an actual selected profile requires `acknowledgeMissingProfile: true`. Canonical submission carries this boolean alongside `acknowledgeActiveEditors`. Personal multipart submission is retired. Without acknowledgement the server returns `400 PROFILE_CONFIRMATION_REQUIRED` and keeps the assessment editable. Clients must ask the submitting person to confirm before setting the flag, including on resubmission.
 
 Missing/incomplete/no-match profiling no longer blocks a confirmed submission. Normal maturity scoring proceeds; `targetProfileComparison` is null when no profile applies. Valid profile comparisons are unchanged. Standalone profiling answers still lock after first submission. Campaign profile definitions are inherited from campaign configuration and cannot be overridden by respondent profiling answers. `AssessmentResponse.targetProfile` contains the inherited campaign definition; standalone selection continues to use `profiling`.
 
@@ -661,4 +476,4 @@ Missing/incomplete/no-match profiling no longer blocks a confirmed submission. N
 
 Responses add `creator: { userId, name, accountDeleted }`, `assessedOrganizationId`, `assessedOrganizationName`, `availability`, `moduleAssignmentsEnabled`, `collaborationRevision`, and viewer permissions (`canRead`, `canManage`, `canSubmit`, `canEditResponses`, `canEditAllModules`, `assignedModuleIds`, `canDelete=false`). Creator snapshots never authorize an operation. Null live creators remain discoverable by organization/grant and exact ID. Reviewer lists/details use the same content-availability boundary; lifecycle and existing IDs/revisions remain stable.
 
-Host closure and current campaign revocation deny content even through reviewer/external grants. Future campaign states are supplied by plan 05. Legacy shared endpoints retain strict assignments until plan 03's coordinated mode cutover. Legacy direct start, submission and reset require host management authority; organization assessments cannot be deleted through the old personal endpoint. The old draft-by-user/model selectors remain compatibility routes until plan 02.
+Host closure and current campaign revocation deny content even through reviewer/external grants. Future campaign states are supplied by plan 05. New work starts open; existing strict assessments retain their mode until plan 03's cutover. Personal start/submission/reset/delete writes are retired. Model-only compatibility reads require explicit selection when several instances exist.

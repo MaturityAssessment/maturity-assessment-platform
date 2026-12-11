@@ -107,7 +107,7 @@ test("team work: next practice only in assigned modules, unassigned modules mark
     assignments: [{ moduleId: 101, people: [{ id: 8, name: "Joana Lopes", email: "j@example.com", organizationName: "Org" }] }],
     eligiblePeople: [], invitations: [], practices: [],
   };
-  const team = assessment({ id: 5, shared: true, campaignId: 9, questionEvaluations: { ...answer(10, "M1", 1), ...answer(11, "M1", 2) },
+  const team = assessment({ id: 5, shared: true, moduleAssignmentsEnabled: true, campaignId: 9, questionEvaluations: { ...answer(10, "M1", 1), ...answer(11, "M1", 2) },
     permissions: { canManage: true, canSubmit: true, canEditResponses: true, canDelete: false, assignedModuleIds: [102] } });
   const detail = buildWorkDetail(team, MODEL, collaboration);
   assert.deepEqual(detail.modules.map(m => [m.name, m.state, m.mine, m.assignees.length]),
@@ -127,7 +127,7 @@ test("next step follows the stage, the person's modules and who can submit", () 
   assert.deepEqual(step(personal, "review"), { kind: "review", href: "/assessment?draftId=42" });
   assert.deepEqual(step(personal, "results"), { kind: "results", href: "/assessment?draftId=42&tab=results" });
   const finished = assessment({ id: 42, questionEvaluations: { ...answer(10, "M1", 1), ...answer(11, "M1", 2), ...answer(20, "M2", 3) } });
-  assert.deepEqual(step(finished, "answering"), { kind: "submit", href: "/assessment?draftId=42" });
+  assert.deepEqual(step(finished, "answering"), { kind: "submit", href: "/assessment?draftId=42&tab=team" });
   assert.equal(step(finished, "changes").kind, "changes");
   const permissions = { canManage: true, canSubmit: true, canEditResponses: true, canDelete: false, assignedModuleIds: [] as number[] };
   const managing = assessment({ id: 5, shared: true, permissions });
@@ -171,19 +171,19 @@ test("response and submission permissions are honored independently", () => {
       canManage: false, canSubmit: false, canEditResponses: false, canDelete: false, assignedModuleIds: [101],
     } });
     const detail = buildWorkDetail(draft, MODEL, null);
-    assert.ok(detail.next);
+    assert.equal(detail.next,null);
     assert.equal(nextStep({ assessment: draft, stage: "answering" }, detail).kind, "open");
     const answered = { ...detail, next: null, answeredPractices: detail.totalPractices };
     assert.equal(nextStep({ assessment: draft, stage: "answering" }, answered).kind, "open");
     const editingOnly = { ...draft, permissions: { ...draft.permissions!, canEditResponses: true } };
-    assert.equal(nextStep({ assessment: editingOnly, stage: "answering" }, detail).kind, "practice");
-    assert.equal(nextStep({ assessment: editingOnly, stage: "answering" }, answered).kind, "answered");
+    assert.equal(nextStep({ assessment: editingOnly, stage: "answering" }, buildWorkDetail(editingOnly,MODEL,null)).kind, "practice");
+    assert.equal(nextStep({ assessment: editingOnly, stage: "answering" }, { ...buildWorkDetail(editingOnly,MODEL,null), next:null, answeredPractices:detail.totalPractices }).kind, "answered");
   }
 });
 
 test("requested corrections remain actionable after a campaign deadline", () => {
   const draft = assessment({ status: "CHANGES_REQUESTED", campaignEndsAt: iso(DAY), permissions: {
-    canManage: false, canSubmit: true, canEditResponses: true, canDelete: false, assignedModuleIds: [],
+    canManage: false, canSubmit: true, canEditResponses: true, canEditAllModules: true, canDelete: false, assignedModuleIds: [],
   } });
   const detail = buildWorkDetail(draft, MODEL, null);
   const item = { assessment: draft, stage: "changes" as const };

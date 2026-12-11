@@ -39,8 +39,9 @@ public class CampaignRespondentService {
 
     @Transactional
     public CampaignAssessmentSessionResponse openAssessment(Long campaignId, com.master_thesis.maturity_assessment.auth.models.User user) {
-        CampaignParticipant participant = requireActiveParticipant(campaignId, user, true);
-        AssessmentResponse assessment = assessmentService.ensureCampaignAssessment(participant);
+        CampaignParticipant participant = requireActiveParticipant(campaignId, user, false);
+        if (participant.getAssessment() == null) throw new ResourceNotFoundException("Campaign assessment not found");
+        AssessmentResponse assessment = assessmentService.getAssessmentById(participant.getAssessment().getId(), user);
         assessment.setEvidence(
                 evidenceService.getEvidenceByAssessment(assessment.getId(), participant)
         );
@@ -61,15 +62,7 @@ public class CampaignRespondentService {
             List<MultipartFile> evidenceFiles,
             List<String> evidenceFileKeys
     ) throws IOException {
-        CampaignParticipant participant = requireActiveParticipant(campaignId, user, true);
-        assessmentService.ensureCampaignAssessment(participant);
-        return evidenceWorkflowService.saveCampaignDraft(
-                request,
-                participant,
-                metadata,
-                evidenceFiles,
-                evidenceFileKeys
-        );
+        throw com.master_thesis.maturity_assessment.assessments.services.IndividualAssessmentRetired.error();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -80,15 +73,7 @@ public class CampaignRespondentService {
             List<MultipartFile> evidenceFiles,
             List<String> evidenceFileKeys
     ) throws IOException {
-        CampaignParticipant participant = requireActiveParticipant(campaignId, user, true);
-        assessmentService.ensureCampaignAssessment(participant);
-        return evidenceWorkflowService.submitCampaignAssessment(
-                request,
-                participant,
-                metadata,
-                evidenceFiles,
-                evidenceFileKeys
-        );
+        throw com.master_thesis.maturity_assessment.assessments.services.IndividualAssessmentRetired.error();
     }
 
     @Transactional(readOnly = true)

@@ -5,6 +5,12 @@ export type RequestErrorKey = keyof Messages["errors"];
 export type RequestIssue = { key: RequestErrorKey; values?: Record<string, string | number> };
 
 const codeMessages: Record<string, RequestErrorKey> = {
+  ASSESSMENT_NAME_INVALID: "assessmentNameInvalid",
+  ASSESSMENT_NAME_EXISTS: "assessmentNameExists",
+  MODEL_VERSION_NOT_ACTIVE: "sharedModelInactive",
+  INDIVIDUAL_ASSESSMENTS_REMOVED: "individualAssessmentsRemoved",
+  OPERATION_KEY_CONFLICT: "operationKeyConflict",
+  ASSESSMENT_SELECTION_REQUIRED: "assessmentSelectionRequired",
   ACCOUNT_DELETION_REQUIRES_REVIEW: "accountDeletionRequiresReview",
   CAMPAIGN_PARTICIPATION_INACTIVE: "campaignParticipationInactive",
   ACTION_NOT_ALLOWED: "actionNotAllowed",

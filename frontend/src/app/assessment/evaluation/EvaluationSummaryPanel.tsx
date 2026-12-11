@@ -27,7 +27,7 @@ export default function EvaluationSummaryPanel({
   const stats = [
     {
       label: t("respondent"),
-      value: assessment.userEmail || t("unknownUser"),
+      value: assessment.assessedOrganizationName || t("unknownUser"),
       icon: UserRound,
     },
     {

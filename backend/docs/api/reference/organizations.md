@@ -98,22 +98,11 @@ new link can be issued. Tokens and email bodies are not logged by this service.
 
 ## Organization assessment reading
 
-`GET /api/v1/assessments/organization` lists assessments belonging to accounts in
-the authenticated account's organization, including individual campaign work.
-Authorized members can use existing assessment-detail, activity-log and evidence
-list/download endpoints to read those instances. Assessment/evidence writes retain
-existing ownership rules. Organization administrator privileges alone do not grant
-permission to change another person's individual responses.
+`GET /api/v1/assessments/organization` lists work owned by the assessed organization plus accepted external grants, deduplicated by ID. Creator affiliation is attribution, not an ownership selector. Current members and accepted collaborators can read exact assessments/logs/evidence subject to availability.
 
-The **Organization** page provides organization/member administration. Assessment
-reading and collaboration discovery use the usual Dashboard and standard
-`/assessment` flow; old `/organization/assessments/{id}` bookmarks redirect to the
-same exact assessment there. Individual writes remain with the owner.
+Only active host organization administrators create named direct assessments, manage metadata and submit. Eligible respondents save through the same leased practice engine in open/strict mode. Personal snapshot/reset/convert/delete writes are retired. Legacy individual campaign assessments retain separate exact IDs as read-only content. See the [organization assessment contract](assessments.md).
 
-[Shared assessment operations](shared-assessments.md) supply accepted personal and
-organization grants, module assignments and leased editing. This implements the
-assessment-scoped acceptance deferred from organization-plan criterion 8.
-Organization-mode campaigns and new campaign policies remain in the campaign plan.
+The Organization page provides member administration, named assessment creation and retained history. Dashboard, model shortcuts and old `/organization/assessments/{id}` bookmarks open the same standard assessment flow without substituting a creator's/latest draft. Plan 03 owns contributor and assignment-mode controls; plan 05 owns the remaining organization-only campaign/archive cutover.
 
 ## Platform reconciliation
 

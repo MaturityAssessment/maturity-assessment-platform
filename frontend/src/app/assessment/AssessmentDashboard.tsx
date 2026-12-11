@@ -1,4 +1,5 @@
 "use client";
+import { canEditModule } from "./sharedAssessments";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { QuestionResponseValue } from "@/components/assessment/question-card";
@@ -187,17 +188,16 @@ export default function AssessmentDashboard({
   const modules = dimensions.flatMap(dimension => dimension.modules);
   const stage = getAssessmentStage(assessment, requiredComplete);
   const title = assessment.name?.trim() || formatAssessmentTitle(ta, model.name);
-  const shared = Boolean(assessment.shared);
   const permissions = assessment.permissions;
-  const manages = shared && Boolean(permissions?.canManage) && isSharedWorkEditable(assessment);
-  const teamModules = shared && collaboration
+  const manages = Boolean(permissions?.canManage) && isSharedWorkEditable(assessment);
+  const teamModules = collaboration
     ? buildTeamModules(modules.flatMap(module => module.module.id == null ? [] : [{
         moduleId: module.module.id, name: module.module.name, dimensionName: module.dimension.name,
         practiceIds: module.steps.flatMap(step => step.practice.id == null ? [] : [step.practice.id]),
         answeredPractices: module.answeredPractices,
       }]), collaboration, Boolean(permissions?.canManage))
     : null;
-  const team = teamModules
+  const team = assessment.moduleAssignmentsEnabled && teamModules
     ? new Map<number, ModuleTeam>(teamModules.map(module => [module.moduleId, { assignees: module.assignees, activeEditorName: module.activeEditorName }]))
     : null;
   const presence = useMemo<AssessmentPresence[]>(() => {
@@ -231,23 +231,18 @@ export default function AssessmentDashboard({
   const answeredPractices = dimensions.reduce((sum, dimension) => sum + dimension.answeredPractices, 0);
   const totalPractices = dimensions.reduce((sum, dimension) => sum + dimension.totalPractices, 0);
   const actions: OverviewAction[] = [];
-  const unassigned = teamModules?.filter(module => module.assignees.length === 0) ?? [];
+  const unassigned = assessment.moduleAssignmentsEnabled ? teamModules?.filter(module => module.assignees.length === 0) ?? [] : [];
   if (manages && unassigned.length > 0) {
     actions.push({ kind: "assign", moduleNames: unassigned.map(module => module.name), onAssign: () => onTabChange("team") });
   }
-  if (stage === "ready" && !shared && canReview) {
-    actions.push({ kind: "ready", answered: answeredPractices, total: totalPractices, team: false, busy: isPreparingReview, label: ta("reviewAndSubmit"), onClick: onReview });
-  } else if (stage === "ready" && shared && permissions?.canSubmit && onSubmitShared) {
+  if (stage === "ready" && permissions?.canSubmit && onSubmitShared) {
     actions.push({ kind: "ready", answered: answeredPractices, total: totalPractices, team: true, busy: isSubmitting, label: ta("submitTeam"), onClick: onSubmitShared });
   } else if (stage === "changes") {
     actions.push({
       kind: "changes", note: evaluatorInsight,
       changed: summary.flaggedCount - summary.outstandingFlaggedCount, total: summary.flaggedCount,
-      resubmit: !shared && canReview
-        ? { label: ta("reviewUpdates"), busy: isPreparingReview, onClick: onReview }
-        : shared && permissions?.canSubmit && onSubmitShared && requiredComplete && summary.outstandingFlaggedCount === 0
-          ? { label: ta("resubmitTeam"), busy: isSubmitting, onClick: onSubmitShared }
-          : undefined,
+      resubmit: permissions?.canSubmit && onSubmitShared && requiredComplete && summary.outstandingFlaggedCount === 0
+        ? { label: ta("resubmitTeam"), busy: isSubmitting, onClick: onSubmitShared } : undefined,
     });
   } else if (stage === "review") {
     actions.push({ kind: "review" });
@@ -328,19 +323,19 @@ export default function AssessmentDashboard({
           moduleHref={completed ? undefined : module => buildAssessmentModuleHref(module.dimension, module.module, routeContext ?? null)}
           team={team}
           viewerId={viewerId}
-          myModuleIds={shared ? new Set(permissions?.assignedModuleIds ?? []) : undefined}
+          myModuleIds={assessment.moduleAssignmentsEnabled ? new Set(practiceSteps.filter(step => canEditModule(assessment,step.module.id)).map(step => step.module.id!)) : undefined}
           lockedModules={lockedModules}
           actions={actions}
           sidebarContent={evidenceLifecycle}
           progress={showProgress ? {
             answered: answeredPractices, total: totalPractices, issues: progressIssues,
-            submitLine: shared ? permissions?.canSubmit ? ta("teamSubmitYou") : ta("teamSubmitAdmin") : undefined,
+            submitLine: permissions?.canSubmit ? ta("teamSubmitYou") : ta("teamSubmitAdmin"),
           } : null}
           target={showTarget ? { profiling, campaignOwned: Boolean(assessment.campaignId), onEdit: onEditProfiling } : null}
-          activity={shared ? {
+          activity={{
             assessmentId: assessment.id, campaignId: routeContext?.draftId ? undefined : routeContext?.campaignId ?? undefined, model,
             refreshKey: `${assessment.id}-${assessment.updatedAt ?? ""}`,
-          } : null}
+          }}
           about={{
             rows: aboutRows(ta, format, assessment, model, referenceDate ?? assessment.referenceDate),
             context: assessment.context?.trim() || undefined,

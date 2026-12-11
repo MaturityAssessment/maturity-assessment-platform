@@ -4,6 +4,7 @@ import DraftSelectionModal from "./DraftSelectionModal";
 
 const draft = (id: number, version?: number): AssessmentResponse => ({
   id,
+  name: `Cloud assessment #${id}`,
   overallAverage: 0,
   overallMaturityLevel: "Not assessed",
   isCompleted: false,
@@ -14,10 +15,11 @@ const draft = (id: number, version?: number): AssessmentResponse => ({
 });
 
 const meta = {
-  title: "Assessment/Draft selection modal",
+  title: "Assessment/Assessment picker",
   component: DraftSelectionModal,
   args: {
     isOpen: true,
+    canCreate: true,
     modelName: "Cloud security maturity model",
     activeVersion: 3,
     actionInProgress: null,
@@ -36,7 +38,7 @@ export const CurrentAndLegacyDrafts: Story = {
   args: {
     selection: {
       currentDraft: draft(101, 3),
-      legacyDrafts: [draft(98, 2), draft(91, 1)],
+      legacyDrafts: [draft(102, 3), draft(98, 2), draft(91, 1)],
     },
   },
 };
@@ -50,6 +52,6 @@ export const LegacyDraftsOnly: Story = {
 export const Error: Story = {
   args: {
     selection: { currentDraft: draft(101, 3), legacyDrafts: [] },
-    error: "We could not clear the saved progress.",
+    error: "Could not open the assessment. Try again.",
   },
 };

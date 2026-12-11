@@ -29,9 +29,9 @@ test("completed and returned evaluations are read-only, while respondents use se
     assert.equal(caps.canEditResponses, false);
   }
   for (const role of ["USER", "CURATOR", "ADMIN"] as const) {
-    assert.equal(assessmentCapabilities({ ...assessment, status: "CHANGES_REQUESTED", permissions: { canEditResponses: true, canSubmit: false, canManage: false, canDelete: false, assignedModuleIds: [] } }, { id: 10, role }).canEditResponses, true);
+    assert.equal(resolveCapabilities({ ...assessment, status: "CHANGES_REQUESTED", permissions: { canEditResponses: true, canSubmit: false, canManage: false, canDelete: false, assignedModuleIds: [] } }, { id: 10, role }).canEditResponses, true);
   }
-  assert.equal(assessmentCapabilities({ ...assessment, status: "DRAFT", permissions: { canEditResponses: true, canSubmit: false, canManage: false, canDelete: false, assignedModuleIds: [] } }, respondent).canEditResponses, true);
+  assert.equal(resolveCapabilities({ ...assessment, status: "DRAFT", permissions: { canEditResponses: true, canSubmit: false, canManage: false, canDelete: false, assignedModuleIds: [] } }, respondent).canEditResponses, true);
   assert.equal(assessmentCapabilities({ ...assessment, status: "CHANGES_REQUESTED" }, null, "token").canEditResponses, false);
   assert.equal(assessmentCapabilities({ ...assessment, isCompleted: true }, admin).canEditEvaluation, false);
 });
@@ -64,9 +64,9 @@ test("review navigation includes missing scores and notes even when a status is 
 test("server permissions distinguish organization readers, contributors and administrators", () => {
   const draft = { ...assessment, shared: true, status: "DRAFT", permissions: { canManage: false, canSubmit: false, canEditResponses: false, canDelete: false, assignedModuleIds: [] } } as AssessmentResponse;
   assert.equal(assessmentCapabilities(draft, respondent, "123").canEditResponses, false);
-  const manager = assessmentCapabilities({ ...draft, permissions: { ...draft.permissions!, canManage: true, canSubmit: true } }, admin);
+  const manager = resolveCapabilities({ ...draft, permissions: { ...draft.permissions!, canManage: true, canSubmit: true } }, admin);
   assert.equal(manager.canManage, true); assert.equal(manager.canSubmit, true); assert.equal(manager.canEditResponses, false);
-  const contributor = assessmentCapabilities({ ...draft, permissions: { ...draft.permissions!, canEditResponses: true, assignedModuleIds: [7] } }, respondent);
+  const contributor = resolveCapabilities({ ...draft, permissions: { ...draft.permissions!, canEditResponses: true, assignedModuleIds: [7] } }, respondent);
   assert.equal(contributor.canEditResponses, true); assert.equal(contributor.canSubmit, false); assert.equal(contributor.canManage, false);
 });
 

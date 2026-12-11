@@ -55,7 +55,7 @@ test("Home's completed-draft action renders submission controls at its destinati
       id: 42, maturityModelId: 3, shared, status: "DRAFT", isCompleted: false, createdAt: "2026-12-01T00:00:00Z",
       overallAverage: null, overallMaturityLevel: null,
       // An administrator can submit a team's work without answering modules themselves.
-      permissions: { canManage: shared, canSubmit: true, canEditResponses: !shared, canDelete: false, assignedModuleIds: [] },
+      permissions: { canManage: true, canSubmit: true, canEditResponses: !shared, canDelete: false, assignedModuleIds: [] },
       questionEvaluations: { q1: { questionId: 1, responseKey: "D1_M1_10_1", response: true, initialScore: null } },
     };
     const detail = buildWorkDetail(assessment, model, null);
@@ -63,11 +63,11 @@ test("Home's completed-draft action renders submission controls at its destinati
     assert.equal(step.kind, "submit");
     const routeContext = readAssessmentRouteContext(step.href.split("?")[1]);
     const practiceSteps = buildPracticeSteps(model);
-    const teamPanel = shared ? createElement(Team, {
+    const teamPanel = createElement(Team, {
       assessment, model, user: { id: 7, organizationAdministrator: true }, state: { assignments: [], eligiblePeople: [], invitations: [], practices: [] },
       sharedError: null, practiceSteps, answeredPracticeKeys: new Set(practiceSteps.map(practice => practice.key)),
       practiceHref: noOp, onRefresh: noOp, onSubmit: noOp, submitting: false, beforeConvert: noOp, onConversionFinished: noOp,
-    }) : undefined;
+    });
     const html = renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "en", messages: en, timeZone: "UTC", children:
       createElement(Dashboard, {
         assessment, model, practiceSteps, formData: hydrateQuestionResponses(assessment.questionEvaluations), evidenceFiles: new Map(),
@@ -78,6 +78,6 @@ test("Home's completed-draft action renders submission controls at its destinati
         onReview: noOp, onSubmitShared: noOp, onRetrySave: noOp, onInputChange: noOp, onClearAnswer: noOp, onEvidenceItemsChange: noOp,
       }),
     }));
-    assert.match(html, shared ? />Submit for the team<\/button>/ : />Review and submit<\/span>/);
+    assert.match(html, />Submit for the team<\/button>/);
   }
 });

@@ -23,6 +23,8 @@ public class AssessmentAvailabilityPolicy {
         if (participant != null && (participant.getRevokedAt() != null
                 || participant.getInvitationStatus() == CampaignInvitationStatus.REVOKED))
             return Availability.CAMPAIGN_REMOVED;
+        if (assessment.getCampaign() != null && assessment.getCampaign().getMode() == com.master_thesis.maturity_assessment.campaigns.models.CampaignMode.INDIVIDUAL)
+            return Availability.LEGACY_ARCHIVE;
         return Availability.AVAILABLE;
     }
 

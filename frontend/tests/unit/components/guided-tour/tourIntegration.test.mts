@@ -94,7 +94,7 @@ function harness(pathname: string, locale: "en" | "pt-PT" = "en") {
         },
         useLocale: () => locale,
       };
-      if (id === "next/navigation") return { useRouter: () => router, usePathname: () => pathname };
+      if (id === "next/navigation") return { useRouter: () => router, usePathname: () => pathname, useSearchParams: () => new URLSearchParams() };
       if (id.endsWith("/PortalProvider") || id === "./PortalProvider") return { useNavigationPortal: () => {
         const navigation = load(resolve(sourceRoot, "components/navigation/sidebarNavigation.ts"));
         const portals = navigation.navigationPortals(user, createTranslator({ locale, messages, namespace: "navigation" }));

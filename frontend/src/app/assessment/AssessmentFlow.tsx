@@ -92,7 +92,6 @@ import {
   resolveAssessmentModuleLocation,
   resolveAssessmentPracticeLocation,
 } from "./assessmentRoutes";
-import { canConvertToShared } from "./assessmentTeam";
 import { buildAssessmentPresence, buildLiveEditors, getModuleAnswerers } from "./assessmentWorkspace";
 import {
   ASSESSMENT_TOUR_IDENTITIES,
@@ -160,7 +159,6 @@ export default function AssessmentFlow() {
   );
   const [isPreparingReview, setIsPreparingReview] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isConverting, setIsConverting] = useState(false);
   const [departedPracticeKeys, setDepartedPracticeKeys] = useState<ReadonlySet<string>>(new Set());
   const previousPracticeKey = useRef<string | null>(null);
   const [reviewErrorIssue, setReviewError] = useState<RequestIssue | null>(null);
@@ -202,7 +200,7 @@ export default function AssessmentFlow() {
     return () => clearInterval(timeout);
   }, [loadedAssessment?.campaignEndsAt, loadedAssessment?.status]);
   const evaluation = useEvaluation(loadedAssessment, maturityModel, capabilities.canEvaluate, capabilities.canEditEvaluation);
-  const hasTeamTab = Boolean(loadedAssessment && !capabilities.canEvaluate && (loadedAssessment.shared || canConvertToShared(loadedAssessment, user)));
+  const hasTeamTab = Boolean(loadedAssessment && !capabilities.canEvaluate && true);
   const visibleDashboardTab = dashboardTab === "evaluation" && !capabilities.canEvaluate || dashboardTab === "team" && !hasTeamTab ? "overview" : dashboardTab;
   useEffect(() => {
     const context = readAssessmentRouteContext(searchParams.toString(), pathname);
@@ -268,13 +266,13 @@ export default function AssessmentFlow() {
     ]));
     if (!preservePracticeId) sharedCleanRef.current();
   }, [practiceSteps, profilingOpen]);
-  const sharedEditablePracticeId = loadedAssessment?.shared && capabilities.canEditResponses && !isConverting && activePracticeStep &&
+  const sharedEditablePracticeId = loadedAssessment && capabilities.canEditResponses && activePracticeStep &&
     canEditModule(loadedAssessment,activePracticeStep.module.id) ? activePracticeStep.practice.id : undefined;
   const shared = useSharedAssessment({ assessment: loadedAssessment, activePracticeId: activePracticeStep?.practice.id,
     autoEditPracticeId: sharedEditablePracticeId, userId: user?.id,
     steps: practiceSteps, flush: () => sharedFlushRef.current(), hasUnsaved: () => sharedDirtyRef.current,
     onRefresh: refreshSharedSnapshot });
-  const canChangeResponses = !isConverting && capabilities.canEditResponses && (!loadedAssessment?.shared || shared.canEditPractice);
+  const canChangeResponses = capabilities.canEditResponses && shared.canEditPractice;
   useEffect(() => {
     const currentKey = activePracticeStep?.key ?? null;
     const previousKey = previousPracticeKey.current;
@@ -319,7 +317,7 @@ export default function AssessmentFlow() {
     () => getModulePrerequisiteStates(maturityModel, practiceSteps, formData, evidenceFiles),
     [maturityModel, practiceSteps, formData, evidenceFiles]
   );
-  const enforceNavigationPrerequisites = !capabilities.canEvaluate && !loadedAssessment?.shared && capabilities.canEditResponses;
+  const enforceNavigationPrerequisites = !capabilities.canEvaluate && capabilities.canEditResponses;
   const activeModuleLocked = enforceNavigationPrerequisites && Boolean(activeModule && modulePrerequisiteStates.get(activeModule)?.locked);
   const lockedPrerequisiteModules = [...modulePrerequisiteStates.entries()].filter(([module, state]) => module.visible !== false && state.locked);
   const modulePracticeSteps = useMemo(
@@ -364,9 +362,8 @@ export default function AssessmentFlow() {
       ? activeDimension.modules[activeModuleIndex + 1] ?? null
       : null;
 
-  const assignedModuleIds = loadedAssessment?.shared ? new Set(loadedAssessment.permissions?.assignedModuleIds ?? []) : null;
   const decorateNavigationModule = (module: AssessmentNavigationModule, maturityModule: Module): AssessmentNavigationModule => {
-    const mine = assignedModuleIds ? maturityModule.id != null && assignedModuleIds.has(maturityModule.id) : undefined;
+    const mine = loadedAssessment?.moduleAssignmentsEnabled ? canEditModule(loadedAssessment, maturityModule.id) : undefined;
     if (!capabilities.canEvaluate) {
       const state = modulePrerequisiteStates.get(maturityModule);
       return { ...module, mine, locked: enforceNavigationPrerequisites && (state?.locked ?? false), missingPrerequisites: state?.missingPrerequisites.map((item) => item.name) ?? [] };
@@ -428,10 +425,10 @@ export default function AssessmentFlow() {
       isPracticeRequiredComplete(step, formData, evidenceFiles)
     );
   const canReviewAssessment =
-    !loadedAssessment?.shared && capabilities.canSubmit && allRequiredItemsComplete && lockedPrerequisiteModules.length === 0 &&
+    capabilities.canSubmit && allRequiredItemsComplete && lockedPrerequisiteModules.length === 0 &&
     (!changesRequested || reviewCounts.outstandingFlaggedCount === 0);
   const assessmentAutosaveAvailable =
-    capabilities.canEditResponses && (!loadedAssessment?.shared || Boolean(shared.lease));
+    capabilities.canEditResponses && Boolean(shared.lease);
   // The dashboard's Next up bar: only while answering or making requested changes.
   const continueStep = useMemo(() => {
     if (!loadedAssessment || capabilities.canEvaluate || !capabilities.canEditResponses) return null;
@@ -439,7 +436,7 @@ export default function AssessmentFlow() {
     return findContinuePractice(practiceSteps, {
       formData, evidenceByField: evidenceFiles, questionEvaluations: loadedAssessment.questionEvaluations,
       respondentUpdatedResponseKeys, changesRequested,
-      moduleIds: loadedAssessment.shared ? new Set(practiceSteps.filter(step => canEditModule(loadedAssessment,step.module.id)).map(step => step.module.id!)) : null,
+      moduleIds: new Set(practiceSteps.filter(step => canEditModule(loadedAssessment,step.module.id)).map(step => step.module.id!)),
       isLocked: step => enforceNavigationPrerequisites && Boolean(modulePrerequisiteStates.get(step.module)?.locked),
     });
   }, [loadedAssessment, capabilities.canEvaluate, capabilities.canEditResponses, changesRequested, allRequiredItemsComplete,
@@ -542,7 +539,7 @@ export default function AssessmentFlow() {
     : null;
 
   const autosave = useAssessmentAutosave({
-    saveSnapshot: loadedAssessment?.shared ? shared.saveSnapshot : undefined,
+    saveSnapshot: shared.saveSnapshot,
     enabled:
       !isLoadingDraft &&
       !draftLoadError &&
@@ -555,7 +552,7 @@ export default function AssessmentFlow() {
     profilingAnswers: !campaignId && maturityModel?.targetProfiles ? profilingAnswers : undefined,
     onSaved: saved => setLoadedAssessment(current => current?.id === saved.id ? {
       ...current, profiling: saved.profiling, targetProfile: saved.targetProfile, targetProfileComparison: saved.targetProfileComparison, referenceDate: saved.referenceDate, referenceDateInferred: saved.referenceDateInferred,
-      ...(saved.shared ? { questionEvaluations: saved.questionEvaluations, updatedAt: saved.updatedAt, permissions: saved.permissions } : {}),
+      questionEvaluations: saved.questionEvaluations, updatedAt: saved.updatedAt, permissions: saved.permissions,
       historicalEvidenceValidity: saved.historicalEvidenceValidity, currentEvidenceFreshness: saved.currentEvidenceFreshness,
     } : current),
     revision: changeRevision,
@@ -632,11 +629,13 @@ export default function AssessmentFlow() {
       window.location.search, window.location.pathname
     );
     if (!initialContext?.draftId && !initialContext?.campaignId) {
-      router.replace(assessmentPathname(window.location.pathname).startsWith("/curator/") ? "/curator/evaluate" : "/assessment/setup");
+      const legacyModel = new URLSearchParams(window.location.search).get("modelId");
+      router.replace(assessmentPathname(window.location.pathname).startsWith("/curator/") ? "/curator/evaluate" : legacyModel ? `/maturity-models?assessmentModelId=${encodeURIComponent(legacyModel)}` : "/assessments");
       return;
     }
     setRouteContext(initialContext);
 
+    let active = true;
     const loadInitialAssessment = async () => {
       setIsLoadingDraft(true);
       setDraftLoadError(null);
@@ -674,7 +673,7 @@ export default function AssessmentFlow() {
         const modelResponse = await apiClient.get<MaturityModel>(
           `/api/v1/maturity-model/${draft.maturityModelId}`
         );
-        loadDraftIntoAssessment(draft, modelResponse.data);
+        if (active) loadDraftIntoAssessment(draft, modelResponse.data);
       } catch (error) {
         console.error("Error loading initial assessment:", error);
         setDraftLoadError(
@@ -686,11 +685,12 @@ export default function AssessmentFlow() {
             : { key: "assessmentLoad" }
         );
       } finally {
-        setIsLoadingDraft(false);
+        if (active) setIsLoadingDraft(false);
       }
     };
 
-    loadInitialAssessment();
+    void loadInitialAssessment();
+    return () => { active = false; };
   }, [router]);
 
   useEffect(() => {
@@ -810,7 +810,7 @@ export default function AssessmentFlow() {
     if (!canChangeResponses || acceptedResponseKeys.has(field) || isLockedResponseField(field)) return;
 
     const { formData: nextFormData, removedFields } = pruneDisabledQuestionData(
-      loadedAssessment?.shared && activePracticeStep ? [activePracticeStep] : practiceSteps,
+      activePracticeStep ? [activePracticeStep] : [],
       {
         ...formData,
         [field]: value,
@@ -848,7 +848,7 @@ export default function AssessmentFlow() {
     if (!canChangeResponses) return;
     setReviewError(null);
     const practiceStep = practiceSteps.find((step) => getPracticeEvidenceField(step.practice.id) === field);
-    if (loadedAssessment?.shared && practiceStep?.practice.id !== shared.lease?.practiceId) return;
+    if (practiceStep?.practice.id !== shared.lease?.practiceId) return;
     if (practiceStep && modulePrerequisiteStates.get(practiceStep.module)?.locked) return;
     if (hasEvidenceContentChanges(evidenceFiles.get(field) || [], items)) {
       markReviewedFieldsUpdated(new Set(practiceStep
@@ -875,7 +875,7 @@ export default function AssessmentFlow() {
     delete next[`${field}_justification`];
 
     const { formData: nextFormData, removedFields } = pruneDisabledQuestionData(
-      loadedAssessment?.shared && activePracticeStep ? [activePracticeStep] : practiceSteps,
+      activePracticeStep ? [activePracticeStep] : [],
       next
     );
     const removedAcceptedField = Array.from(removedFields).find((removed) =>
@@ -987,8 +987,7 @@ export default function AssessmentFlow() {
 
     setIsSavingAndLeaving(true);
     try {
-      if (loadedAssessment?.shared && !await shared.leave()) return false;
-      if (!loadedAssessment?.shared && capabilities.canEditResponses && !await autosave.flush()) return false;
+      if (!await shared.leave()) return false;
       if (capabilities.canEditEvaluation && !await evaluation.flush()) return false;
       return true;
     } finally {
@@ -1045,101 +1044,7 @@ export default function AssessmentFlow() {
     openOverview();
   };
 
-  const submitAssessment = async () => {
-    if (!maturityModel || !routeContext) {
-      setReviewError({ key: "assessmentDraftMissing" });
-      return;
-    }
-
-    if (lockedPrerequisiteModules.length) {
-      setReviewError({ key: "assessmentPrerequisites" });
-      return;
-    }
-    const selectedProfile = hasTargetProfile(loadedAssessment, maturityModel.targetProfiles, profilingAnswers);
-    if (!confirmMissingProfile(ta, selectedProfile, message => window.confirm(message))) return;
-    setIsSubmitting(true);
-    setReviewError(null);
-
-    const saved = await autosave.flush();
-    if (!saved) {
-      setReviewError(
-        autosave.issue ||
-          { key: "assessmentSaveBeforeSubmit" }
-      );
-      setIsSubmitting(false);
-      return;
-    }
-
-    const latestEvidenceFiles = autosave.getEvidenceFiles();
-    const evidenceValidationError =
-      validateEvidenceForSave(latestEvidenceFiles);
-    if (evidenceValidationError) {
-      setReviewError(evidenceValidationError);
-      setIsSubmitting(false);
-      return;
-    }
-
-    try {
-      const requestData = {
-        maturityModelId: maturityModel.id,
-        acknowledgeMissingProfile: !selectedProfile,
-        referenceDate,
-        profilingAnswers: !campaignId && maturityModel.targetProfiles ? profilingAnswers : undefined,
-        questionResponses: collectQuestionResponses(practiceSteps, formData),
-        respondentUpdatedResponseKeys: Array.from(
-          respondentUpdatedResponseKeys
-        ),
-      };
-
-      const formDataToSend = new FormData();
-      formDataToSend.append("assessment", JSON.stringify(requestData));
-
-      const { metadata, uploads } =
-        buildEvidencePayload(latestEvidenceFiles);
-      formDataToSend.append("evidenceMetadata", JSON.stringify(metadata));
-      uploads.forEach(({ itemKey, file }) => {
-        formDataToSend.append("evidenceFile", file);
-        formDataToSend.append("evidenceFileKey", itemKey);
-      });
-
-      const response = await apiClient.post<AssessmentResponse>(
-        campaignId
-          ? `/api/v1/campaign-response/${campaignId}/submit`
-          : `/api/v1/assessments/drafts/${routeContext.draftId}/submit`,
-        formDataToSend,
-        {
-          headers: getMultipartAuthHeaders(),
-        }
-      );
-
-      const result = response.data;
-      const submittedStatus =
-        result.status === "COMPLETED" || result.isCompleted
-          ? "completed"
-          : "pending";
-
-      if (campaignId) {
-        setLoadedAssessment(result);
-        setDashboardTab(result.status === "COMPLETED" ? "results" : "overview");
-        setAssessmentStep("dashboard");
-        router.push(buildAssessmentOverviewHref(routeContext), { scroll: false });
-      } else {
-        router.push(
-          `/dashboard?submitted=${submittedStatus}&assessmentId=${result.id}`
-        );
-      }
-    } catch (error) {
-      console.error("Error submitting assessment:", error);
-      setReviewError(
-        getApiErrorMessage(
-          error,
-          { key: "assessmentSubmit" }
-        )
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const submitAssessment = async () => { await submitSharedSaved(); };
 
   const startAssessmentTour = useCallback((view: AssessmentTourView) => {
     tourInvitationOfferedRef.current.add(view);
@@ -1303,7 +1208,7 @@ export default function AssessmentFlow() {
   }, [activeTour, campaignId, completeHelpTour]);
 
   const submitSharedSaved = async () => {
-    if (!loadedAssessment?.shared || !capabilities.canSubmit || isSubmitting) return;
+    if (!loadedAssessment || !capabilities.canSubmit || isSubmitting) return;
     const hasProfile = hasTargetProfile(loadedAssessment);
     if (!confirmMissingProfile(ta, hasProfile, message => window.confirm(message))) return;
     if (!await shared.leave()) { setReviewError({ key: "sharedRecoverBeforeSubmit" }); return; }
@@ -1314,7 +1219,7 @@ export default function AssessmentFlow() {
       if (!window.confirm(active
         ? ta("submitActiveEditorsConfirm", { names: current.data.practices.map(p => p.editorName).join(", ") })
         : ta("submitTeamConfirm"))) return;
-      const response = await apiClient.post<AssessmentResponse>(`/api/v1/assessments/${loadedAssessment.id}/shared-submit`, { acknowledgeActiveEditors: active, acknowledgeMissingProfile: !hasProfile });
+      const response = await apiClient.post<AssessmentResponse>(`/api/v1/assessments/${loadedAssessment.id}/submit`, { acknowledgeActiveEditors: active, acknowledgeMissingProfile: !hasProfile });
       router.push(`/dashboard?submitted=${response.data.isCompleted || response.data.status === "COMPLETED" ? "completed" : "pending"}&assessmentId=${response.data.id}`);
     } catch (error) { setReviewError(getApiErrorMessage(error, { key: "assessmentSubmit" })); }
     finally { setIsSubmitting(false); }
@@ -1339,8 +1244,6 @@ export default function AssessmentFlow() {
     practiceHref={step => buildAssessmentPracticeHref(step, routeContext ? { ...routeContext, tab: undefined } : null)}
     onRefresh={async snapshot => { if (snapshot) refreshSharedSnapshot(snapshot, shared.lease?.practiceId); else await shared.refresh(); }}
     onSubmit={() => void submitSharedSaved()} submitting={isSubmitting}
-    beforeConvert={async () => { setIsConverting(true); return capabilities.canEditResponses ? autosave.flush() : true; }}
-    onConversionFinished={() => setIsConverting(false)}
   /> : undefined;
 
   if (
@@ -1352,22 +1255,22 @@ export default function AssessmentFlow() {
   ) {
     return (
       <>
-        {(!loadedAssessment.shared || campaignDeadlinePassed || changesRequested) && campaignNotice}
+        {(campaignDeadlinePassed || changesRequested) && campaignNotice}
         <AssessmentDashboard
           teamPanel={teamPanel}
-          teamCount={loadedAssessment.shared && capabilities.canManage ? shared.state?.eligiblePeople.length : undefined}
-          collaboration={loadedAssessment.shared ? shared.state : null}
+          teamCount={capabilities.canManage ? shared.state?.eligiblePeople.length : undefined}
+          collaboration={shared.state}
           viewerId={user?.id}
           routeContext={capabilities.canEvaluate ? { ...routeContext, tab: "evaluation" } : routeContext}
           model={maturityModel}
-          onEditProfiling={!campaignId && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage && capabilities.canSubmit : capabilities.canEditResponses) ? () => { setProfilingAnswers(loadedAssessment.profiling?.answers ?? {}); setReferenceDate(loadedAssessment.referenceDate || evidenceToday()); setProfilingRevision(loadedAssessment.metadataRevision || 0); setProfilingOpen(true); } : undefined}
+          onEditProfiling={!campaignId && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (capabilities.canManage && capabilities.canSubmit) ? () => { setProfilingAnswers(loadedAssessment.profiling?.answers ?? {}); setReferenceDate(loadedAssessment.referenceDate || evidenceToday()); setProfilingRevision(loadedAssessment.metadataRevision || 0); setProfilingOpen(true); } : undefined}
           lockedPracticeKeys={new Set(practiceSteps.filter((step) => enforceNavigationPrerequisites && modulePrerequisiteStates.get(step.module)?.locked).map((step) => step.key))}
           practiceSteps={practiceSteps}
           warningPracticeKeys={warningPracticeKeys}
           formData={formData}
           evidenceFiles={evidenceFiles}
           activeTab={visibleDashboardTab}
-          readOnly={Boolean(loadedAssessment?.shared) || !canChangeResponses}
+          readOnly={true}
           evaluationActive={capabilities.canEvaluate}
           evaluation={capabilities.canEvaluate ? evaluation : undefined}
           onEvaluationQuestion={openEvaluationQuestion}
@@ -1413,22 +1316,22 @@ export default function AssessmentFlow() {
             void (capabilities.canEditEvaluation ? evaluation.flush() : autosave.retry());
           }}
         />
-        {!campaignId && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (loadedAssessment.shared ? capabilities.canManage && capabilities.canSubmit : capabilities.canEditResponses) && (
+        {!campaignId && maturityModel.targetProfiles && loadedAssessment.status === "DRAFT" && (capabilities.canManage && capabilities.canSubmit) && (
           <AssessmentProfilingDialog
             open={profilingOpen}
             config={maturityModel.targetProfiles}
             answers={profilingAnswers}
             saving={autosave.status === "saving"}
-            error={loadedAssessment.shared ? reviewError : autosave.error}
-            onChange={answers => { setProfilingAnswers(answers); if (!loadedAssessment.shared) setChangeRevision(revision => revision + 1); }}
+            error={reviewError}
+            onChange={setProfilingAnswers}
             onSave={() => {
-              if (loadedAssessment.shared) {
-                void apiClient.put<AssessmentResponse>(`/api/v1/assessments/${loadedAssessment.id}/shared-details`, {
+              {
+                void apiClient.put<AssessmentResponse>(`/api/v1/assessments/${loadedAssessment.id}/details`, {
                   revision: profilingRevision, name: loadedAssessment.name, context: loadedAssessment.context,
                   referenceDate, profilingAnswers,
                 }).then(result => { setLoadedAssessment(result.data); setProfilingOpen(false); setReviewError(null); })
                   .catch(error => setReviewError(getApiErrorMessage(error, { key: "sharedDetailsStale" })));
-              } else void autosave.flush().then(saved => { if (saved) { setProfilingOpen(false); router.replace(buildAssessmentOverviewHref(routeContext), { scroll: false }); } });
+              }
             }}
             onDismiss={() => { setProfilingOpen(false); router.replace(buildAssessmentOverviewHref(routeContext), { scroll: false }); }}
           />
@@ -1464,7 +1367,7 @@ export default function AssessmentFlow() {
   const showModulePage = isAssessmentModulePath(pathname) || (isAssessmentPracticePath(pathname) && activeModuleLocked);
   const activeModuleMine = Boolean(loadedAssessment && canEditModule(loadedAssessment,activeModule?.id));
   const reading = !capabilities.canEvaluate && (showModulePage
-    ? Boolean(loadedAssessment?.shared ? !activeModuleMine : !capabilities.canEditResponses)
+    ? Boolean(!activeModuleMine)
     : !canChangeResponses);
   const modulePracticeIndex = activePracticeStep ? modulePracticeSteps.findIndex((step) => step.key === activePracticeStep.key) : -1;
   const yourNext = continueStep && continueStep.key !== activePracticeStep?.key
@@ -1665,11 +1568,12 @@ export default function AssessmentFlow() {
             <AssessmentModuleOverview
               dimension={activeDimension}
               module={activeModule}
+              readOnly={!activeModuleMine}
               moduleNumber={activeModuleIndex + 1}
               moduleCount={activeDimension.modules.length}
               navigationModules={navigationModules}
               activeModuleKey={activeModuleKey}
-              answerers={loadedAssessment?.shared
+              answerers={loadedAssessment?.moduleAssignmentsEnabled
                 ? getModuleAnswerers(shared.state?.assignments, activeModule.id, user?.id, activeModuleMine)
                 : null}
               viewerName={user?.name ?? undefined}
@@ -1687,6 +1591,7 @@ export default function AssessmentFlow() {
           )}
           {!showModulePage && activePracticeStep && (
             <AssessmentStep
+              assessmentContext={loadedAssessment ? { id: loadedAssessment.id, name: loadedAssessment.name, organizationName: loadedAssessment.assessedOrganizationName } : undefined}
               currentEvidenceFreshness={loadedAssessment?.currentEvidenceFreshness}
               historicalEvidenceValidity={loadedAssessment?.historicalEvidenceValidity}
               readOnly={!canChangeResponses}

@@ -33,12 +33,7 @@ public class AssessmentEvidenceWorkflowService {
 
     @Transactional(rollbackFor = Exception.class)
     public AssessmentResponse saveJsonDraft(AssessmentRequest request, User user) {
-        var prerequisiteSnapshot = assessmentService.capturePrerequisiteSnapshot(request, null, user, null);
-        AssessmentResponse response = assessmentService.saveDraft(request, user);
-        response.setEvidence(evidenceService.getEvidenceByAssessment(response.getId(), user));
-        assessmentService.validateModulePrerequisiteAccess(request, response, prerequisiteSnapshot, false);
-        assessmentService.refreshEvidenceValidity(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -50,21 +45,7 @@ public class AssessmentEvidenceWorkflowService {
             List<String> evidenceFileKeys,
             boolean metadataProvided
     ) throws IOException {
-        var prerequisiteSnapshot = assessmentService.capturePrerequisiteSnapshot(request, null, user, null);
-        AssessmentResponse response = assessmentService.saveDraft(request, user);
-        List<EvidenceDTO> synchronizedEvidence = synchronize(
-                response,
-                request,
-                user,
-                metadata,
-                evidenceFiles,
-                evidenceFileKeys,
-                metadataProvided
-        );
-        response.setEvidence(synchronizedEvidence);
-        assessmentService.validateModulePrerequisiteAccess(request, response, prerequisiteSnapshot, false);
-        assessmentService.refreshEvidenceValidity(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -76,30 +57,12 @@ public class AssessmentEvidenceWorkflowService {
             List<MultipartFile> evidenceFiles,
             List<String> evidenceFileKeys
     ) throws IOException {
-        var prerequisiteSnapshot = assessmentService.capturePrerequisiteSnapshot(request, draftId, user, null);
-        AssessmentResponse response = assessmentService.saveDraft(draftId, request, user);
-        List<EvidenceDTO> synchronizedEvidence = synchronize(
-                response,
-                request,
-                user,
-                metadata,
-                evidenceFiles,
-                evidenceFileKeys,
-                true
-        );
-        response.setEvidence(synchronizedEvidence);
-        assessmentService.validateModulePrerequisiteAccess(request, response, prerequisiteSnapshot, false);
-        assessmentService.refreshEvidenceValidity(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional(rollbackFor = Exception.class)
     public AssessmentResponse resetDraft(Long draftId, User user) {
-        AssessmentResponse response = assessmentService.resetDraft(draftId, user);
-        evidenceService.clearEvidenceForDraft(draftId, user);
-        response.setEvidence(List.of());
-        assessmentService.refreshEvidenceValidity(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -111,22 +74,7 @@ public class AssessmentEvidenceWorkflowService {
             List<String> evidenceFileKeys,
             boolean metadataProvided
     ) throws IOException {
-        var prerequisiteSnapshot = assessmentService.capturePrerequisiteSnapshot(request, null, user, null);
-        AssessmentResponse response = assessmentService.createAssessment(request, user);
-        List<EvidenceDTO> synchronizedEvidence = synchronize(
-                response,
-                request,
-                user,
-                metadata,
-                evidenceFiles,
-                evidenceFileKeys,
-                metadataProvided
-        );
-        validateRequiredEvidence(request, synchronizedEvidence);
-        response.setEvidence(synchronizedEvidence);
-        assessmentService.validateModulePrerequisiteAccess(request, response, prerequisiteSnapshot, true);
-        assessmentService.refreshEvidenceValidity(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -138,22 +86,7 @@ public class AssessmentEvidenceWorkflowService {
             List<MultipartFile> evidenceFiles,
             List<String> evidenceFileKeys
     ) throws IOException {
-        var prerequisiteSnapshot = assessmentService.capturePrerequisiteSnapshot(request, draftId, user, null);
-        AssessmentResponse response = assessmentService.submitDraft(draftId, request, user);
-        List<EvidenceDTO> synchronizedEvidence = synchronize(
-                response,
-                request,
-                user,
-                metadata,
-                evidenceFiles,
-                evidenceFileKeys,
-                true
-        );
-        validateRequiredEvidence(request, synchronizedEvidence);
-        response.setEvidence(synchronizedEvidence);
-        assessmentService.validateModulePrerequisiteAccess(request, response, prerequisiteSnapshot, true);
-        assessmentService.refreshEvidenceValidity(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -164,21 +97,7 @@ public class AssessmentEvidenceWorkflowService {
             List<MultipartFile> evidenceFiles,
             List<String> evidenceFileKeys
     ) throws IOException {
-        var prerequisiteSnapshot = assessmentService.capturePrerequisiteSnapshot(request, null, null, participant);
-        AssessmentResponse response = assessmentService.saveCampaignDraft(request, participant);
-        List<EvidenceDTO> synchronizedEvidence = evidenceService.synchronizeCampaignEvidence(
-                response.getId(),
-                request.getMaturityModelId(),
-                participant,
-                metadata,
-                evidenceFiles,
-                evidenceFileKeys,
-                true
-        );
-        response.setEvidence(synchronizedEvidence);
-        assessmentService.validateModulePrerequisiteAccess(request, response, prerequisiteSnapshot, false);
-        assessmentService.refreshEvidenceValidity(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -189,31 +108,12 @@ public class AssessmentEvidenceWorkflowService {
             List<MultipartFile> evidenceFiles,
             List<String> evidenceFileKeys
     ) throws IOException {
-        var prerequisiteSnapshot = assessmentService.capturePrerequisiteSnapshot(request, null, null, participant);
-        AssessmentResponse response = assessmentService.submitCampaignAssessment(
-                request,
-                participant
-        );
-        List<EvidenceDTO> synchronizedEvidence = evidenceService.synchronizeCampaignEvidence(
-                response.getId(),
-                request.getMaturityModelId(),
-                participant,
-                metadata,
-                evidenceFiles,
-                evidenceFileKeys,
-                true
-        );
-        validateRequiredEvidence(request, synchronizedEvidence);
-        response.setEvidence(synchronizedEvidence);
-        assessmentService.validateModulePrerequisiteAccess(request, response, prerequisiteSnapshot, true);
-        assessmentService.refreshEvidenceValidity(response);
-        return response;
+        throw IndividualAssessmentRetired.error();
     }
 
     @Transactional
     public void deleteAssessment(Long assessmentId, User user) {
-        evidenceService.scheduleAssessmentFilesForDeletion(assessmentId);
-        assessmentService.deleteAssessment(assessmentId, user);
+        throw IndividualAssessmentRetired.error();
     }
 
     private List<EvidenceDTO> synchronize(

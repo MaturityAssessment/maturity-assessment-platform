@@ -21,7 +21,8 @@
       "accept": "Aceitar",
       "decline": "Recusar",
       "deleting": "A eliminar...",
-      "edit": "Editar"
+      "edit": "Editar",
+      "open": "Abrir"
     },
     "errors": {
       "unexpectedTitle": "Ocorreu um erro",
@@ -149,7 +150,7 @@
     "campaignRequestClosed": "Este convite de campanha já não está aberto. Atualize as atribuições.",
     "collaborationLoadFailed": "Não foi possível carregar os convites de colaboração. Tente novamente.",
     "collaborationDecisionFailed": "Não foi possível responder a este convite de colaboração. Atualize os convites e tente novamente.",
-    "sharedCreateFailed": "Não foi possível criar a avaliação partilhada. Verifique o modelo selecionado e tente novamente.",
+    "sharedCreateFailed": "Não foi possível criar a avaliação. Verifique o formulário e tente novamente.",
     "sharedModelRequired": "Escolha uma versão do modelo.",
     "textTooLong": "Um dos campos de texto é demasiado longo. Reduza o texto e tente novamente.",
     "assessmentSaveFailed": "Não foi possível guardar as alterações. Tente novamente.",
@@ -191,7 +192,7 @@
     "sharedReleaseSave": "Não foi possível guardar as alterações. Esta prática continua aberta aqui; a gravação e libertação serão tentadas novamente.",
     "sharedPreviousSaving": "A prática anterior ainda não terminou de guardar. Tente novamente antes de editar outra prática.",
     "sharedPreviousRecovery": "As alterações não guardadas da prática anterior são mantidas neste separador. Volte a essa prática para as guardar ou descarte-as antes de editar outra.",
-    "sharedOperation": "Não foi possível atualizar o trabalho partilhado. Verifique o seu acesso e tente novamente.",
+    "sharedOperation": "Não foi possível atualizar a avaliação. Verifique o seu acesso e tente novamente.",
     "sharedPracticeOccupied": "Alguém está a editar esta prática. Pode lê-la agora; a edição fica disponível quando a outra pessoa avançar.",
     "sharedPracticeStale": "Esta prática foi alterada. Volte a abri-la antes de recuperar o trabalho não guardado.",
     "sharedEditorsAcknowledgement": "Existem editores ativos. Confirme a submissão do conteúdo guardado mais recente. O trabalho não guardado não será incluído.",
@@ -208,7 +209,7 @@
     "evidenceServerFormat": "Use um ficheiro, ligação HTTPS ou nota aceite pelo requisito de evidência selecionado.",
     "evidenceServerDate": "Introduza uma data de documento válida, igual ou anterior à de hoje, para cada item de evidência novo ou alterado.",
     "assessmentReferenceDate": "Escolha uma data de referência da avaliação igual ou anterior à data de hoje.",
-    "sharedModelInactive": "Selecione uma versão ativa do modelo para iniciar trabalho partilhado.",
+    "sharedModelInactive": "Selecione uma versão ativa do modelo para criar uma avaliação.",
     "sharedConversionUnavailable": "Só um rascunho individual ainda não submetido e fora de uma campanha pode tornar-se trabalho partilhado.",
     "sharedAssigneeInvalid": "Cada pessoa atribuída precisa de uma conta aprovada e de acesso de leitura atual. Atualize o separador Equipa antes de atribuir novamente.",
     "sharedRecipientRequired": "Escolha uma pessoa por email ou uma organização.",
@@ -320,7 +321,13 @@
     "campaignParticipationInactive": "Esta avaliação não está disponível porque a participação na campanha está inativa. Contacte um gestor da campanha.",
     "actionNotAllowed": "Não tem permissão para executar esta ação.",
     "campaignFinalized": "Esta campanha foi finalizada. As suas avaliações são apenas de leitura.",
-    "legacyCampaignReadOnly": "Esta campanha histórica é um arquivo apenas de leitura."
+    "legacyCampaignReadOnly": "Esta campanha histórica é um arquivo apenas de leitura.",
+    "assessmentNameInvalid": "Introduza um nome de avaliação entre 1 e 255 caracteres.",
+    "assessmentNameExists": "A sua organização já tem uma avaliação com este nome. Escolha outro nome.",
+    "organizationAdminRequired": "Só um administrador ativo da organização pode criar avaliações.",
+    "individualAssessmentsRemoved": "Abra a avaliação da organização para continuar. O trabalho guardado foi mantido.",
+    "operationKeyConflict": "Este pedido foi alterado. Tente criar a avaliação novamente.",
+    "assessmentSelectionRequired": "Escolha a avaliação que pretende abrir."
   },
   "settings": {
     "title": "Definições",
@@ -394,7 +401,7 @@
     "deleteDraftTitle": "Eliminar rascunho da avaliação?",
     "deleteDraft": "Eliminar rascunho",
     "thisModel": "este modelo",
-    "sharedTitle": "Avaliações partilhadas",
+    "sharedTitle": "Avaliações da organização",
     "startShared": "Iniciar uma avaliação partilhada para a sua organização",
     "modelVersion": "Versão do modelo",
     "chooseModel": "Escolher um modelo",
@@ -550,8 +557,8 @@
       "myTeam": "A minha equipa",
       "myTeamHint": "Atribui módulos a pessoas de {organization}.",
       "myTeamHintNoOrg": "Atribui módulos a pessoas da sua organização.",
-      "name": "Nome",
-      "start": "Iniciar avaliação",
+      "name": "Nome da avaliação",
+      "start": "Criar avaliação",
       "starting": "A iniciar…",
       "chooseModel": "Escolha um modelo para continuar."
     }
@@ -604,7 +611,7 @@
         },
         "start": {
           "title": "Comece por um modelo de maturidade",
-          "description": "Escolha Nova avaliação para selecionar um modelo. Pode iniciar trabalho individual ou uma avaliação da organização, se for administrador da organização."
+          "description": "Escolha Nova avaliação para selecionar um modelo ativo e dar um nome à avaliação da sua organização. Só os administradores da organização podem criar avaliações."
         },
         "filters": {
           "title": "Encontre o trabalho de que precisa",
@@ -640,7 +647,7 @@
         },
         "workAdmin": {
           "title": "Acompanhe o trabalho da equipa",
-          "description": "Consulte o progresso, os participantes e o estado de revisão. Abra uma avaliação para coordenar o trabalho. Iniciar avaliação de equipa cria outra avaliação partilhada para a organização."
+          "description": "Veja o progresso, os participantes e o estado de revisão. Abra a avaliação pretendida para coordenar o trabalho. Nova avaliação cria outra avaliação com nome para a sua organização."
         },
         "workMember": {
           "title": "Encontre as suas atribuições",
@@ -1089,7 +1096,7 @@
     "versionDetails": "Detalhes da versão",
     "versionViews": "Vistas da versão",
     "structure": "Estrutura",
-    "draftsTitle": "Foram encontrados rascunhos guardados",
+    "draftsTitle": "Escolher avaliação",
     "clearingDraft": "A limpar o progresso guardado...",
     "startingAssessment": "A iniciar avaliação...",
     "clearDraft": "Limpar progresso e recomeçar",
@@ -1122,14 +1129,15 @@
     "scaleSummary": "Escala · {count, plural, one {# ponto} other {# pontos}} · máximo em {maximum, number}",
     "rangeSummary": "{type} · {min}–{max} · máximo em {maximum}",
     "scaleEndpoints": "1: {minLabel} · {count, number}: {maxLabel}",
-    "startNew": "Iniciar nova avaliação",
+    "startNew": "Criar outra avaliação",
     "startNewVersion": "Iniciar nova avaliação v{version}",
     "currentDraftDescription": "Já existe um rascunho para {version}. Ao recomeçar, as respostas e evidências guardadas são eliminadas permanentemente e o rascunho continua disponível. Os rascunhos de outras versões mantêm-se inalterados.",
     "activeVersion": "a versão ativa",
     "legacyVersion": "Versão anterior",
     "legacyVersionNumber": "Versão anterior v{version}",
     "lastSaved": "Guardado pela última vez em {date}",
-    "availableCount": "{count, plural, one {# modelo disponível} other {# modelos disponíveis}}"
+    "availableCount": "{count, plural, one {# modelo disponível} other {# modelos disponíveis}}",
+    "chooseAssessment": "Escolha uma avaliação de {name}. Criar outra mantém todo o trabalho existente."
   },
   "domains": {
     "viewModels": "Ver modelos de {name}",
@@ -1976,7 +1984,10 @@
       "howToAnswer": "Como responder",
       "answeredMarker": "Respondida",
       "questionMarker": "Pergunta {number, number}"
-    }
+    },
+    "organizationOwner": "Organização: {name}",
+    "openEditingHelp": "Todas as pessoas com acesso à avaliação podem contribuir para todos os módulos.",
+    "createdBy": "Criado por"
   },
   "evidence": {
     "closeDialog": "Fechar diálogo de evidências",
@@ -2098,7 +2109,7 @@
     "searchPlaceholder": "Pesquisar avaliações ou remetentes",
     "adjustFilters": "Experimente ajustar a pesquisa ou o filtro de domínio.",
     "unknownSubmitter": "Remetente desconhecido",
-    "submitter": "Remetente",
+    "submitter": "Organização",
     "submittedScore": "Pontuação submetida",
     "submitted": "Submetida",
     "versionAssessment": "Versão {version} · Avaliação n.º {id}",
@@ -2194,7 +2205,7 @@
     "addNote": "Adicionar nota",
     "reviewerNote": "Nota do revisor",
     "notePlaceholder": "Adicione notas de revisão para esta resposta.",
-    "respondent": "Respondente",
+    "respondent": "Organização",
     "unknownUser": "Utilizador desconhecido",
     "preliminaryLevel": "Nível preliminar",
     "preliminaryScore": "Pontuação preliminar",
@@ -2366,8 +2377,8 @@
     "collaborationInvitationHelp": "Todas as pessoas com acesso a esta organização poderão consultar essa avaliação. Os administradores da avaliação escolhem quem responde.",
     "invitationExpires": "O convite para {email} expira em {date}",
     "invitationPendingHelp": "Ainda não foi aceite. Voltar a enviar cria uma nova ligação.",
-    "startTeamTitle": "Iniciar uma avaliação em equipa",
-    "startTeamHelp": "Todas as pessoas com acesso à sua organização podem consultar a avaliação. A seguir, escolhe quem responde a cada módulo.",
+    "startTeamTitle": "Nova avaliação",
+    "startTeamHelp": "Crie uma avaliação com nome pertencente à sua organização.",
     "maturityModel": "Modelo de maturidade",
     "chooseModel": "Escolha um modelo",
     "assessmentName": "Nome da avaliação",

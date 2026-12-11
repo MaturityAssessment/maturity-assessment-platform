@@ -16,7 +16,6 @@ import { formatAssessmentTimestamp, formatCalendarDate } from "./assessmentDates
 import type { AssessmentPracticeStep } from "./AssessmentStep";
 import {
   buildTeamModules,
-  canConvertToShared,
   groupByOrganization,
   initials,
   isSharedWorkEditable,
@@ -51,37 +50,13 @@ type Props = {
   onRefresh: (assessment?: AssessmentResponse) => Promise<void> | void;
   onSubmit: () => void;
   submitting: boolean;
-  beforeConvert: () => Promise<boolean>;
-  onConversionFinished: () => void;
 };
 
 export default function AssessmentTeamTab(props: Props) {
   const { assessment } = props;
   return <div id="assessment-panel-team" role="tabpanel" aria-labelledby="assessment-tab-team" className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-10">
-    {assessment.shared ? <TeamWorkspace {...props} /> : canConvertToShared(assessment, props.user) ? <ConvertToShared {...props} /> : null}
+    <TeamWorkspace {...props} />
   </div>;
-}
-
-function ConvertToShared({ assessment, beforeConvert, onConversionFinished, onRefresh }: Props) {
-  const ta = useTranslations("assessment");
-  const errors = useTranslations("errors");
-  const [busy, setBusy] = useState(false); const [error, setError] = useState<RequestErrorKey | null>(null);
-  const convert = async () => {
-    if (!window.confirm(ta("shareConfirm"))) return;
-    setBusy(true); setError(null);
-    try {
-      if (!await beforeConvert()) { setError("sharedSaveBeforeSharing"); return; }
-      const response = await apiClient.post<AssessmentResponse>(`/api/v1/assessments/${assessment.id}/convert-to-shared`);
-      await onRefresh(response.data);
-    } catch (e) { setError(requestErrorKey(e, "sharedOperation")); }
-    finally { setBusy(false); onConversionFinished(); }
-  };
-  return <section aria-labelledby="team-convert-title" className="max-w-2xl rounded-2xl border border-slate-200 bg-white p-6">
-    <h1 id="team-convert-title" className="text-2xl font-bold text-slate-900">{ta("teamHeading")}</h1>
-    <p className="mt-2 text-slate-600">{ta("teamHelp")}</p>
-    <button type="button" className={cn(primary, "mt-5")} disabled={busy} onClick={() => void convert()}>{busy ? ta("sharing") : ta("shareWork")}</button>
-    {error && <p role="alert" className="mt-3 text-sm text-red-700">{errors(error)}</p>}
-  </section>;
 }
 
 function TeamWorkspace({ assessment, model, user, state, sharedError, practiceSteps, answeredPracticeKeys, practiceHref, onRefresh, onSubmit, submitting }: Props) {
@@ -90,7 +65,8 @@ function TeamWorkspace({ assessment, model, user, state, sharedError, practiceSt
   const errors = useTranslations("errors");
   const admin = Boolean(assessment.permissions?.canManage);
   const editable = isSharedWorkEditable(assessment);
-  const canAssign = admin && editable;
+  const strict = assessment.moduleAssignmentsEnabled === true;
+  const canAssign = strict && admin && editable;
   const base = `/api/v1/assessments/${assessment.id}`;
   const [busy, setBusy] = useState(false); const [error, setError] = useState<RequestErrorKey | null>(null);
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -106,8 +82,8 @@ function TeamWorkspace({ assessment, model, user, state, sharedError, practiceSt
   const counts = useMemo(() => moduleCounts(modules), [modules]);
   const online = new Set(state?.practices.map(practice => practice.editorId));
   const shownPeople = visiblePeople(people, selected);
-  const unassigned = modules.filter(module => module.assignees.length === 0);
-  const mine = modules.filter(module => module.assignees.some(person => person.id === user?.id));
+  const unassigned = strict ? modules.filter(module => module.assignees.length === 0) : [];
+  const mine = modules.filter(module => assessment.permissions?.canEditAllModules || module.assignees.some(person => person.id === user?.id));
 
   const run = async (action?: () => Promise<unknown>) => {
     setBusy(true); setError(null);
@@ -125,8 +101,8 @@ function TeamWorkspace({ assessment, model, user, state, sharedError, practiceSt
   return <div className="flex flex-col gap-4">
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 flex-[1_1_320px]">
-        <h1 className="text-2xl font-bold text-slate-900">{ta("moduleAssignments")}</h1>
-        <p className="mt-1 text-slate-600">{admin ? ta("assignModulesHelp") : ta("moduleAssignmentsHelp")} {ta("teamReadHelp")}</p>
+        <h1 className="text-2xl font-bold text-slate-900">{ta(strict ? "moduleAssignments" : "teamHeading")}</h1>
+        <p className="mt-1 text-slate-600">{strict ? admin ? ta("assignModulesHelp") : ta("moduleAssignmentsHelp") : ta("openEditingHelp")} {ta("teamReadHelp")}</p>
       </div>
       {admin && editable && <button type="button" className={primary} onClick={() => setInviteOpen(true)}>{ta("invitePeople")}</button>}
     </div>
@@ -145,7 +121,7 @@ function TeamWorkspace({ assessment, model, user, state, sharedError, practiceSt
       {error ? errors(error) : sharedError}{" "}<button type="button" className="font-semibold underline" disabled={busy} onClick={() => void run()}>{ta("tryAgain")}</button>
     </div>}
 
-    {!state ? !(error || sharedError) && <p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-600">{ta("loadingTeam")}</p> : <>
+    {!state ? !(error || sharedError) && <p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-600">{ta("loadingTeam")}</p> : !strict ? <div className="space-y-2">{modules.map(module => <div key={module.moduleId} className="rounded-lg border bg-white p-4"><strong>{module.name}</strong><p>{ta("answeredPractices", { count: module.answeredPractices, total: module.totalPractices })}</p></div>)}</div> : <>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div role="group" aria-label={ta("view")} className="hidden rounded-lg bg-slate-200 p-0.5 sm:inline-flex">
           {([["grid", ta("grid")], ["list", ta("list")]] as const).map(([option, label]) => <button key={option} type="button" aria-pressed={view === option} onClick={() => setView(option)}
@@ -454,20 +430,24 @@ export function DetailsDialog({ assessment, onClose, onSaved }: { assessment: As
   const [name, setName] = useState(assessment.name || ""); const [context, setContext] = useState(assessment.context || "");
   const [referenceDate, setReferenceDate] = useState(assessment.referenceDate || "");
   const revision = useRef(assessment.metadataRevision);
+  const nameInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false); const [error, setError] = useState<RequestErrorKey | null>(null);
+  useEffect(() => { if (!busy && (error === "assessmentNameExists" || error === "assessmentNameInvalid")) nameInput.current?.focus(); }, [busy,error]);
   const save = async () => {
+    if (busy) return;
+    if (!name.trim()) { setError("assessmentNameInvalid"); nameInput.current?.focus(); return; }
     setBusy(true); setError(null);
     try {
-      const response = await apiClient.put<AssessmentResponse>(`/api/v1/assessments/${assessment.id}/shared-details`,
-        { revision: revision.current, name, context, referenceDate, profilingAnswers: assessment.profiling?.answers });
+      const response = await apiClient.put<AssessmentResponse>(`/api/v1/assessments/${assessment.id}/details`,
+        { revision: revision.current, name: name.trim(), context, referenceDate, profilingAnswers: assessment.profiling?.answers });
       onSaved(response.data);
     } catch (e) {
       setError(revision.current !== assessment.metadataRevision ? "sharedDetailsStale" : requestErrorKey(e, "sharedOperation"));
     } finally { setBusy(false); }
   };
-  return <Modal isOpen onClose={onClose} title={ta("assessmentDetails")} maxWidth="lg">
+  return <Modal isOpen onClose={onClose} closeButtonDisabled={busy} title={ta("assessmentDetails")} maxWidth="lg">
     <form className="flex flex-col gap-4" onSubmit={event => { event.preventDefault(); void save(); }}>
-      <label className="flex flex-col gap-1.5 font-semibold">{ta("name")}<input className={cn(field, "font-normal")} maxLength={255} value={name} onChange={event => setName(event.target.value)} /></label>
+      <label className="flex flex-col gap-1.5 font-semibold">{ta("name")}<input ref={nameInput} required disabled={busy} aria-invalid={error === "assessmentNameExists" || error === "assessmentNameInvalid"} className={cn(field, "font-normal")} value={name} onChange={event => setName(event.target.value)} /></label>
       <label className="flex flex-col gap-1.5 font-semibold">{ta("detailsContext")}<textarea className={cn(field, "min-h-24 py-2 font-normal")} maxLength={10000} value={context} onChange={event => setContext(event.target.value)} /></label>
       <label className="flex flex-col gap-1.5 font-semibold">{ta("referenceDate")}<input className={cn(field, "font-normal")} type="date" required value={referenceDate} onChange={event => setReferenceDate(event.target.value)} /></label>
       {error && <p role="alert" className="text-sm text-red-700">{errors(error)}</p>}

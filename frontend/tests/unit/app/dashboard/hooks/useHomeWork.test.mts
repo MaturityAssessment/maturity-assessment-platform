@@ -21,7 +21,7 @@ const collaboration = (people = [joana]): CollaborationState => ({
   assignments: [{ moduleId: 101, people }], eligiblePeople: [], invitations: [], practices: [],
 });
 const assessment: AssessmentResponse = {
-  id: 42, maturityModelId: 3, shared: true, status: "DRAFT", isCompleted: false,
+  id: 42, maturityModelId: 3, shared: true, moduleAssignmentsEnabled: true, status: "DRAFT", isCompleted: false,
   overallAverage: null, overallMaturityLevel: null, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-06T12:00:00Z",
   permissions: { canManage: true, canSubmit: true, canEditResponses: true, canDelete: false, assignedModuleIds: [101] },
 };

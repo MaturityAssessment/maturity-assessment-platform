@@ -42,6 +42,7 @@ export interface AssessmentPracticeStep {
 }
 
 interface AssessmentStepProps {
+  assessmentContext?: import("./assessmentAssistantContext").AssessmentAssistantContextInput["assessment"];
   currentEvidenceFreshness?: import("@/api/types").EvidenceFreshnessSummary;
   historicalEvidenceValidity?: import("@/api/types").EvidenceFreshnessSummary;
   readOnly?: boolean;
@@ -79,6 +80,7 @@ interface AssessmentStepProps {
 }
 
 export default function AssessmentStep({
+  assessmentContext,
   readOnly = false,
   currentEvidenceFreshness,
   historicalEvidenceValidity,
@@ -197,6 +199,7 @@ export default function AssessmentStep({
     setAssistantOpen(true);
     setAssistantContext(
       buildAssessmentAssistantContext({
+        assessment: assessmentContext,
         modelName,
         dimensionName: step.dimension.name,
         moduleName: step.module.name,

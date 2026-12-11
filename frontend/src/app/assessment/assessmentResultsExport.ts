@@ -40,7 +40,8 @@ export type AssessmentResultsExportData = {
   modelVersion: number | null;
   domainName: string;
   completedAt: string;
-  respondent: string;
+  respondent: string; // Organization owner; retained export field name.
+  creator?: string;
   overallMaturityLevel: string;
   overallScore: number | null;
   scaleMax: number;
@@ -119,7 +120,8 @@ export function buildAssessmentResultsExportData(
     modelVersion: assessment.maturityModelVersion ?? model.version ?? null,
     domainName: assessment.domainName?.trim() || model.domain?.name?.trim() || "",
     completedAt: assessment.updatedAt || assessment.createdAt,
-    respondent: assessment.userEmail?.trim() || "",
+    respondent: assessment.assessedOrganizationName?.trim() || "",
+    creator: assessment.creator?.name?.trim() || "",
     overallMaturityLevel:
       assessment.scoreState === "withheld" ? "Withheld" : assessment.overallMaturityLevel?.trim() || "Not available",
     overallScore: metrics.overallScore,

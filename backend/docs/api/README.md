@@ -38,8 +38,7 @@ registration supplies an organization.
 ## Endpoint index
 
 Each operation links directly to its request, response, and permission details.
-The collection draft-save operation supports both JSON and multipart bodies;
-these are one method/path with two controller mappings.
+Personal mutation mappings are retained only to return coded retirement responses. New clients use the canonical organization workflow.
 
 ### Authentication and users
 
@@ -97,52 +96,27 @@ these are one method/path with two controller mappings.
 | `PUT` | [`/api/v1/maturity-model/{id}/deactivate`](reference/maturity-models.md#put-apiv1maturity-modeliddeactivate) |
 | `PUT` | [`/api/v1/maturity-model/{id}`](reference/maturity-models.md#put-apiv1maturity-modelid) |
 
-### Assessments
+### Assessments and collaboration
 
-| Method | Path and reference |
-|---|---|
-| `PUT` | [`/api/v1/assessments/drafts/by-model/{maturityModelId}`](reference/assessments.md#put-apiv1assessmentsdraftsby-modelmaturitymodelid) |
-| `PUT` | [`/api/v1/assessments/drafts/{draftId}`](reference/assessments.md#put-apiv1assessmentsdraftsdraftid) |
-| `POST` | [`/api/v1/assessments/drafts/{draftId}/submit`](reference/assessments.md#post-apiv1assessmentsdraftsdraftidsubmit) |
-| `PUT` | [`/api/v1/assessments/drafts/{draftId}/reset`](reference/assessments.md#put-apiv1assessmentsdraftsdraftidreset) |
-| `POST` | [`/api/v1/assessments/drafts`](reference/assessments.md#post-apiv1assessmentsdrafts) |
-| `POST` | [`/api/v1/assessments`](reference/assessments.md#post-apiv1assessments) |
-| `GET` | [`/api/v1/assessments`](reference/assessments.md#get-apiv1assessments) |
-| `GET` | [`/api/v1/assessments/drafts`](reference/assessments.md#get-apiv1assessmentsdrafts) |
-| `GET` | [`/api/v1/assessments/drafts/by-model/{maturityModelId}`](reference/assessments.md#get-apiv1assessmentsdraftsby-modelmaturitymodelid) |
-| `GET` | [`/api/v1/assessments/drafts/by-model-lineage/{maturityModelId}`](reference/assessments.md#get-apiv1assessmentsdraftsby-model-lineagematuritymodelid) |
-| `GET` | [`/api/v1/assessments/all`](reference/assessments.md#get-apiv1assessmentsall) |
-| `GET` | [`/api/v1/assessments/pending`](reference/assessments.md#get-apiv1assessmentspending) |
-| `GET` | [`/api/v1/assessments/{id}`](reference/assessments.md#get-apiv1assessmentsid) |
-| `PUT` | [`/api/v1/assessments/{id}/evaluation/reviews`](reference/assessments.md#put-apiv1assessmentsidevaluationreviews) |
-| `PUT` | [`/api/v1/assessments/{id}/evaluation/finish`](reference/assessments.md#put-apiv1assessmentsidevaluationfinish) |
-| `PUT` | [`/api/v1/assessments/{id}/evaluation/send-back`](reference/assessments.md#put-apiv1assessmentsidevaluationsend-back) |
-| `PUT` | [`/api/v1/assessments/{id}/evaluate`](reference/assessments.md#put-apiv1assessmentsidevaluate) |
-| `PUT` | [`/api/v1/assessments/{id}/complete`](reference/assessments.md#put-apiv1assessmentsidcomplete) |
-| `POST` | [`/api/v1/assessments/{id}/agent-evaluation/draft`](reference/assessments.md#post-apiv1assessmentsidagent-evaluationdraft) |
-| `GET` | [`/api/v1/assessments/{id}/open-answers`](reference/assessments.md#get-apiv1assessmentsidopen-answers) |
-| `DELETE` | [`/api/v1/assessments/{id}`](reference/assessments.md#delete-apiv1assessmentsid) |
-
-### Shared assessments
-
-| Method | Path and reference |
-|---|---|
-| `GET` | [`/api/v1/assessments/visible`](reference/shared-assessments.md#get-apiv1assessmentsvisible) |
-| `POST` | [`/api/v1/assessments/shared`](reference/shared-assessments.md#post-apiv1assessmentsshared) |
-| `POST` | [`/api/v1/assessments/{id}/convert-to-shared`](reference/shared-assessments.md#post-apiv1assessmentsidconvert-to-shared) |
+| Method | Path |
+| --- | --- |
+| `POST` | [`/api/v1/assessments/organization`](reference/assessments.md#post-apiv1assessmentsorganization) |
+| `GET` | [`/api/v1/assessments/visible`](reference/assessments.md#discovery-and-exact-reads) |
+| `GET` | [`/api/v1/assessments/{id}`](reference/assessments.md#discovery-and-exact-reads) |
+| `PUT` | [`/api/v1/assessments/{id}/details`](reference/assessments.md#put-apiv1assessmentsiddetails) |
+| `POST` | [`/api/v1/assessments/{id}/submit`](reference/assessments.md#post-apiv1assessmentsidsubmit) |
 | `GET` | [`/api/v1/assessments/{id}/collaboration`](reference/shared-assessments.md#get-apiv1assessmentsidcollaboration) |
-| `PUT` | [`/api/v1/assessments/{id}/shared-details`](reference/shared-assessments.md#put-apiv1assessmentsidshared-details) |
-| `PUT` | [`/api/v1/assessments/{id}/modules/{moduleId}/assignees`](reference/shared-assessments.md#put-apiv1assessmentsidmodulesmoduleidassignees) |
-| `POST` | [`/api/v1/assessments/{id}/collaboration-invitations`](reference/shared-assessments.md#post-apiv1assessmentsidcollaboration-invitations) |
-| `GET` | [`/api/v1/assessments/collaboration-invitations`](reference/shared-assessments.md#get-apiv1assessmentscollaboration-invitations) |
-| `POST` | [`/api/v1/assessments/collaboration-invitations/{grantId}/accept`](reference/shared-assessments.md#post-apiv1assessmentscollaboration-invitationsgrantidaccept) |
-| `POST` | [`/api/v1/assessments/collaboration-invitations/{grantId}/decline`](reference/shared-assessments.md#post-apiv1assessmentscollaboration-invitationsgrantiddecline) |
-| `POST` | [`/api/v1/assessments/{id}/collaboration-invitations/{grantId}/revoke`](reference/shared-assessments.md#post-apiv1assessmentsidcollaboration-invitationsgrantidrevoke) |
-| `POST` | [`/api/v1/assessments/{id}/practices/{practiceId}/lease`](reference/shared-assessments.md#post-apiv1assessmentsidpracticespracticeidlease) |
-| `PUT` | [`/api/v1/assessments/{id}/practices/{practiceId}/lease`](reference/shared-assessments.md#put-apiv1assessmentsidpracticespracticeidlease) |
+| `POST/PUT` | [`/api/v1/assessments/{id}/practices/{practiceId}/lease`](reference/shared-assessments.md#post-apiv1assessmentsidpracticespracticeidlease) |
 | `POST` | [`/api/v1/assessments/{id}/practices/{practiceId}/lease/release`](reference/shared-assessments.md#post-apiv1assessmentsidpracticespracticeidleaserelease) |
 | `PUT` | [`/api/v1/assessments/{id}/practices/{practiceId}`](reference/shared-assessments.md#put-apiv1assessmentsidpracticespracticeid) |
-| `POST` | [`/api/v1/assessments/{id}/shared-submit`](reference/shared-assessments.md#post-apiv1assessmentsidshared-submit) |
+| `PUT` | [`/api/v1/assessments/{id}/modules/{moduleId}/assignees`](reference/shared-assessments.md#put-apiv1assessmentsidmodulesmoduleidassignees) |
+| `POST` | [`/api/v1/assessments/{id}/collaboration-invitations`](reference/shared-assessments.md#post-apiv1assessmentsidcollaboration-invitations) |
+| `GET/POST` | [Incoming collaboration invitations and decisions](reference/shared-assessments.md#get-apiv1assessmentscollaboration-invitations) |
+| `GET` | [Organization/grant discovery, lineage picker and evaluator queues](reference/assessments.md#discovery-and-exact-reads) |
+| `PUT` | [Evaluation reviews, finish, send-back, evaluate and complete](reference/assessments.md#put-apiv1assessmentsidevaluationreviews) |
+| `GET/POST` | [Logs, open answers and agent evaluation draft](reference/assessments.md) |
+
+`/shared`, `/{id}/shared-details` and `/{id}/shared-submit` are identical compatibility aliases. [Personal mutation/reset/delete/convert routes](reference/assessments.md#retired-personal-writes) return `410 INDIVIDUAL_ASSESSMENTS_REMOVED`.
 
 ### Campaign management
 

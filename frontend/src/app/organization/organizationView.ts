@@ -151,7 +151,7 @@ export function organizationAssessmentHistory(assessments: AssessmentResponse[],
 /** Shared work of this organization that is not finished yet, most recently changed first. */
 export function teamAssessmentsInProgress(assessments: AssessmentResponse[], organizationId: number | undefined) {
   return assessments
-    .filter(assessment => assessment.shared && belongsTo(assessment, organizationId) && !isCompleted(assessment))
+    .filter(assessment => belongsTo(assessment, organizationId) && !isCompleted(assessment))
     .sort((a, b) => time(b) - time(a));
 }
 

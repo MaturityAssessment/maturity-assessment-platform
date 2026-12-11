@@ -339,7 +339,7 @@ test("a refresh failure after release does not undo release or suspend editing",
     assert.equal(h.render().lease, null);
     assert.equal(h.render().suspended, false);
     assert.equal(h.render().idleNotice, "away");
-    assert.match(h.render().error, /Could not update shared work/);
+    assert.match(h.render().error, /Could not update the assessment/);
   } finally { h.dispose(); }
 });
 
@@ -435,7 +435,7 @@ test("collaboration load failures clear after a successful retry", async () => {
     h.options.assessment = { ...assessment, id: 42 };
     h.setGet(async () => { throw new Error("Team temporarily unavailable"); });
     const failed = await pump(h);
-    assert.match(failed.refreshError, /Could not update shared work/);
+    assert.match(failed.refreshError, /Could not update the assessment/);
     assert.equal(failed.error, null);
     h.setGet(async url => ({ data: url.endsWith("collaboration") ? emptyState : h.options.assessment }));
     await h.render().refresh();
@@ -454,7 +454,7 @@ test("successful polling clears transport failures while preserving editing warn
     assert.match(warning, /not finished saving/);
     h.setGet(async () => { throw new Error("Connection lost"); });
     h.tick(8000); await pump(h);
-    assert.match(h.render().refreshError, /Could not update shared work/);
+    assert.match(h.render().refreshError, /Could not update the assessment/);
     h.setGet(async url => ({ data: url.endsWith("collaboration") ? emptyState : assessment }));
     h.tick(8000); await pump(h);
     assert.equal(h.render().refreshError, null);
@@ -471,7 +471,7 @@ test("the Team tab replaces loading with a visible error and retry after a load 
   assert.match(loading, /Loading the team/);
   const failed = renderSharedComponent("AssessmentTeamTab", { ...teamProps, sharedError: en.errors.sharedOperation });
   assert.match(failed, /role="alert"/);
-  assert.match(failed, /Could not update shared work/);
+  assert.match(failed, /Could not update the assessment/);
   assert.match(failed, /Try again/);
   assert.doesNotMatch(failed, /Loading the team/);
   const recovered = renderSharedComponent("AssessmentTeamTab", { ...teamProps, state: emptyState });
@@ -480,6 +480,6 @@ test("the Team tab replaces loading with a visible error and retry after a load 
 
 test("the Team tab shows refresh errors even when a previous team snapshot exists", () => {
   const html = renderSharedComponent("AssessmentTeamTab", { ...teamProps, state: emptyState, sharedError: en.errors.sharedOperation });
-  assert.match(html, /Could not update shared work/);
+  assert.match(html, /Could not update the assessment/);
   assert.match(html, /Try again/);
 });

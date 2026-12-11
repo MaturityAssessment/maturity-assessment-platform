@@ -76,16 +76,16 @@ See the [model reference](./backend/docs/api/reference/maturity-models.md) for t
 
 ## Assessment Execution
 
-1. Select an active model version and start or resume its saved draft.
+1. An active organization administrator selects an active model version and creates a named organization assessment, or anyone with access opens a selected existing instance.
 2. Read the instructions and navigate the questionnaire by dimension, module, and practice.
 3. Enter answers and attach evidence. Completion indicators reflect required content and question applicability.
 4. Autosave preserves answers and evidence; save-state feedback shows progress or a retry option. Continue Later saves pending changes before leaving.
-5. Review the answers and evidence before submitting.
+5. A host organization administrator reviews saved answers/evidence and submits.
 6. An automatic model produces completed results; a manual model enters the review queue.
 
-When a model has target profiles, respondents first answer its profiling questions. Partial paths are saved, a matched profile appears on the dashboard, and profiling can be revised until first submission. Start Over clears profiling; correction workflows retain it. Profiling never changes questionnaire content or scoring.
+When a model has target profiles, respondents first answer its profiling questions. Partial paths are saved, a matched profile appears on the dashboard, and profiling can be revised until first submission. Metadata updates preserve partial profiling; correction workflows retain the submitted profile. Profiling never changes questionnaire content or scoring.
 
-Individual assessments reuse one draft per user and exact model version. Start Over clears a draft's answers and evidence while retaining its ID. Submission transitions the same assessment record, and duplicate submission is rejected.
+Multiple named assessments of the same model/version coexist within an organization. Direct names are trimmed and unique case-insensitively across its history; campaign names are exempt. Creation retries return the same ID. Every respondent save uses a leased practice snapshot; personal ensure/reset/full-snapshot/conversion/delete operations are retired. Submission transitions the same assessment record and closes editing sessions.
 
 | Status | Meaning |
 | --- | --- |
@@ -128,16 +128,9 @@ See [manual review](./backend/docs/api/workflows/assessments.md#review-a-manual-
 
 ## Assessment Campaigns
 
-Any authenticated user can create a campaign using an active model version, a campaign name, a future deadline, and participant email addresses. Management is restricted to the campaign creator.
+Approved accounts with active organization access manage creator-scoped campaigns under the current API. Receiving organization administrators explicitly accept organization participation; one exact organization-owned assessment is created through acceptance. Respondents use the same practice save engine and host-admin submission as direct work. Campaign management alone grants no content or evaluation authority.
 
-- Invitees sign in with normal platform accounts. Existing accounts are reused with their fixed affiliation; new recipients remain email invitations until they register with an organization and obtain platform approval and organization access.
-- Initial invitation emails are queued when mail delivery is configured and enabled.
-- Organizers can copy a stable campaign link and reactivate a revoked membership. This does not send email, rotate a token, or change account credentials.
-- Participants save and submit responses against the campaign's selected version.
-- Organizers monitor participant progress and aggregate results. Submission counts include assessments awaiting review; evaluated counts distinguish finished evaluations.
-- Curators and administrators review campaign submissions through the assessment review workflow.
-
-Expired or revoked invitations cannot access the response session. Campaign deletion is allowed only before any participant assessment exists; opening an invitation creates a draft.
+Deadlines freeze live drafts; established returned-correction behavior remains for live organization campaigns. Legacy individual campaign assessments are read-only and preserve their separate IDs, lifecycle and saved content. Historical GET links never create work. Plan 05 owns the remaining organization-only target controls, archive/report snapshots, roster changes and finalization; current individual target authoring controls must not be used to start new individual execution now that its mutation routes are retired.
 
 See the [campaign workflow](./backend/docs/api/workflows/campaigns.md).
 
@@ -145,7 +138,7 @@ See the [campaign workflow](./backend/docs/api/workflows/campaigns.md).
 
 Completed assessments present overall maturity and dimension results, with charts and supporting answer information. Users can return to their assessment history, and campaign organizers can view aggregates from completed evaluations.
 
-Completed individual assessments compare final evaluated scores against their selected target profile, with actual-versus-target bars and **met**, **not met**, or **not evaluated** outcomes. Any failed target yields not met even if another is unavailable. PDF/Excel reports preserve the comparison and profiling context. Campaign profiling remains outside this feature.
+Completed organization assessments compare final evaluated scores against their selected target profile, with actual-versus-target bars and **met**, **not met**, or **not evaluated** outcomes. Any failed target yields not met even if another is unavailable. PDF/Excel reports preserve the comparison and profiling context. Live organization campaign assessments inherit their campaign profile.
 
 Assessment reports can be exported as **PDF** or **Excel (`.xlsx`)**, including results and answer summaries. Model workbook export is a separate capability for exchanging model definitions.
 
@@ -185,23 +178,11 @@ collaboration assessments; standard assessment flow opens each exact instance.
 Access revocation blocks all application data and downloads while preserving
 identity and contributions. See the [organization API](backend/docs/api/reference/organizations.md).
 
-## Shared assessments
+## Organization assessment collaboration
 
-Organization administrators create shared assessments or convert unsubmitted
-standalone drafts while retaining their saved content. Individual invitations and
-receiving-admin acceptance of organization invitations provide assessment-scoped
-reading. One or several contributors receive each module. Editing requires an
-exclusive practice session, including for administrators; different practices save
-independently. Occupied practices identify their editor. Session loss retains
-unsaved local work for recovery, and stale saves cannot overwrite current work.
+All organization work uses one exact-ID workflow. New assessments start with open module editing for eligible organization members and accepted external collaborators. Existing strict assessments require explicit module assignments, including for administrators; plan 03 supplies the assignment activation/history controls and remaining mode cutover. Practice sessions serialize changes to one practice while permitting independent work elsewhere. Session/access loss retains unsaved local work; stale saves cannot overwrite current content.
 
-Host administrators manage details/profiling and submit latest saved content using
-existing completeness/evidence and review rules. Active-editor warnings make clear
-that unsaved work is excluded; submission closes sessions. Returned work retains
-assignments, accepted answers, reviewer feedback and the assessment ID. The same
-standard flow supports readers, contributors and administrators, and old temporary
-organization-viewer bookmarks redirect there. New campaign capabilities remain
-in the separate campaign plan. See the [shared API](backend/docs/api/reference/shared-assessments.md).
+Host administrators manage details/profiling and submit latest committed content with active-editor and missing-profile acknowledgements. Existing completeness, evidence, prerequisite, correction and evaluation rules apply. Dashboard, model shortcuts, setup, organization history and exact bookmarks open the selected ID. Ownership and creator attribution are shown separately in assessment details/results/export/evaluation. Legacy individual campaigns are read-only pending plan 05's persisted archive/report preparation. See the [API contract](backend/docs/api/reference/assessments.md).
 
 ### Organization ownership/access foundation (plan 01)
 

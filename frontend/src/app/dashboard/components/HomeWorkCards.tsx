@@ -98,9 +98,9 @@ function WorkCard({ view, loading }: { view: HomeWorkView; loading: boolean }) {
   const shortDate = useShortDate();
   const { item, detail, model } = view;
   const { assessment, stage } = item;
-  const shared = Boolean(assessment.shared);
+  const shared = true;
   const people = detail ? uniquePeople(detail.modules) : [];
-  const who = shared ? (people.length ? t("teamOf", { count: people.length }) : "") : t("justMe");
+  const who = assessment.assessedOrganizationName || (people.length ? t("teamOf", { count: people.length }) : "");
   const meta = [modelLabel(model, t, view.name), who].filter(Boolean).join(" · ");
   const unassigned = detail && assessment.permissions?.canManage ? detail.modules.filter(module => module.state === "unassigned") : [];
   const copy = nextStepCopy(view, t);

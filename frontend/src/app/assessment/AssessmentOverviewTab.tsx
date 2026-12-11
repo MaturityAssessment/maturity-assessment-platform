@@ -439,6 +439,7 @@ export function aboutRows(ta: AssessmentTranslator, format: ReturnType<typeof us
   const rows: [string, string | null | undefined][] = [
     [ta("model"), model.name],
     [ta("organization"), assessment.assessedOrganizationName],
+    [ta("createdBy"), assessment.creator?.name],
     [ta("campaign"), assessment.campaignName],
     [ta("closes"), assessment.campaignEndsAt ? format.dateTime(new Date(assessment.campaignEndsAt), { day: "numeric", month: "short", year: "numeric" }) : null],
     [ta("referenceDate"), referenceDate ? formatCalendarDate(format, referenceDate) : null],

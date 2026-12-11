@@ -109,9 +109,3 @@ export function isSharedWorkEditable(assessment: Pick<AssessmentResponse, "statu
   return assessment.status === "CHANGES_REQUESTED"
     || assessment.status === "DRAFT" && (!assessment.campaignEndsAt || Date.parse(assessment.campaignEndsAt) > now);
 }
-
-/** Organization administrators may turn their own organization's individual draft into shared work. */
-export function canConvertToShared(assessment: AssessmentResponse, user: UserDTO | null | undefined) {
-  return Boolean(!assessment.shared && !assessment.campaignId && assessment.status === "DRAFT"
-    && user?.organizationAdministrator && user.organizationId === assessment.assessedOrganizationId);
-}

@@ -68,7 +68,7 @@ function NextStepCard({ view, loading }: { view: HomeWorkView; loading: boolean 
 function ModuleTable({ view, userId }: { view: HomeWorkView; userId?: number }) {
   const t = useTranslations("dashboard.home");
   const detail = view.detail!;
-  const shared = Boolean(view.item.assessment.shared);
+  const shared = true;
   const done = detail.modules.filter(module => module.state === "done").length;
   const meta = [modelLabel(view.model, t, view.name), t("modulesDone", { count: done, total: detail.modules.length })].filter(Boolean).join(" · ");
 

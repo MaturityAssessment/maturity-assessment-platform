@@ -27,6 +27,7 @@ interface AssessmentModuleOverviewProps {
   nextModule?: NextTarget | null;
   /** The viewer's next practice elsewhere, offered when this module is locked or someone else's. */
   yourNext?: NextTarget | null;
+  readOnly?: boolean;
   /** Reviewers keep their own bar. */
   showNextBar?: boolean;
   onOverview: () => void;
@@ -51,6 +52,7 @@ export default function AssessmentModuleOverview({
   evidenceCount,
   nextModule,
   yourNext,
+  readOnly,
   showNextBar = true,
   onOverview,
   onPracticeSelect,
@@ -61,7 +63,7 @@ export default function AssessmentModuleOverview({
   const locked = navigationModule?.locked ?? false;
   const practices = navigationModule?.practices ?? [];
   const evaluating = Boolean(navigationModule?.reviewProgress);
-  const reading = Boolean(answerers && !answerers.mine);
+  const reading = readOnly ?? Boolean(answerers && !answerers.mine);
   const complete = practices.length > 0 && practices.every(practice => practice.isRequiredComplete && practice.outstandingFlaggedCount === 0);
   const target = locked ? undefined
     : practices.find(practice => practice.outstandingFlaggedCount > 0)

@@ -4,7 +4,7 @@ Status: execution runbook specification for roadmap P7. Implement and integrate 
 
 ## Migration ownership and ledger
 
-The source currently ends at [V67](../../../backend/src/main/resources/db/migration/V67__add_stable_model_element_keys.sql). Check the repository again before assigning the next Flyway versions. The logical labels below define dependencies; they are not file names or permission to edit historical migrations.
+The original baseline ends at [V67](../../../backend/src/main/resources/db/migration/V67__add_stable_model_element_keys.sql). Plans 01/02 now allocate V68/V69 below. Check the repository again before assigning subsequent Flyway versions. The logical labels below define dependencies; they are not file names or permission to edit historical migrations.
 
 | Label | Owner/input | Ordered content | Gate |
 | --- | --- | --- | --- |
@@ -101,12 +101,15 @@ Update `DATABASE_SCHEMA.md`, `CORE_FEATURES.md`, onboarding/account/organization
 
 Complete the release only when the agreed product matrix, preserved-content comparison, concurrency checks, browser journeys and tested recovery procedure have recorded results. Plan documents alone are not implementation or deployment evidence.
 
-## Allocated foundation migration (10 December 2026)
+## Allocated migrations (10–11 December 2026)
 
 | Actual version | Logical scope | State | Remaining release dependency |
 | --- | --- | --- | --- |
-| V68 `organization_ownership_foundation` | 01's E1 portion: closure metadata, immutable attribution, nullable creator/uploader/acceptor, historical invitation IDs, mode/revision and operation/preview envelopes | Implemented; disposable SQL upgrade/fresh expansion and PostgreSQL service tests recorded in 01 | No application DB migration/deployment performed. Other E1 portions belong to 03/04; E2/E3/C1/C2 remain unallocated. |
+| V68 `organization_ownership_foundation` | 01's E1 portion: closure metadata, immutable attribution, nullable creator/uploader/acceptor, historical invitation IDs, mode/revision and operation/preview envelopes | Implemented; disposable SQL upgrade/fresh expansion and PostgreSQL service tests recorded in 01 | No application DB migration/deployment performed. Other E1 portions belong to 03/04; E2/E3, the remaining C1 portions and C2 remain unallocated. |
+| V69 `organization_assessment_workflow` | 02's direct C1 portion: naming map/backfill, name constraints, old draft-index removal, direct engine conversion and lease fencing | Implemented; UTF-8 disposable upgrade/empty expansion and PostgreSQL HTTP/concurrency tests recorded in 02 | No campaign flag conversion or full C1/release completion. 03 owns remaining modes/contributors; 05 archives before converting campaign flags. No application migration/deployment. |
 
 Use the [foundation inventory/runbook](../../../backend/docs/operations/organization-platform-update-foundation.md) and [read-only preflight SQL](../../../backend/docs/operations/organization-platform-update-preflight.sql). Existing strict shared work remains strict during E1; 03's C1 supplies agreed final assignment defaults and lease fencing. Preserve the normalized organization-name reservation and rejection trigger until the reviewed 04 deletion integration.
 
 The 01 verification record excludes three legacy tests tied to the default application schema and reports every opt-in skip. It does not substitute for the full coordinated release matrix, file/DB backup restore, C1 content comparison or rollout smoke test. REL-01–08 remain unchecked.
+
+Plan 02's [operations handoff](../../../backend/docs/operations/organization-assessment-workflow.md) describes V69, naming-map export and compatibility boundaries. Its verified results are 729 selected backend checks (694 passed, 35 skipped), 87 frontend test files and 24 Chromium journeys. Supported expansion SQL was rehearsed only on disposable UTF-8 PostgreSQL databases; this does not close REL-01–08 or certify the full historical fresh-schema path. Verify UTF-8 in the application preflight. Keep feature source readiness separate from the coordinated migration/deployment decision.

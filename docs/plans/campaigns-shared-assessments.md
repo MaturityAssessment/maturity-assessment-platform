@@ -1,5 +1,7 @@
 # Campaigns and shared assessments planning overview
 
+> Current-rule note (11 December 2026): personal creation/ownership, draft reset/conversion and dual save behavior in this historical plan are superseded by [organization workflow plan 02](organization-platform-update/02-assessment-workflow.md). Its recorded historical migration/test evidence is unchanged. Remaining campaign policy work belongs to plan 05.
+
 Status: the organization foundation, standalone shared assessments and campaign
 assignments/reporting are implemented in source, including the V65 profile follow-up.
 See the [organization execution record](organizations-and-membership-execution.md),

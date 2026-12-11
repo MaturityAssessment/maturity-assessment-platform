@@ -7,7 +7,11 @@ import com.master_thesis.maturity_assessment.assessments.dto.*;
 public final class SharedContracts {
     private SharedContracts() {}
     public record Permissions(boolean canRead, boolean canManage, boolean canSubmit, boolean canEditResponses, boolean canEditAllModules, boolean canDelete, Set<Long> assignedModuleIds) {}
-    public record Create(Long maturityModelId, String name, String context) {}
+    public record Create(Long maturityModelId, String name, String context, UUID operationKey) {
+        public Create(Long maturityModelId, String name, String context) { this(maturityModelId, name, context, UUID.randomUUID()); }
+        @com.fasterxml.jackson.annotation.JsonAnySetter
+        public void unknown(String field, Object value) { throw new IllegalArgumentException("Unsupported assessment creation field: " + field); }
+    }
     public record Metadata(long revision, String name, String context, LocalDate referenceDate, Map<String, String> profilingAnswers) {}
     public record Assign(Set<Long> userIds) {}
     public record Invite(String email, Long organizationId) {}

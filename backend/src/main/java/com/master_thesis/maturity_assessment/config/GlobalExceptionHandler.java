@@ -69,7 +69,7 @@ public class GlobalExceptionHandler {
             ex instanceof CodedResponseStatusException coded ? coded.getErrorCode() : "REQUEST_REJECTED",
             ex.getReason() != null ? ex.getReason() : "Request rejected"
         );
-        return ResponseEntity.status(ex.getStatusCode()).body(errorResponse);
+        return ResponseEntity.status(ex.getStatusCode()).cacheControl(org.springframework.http.CacheControl.noStore()).body(errorResponse);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
@@ -98,10 +98,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolationException(DataIntegrityViolationException ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
-            "INTERNAL_SERVER_ERROR",
-            "An unexpected data integrity error occurred"
-        );
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation
+                    && "assessments_direct_org_name".equals(violation.getConstraintName()))
+                return ResponseEntity.status(HttpStatus.CONFLICT).cacheControl(org.springframework.http.CacheControl.noStore())
+                    .body(new ErrorResponse("ASSESSMENT_NAME_EXISTS", "An assessment with this name already exists in your organization."));
+        }
+        ErrorResponse errorResponse = new ErrorResponse("INTERNAL_SERVER_ERROR", "An unexpected data integrity error occurred");
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
     }
 

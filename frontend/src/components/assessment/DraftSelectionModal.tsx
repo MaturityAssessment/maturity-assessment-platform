@@ -20,6 +20,7 @@ interface DraftSelectionModalProps {
   onClose: () => void;
   onContinueDraft: (draft: AssessmentResponse) => void;
   onStartNew: () => void;
+  canCreate?: boolean;
 }
 
 export default function DraftSelectionModal({
@@ -32,6 +33,7 @@ export default function DraftSelectionModal({
   onClose,
   onContinueDraft,
   onStartNew,
+  canCreate = false,
 }: DraftSelectionModalProps) {
   const t = useTranslations();
   const currentDraft = selection?.currentDraft ?? null;
@@ -54,69 +56,14 @@ export default function DraftSelectionModal({
           >
             {t("common.actions.cancel")}
           </Button>
-          <Button
-            type="button"
-            variant={currentDraft ? "destructive" : "default"}
-            onClick={onStartNew}
-            disabled={actionInProgress !== null}
-          >
-            {actionInProgress === "start-fresh"
-              ? currentDraft
-                ? t("models.clearingDraft")
-                : t("models.startingAssessment")
-              : currentDraft
-                ? t("models.clearDraft")
-                : activeVersion ? t("models.startNewVersion", { version: activeVersion }) : t("models.startNew")}
-          </Button>
+          {canCreate && <Button type="button" onClick={onStartNew} disabled={actionInProgress !== null}>{t("models.startNew")}</Button>}
         </div>
       }
     >
       <div className="max-h-[60vh] space-y-5 overflow-y-auto pr-1 text-sm leading-6 text-gray-600">
-        {currentDraft && (
-          <section>
-            <h3 className="font-semibold text-gray-900">
-              {t("models.currentModelVersion")}
-            </h3>
-            <p className="mt-1">
-              {t("models.currentDraftDescription", { version: activeVersion ? t("models.version", { version: activeVersion }) : t("models.activeVersion") })}
-            </p>
-            <DraftOption
-              draft={currentDraft}
-              title={`${modelName}${
-                currentDraft.maturityModelVersion != null
-                  ? ` (v${currentDraft.maturityModelVersion})`
-                  : ""
-              }`}
-              buttonLabel={t("models.continueCurrent")}
-              actionInProgress={actionInProgress}
-              current
-              onContinue={onContinueDraft}
-            />
-          </section>
-        )}
-
-        {legacyDrafts.length > 0 && (
-          <section>
-            <h3 className="font-semibold text-gray-900">
-              {t("models.earlierVersions")}
-            </h3>
-            <p className="mt-1">
-              {t("models.legacyDraftsDescription")}
-            </p>
-            <div className="mt-3 space-y-2">
-              {legacyDrafts.map((draft) => (
-                <DraftOption
-                  key={draft.id}
-                  draft={draft}
-                  title={draft.maturityModelVersion != null ? t("models.legacyVersionNumber", { version: draft.maturityModelVersion }) : t("models.legacyVersion")}
-                  buttonLabel={t("models.continueLegacy")}
-                  actionInProgress={actionInProgress}
-                  onContinue={onContinueDraft}
-                />
-              ))}
-            </div>
-          </section>
-        )}
+        <p>{t("models.chooseAssessment", { name: modelName })}</p>
+        {[...(currentDraft ? [currentDraft] : []), ...legacyDrafts].map(draft => <DraftOption key={draft.id} draft={draft}
+          title={draft.name || `${modelName} #${draft.id}`} buttonLabel={t("common.actions.open")} actionInProgress={actionInProgress} onContinue={onContinueDraft} />)}
 
         {error && (
           <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 font-medium text-red-700">
@@ -190,7 +137,7 @@ export function buildDraftSelection(
   const currentDraft =
     drafts.find((draft) => draft.maturityModelId === activeModelId) ?? null;
   const legacyDrafts = drafts
-    .filter((draft) => draft.maturityModelId !== activeModelId)
+    .filter((draft) => draft.id !== currentDraft?.id)
     .sort((a, b) => {
       const versionDifference =
         (b.maturityModelVersion ?? 0) - (a.maturityModelVersion ?? 0);

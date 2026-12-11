@@ -21,7 +21,8 @@
       "accept": "Accept",
       "decline": "Decline",
       "deleting": "Deleting...",
-      "edit": "Edit"
+      "edit": "Edit",
+      "open": "Open"
     },
     "errors": {
       "unexpectedTitle": "Something went wrong",
@@ -149,7 +150,7 @@
     "campaignRequestClosed": "This campaign invitation is no longer open. Refresh the assignments.",
     "collaborationLoadFailed": "Could not load collaboration invitations. Please try again.",
     "collaborationDecisionFailed": "Could not respond to this collaboration invitation. Refresh the invitations and try again.",
-    "sharedCreateFailed": "Could not create the shared assessment. Check the model selection and try again.",
+    "sharedCreateFailed": "Could not create the assessment. Check the form and try again.",
     "sharedModelRequired": "Choose a model version.",
     "textTooLong": "One of the text fields is too long. Shorten it and try again.",
     "assessmentSaveFailed": "Could not save your changes. Please retry.",
@@ -191,7 +192,7 @@
     "sharedReleaseSave": "Your changes could not be saved. This practice is still open here; saving and releasing will be retried.",
     "sharedPreviousSaving": "Your previous practice has not finished saving. Try again before editing another practice.",
     "sharedPreviousRecovery": "Your unsaved changes in the previous practice are kept in this tab. Go back to it to save them, or discard them, before editing another practice.",
-    "sharedOperation": "Could not update shared work. Check your access and try again.",
+    "sharedOperation": "Could not update the assessment. Check your access and try again.",
     "sharedPracticeOccupied": "Someone is editing this practice. You can read it now; editing opens when they move on.",
     "sharedPracticeStale": "This practice changed. Reopen it before recovering your unsaved work.",
     "sharedEditorsAcknowledgement": "Editors are active. Confirm submission of the latest saved content. Their unsaved work will not be included.",
@@ -208,7 +209,7 @@
     "evidenceServerFormat": "Use a file, HTTPS link or note accepted by the selected evidence requirement.",
     "evidenceServerDate": "Enter a valid document date on or before today for each new or changed evidence item.",
     "assessmentReferenceDate": "Choose an assessment reference date on or before today.",
-    "sharedModelInactive": "Select an active model version to start shared work.",
+    "sharedModelInactive": "Select an active model version to create an assessment.",
     "sharedConversionUnavailable": "Only an unsubmitted individual draft outside a campaign can become shared work.",
     "sharedAssigneeInvalid": "Every assignee needs an approved account and current reading access. Refresh the Team tab before assigning again.",
     "sharedRecipientRequired": "Choose either a person by email or an organization.",
@@ -320,7 +321,13 @@
     "campaignParticipationInactive": "This assessment is unavailable because campaign participation is inactive. Contact a campaign manager.",
     "actionNotAllowed": "You do not have permission to perform this action.",
     "campaignFinalized": "This campaign has been finalized. Its assessments are read-only.",
-    "legacyCampaignReadOnly": "This historical campaign is a read-only archive."
+    "legacyCampaignReadOnly": "This historical campaign is a read-only archive.",
+    "assessmentNameInvalid": "Enter an assessment name of 1–255 characters.",
+    "assessmentNameExists": "Your organization already has an assessment with this name. Choose another name.",
+    "organizationAdminRequired": "Only an active organization administrator can create assessments.",
+    "individualAssessmentsRemoved": "Open the organization assessment to continue. Your saved work is retained.",
+    "operationKeyConflict": "This request changed. Try creating the assessment again.",
+    "assessmentSelectionRequired": "Choose the assessment you want to open."
   },
   "settings": {
     "title": "Settings",
@@ -394,7 +401,7 @@
     "deleteDraftTitle": "Delete assessment draft?",
     "deleteDraft": "Delete draft",
     "thisModel": "this model",
-    "sharedTitle": "Shared assessments",
+    "sharedTitle": "Organization assessments",
     "startShared": "Start a shared assessment for your organization",
     "modelVersion": "Model version",
     "chooseModel": "Choose a model",
@@ -550,8 +557,8 @@
       "myTeam": "My team",
       "myTeamHint": "You assign modules to people in {organization}.",
       "myTeamHintNoOrg": "You assign modules to people in your organization.",
-      "name": "Name",
-      "start": "Start assessment",
+      "name": "Assessment name",
+      "start": "Create assessment",
       "starting": "Starting…",
       "chooseModel": "Choose a model to continue."
     }
@@ -604,7 +611,7 @@
         },
         "start": {
           "title": "Start with a maturity model",
-          "description": "Choose New assessment to pick a model. You can start individual work, or an organization assessment if you are an organization administrator."
+          "description": "Choose New assessment to select an active model and name a fresh assessment for your organization. Only organization administrators can create assessments."
         },
         "filters": {
           "title": "Find the work you need",
@@ -640,7 +647,7 @@
         },
         "workAdmin": {
           "title": "Keep team work moving",
-          "description": "Check progress, contributors, and review status here. Open an assessment to coordinate its work. Start team assessment creates another shared assessment for your organization."
+          "description": "Check progress, contributors, and review status here. Open an exact assessment to coordinate its work. New assessment creates another named instance for your organization."
         },
         "workMember": {
           "title": "Find your team assignments",
@@ -1089,7 +1096,7 @@
     "versionDetails": "Version details",
     "versionViews": "Version views",
     "structure": "Structure",
-    "draftsTitle": "Saved assessment drafts found",
+    "draftsTitle": "Choose assessment",
     "clearingDraft": "Clearing saved progress...",
     "startingAssessment": "Starting assessment...",
     "clearDraft": "Clear progress and start over",
@@ -1122,14 +1129,15 @@
     "scaleSummary": "Scale · {count, plural, one {# point} other {# points}} · maximum at {maximum, number}",
     "rangeSummary": "{type} · {min}–{max} · maximum at {maximum}",
     "scaleEndpoints": "1: {minLabel} · {count, number}: {maxLabel}",
-    "startNew": "Start new assessment",
+    "startNew": "Create another assessment",
     "startNewVersion": "Start new v{version} assessment",
     "currentDraftDescription": "A draft already exists for {version}. Starting over will permanently clear its saved answers and evidence while keeping the draft available. Drafts from other versions will remain unchanged.",
     "activeVersion": "the active version",
     "legacyVersion": "Legacy version",
     "legacyVersionNumber": "Legacy version v{version}",
     "lastSaved": "Last saved {date}",
-    "availableCount": "{count, plural, one {# model available} other {# models available}}"
+    "availableCount": "{count, plural, one {# model available} other {# models available}}",
+    "chooseAssessment": "Choose an assessment of {name}. Creating another keeps all existing work."
   },
   "domains": {
     "viewModels": "View models for {name}",
@@ -1976,7 +1984,10 @@
       "howToAnswer": "How to answer",
       "answeredMarker": "Answered",
       "questionMarker": "Question {number, number}"
-    }
+    },
+    "organizationOwner": "Organization: {name}",
+    "openEditingHelp": "Everyone with assessment access can contribute to every module.",
+    "createdBy": "Created by"
   },
   "evidence": {
     "closeDialog": "Close evidence dialog",
@@ -2098,7 +2109,7 @@
     "searchPlaceholder": "Search assessments or submitters",
     "adjustFilters": "Try adjusting your search or domain filter.",
     "unknownSubmitter": "Unknown submitter",
-    "submitter": "Submitter",
+    "submitter": "Organization",
     "submittedScore": "Submitted score",
     "submitted": "Submitted",
     "versionAssessment": "Version {version} · Assessment #{id}",
@@ -2194,7 +2205,7 @@
     "addNote": "Add note",
     "reviewerNote": "Reviewer note",
     "notePlaceholder": "Add evaluation notes for this answer.",
-    "respondent": "Respondent",
+    "respondent": "Organization",
     "unknownUser": "Unknown user",
     "preliminaryLevel": "Preliminary level",
     "preliminaryScore": "Preliminary score",
@@ -2366,8 +2377,8 @@
     "collaborationInvitationHelp": "Everyone with access here will be able to read that assessment. Its own administrators choose who answers.",
     "invitationExpires": "Invitation to {email} expires {date}",
     "invitationPendingHelp": "Not accepted yet. Sending it again creates a new link.",
-    "startTeamTitle": "Start a team assessment",
-    "startTeamHelp": "Everyone with access to your organization can read it. Next, you choose who answers each module.",
+    "startTeamTitle": "New assessment",
+    "startTeamHelp": "Create a named assessment owned by your organization.",
     "maturityModel": "Maturity model",
     "chooseModel": "Choose a model",
     "assessmentName": "Assessment name",

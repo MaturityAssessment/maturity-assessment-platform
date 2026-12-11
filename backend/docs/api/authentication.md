@@ -94,9 +94,7 @@ Implementation sources: [SecurityConfig](../../src/main/java/com/master_thesis/m
 
 All shared operations apply current platform approval and active own-organization
 access. Accepted external grants cannot bypass revocation. Host organization
-administrators manage/submit; contributors need explicit module assignment and a
-valid exclusive practice session, even when they are administrators. Other readers
-have no write rights. The server locks and refreshes the actor against membership
+administrators manage/submit; contributors need current open/strict module eligibility and a valid exclusive practice session. Strict mode requires explicit assignments, including for administrators; open mode permits eligible respondents throughout the assessment. The server locks and refreshes the actor against membership
 changes before shared writes. Revocation closes that user's sessions; restoration
 requires new tokens. Reviewer permissions stay separate. See
 [shared contracts](reference/shared-assessments.md).
@@ -129,3 +127,7 @@ issued email-only requests. An email edit/removal closes legacy unbound pending
 invitations addressed to the old email; a replacement account cannot rediscover
 those closed invitations by email. No historical owner is inferred by migration
 from an email alone. Invitations to genuinely unknown recipients remain supported.
+
+## Unified workflow authority (plan 02)
+
+An active organization administrator creates named direct assessments and manages/submits their organization's work. Accepted organization members and external collaborators use current module permissions plus a practice lease; a creator snapshot supplies no independent rights. All personal save/reset/convert/ensure/delete mappings return 410. Legacy individual campaign content is read-only, including evaluator writes; exact reads still obey the common availability policy. See [canonical commands](reference/assessments.md).

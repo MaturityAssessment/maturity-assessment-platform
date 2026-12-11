@@ -121,7 +121,7 @@ export default function EvaluationQueuePanel({
           domain: getAssessmentDomain(assessment, models, t),
           domainKey: JSON.stringify(assessment.domainName ?? getAssessmentModel(assessment, models)?.domainName ?? null),
           version: getAssessmentVersion(assessment, models),
-          submitter: assessment.userEmail || t("evaluation.unknownSubmitter"),
+          submitter: assessment.assessedOrganizationName || t("evaluation.unknownSubmitter"),
           submittedAt,
           submittedAtTime: new Date(submittedAt).getTime(),
         };

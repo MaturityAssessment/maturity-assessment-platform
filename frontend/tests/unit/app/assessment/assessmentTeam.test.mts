@@ -5,7 +5,6 @@ import { readFileSync as readMessages } from "node:fs";
 import test from "node:test";
 import {
   buildTeamModules,
-  canConvertToShared,
   groupByOrganization,
   initials,
   isSharedWorkEditable,
@@ -101,15 +100,6 @@ test("shared work is editable until the campaign deadline, and corrections stay 
   assert.equal(isSharedWorkEditable({ status: "SUBMITTED" } as any, now), false);
 });
 
-test("only an administrator of the assessed organization can share an individual draft", () => {
-  const draft: any = { shared: false, status: "DRAFT", assessedOrganizationId: 5 };
-  const admin: any = { organizationAdministrator: true, organizationId: 5 };
-  assert.equal(canConvertToShared(draft, admin), true);
-  assert.equal(canConvertToShared({ ...draft, campaignId: 3 }, admin), false);
-  assert.equal(canConvertToShared({ ...draft, shared: true }, admin), false);
-  assert.equal(canConvertToShared(draft, { ...admin, organizationId: 6 }), false);
-  assert.equal(canConvertToShared(draft, null), false);
-});
 
 test("filtering people without assignments stays empty in both views until cleared", () => {
   const selected = keepPeopleWithModules(state.eligiblePeople, [3, 4], moduleCounts(modules));

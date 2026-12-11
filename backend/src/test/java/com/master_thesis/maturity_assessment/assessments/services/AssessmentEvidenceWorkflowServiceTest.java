@@ -67,212 +67,29 @@ class AssessmentEvidenceWorkflowServiceTest {
     }
 
     @Test
-    void submittedDraftCanReusePersistedEvidenceWithoutUploadingAgain() throws Exception {
-        AssessmentRequest request = request(Map.of(RESPONSE_KEY, 1));
-        EvidenceDTO evidence = evidence();
-        when(assessmentService.createAssessment(request, user)).thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(
-                eq(ASSESSMENT_ID),
-                eq(MODEL_ID),
-                eq(user),
-                any(),
-                any(),
-                any(),
-                eq(true)
-        )).thenReturn(List.of(evidence));
-        org.mockito.Mockito.lenient().when(maturityModelRepository.findById(MODEL_ID))
-                .thenReturn(Optional.of(requiredEvidenceModel()));
-
-        AssessmentResponse response = workflowService.submitAssessment(
-                request,
-                user,
-                List.of(),
-                List.of(),
-                List.of(),
-                true
-        );
-
-        assertEquals(List.of(evidence), response.getEvidence());
-    }
-
-    @Test
-    void exactSubmissionTargetsTheLockedDraftAndUsesAuthoritativeEvidence() throws Exception {
-        AssessmentRequest request = request(Map.of(RESPONSE_KEY, 1));
-        EvidenceDTO evidence = evidence();
-        when(assessmentService.submitDraft(ASSESSMENT_ID, request, user))
-                .thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(
-                eq(ASSESSMENT_ID),
-                eq(MODEL_ID),
-                eq(user),
-                any(),
-                any(),
-                any(),
-                eq(true)
-        )).thenReturn(List.of(evidence));
-        org.mockito.Mockito.lenient().when(maturityModelRepository.findById(MODEL_ID))
-                .thenReturn(Optional.of(requiredEvidenceModel()));
-
-        AssessmentResponse response = workflowService.submitAssessment(
-                ASSESSMENT_ID,
-                request,
-                user,
-                List.of(),
-                List.of(),
-                List.of()
-        );
-
-        assertEquals(ASSESSMENT_ID, response.getId());
-        assertEquals(List.of(evidence), response.getEvidence());
-        verify(assessmentService).submitDraft(ASSESSMENT_ID, request, user);
-    }
-
-    @Test
     void finalSubmissionRejectsMissingRequiredEvidence() throws Exception {
         AssessmentRequest request = request(Map.of(RESPONSE_KEY, 1));
-        when(assessmentService.createAssessment(request, user)).thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(
-                eq(ASSESSMENT_ID),
-                eq(MODEL_ID),
-                eq(user),
-                any(),
-                any(),
-                any(),
-                eq(true)
-        )).thenReturn(List.of());
+        List<EvidenceDTO> committedEvidence = List.of();
         org.mockito.Mockito.lenient().when(maturityModelRepository.findById(MODEL_ID))
                 .thenReturn(Optional.of(requiredEvidenceModel()));
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> workflowService.submitAssessment(
-                        request,
-                        user,
-                        List.of(),
-                        List.of(),
-                        List.of(),
-                        true
-                )
+                () -> validateCommitted(request,committedEvidence)
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
     }
 
     @Test
-    void draftSaveAllowsRequiredEvidenceToRemainIncomplete() throws Exception {
-        AssessmentRequest request = request(Map.of(RESPONSE_KEY, 1));
-        when(assessmentService.saveDraft(request, user)).thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(
-                eq(ASSESSMENT_ID),
-                eq(MODEL_ID),
-                eq(user),
-                any(),
-                any(),
-                any(),
-                eq(true)
-        )).thenReturn(List.of());
-        org.mockito.Mockito.lenient().when(maturityModelRepository.findById(MODEL_ID))
-                .thenReturn(Optional.of(requiredEvidenceModel()));
-
-        AssessmentResponse response = workflowService.saveMultipartDraft(
-                request,
-                user,
-                List.of(),
-                List.of(),
-                List.of(),
-                true
-        );
-
-        assertEquals(List.of(), response.getEvidence());
-    }
-
-    @Test
-    void exactDraftSaveTargetsTheRequestedDraftId() throws Exception {
-        AssessmentRequest request = request(Map.of(RESPONSE_KEY, 1));
-        when(assessmentService.saveDraft(ASSESSMENT_ID, request, user))
-                .thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(
-                eq(ASSESSMENT_ID),
-                eq(MODEL_ID),
-                eq(user),
-                any(),
-                any(),
-                any(),
-                eq(true)
-        )).thenReturn(List.of());
-        org.mockito.Mockito.lenient().when(maturityModelRepository.findById(MODEL_ID))
-                .thenReturn(Optional.of(requiredEvidenceModel()));
-
-        AssessmentResponse response = workflowService.saveMultipartDraft(
-                ASSESSMENT_ID,
-                request,
-                user,
-                List.of(),
-                List.of(),
-                List.of()
-        );
-
-        assertEquals(ASSESSMENT_ID, response.getId());
-        verify(assessmentService).saveDraft(ASSESSMENT_ID, request, user);
-    }
-
-    @Test
-    void resetClearsEvidenceAndReturnsTheSameDraft() {
-        when(assessmentService.resetDraft(ASSESSMENT_ID, user)).thenReturn(savedAssessment);
-
-        AssessmentResponse response = workflowService.resetDraft(ASSESSMENT_ID, user);
-
-        assertEquals(ASSESSMENT_ID, response.getId());
-        assertEquals(List.of(), response.getEvidence());
-        verify(evidenceService).clearEvidenceForDraft(ASSESSMENT_ID, user);
-    }
-
-    @Test
-    void authoritativeDraftAllowsPracticeEvidenceBeforeAnswers() throws Exception {
-        AssessmentRequest request = request(Map.of());
-        when(assessmentService.saveDraft(request, user)).thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(
-                eq(ASSESSMENT_ID),
-                eq(MODEL_ID),
-                eq(user),
-                any(),
-                any(),
-                any(),
-                eq(true)
-        )).thenReturn(List.of(evidence()));
-        org.mockito.Mockito.lenient().when(maturityModelRepository.findById(MODEL_ID))
-                .thenReturn(Optional.of(requiredEvidenceModel()));
-
-        AssessmentResponse response = workflowService.saveMultipartDraft(
-                request, user, List.of(), List.of(), List.of(), true);
-        assertEquals(List.of(evidence()), response.getEvidence());
-    }
-
-    @Test
     void standaloneFileEvidenceIsAcceptedWithoutAResponseValue() throws Exception {
         AssessmentRequest request = request(Map.of());
         EvidenceDTO evidence = evidence();
-        when(assessmentService.createAssessment(request, user)).thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(
-                eq(ASSESSMENT_ID),
-                eq(MODEL_ID),
-                eq(user),
-                any(),
-                any(),
-                any(),
-                eq(true)
-        )).thenReturn(List.of(evidence));
+        List<EvidenceDTO> committedEvidence = List.of(evidence);
         org.mockito.Mockito.lenient().when(maturityModelRepository.findById(MODEL_ID))
                 .thenReturn(Optional.of(practiceEvidenceModel(true)));
 
-        AssessmentResponse response = workflowService.submitAssessment(
-                request,
-                user,
-                List.of(),
-                List.of(),
-                List.of(),
-                true
-        );
+        AssessmentResponse response = validateCommitted(request,committedEvidence);
 
         assertEquals(List.of(evidence), response.getEvidence());
     }
@@ -287,27 +104,11 @@ class AssessmentEvidenceWorkflowServiceTest {
                 .evidenceType(EvidenceType.URL)
                 .url("https://example.com/policy")
                 .build();
-        when(assessmentService.createAssessment(request, user)).thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(
-                eq(ASSESSMENT_ID),
-                eq(MODEL_ID),
-                eq(user),
-                any(),
-                any(),
-                any(),
-                eq(true)
-        )).thenReturn(List.of(linkEvidence));
+        List<EvidenceDTO> committedEvidence = List.of(linkEvidence);
         org.mockito.Mockito.lenient().when(maturityModelRepository.findById(MODEL_ID))
                 .thenReturn(Optional.of(practiceEvidenceModel(true)));
 
-        AssessmentResponse response = workflowService.submitAssessment(
-                request,
-                user,
-                List.of(),
-                List.of(),
-                List.of(),
-                true
-        );
+        AssessmentResponse response = validateCommitted(request,committedEvidence);
 
         assertEquals(List.of(linkEvidence), response.getEvidence());
     }
@@ -315,27 +116,11 @@ class AssessmentEvidenceWorkflowServiceTest {
     @Test
     void optionalStandaloneEvidenceCanBeOmitted() throws Exception {
         AssessmentRequest request = request(Map.of());
-        when(assessmentService.createAssessment(request, user)).thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(
-                eq(ASSESSMENT_ID),
-                eq(MODEL_ID),
-                eq(user),
-                any(),
-                any(),
-                any(),
-                eq(true)
-        )).thenReturn(List.of());
+        List<EvidenceDTO> committedEvidence = List.of();
         org.mockito.Mockito.lenient().when(maturityModelRepository.findById(MODEL_ID))
                 .thenReturn(Optional.of(practiceEvidenceModel(false)));
 
-        AssessmentResponse response = workflowService.submitAssessment(
-                request,
-                user,
-                List.of(),
-                List.of(),
-                List.of(),
-                true
-        );
+        AssessmentResponse response = validateCommitted(request,committedEvidence);
 
         assertEquals(List.of(), response.getEvidence());
     }
@@ -343,34 +128,36 @@ class AssessmentEvidenceWorkflowServiceTest {
     @Test
     void requiredStandaloneEvidenceCannotBeOmitted() throws Exception {
         AssessmentRequest request = request(Map.of());
-        when(assessmentService.createAssessment(request, user)).thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(
-                eq(ASSESSMENT_ID),
-                eq(MODEL_ID),
-                eq(user),
-                any(),
-                any(),
-                any(),
-                eq(true)
-        )).thenReturn(List.of());
+        List<EvidenceDTO> committedEvidence = List.of();
         org.mockito.Mockito.lenient().when(maturityModelRepository.findById(MODEL_ID))
                 .thenReturn(Optional.of(practiceEvidenceModel(true)));
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> workflowService.submitAssessment(
-                        request,
-                        user,
-                        List.of(),
-                        List.of(),
-                        List.of(),
-                        true
-                )
+                () -> validateCommitted(request,committedEvidence)
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
     }
 
+    @Test void retiredEvidenceAdaptersNeverReadContentStoreFilesOrScheduleDeletion() {
+        var payload=request(Map.of());
+        List<org.junit.jupiter.api.function.Executable> retired=List.of(
+            ()->workflowService.saveJsonDraft(payload,user),
+            ()->workflowService.saveMultipartDraft(payload,user,List.of(),List.of(),List.of(),true),
+            ()->workflowService.saveMultipartDraft(ASSESSMENT_ID,payload,user,List.of(),List.of(),List.of()),
+            ()->workflowService.submitAssessment(payload,user,List.of(),List.of(),List.of(),true),
+            ()->workflowService.submitAssessment(ASSESSMENT_ID,payload,user,List.of(),List.of(),List.of()),
+            ()->workflowService.saveCampaignDraft(payload,null,List.of(),List.of(),List.of()),
+            ()->workflowService.submitCampaignAssessment(payload,null,List.of(),List.of(),List.of()),
+            ()->workflowService.resetDraft(ASSESSMENT_ID,user),
+            ()->workflowService.deleteAssessment(ASSESSMENT_ID,user));
+        for(var action:retired) {
+            var error=assertThrows(com.master_thesis.maturity_assessment.config.CodedResponseStatusException.class,action);
+            assertEquals("INDIVIDUAL_ASSESSMENTS_REMOVED",error.getErrorCode());
+        }
+        org.mockito.Mockito.verifyNoInteractions(evidenceService,assessmentService,maturityModelRepository);
+    }
     private AssessmentRequest request(Map<String, Object> responses) {
         AssessmentRequest request = new AssessmentRequest(); request.setAcknowledgeMissingProfile(true);
         request.setMaturityModelId(MODEL_ID);
@@ -423,18 +210,6 @@ class AssessmentEvidenceWorkflowServiceTest {
     }
 
     @Test
-    void campaignSubmissionAlsoRequiresPracticeEvidence() throws Exception {
-        AssessmentRequest request = request(Map.of());
-        var participant = new com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipant();
-        when(assessmentService.submitCampaignAssessment(request, participant)).thenReturn(savedAssessment);
-        when(evidenceService.synchronizeCampaignEvidence(eq(ASSESSMENT_ID), eq(MODEL_ID),
-                eq(participant), any(), any(), any(), eq(true))).thenReturn(List.of());
-        when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(requiredEvidenceModel()));
-        assertThrows(ResponseStatusException.class, () -> workflowService.submitCampaignAssessment(
-                request, participant, List.of(), List.of(), List.of()));
-    }
-
-    @Test
     void respondentNoteSatisfiesRequiredPracticeEvidence() throws Exception {
         EvidenceDTO note = EvidenceDTO.builder().id(5L).assessmentId(ASSESSMENT_ID)
                 .practiceId(40L).evidenceType(EvidenceType.TEXT).description("Reviewed annually").build();
@@ -480,22 +255,23 @@ class AssessmentEvidenceWorkflowServiceTest {
         requirement.setQuestionCodes(List.of("Q2"));practice.setEvidenceRequirements(List.of(requirement));
         var request = request(Map.of(RESPONSE_KEY, 0.5));request.getQuestionResponses().get(RESPONSE_KEY).setChoiceIndex(1);
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        when(assessmentService.createAssessment(request,user)).thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(eq(ASSESSMENT_ID),eq(MODEL_ID),eq(user),any(),any(),any(),eq(true))).thenReturn(List.of());
-        assertThrows(ResponseStatusException.class, () -> workflowService.submitAssessment(request,user,List.of(),List.of(),List.of(),true));
+        List<EvidenceDTO> committedEvidence = List.of();
+        assertThrows(ResponseStatusException.class, () -> validateCommitted(request,committedEvidence));
         request.getQuestionResponses().get(RESPONSE_KEY).setChoiceIndex(0);
-        assertEquals(List.of(),workflowService.submitAssessment(request,user,List.of(),List.of(),List.of(),true).getEvidence());
+        assertEquals(List.of(),validateCommitted(request,committedEvidence).getEvidence());
     }
 
     private AssessmentResponse submitModel(MaturityModel model, List<EvidenceDTO> items) throws Exception {
         AssessmentRequest request = request(Map.of());
-        when(assessmentService.createAssessment(request, user)).thenReturn(savedAssessment);
-        when(evidenceService.synchronizeEvidence(eq(ASSESSMENT_ID), eq(MODEL_ID), eq(user),
-                any(), any(), any(), eq(true))).thenReturn(items);
+        List<EvidenceDTO> committedEvidence = items;
         when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(model));
-        return workflowService.submitAssessment(request, user, List.of(), List.of(), List.of(), true);
+        return validateCommitted(request,committedEvidence);
     }
 
+    private AssessmentResponse validateCommitted(AssessmentRequest request,List<EvidenceDTO> items) {
+        workflowService.validateRequiredEvidence(request,items);
+        var response=new AssessmentResponse(); response.setEvidence(items); return response;
+    }
     private EvidenceDTO evidence() {
         return EvidenceDTO.builder()
                 .id(5L)

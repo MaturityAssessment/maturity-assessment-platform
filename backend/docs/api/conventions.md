@@ -73,12 +73,7 @@ and [authentication](authentication.md#handling-access-failures).
 
 ## Uploads and snapshots
 
-Assessment writes use an `assessment` JSON part plus evidence fields. Exact-draft
-and campaign writes require `evidenceMetadata`, including `[]` when there is no
-evidence. These saves represent the complete response/evidence snapshot: omitting
-previously saved items removes them, subject to returned-assessment restrictions.
-See [assessment requests](reference/assessments.md#assessment-request) and
-[evidence metadata](reference/evidence.md#upload-and-retain-evidence).
+Practice writes use a `practice` JSON part containing the lease token, content revision, question responses and correction markers, plus required `evidenceMetadata` (`[]` for none). These snapshots replace only the leased practice; other saved practices are preserved. Metadata and submission are separate revision-checked/acknowledged JSON commands. Whole-assessment personal snapshots are retired with 410. See the [practice request](reference/assessments.md#practice-request) and [evidence metadata](reference/evidence.md#upload-and-retain-evidence).
 
 The current application limits are 50 MiB per evidence file, 250 MiB of uploaded
 file bytes per request, and five evidence items per named requirement plus five additional supporting items per practice. The servlet request

@@ -6,18 +6,11 @@ Sources: [controller](../../../src/main/java/com/master_thesis/maturity_assessme
 [service](../../../src/main/java/com/master_thesis/maturity_assessment/assessments/services/EvidenceService.java),
 [file validation](../../../src/main/java/com/master_thesis/maturity_assessment/assessments/services/FileStorageService.java).
 
-Evidence is uploaded through assessment save/submit operations; there is no
-standalone POST upload endpoint. All operations on this page require a bearer
-token. Campaign respondents use [campaign-response routes](campaign-responses.md).
-
-Evidence creation and deletion in a module with unmet prerequisites return
-`400 MODULE_PREREQUISITES_INCOMPLETE`. Retained evidence remains readable while
-the module is locked. Multipart assessment saves validate prerequisite access
-after synchronizing evidence, within the same transaction.
+Evidence is changed only in a leased practice save. The payload is a complete snapshot of that practice, retaining existing IDs and source dates; evidence in other practices is untouched. Current organization/grant or evaluator reading authority applies to listing/downloads. Creation does not follow from reading. Legacy individual campaign files remain downloadable subject to current content access.
 
 ## GET /api/v1/evidence/assessment/{assessmentId}
 
-**Access:** Assessment owner; curator/admin only when the assessment is not `DRAFT`.
+**Access:** Current assessed-organization member, accepted assessment collaborator, or authorized evaluator, subject to availability.
 **Request:** Numeric assessment ID; no body.
 **Response:** `200`, [EvidenceDTO array](#evidence-response), ordered by evidence ID.
 **Errors:** `403` no access; `404` assessment missing.
@@ -45,14 +38,7 @@ curl --fail-with-body "$API_ORIGIN/api/v1/evidence/80/download" \
 
 ## DELETE /api/v1/evidence/{evidenceId}
 
-**Access:** The assessment's user owner; curator/admin role alone does not grant it.
-**Request:** Numeric evidence ID; no body.
-**Response:** `204`, no body; stored file deletion is scheduled after commit.
-**Errors:** `403` non-owner; `404` missing evidence. Invitation-only evidence has
-no user owner and is not supported by this operation (the current implementation
-can return `500` for it). Campaign clients remove evidence through a draft snapshot.
-This standalone endpoint currently has no assessment-status guard; use draft
-snapshot saves to coordinate answer/evidence edits in the respondent workflow.
+Retired: `410 INDIVIDUAL_ASSESSMENTS_REMOVED`. Remove an item from the leased practice's complete evidence snapshot instead. File changes and answer changes commit together; physical deletion is scheduled after commit. Submitted/archive content remains immutable.
 
 ## Upload and retain evidence
 
@@ -119,9 +105,9 @@ files are stored, within the same transaction as the evidence snapshot.
 Example adding one file to an otherwise evidence-free draft:
 
 ```bash
-curl --fail-with-body -X PUT "$API_ORIGIN/api/v1/assessments/drafts/25" \
+curl --fail-with-body -X PUT "$API_ORIGIN/api/v1/assessments/25/practices/42" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -F 'assessment={"maturityModelId":1,"questionResponses":{"engineering_delivery_12_42":{"questionId":42,"response":1}}};type=application/json' \
+  -F 'practice={"token":"LEASE_TOKEN","revision":0,"questionResponses":{"engineering_delivery_42_100":{"questionId":100,"response":1}},"respondentUpdatedResponseKeys":[]};type=application/json' \
   -F 'evidenceMetadata=[{"itemKey":"upload-1","practiceId":42,"type":"FILE","description":"Code review policy"}]' \
   -F 'evidenceFile=@policy.pdf;type=application/pdf' \
   -F 'evidenceFileKey=upload-1'

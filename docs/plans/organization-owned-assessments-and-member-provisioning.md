@@ -1,6 +1,6 @@
 # Organization owned assessments and member provisioning plan
 
-Prepared on 10 December 2026. Status: proposed implementation plan based on the completed product interview. Implementation has not started.
+Prepared on 10 December 2026. Status: agreed roadmap based on the completed product interview. Foundation (01/P1) and assessment workflow (02/P2) are implemented in source; later phases and coordinated application migration/deployment remain pending.
 
 Every assessment belongs to an organization. People contribute to assessments through their current access, while campaigns collect organization assessments. Account affiliation remains fixed: changing organizations requires deleting the old account and registering a new account. This plan covers the data, authorization, backend, frontend, design, migration, and release changes needed to support those rules.
 

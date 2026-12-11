@@ -466,7 +466,7 @@ test("addressed corrections still show required blockers and Continue, including
 test("resubmission requires complete responses, addressed reviewer requests and submission permission", () => {
   for (const shared of [false, true]) {
     const html = renderReturnedAssessment(shared, { D1_M1_10_100: 5 }, returnedEvidence);
-    assert.match(html, shared ? />Resubmit for the team</ : />Review updates</);
+    assert.match(html, />Resubmit for the team</);
     assert.doesNotMatch(html, /aria-label="Next up"/);
     for (const options of [{ canSubmit: false }, { outstanding: true }]) {
       assert.doesNotMatch(renderReturnedAssessment(shared, { D1_M1_10_100: 5 }, returnedEvidence, options),

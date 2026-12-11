@@ -1,3 +1,4 @@
+import { canEditModule } from "../assessment/sharedAssessments.ts";
 import type { AssessmentLog, AssessmentResponse, MaturityModel } from "@/api/types";
 import type { CollaborationPerson, CollaborationState } from "../assessment/sharedAssessments.ts";
 import type { AssessmentPracticeStep } from "../assessment/AssessmentStep";
@@ -123,7 +124,7 @@ export function buildWorkDetail(
   const steps = buildPracticeSteps(model);
   const answered = answeredPracticeKeys(assessment, steps);
   const assigned = new Set(assessment.permissions?.assignedModuleIds ?? []);
-  const shared = Boolean(assessment.shared);
+  const shared = true;
   const context = routeContext(assessment);
 
   const byModule = new Map<string, AssessmentPracticeStep[]>();
@@ -137,7 +138,7 @@ export function buildWorkDetail(
     const current = moduleSteps[0].module;
     const id = current.id ?? 0;
     const assignees = shared ? collaboration?.assignments.find(item => item.moduleId === id)?.people ?? [] : [];
-    const mine = shared ? assigned.has(id) : true;
+    const mine = canEditModule(assessment,id);
     const done = moduleSteps.filter(step => answered.has(step.key)).length;
     if (!next && mine) {
       const step = moduleSteps.find(item => !answered.has(item.key));
@@ -153,7 +154,7 @@ export function buildWorkDetail(
     }
     return {
       id, name: current.name, answered: done, total: moduleSteps.length,
-      state: moduleState(done, moduleSteps.length, shared && collaboration !== null && assignees.length === 0),
+      state: moduleState(done, moduleSteps.length, assessment.moduleAssignmentsEnabled === true && collaboration !== null && assignees.length === 0),
       assignees, mine,
     };
   });
@@ -175,7 +176,7 @@ export function nextStep(item: HomeWorkItem, detail?: HomeWorkDetail, now = Date
   const { assessment, stage } = item;
   if (stage === "review") return { kind: "review", href: workHref(assessment) };
   if (stage === "results") return { kind: "results", href: workHref(assessment, "results") };
-  const shared = Boolean(assessment.shared);
+  const shared = true;
   // Corrections remain editable after the campaign deadline; unsubmitted drafts do not.
   const expired = assessment.status === "DRAFT" && assessment.campaignEndsAt != null
     && Date.parse(assessment.campaignEndsAt) <= now;
@@ -214,6 +215,7 @@ const OTHER_ACTIONS: Record<string, HomeActivityKind> = {
   COLLABORATION_ACCEPTED: "joined",
   ASSESSMENT_SUBMITTED: "submitted",
   ASSESSMENT_RESUBMITTED: "submitted",
+  ORGANIZATION_ASSESSMENT_CREATED: "started",
   SHARED_ASSESSMENT_CREATED: "started",
 };
 /** Answers by the same person in the same module this close together read as one entry. */

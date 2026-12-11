@@ -62,4 +62,4 @@ Use placeholders in committed examples, never actual credentials or invitation t
 - [Browse every endpoint](README.md#endpoint-index).
 
 Before implementing a client, read [conventions](conventions.md), especially
-the error-format exceptions and the full-snapshot semantics of draft saves.
+the error-format exceptions, retry-safe organization creation and the practice-scoped save contract.

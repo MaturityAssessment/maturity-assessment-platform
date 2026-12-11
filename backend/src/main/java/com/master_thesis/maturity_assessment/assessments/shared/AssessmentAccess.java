@@ -32,6 +32,8 @@ public class AssessmentAccess {
             || grants.existsByAssessmentIdAndStatusAndAcceptedByAndOrganizationIsNull(assessment.getId(), CollaborationGrant.Status.ACCEPTED, user.getId())
             || grants.existsByAssessmentIdAndStatusAndOrganizationId(assessment.getId(), CollaborationGrant.Status.ACCEPTED, user.getOrganization().getId());
     }
+    public void requireWritable(Assessment assessment) { availability.requireWritable(assessment); }
+
     public boolean manages(Assessment assessment, User user) {
         return canRead(assessment, user) && user.isOrganizationAdministrator()
             && java.util.Objects.equals(organizationId(assessment), user.getOrganization().getId());

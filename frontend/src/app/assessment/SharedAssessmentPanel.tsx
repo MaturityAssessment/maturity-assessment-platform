@@ -13,7 +13,6 @@ export default function SharedAssessmentPanel({ assessment, user, activePractice
   activePractice: AssessmentPracticeStep | null; shared: ReturnType<typeof useSharedAssessment>;
 }) {
   const ta = useTranslations("assessment");
-  if (!assessment.shared) return null;
   const editable = isSharedWorkEditable(assessment);
   const occupied = shared.state?.practices.find(p => p.practiceId === activePractice?.practice.id);
   const assigned = activePractice && canEditModule(assessment,activePractice.module.id);

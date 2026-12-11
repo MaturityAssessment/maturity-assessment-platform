@@ -121,7 +121,7 @@ test("initials come from the name, or the email when there is none", () => {
   assert.equal(initials({ name: "Test User #1", email: "x@example.com" }), "T1");
 });
 
-test("team assessments in progress are this organization's unfinished shared work, newest first", () => {
+test("assessments in progress include all this organization's unfinished work, newest first", () => {
   const list = [
     assessment(1, { shared: true, status: "DRAFT", updatedAt: "2026-11-10T00:00:00Z" }),
     assessment(2, { shared: true, status: "PENDING_REVIEW", updatedAt: "2026-11-20T00:00:00Z" }),
@@ -129,7 +129,7 @@ test("team assessments in progress are this organization's unfinished shared wor
     assessment(4, { shared: false, status: "DRAFT" }),
     assessment(5, { shared: true, status: "DRAFT", assessedOrganizationId: 2 }),
   ];
-  assert.deepEqual(teamAssessmentsInProgress(list, 1).map(item => item.id), [2, 1]);
+  assert.deepEqual(teamAssessmentsInProgress(list, 1).map(item => item.id), [2, 1, 4]);
   assert.deepEqual(teamAssessmentsInProgress(list, undefined), []);
 });
 

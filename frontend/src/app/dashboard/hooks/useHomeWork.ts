@@ -53,7 +53,6 @@ export default function useHomeWork(items: HomeWorkItem[], userId?: number): Hom
       await Promise.allSettled(active.map(async ({ assessment }) => {
         const model = assessment.maturityModelId != null ? models.get(assessment.maturityModelId) : undefined;
         if (!model) return;
-        if (!assessment.shared) { details[assessment.id] = buildWorkDetail(assessment, model, null); return; }
         const base = `/api/v1/assessments/${assessment.id}`;
         const [collaboration, logs] = await Promise.allSettled([
           apiClient.get<CollaborationState>(`${base}/collaboration`),
