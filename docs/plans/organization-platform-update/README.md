@@ -1,6 +1,6 @@
 # Organization platform update execution plans
 
-Prepared on 10 December 2026. Status: plans 01–05 implemented in source; plan 06 and coordinated application migration/deployment remain pending.
+Prepared on 10 December 2026. Status: plans 01–06 implemented in source; coordinated rehearsal, application migration and deployment remain pending.
 
 Source baseline: commit `be3b589`, with Flyway migrations through V67. Recheck the affected source and migration head when implementation begins.
 
@@ -87,3 +87,8 @@ Plan 04 supplies V71, actor-bound reviewed account deletion, explicit final-acti
 ## Implementation handoff — 05 (11 December 2026)
 
 Plan 05 supplies **V72 `organization_campaign_lifecycle`**, organization-only authoring, retained inclusion/round history, same-ID restoration, common reporting scope, immutable final/legacy summaries and separate reviewed cleanup with durable file work. It reuses 04's management revisions/transfer adapter and 03's saved-contributor projection. See [verified evidence](05-organization-campaigns.md#verified-implementation-and-handoff--11-december-2026), [API](../../../backend/docs/api/reference/campaigns.md) and [operations handoff](../../../backend/docs/operations/organization-campaigns.md). Unknown historical recipients never bind to later registrations. Plan 06 must share identity/closure and delivery contracts; plan 07 must include archive mappings, frozen snapshots and cleanup worker state in its integrated preflight/restore. No application-database migration or deployment occurred; REL-01–08 remain pending.
+
+
+## Implementation handoff — 06 (11 December 2026)
+
+Plan 06 supplies **V73 `reviewed_member_imports`**, strict XLSX previews, immutable linked review revisions, whole-list atomic acceptance for all three approval paths, receiving-admin request consent and encrypted durable setup delivery. Both deletion/closure callbacks cancel staged work and exact-account payloads under the shared identity protocol. Organization People and Admin Users expose distinct submission, approval, membership and delivery states in English/Portuguese. See [verified evidence](06-member-imports.md#verified-implementation-and-handoff--11-december-2026), [API](../../../backend/docs/api/reference/member-imports.md) and [operations/key rotation](../../../backend/docs/operations/member-imports.md). Plan 07 must carry V68–V73, worker/keyring state and retained-content/file inventory into coordinated preflight and paired restore. No application-database migration or deployment occurred; REL-01–08 remain pending.

@@ -124,7 +124,7 @@ class AccountDeletionIntegrationTest {
     @Autowired com.master_thesis.maturity_assessment.auth.services.InvitationDeliveryPolicy delivery;
     @Autowired com.master_thesis.maturity_assessment.auth.services.RefreshTokenService refresh;
     @Autowired com.master_thesis.maturity_assessment.campaigns.services.CampaignService campaignService;
-    @org.springframework.test.context.bean.override.mockito.MockitoBean OrganizationClosureParticipant closureHook;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean com.master_thesis.maturity_assessment.memberimports.MemberImportService closureHook;
     @org.springframework.test.context.bean.override.mockito.MockitoBean java.time.Clock accountDeletionClock;
     boolean prepared;
     void prepareDeletionSchema() {

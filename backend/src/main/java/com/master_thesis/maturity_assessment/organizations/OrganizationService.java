@@ -150,6 +150,8 @@ public class OrganizationService {
         if (change.access() != null && change.access() != OrganizationAccess.ACTIVE) practiceSessions.invalidateUser(memberId);
         if (change.access() != null) member.setOrganizationAccess(change.access());
         if (change.administrator() != null) member.setOrganizationAdministrator(change.administrator());
+        if (change.access() == OrganizationAccess.ACTIVE || change.access() == OrganizationAccess.DENIED
+                || change.administrator() != null) member.setImportAdministratorRequested(false);
         if (change.informativeRole() != null) member.setInformativeRole(change.informativeRole().trim());
         return Member.of(users.saveAndFlush(member));
     }

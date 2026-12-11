@@ -1,6 +1,6 @@
 # Organization owned assessments and member provisioning plan
 
-Prepared on 10 December 2026. Status: agreed roadmap based on the completed product interview. Foundation (01/P1), assessment workflow (02/P2), module collaboration (03/P3), account deletion/closure (04/P4), and organization campaigns (05/P5) are implemented in source; later phases and coordinated application migration/deployment remain pending.
+Prepared on 10 December 2026. Status: agreed roadmap based on the completed product interview. Foundation (01/P1), assessment workflow (02/P2), module collaboration (03/P3), account deletion/closure (04/P4), organization campaigns (05/P5), and reviewed member imports (06/P6) are implemented in source; coordinated rehearsal, application migration and deployment remain pending.
 
 Every assessment belongs to an organization. People contribute to assessments through their current access, while campaigns collect organization assessments. Account affiliation remains fixed: changing organizations requires deleting the old account and registering a new account. This plan covers the data, authorization, backend, frontend, design, migration, and release changes needed to support those rules.
 

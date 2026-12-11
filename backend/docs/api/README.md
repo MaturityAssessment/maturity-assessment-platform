@@ -170,3 +170,5 @@ Personal mutation mappings are retained only to return coded retirement response
 | `POST` | [`/api/v1/assistant/chat`](reference/assistant.md#post-apiv1assistantchat) |
 
 Profile completion: `PUT /api/v1/user/me/profile` requires `name` (maximum 255 characters). Organization names are derived from fixed affiliation; profile edits cannot reassign accounts. Returns UserDTO including `profileCompletionRequired`.
+
+- [Reviewed member imports](reference/member-imports.md): XLSX validation, whole-list review, atomic provisioning and separate setup-delivery status.

@@ -12,6 +12,7 @@ import MemberPanel, { type MemberChange } from "../components/MemberPanel";
 import InviteDialog from "../components/InviteDialog";
 import useOrganizationPeople from "../useOrganizationPeople";
 import { buildPeopleRows, displayName, initials, isOpenInvitation, matchesFilter, matchesSearch, peopleCounts, type PeopleFilter, type OrganizationMessage } from "../organizationView";
+import MemberImports from "@/components/member-imports/MemberImports";
 import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
 
 const FILTERS = ["all", "waiting", "invited", "administrators", "no-access"] as const;
@@ -73,6 +74,7 @@ function PeopleContent() {
       {message && <Notice tone="success">{t(message.key, message.values)}{newLink && <input aria-label={t("newInvitationLink")} readOnly value={newLink} onFocus={event => event.target.select()} className="mt-2 block min-h-9 w-full rounded-lg border border-emerald-200 bg-white px-3 text-sm text-slate-800" />}</Notice>}
       {people.error && <Notice tone="error">{errorText(people.error)}</Notice>}
 
+      {people.administrator && <MemberImports onApplied={() => void people.reload()} />}
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">
           <div data-help-tour="organization-people-filters" className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -127,12 +129,13 @@ function PeopleContent() {
                     <tr key={row.key} className={`border-t border-slate-100 ${isSelected ? "bg-indigo-50/60 shadow-[inset_3px_0_0_#4f46e5]" : member.access === "REQUESTED" ? "bg-amber-50/60" : ""} ${inactive ? "text-slate-500" : ""}`}>
                       <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar text={initials(member)} tone={member.access === "REQUESTED" ? "amber" : inactive ? "slate" : "indigo"} /><div className="min-w-0"><p className={`truncate font-semibold ${inactive ? "" : "text-slate-900"}`}>{displayName(member)}{self && <span className="font-normal text-slate-500">{t("youSuffix")}</span>}</p><p className="truncate text-slate-500">{member.email}</p></div></div></td>
                       <td className="px-4 py-3">{member.informativeRole || <span className="text-slate-400">{t("notSet")}</span>}</td>
-                      <td className="px-4 py-3"><StatusPill {...row.status} /></td>
+                      <td className="px-4 py-3"><StatusPill {...row.status} />{member.importBatchId && member.access === "REQUESTED" && <p className="mt-1 text-xs text-amber-800">{t(member.administratorRequested ? "importAdminRequested" : "importAccessRequested")}</p>}</td>
                       <td className="px-4 py-3">{member.access === "REQUESTED" ? <span className="text-slate-400">—</span> : member.administrator ? <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">{t("administrator")}</span> : <span className="text-slate-600">{common("roles.member")}</span>}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         {member.access === "REQUESTED" ? <>
                           <button type="button" disabled={busy} onClick={() => save(member, { access: "DENIED" })} className={`${small} text-slate-600 hover:bg-slate-100`}>{common("actions.decline")}</button>
                           <button type="button" disabled={busy} onClick={() => save(member, { access: "ACTIVE" })} className={`${small} bg-indigo-600 text-white hover:bg-indigo-700`}>{t("giveAccess")}</button>
+                          {member.administratorRequested && <button type="button" disabled={busy} onClick={() => save(member, { access: "ACTIVE", administrator: true })} className={`${small} bg-indigo-600 text-white`}>{t("approveRequestedAdmin")}</button>}
                         </> : (
                           <button data-help-tour="organization-person-edit" type="button" onClick={() => setSelectedId(isSelected ? null : member.id)} aria-expanded={isSelected} aria-label={t("editPerson", { name: displayName(member) })} className={`${small} text-indigo-700 hover:bg-indigo-50`}>{common("actions.edit")}</button>
                         )}

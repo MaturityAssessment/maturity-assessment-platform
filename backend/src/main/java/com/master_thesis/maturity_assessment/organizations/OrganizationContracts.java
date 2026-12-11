@@ -12,10 +12,10 @@ public final class OrganizationContracts {
     }
     public record Account(Summary organization, OrganizationAccess access, boolean administrator, String informativeRole) {}
     public record Member(Long id, String name, String email, UserApprovalStatus platformApproval,
-                         OrganizationAccess access, boolean administrator, String informativeRole) {
+                         OrganizationAccess access, boolean administrator, String informativeRole, java.util.UUID importBatchId, boolean administratorRequested) {
         public static Member of(User u) {
             return new Member(u.getId(), u.getName(), u.getEmail(), u.getApprovalStatus(),
-                u.getOrganizationAccess(), u.isOrganizationAdministrator(), u.getInformativeRole());
+                u.getOrganizationAccess(), u.isOrganizationAdministrator(), u.getInformativeRole(), u.getMemberImportBatchId(), u.isImportAdministratorRequested());
         }
     }
     public record Details(@NotBlank @Size(max = 255) String name) {}

@@ -67,6 +67,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/campaign-response", "/api/v1/campaign-response/**")
                         .authenticated()
                         // Admin endpoints require ADMIN role
+                        // Import service rechecks current platform authority under the identity barrier.
+                        .requestMatchers("/api/v1/admin/member-imports", "/api/v1/admin/member-imports/**").authenticated()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         // Maturity model GET endpoints are public
                         .requestMatchers(HttpMethod.GET, "/api/v1/maturity-model", "/api/v1/maturity-model/**")

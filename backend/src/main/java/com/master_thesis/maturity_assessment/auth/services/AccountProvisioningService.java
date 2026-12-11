@@ -34,10 +34,16 @@ public class AccountProvisioningService {
     private com.master_thesis.maturity_assessment.organizations.OrganizationService organizations;
 
     public void issueWelcomeCredentials(User user) {
-        String password = passwords.assignTemporaryPassword(user);
-        user.setInitialCredentialsPending(false);
+        String password = prepareWelcomeCredentials(user);
         users.saveAndFlush(user);
         email.sendWelcomePassword(user.getEmail(), password);
+    }
+
+    /** Prepare once in the accepted transaction. Bulk callers encrypt and queue the result. */
+    public String prepareWelcomeCredentials(User user) {
+        String password = passwords.assignTemporaryPassword(user);
+        user.setInitialCredentialsPending(false);
+        return password;
     }
 
     @Transactional

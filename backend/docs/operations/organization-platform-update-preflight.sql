@@ -77,4 +77,16 @@ SELECT p.id,p.campaign_id,p.organization_id,a.id AS assessment_id,
 FROM campaign_participants p LEFT JOIN assessments a ON a.campaign_participant_id=p.id ORDER BY p.campaign_id,p.id;
 -- After V72, separately inventory campaign_review_operations/campaign_file_cleanup statuses
 -- for recovery and stop CampaignDeadlineCleanup/CampaignFileCleanupWorker during cutover.
+-- Plan 06 optional E3 inventory, compatible with pre-V73 deployments. psql executes only
+-- present-table queries; never export ciphertext, hashes, passwords or runtime keys.
+SELECT 'SELECT status,origin,count(*) FROM member_import_batches GROUP BY status,origin ORDER BY status,origin'
+WHERE to_regclass('member_import_batches') IS NOT NULL
+\gexec
+SELECT 'SELECT id,origin,organization_id,initiator_id,consent_actor_id,revision,status,previous_batch_id FROM member_import_batches ORDER BY created_at,id'
+WHERE to_regclass('member_import_batches') IS NOT NULL
+\gexec
+SELECT 'SELECT status,key_id,count(*),min(expires_at),max(attempts) FROM member_import_deliveries GROUP BY status,key_id ORDER BY status,key_id'
+WHERE to_regclass('member_import_deliveries') IS NOT NULL
+\gexec
+-- Stop ImportDeliveryWorker alongside both campaign workers during cutover/restore.
 ROLLBACK;

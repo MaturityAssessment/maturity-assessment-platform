@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { DashboardPanel } from "@/components/dashboard/DashboardPrimitives";
 import AccountDeletionModal from "@/components/admin/AccountDeletionModal";
 import type { DeletionOutcome } from "@/api/accountDeletion";
+import MemberImports from "@/components/member-imports/MemberImports";
 import AdminBreadcrumb from "@/components/admin/AdminBreadcrumb";
 
 type UserMode = UserDTO["approvalStatus"];
@@ -240,6 +241,8 @@ export default function UserManagementPage() {
                 {t(`errors.${error}`)}
               </div>
             )}
+
+            <MemberImports platform onApplied={() => { void apiClient.get<UserDTO[]>("/api/v1/admin/users").then(response => setUsers(response.data)); }} />
 
             <DashboardPanel
               id="platform-users"

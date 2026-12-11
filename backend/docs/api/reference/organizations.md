@@ -127,3 +127,6 @@ V68 adds closure metadata while preserving organization IDs and normalized-name 
 ## Organization campaign availability (V72)
 
 Campaign inclusion and current-round acceptance are independent of assessment lifecycle and organization closure. Removed/reacceptance-pending work denies content through every authority (`CAMPAIGN_PARTICIPATION_INACTIVE`); finalized/archive work is read-only. Closed hosts deny ordinary content while accepted included campaign results remain reportable. See the [organization campaign API](campaigns.md) for same-ID restoration, frozen summaries and separate reviewed cleanup. Account creation never claims unbound legacy campaign emails.
+
+
+Reviewed member imports are available from Organization People and Admin Users. Member responses add `importBatchId` and `administratorRequested`; these are provenance, never access grants. A receiving admin can approve imported access alone or explicitly approve access with the requested administrator role using normal member management. See the [complete member-import API](member-imports.md).

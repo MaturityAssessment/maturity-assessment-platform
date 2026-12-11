@@ -6,6 +6,7 @@ export type OrganizationSelection = { organizationId?: number; organizationName?
 export type OrganizationMember = {
   id: number; name: string; email: string; platformApproval: "PENDING" | "APPROVED" | "REJECTED";
   access: OrganizationAccess; administrator: boolean; informativeRole: string | null;
+  importBatchId?: string | null; administratorRequested?: boolean;
 };
 export type OrganizationInvitation = {
   id: number; organization: OrganizationSummary; email: string;

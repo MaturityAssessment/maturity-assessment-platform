@@ -5,6 +5,18 @@ export type RequestErrorKey = keyof Messages["errors"];
 export type RequestIssue = { key: RequestErrorKey; values?: Record<string, string | number> };
 
 const codeMessages: Record<string, RequestErrorKey> = {
+  IMPORT_WORKBOOK_INVALID: "importWorkbookInvalid",
+  IMPORT_FILE_TOO_LARGE: "importFileTooLarge",
+  IMPORT_TOO_MANY_ROWS: "importTooManyRows",
+  IMPORT_DESTINATION_INVALID: "importDestinationInvalid",
+  IMPORT_VALIDATION_FAILED: "importValidationFailed",
+  IMPORT_NO_NEW_MEMBERS: "importNoNewMembers",
+  IMPORT_STALE: "importStale",
+  IMPORT_CONSENT_REQUIRED: "importConsentRequired",
+  IMPORT_DELIVERY_CONFIGURATION: "importDeliveryConfiguration",
+  IMPORT_ORGANIZATION_CLOSED: "importOrganizationClosed",
+  IMPORT_NOT_FOUND: "importNotFound",
+
   CAMPAIGN_STALE: "campaignStale",
   CAMPAIGN_INVITATION_STALE: "campaignInvitationStale",
   INVALID_CAMPAIGN_REVIEW: "campaignReviewInvalid",

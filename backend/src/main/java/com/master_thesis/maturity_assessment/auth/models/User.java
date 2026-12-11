@@ -76,6 +76,11 @@ public class User implements UserDetails {
     @Column(length = 255)
     private String informativeRole;
 
+    private java.util.UUID memberImportBatchId;
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean importAdministratorRequested;
+
     public String getOrganizationName() {
         return organization == null ? organizationName : organization.getName();
     }
