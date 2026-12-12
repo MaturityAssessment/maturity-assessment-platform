@@ -1,6 +1,6 @@
 # Organization platform update execution plans
 
-Prepared on 10 December 2026. Status: plans 01–06 implemented in source; coordinated rehearsal, application migration and deployment remain pending.
+Prepared on 10 December 2026. Status: plans 01–06 implementation and plan 07 representative migration/recovery rehearsal verified; actual-backup rehearsal, application migration and deployment remain pending.
 
 Source baseline: commit `be3b589`, with Flyway migrations through V67. Recheck the affected source and migration head when implementation begins.
 
@@ -92,3 +92,7 @@ Plan 05 supplies **V72 `organization_campaign_lifecycle`**, organization-only au
 ## Implementation handoff — 06 (11 December 2026)
 
 Plan 06 supplies **V73 `reviewed_member_imports`**, strict XLSX previews, immutable linked review revisions, whole-list atomic acceptance for all three approval paths, receiving-admin request consent and encrypted durable setup delivery. Both deletion/closure callbacks cancel staged work and exact-account payloads under the shared identity protocol. Organization People and Admin Users expose distinct submission, approval, membership and delivery states in English/Portuguese. See [verified evidence](06-member-imports.md#verified-implementation-and-handoff--11-december-2026), [API](../../../backend/docs/api/reference/member-imports.md) and [operations/key rotation](../../../backend/docs/operations/member-imports.md). Plan 07 must carry V68–V73, worker/keyring state and retained-content/file inventory into coordinated preflight and paired restore. No application-database migration or deployment occurred; REL-01–08 remain pending.
+
+## Release-readiness handoff — 07 (11 December 2026)
+
+[07's evidence](07-migration-and-release.md#executed-release-readiness-evidence--11-december-2026) verifies current source, V68–V73 order/backfills/retention, read-only SQL/file preflight, actual Flyway failure/retry and paired disposable schema/file restore. Integrated checks: 768 backend passed / 36 explicit skips, 88 frontend unit files, 44 Chromium journeys (eight using real HTTP/PostgreSQL), messages/types/build; separate browser harness and fresh bootstrap/validation passed. No feature prerequisite from 01–06 was missing. The [deployment/recovery runbook](../../../backend/docs/operations/organization-platform-update-release.md) retains actual-backup/target-engine rehearsal, actual preflight, persistent evidence storage, runtime keys and deployed smoke as pending gates. No application migration/deployment, real email or application cleanup occurred; REL-01–08 remain unchecked.

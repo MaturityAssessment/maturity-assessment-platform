@@ -10,6 +10,9 @@ class OrganizationCampaignMigrationTest {
     final AssessmentWorkflowMigrationTest workflow=deletion.workflow;
     Connection fixture(boolean populated)throws Exception {
         var c=deletion.collaboration.fixture(populated);deletion.collaboration.migrate(c);deletion.migrate(c);
+        extendFixture(c,populated); return c;
+    }
+    void extendFixture(Connection c,boolean populated)throws Exception {
         c.createStatement().execute("""
             ALTER TABLE campaigns ADD COLUMN maturity_model_id bigint DEFAULT 100,ADD COLUMN ends_at timestamptz DEFAULT now()+interval '1 day',ADD COLUMN created_at timestamptz DEFAULT now(),ADD COLUMN updated_at timestamptz DEFAULT now(),ADD COLUMN target_profile jsonb;
             ALTER TABLE maturity_models ADD COLUMN version integer DEFAULT 1;
@@ -28,7 +31,7 @@ class OrganizationCampaignMigrationTest {
             UPDATE campaigns SET target_profile='{"id":"p","name":"Profile","requirements":[{"elementType":"dimension","dimensionCode":"D1","minimumScore":0.6}]}';
             UPDATE assessments SET element_results='[{"elementType":"dimension","dimensionId":"D1","state":"computed","normalizedScore":0.8}]',target_profile_comparison='{"status":"MET","requirements":[{"elementType":"dimension","dimensionCode":"D1","status":"MET"}]}' WHERE id=41;
             UPDATE assessment_practice_sessions SET assessment_id=41,editor_id=10,token='old-campaign-lease',expires_at=now()+interval '1 hour';
-            """);return c;
+            """);
     }
     void migrate(Connection c)throws Exception {c.createStatement().execute(workflow.resource("V72__organization_campaign_lifecycle.sql"));}
     @Test void archivesPreserveSeparateEntriesExactContentCountsScoresAndUnknownTargets()throws Exception {

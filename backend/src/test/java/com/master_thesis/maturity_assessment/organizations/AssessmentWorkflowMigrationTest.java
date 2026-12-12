@@ -16,6 +16,9 @@ class AssessmentWorkflowMigrationTest {
     void rejects(Connection c,String sql,String state)throws Exception { foundation.rejects(c,sql,state); }
     Connection workflowFixture(boolean populated) throws Exception {
         var c=fixture(populated); migrate(c);
+        extendFixture(c,populated); return c;
+    }
+    void extendFixture(Connection c,boolean populated)throws Exception {
         c.createStatement().execute("""
             ALTER TABLE assessments ADD COLUMN name varchar(255),ADD COLUMN reference_date date DEFAULT '2025-01-02',
                 ADD COLUMN profiling jsonb DEFAULT '{"profileId":"original"}', ADD COLUMN overall_average double precision DEFAULT 2.5,
@@ -45,7 +48,6 @@ class AssessmentWorkflowMigrationTest {
                 (102,42,502,'[0,2]',0.25,NULL,'ACCEPTED',NULL,NULL,false);
             INSERT INTO dimension_results VALUES(201,40,'D1',2.5),(202,41,'D1',3.5);
             """);
-        return c;
     }
     void workflowMigration(Connection c)throws Exception { c.createStatement().execute(resource("V69__organization_assessment_workflow.sql")); }
     String retained(Connection c)throws Exception {

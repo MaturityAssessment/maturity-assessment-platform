@@ -1,6 +1,6 @@
 # Account deletion and organization closure
 
-Status: implemented in source on 11 December 2026; current-schema checks verified, downstream 05/06 integration checks pending. [01](01-data-ownership-and-access.md)–[03](03-module-collaboration.md) prerequisites are present; the narrow manager-transfer adapter for [05](05-organization-campaigns.md) is supplied here. Application migration/deployment remain separate. Covers roadmap P4. Follows the identity/lock/revision contracts in [00](00-shared-contracts.md).
+Status: implemented in source on 11 December 2026; current-schema and downstream 05/06 integration checks verified; see [07’s integrated evidence](07-migration-and-release.md#executed-release-readiness-evidence--11-december-2026). [01](01-data-ownership-and-access.md)–[03](03-module-collaboration.md) prerequisites are present; the narrow manager-transfer adapter for [05](05-organization-campaigns.md) is supplied here. Application migration/deployment remain separate. Covers roadmap P4. Follows the identity/lock/revision contracts in [00](00-shared-contracts.md).
 
 ## Result
 
@@ -82,7 +82,7 @@ Invitation recipient IDs remain historical scalar IDs with immutable-binding che
 - [x] **DEL-03 Deletion and closure transaction.** Implement the ordered service, snapshot preservation, reference detachment, token/session/grant invalidation and closure hook. Apply the narrow trigger change through the migration ledger.
 - [x] **DEL-04 Controller hardening.** Route every explicit delete action through the service. Keep ordinary reject separate and last-admin access/demotion protection unchanged.
 - [x] **DEL-05 UI.** Build both review variants and replacement selection; update People access-removal copy and admin list after success.
-- [ ] **DEL-06 Integration/concurrency/migration tests.** Current-schema service/HTTP/concurrency/migration checks and 07 fixtures are verified below. Completion of the full cross-plan matrix awaits 05 finalized/archive storage and 06 real import approval/delivery races; callback participation/rollback is verified, not a substitute for those dependency checks.
+- [x] **DEL-06 Integration/concurrency/migration tests.** Current-schema checks below and the later [07 integrated run](07-migration-and-release.md#executed-release-readiness-evidence--11-december-2026) pass, including 05 finalized/archive retention/manager succession and 06 actual import/closure/delivery races and callback rollback. Actual deployment/recovery gates remain in 07.
 
 Preview and UI can use fixtures before DEL-03. Actual deletion cannot be enabled before 01 safe references and 05 succession are integrated.
 
@@ -158,3 +158,7 @@ No known plan-04 implementation gap remains within the current schema. DEL-06 re
 **06:** Implement both `OrganizationClosureParticipant.deleteAccounts` and `.closeOrganization` in the same transaction, cancel all affected pending provisioning/submissions/deliveries and recheck closure under the exclusive identity barrier during approval. Bind deliveries to exact current identity; cancellation failure must roll back deletion. See the [operations handoff](../../../backend/docs/operations/account-deletion-and-organization-closure.md).
 
 **07:** V71 is 04's E1 portion. Apply it only after V68–V70 during the coordinated migration, preserve all content/file inventories and test the paired recovery procedure. No application-database migration or deployment occurred.
+
+### Integrated verification follow-up — plan 07
+
+The later integrated release-readiness run closes the downstream DEL-06 dependency noted in this historical handoff: `OrganizationCampaignIntegrationTest` (14), `OrganizationCampaignMigrationTest` (2) and `MemberImportIntegrationTest` (21) passed with their actual final/archive/import storage, alongside all 18 deletion integration cases. Plan 07 records the combined migration/failure/recovery checks and the remaining actual-data/deployment gates; no application operation was executed.

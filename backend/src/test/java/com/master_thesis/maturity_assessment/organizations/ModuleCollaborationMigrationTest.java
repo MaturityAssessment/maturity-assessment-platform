@@ -11,6 +11,9 @@ class ModuleCollaborationMigrationTest {
     final AssessmentWorkflowMigrationTest workflow=new AssessmentWorkflowMigrationTest();
     Connection fixture(boolean populated)throws Exception {
         var c=workflow.workflowFixture(populated);workflow.workflowMigration(c);
+        extendFixture(c,populated); return c;
+    }
+    void extendFixture(Connection c,boolean populated)throws Exception {
         c.createStatement().execute("""
             CREATE TABLE dimensions(id bigint PRIMARY KEY,maturity_model_id bigint);
             CREATE TABLE modules(id bigint PRIMARY KEY,dimension_id bigint);
@@ -36,7 +39,6 @@ class ModuleCollaborationMigrationTest {
               (65,42,11,'Viewer',1,'RESPONDENT','REFERENCE_DATE_CHANGED','ASSESSMENT',42,NULL,'{}','2020-01-05',NULL),
               (66,43,11,'Unknown item',1,'RESPONDENT','ANSWER_REMOVED','QUESTION',999,'{}',NULL,'2020-01-06',NULL);
             """);
-        return c;
     }
     void migrate(Connection c)throws Exception {c.createStatement().execute(workflow.resource("V70__module_collaboration.sql"));}
     String value(Connection c,String sql)throws Exception{return workflow.value(c,sql);}
