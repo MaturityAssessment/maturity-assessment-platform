@@ -63,14 +63,14 @@ test("assignment and campaign identity survive auth and practice navigation",()=
 test("campaign XLSX exports consume summary values and retain unavailable states",()=>{
   const sheets:any[]=[];let written:any;
   const xlsx={utils:{book_new:()=>({}),aoa_to_sheet:(rows:any)=>({rows}),json_to_sheet:(rows:any)=>({rows}),book_append_sheet:(_book:any,sheet:any,name:string)=>sheets.push({name,...sheet})},writeFile:(book:any)=>{written=book;}};
-  const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/campaigns/[id]/campaignResultsExportClient.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+  const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/curator/campaigns/[id]/campaignResultsExportClient.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
   new Function("require","exports",output)((id:string)=>id==="xlsx"?xlsx:require(id),exports);
   exports.exportCampaignResults({name:"Campaign",mode:"SHARED_ORGANIZATION"},{requestedAssignmentCount:2,participatingOrganizationCount:2,invitedPeopleCount:2,activeCollaboratorCount:6,returnedAssessmentCount:0,completionRate:1,includedResultCount:1,withheldResultCount:1,unavailableResultCount:0,submittedParticipantCount:2,evaluatedParticipantCount:2,overallAverage:1,participants:[{participantId:12,organizationName:"Guest",assessmentId:41,scoreState:"withheld",overallScore:null}],dimensions:[],maturityLevels:[],questionEvaluations:{secret:"Do not export"},evidence:["secret.pdf"]},5);
   assert.ok(written);const json=JSON.stringify(sheets);assert.doesNotMatch(json,/Do not export|secret.pdf|questionEvaluations/);assert.match(json,/Withheld/);assert.match(json,/Active collaborators/);assert.match(json,/Requested assignments/);assert.match(json,/Guest/);
 });
 
 test("campaign profile editor supports existing and custom profiles with normalized target scores",()=>{
-  const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/campaigns/CampaignProfileEditor.tsx",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+  const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/curator/campaigns/CampaignProfileEditor.tsx",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
   new Function("require","exports",output)((id: string) => id === "next-intl" ? { useTranslations: () => createTranslator({ locale: "en", messages: l06Messages, namespace: "campaigns" }) } : require(id),exports);
   const model={targetProfiles:{profiles:[{id:"existing",name:"Existing target"}]},levels:[{number:1,name:"Initial"}],dimensions:[{id:"D",name:"Dimension",modules:[]}]};let selected:any;
   let tree=exports.default({model,value:null,onChange:(v:any)=>{selected=v;}});
@@ -108,12 +108,12 @@ test("rejected account requests conceal identity and disable acceptance and reis
   const dashboard=harness("app/dashboard/components/HomeInvitations.tsx",{onChanged(){}},{get:(url:string)=>url.includes("campaign-assignments")?[{...assignment,mode:"SHARED_ORGANIZATION"}]:[]},"?campaignAssignmentId=12");
   dashboard.render();await settle();dashboard.render();assert.equal(dashboard.all().filter(e=>e.type==="button").length,0);
   assert.match(text(dashboard.render()),/Rejected account/);assert.match(text(dashboard.render()),/invitation cannot be accepted/);
-  const { canCopyInvitation, targetName } = await import("../../../../src/app/campaigns/campaignStages.ts");
+  const { canCopyInvitation, targetName } = await import("../../../../src/app/curator/campaigns/campaignStages.ts");
   assert.equal(canCopyInvitation(assignment as any,false),false);assert.equal(targetName({...assignment,email:"hidden@example.test"} as any, createTranslator({ locale: "en", messages: l06Messages, namespace: "campaigns" })),"Rejected account");
 });
 test("requested-assignment export keeps rejected targets anonymous with their historical IDs",()=>{
   const sheets:any[]=[];const xlsx={utils:{book_new:()=>({}),aoa_to_sheet:(rows:any)=>({rows}),json_to_sheet:(rows:any)=>({rows}),book_append_sheet:(_book:any,sheet:any,name:string)=>sheets.push({name,...sheet})},writeFile(){}};
-  const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/campaigns/[id]/campaignResultsExportClient.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+  const exports:any={};const output=ts.transpileModule(readFileSync(new URL("../../../../src/app/curator/campaigns/[id]/campaignResultsExportClient.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
   new Function("require","exports",output)((id:string)=>id==="xlsx"?xlsx:require(id),exports);
   exports.exportCampaignResults({name:"Campaign",participants:[{id:12,email:"hidden@example.test",recipientRejected:true,invitationStatus:"ACCOUNT_REJECTED"}]},{participants:[],dimensions:[],maturityLevels:[]},5);
   const requests=sheets.find(s=>s.name==="Requested assignments");assert.equal(requests.rows[0]["Assignment ID"],12);

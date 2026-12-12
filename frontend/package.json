@@ -13,7 +13,7 @@
     "test:browser": "playwright test",
     "test:assessment": "node --no-warnings --experimental-strip-types --test 'tests/unit/app/assessment/**/*.test.mts'",
     "test:dashboard": "node --no-warnings --experimental-strip-types --test 'tests/unit/app/dashboard/**/*.test.mts'",
-    "test:campaigns": "node --no-warnings --experimental-strip-types --test tests/unit/app/campaigns/campaignForm.test.mts",
+    "test:campaigns": "node --no-warnings --experimental-strip-types --test 'tests/unit/app/campaigns/*.test.mts'",
     "test:lib": "node --no-warnings --experimental-strip-types --test 'tests/unit/lib/**/*.test.mts'",
     "export": "next export",
     "knip": "knip",

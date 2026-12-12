@@ -16,7 +16,7 @@ public class CampaignManagerTransfer {
     public boolean eligible(long userId) {
         return Boolean.TRUE.equals(db.queryForObject("""
             SELECT EXISTS(SELECT 1 FROM users u JOIN organizations o ON o.id=u.organization_id
-            WHERE u.id=? AND u.approval_status='APPROVED' AND u.organization_access='ACTIVE'
+            WHERE u.id=? AND u.role IN ('CURATOR','ADMIN') AND u.approval_status='APPROVED' AND u.organization_access='ACTIVE'
               AND NOT u.password_change_required AND NOT u.profile_completion_required
               AND (u.temporary_password_expires_at IS NULL OR u.temporary_password_expires_at>now()) AND o.closed_at IS NULL)
             """,Boolean.class,userId));

@@ -120,7 +120,7 @@ function CampaignRow({ campaign, deleting, onDelete }: { campaign: CampaignSumma
   return (
     <li className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-5">
       <div className="min-w-0 flex-1 basis-64">
-        <Link href={`/campaigns/${campaign.id}`} className="rounded text-base font-bold text-slate-950 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">{campaign.name}</Link>
+        <Link href={`/curator/campaigns/${campaign.id}`} className="rounded text-base font-bold text-slate-950 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">{campaign.name}</Link>
         <p className="mt-0.5 text-[13px] text-slate-500">{campaign.maturityModelName} v{campaign.maturityModelVersion} · {t(campaign.kind === "LEGACY_ARCHIVE" ? "legacyArchive" : campaign.finalizedAt ? "finalizationTitle" : "teamMode")}</p>
         {counts && (counts.returned ?? 0) > 0 && <p className="mt-2"><span className="inline-flex rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-800">{t("returnedCount", { count: counts.returned })}</span></p>}
       </div>
@@ -135,7 +135,7 @@ function CampaignRow({ campaign, deleting, onDelete }: { campaign: CampaignSumma
         <p className="mt-2 text-[13px]"><span className="text-slate-700">{t(shared ? "completionShared" : "completionIndividual", { completed: campaign.completedParticipantCount, total, working: working ?? 0 })}</span></p>
       </div>
       <div className="flex items-center gap-1 sm:w-36 sm:justify-end">
-        <Link data-help-tour="campaigns-open" href={`/campaigns/${campaign.id}`} className={headerButton}>{t("open")}</Link>
+        <Link data-help-tour="campaigns-open" href={`/curator/campaigns/${campaign.id}`} className={headerButton}>{t("open")}</Link>
         {hasStarted ? <span aria-hidden="true" className="w-11" /> : (
           <button type="button" onClick={onDelete} disabled={deleting} aria-label={t("deleteNamed", { name: campaign.name })} title={t("delete")}
             className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-50">

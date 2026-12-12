@@ -11,8 +11,8 @@ import ts from "typescript";
 const require = createRequire(import.meta.url);
 const sourceRoot = fileURLToPath(new URL("../../../../src/", import.meta.url));
 const navbarFile = "components/navigation/SideNavbar.tsx";
-const newCampaignFile = "app/campaigns/new/page.tsx";
-const settingsFile = "app/campaigns/[id]/CampaignSettingsTab.tsx";
+const newCampaignFile = "app/curator/campaigns/new/page.tsx";
+const settingsFile = "app/curator/campaigns/[id]/CampaignSettingsTab.tsx";
 const elements = (node: any): any[] => node == null || typeof node !== "object" ? []
   : Array.isArray(node) ? node.flatMap(elements) : [node, ...elements(node.props?.children)];
 
@@ -29,7 +29,7 @@ function harness(pathname: string, locale: "en" | "pt-PT" = "en") {
   let confirmed = false;
   const model = { id: 9, name: "Security", isActive: true, version: 1, totalQuestions: 0, dimensionCount: 0, moduleCount: 0 };
   const catalog = { loading: true, listLoadFailed: false, modelGroups: [], domains: [], canManage: false };
-  const user = { id: 7, role: "USER", organizationName: "Org", organizationAccess: "ACTIVE" };
+  const user = { id: 7, role: "CURATOR", organizationName: "Org", organizationAccess: "ACTIVE" };
   const api = {
     get: async (url: string) => ({ data: url.includes("maturity-model") ? [model] : url.includes("auth/organizations") ? [{ id: 4, name: "Team" }] : [] }),
     patch: async (..._args: any[]) => ({}),
@@ -69,7 +69,7 @@ function harness(pathname: string, locale: "en" | "pt-PT" = "en") {
   const actual = new Set([
     navbarFile, "components/guided-tour/useTourNavigationGuard.ts", "components/guided-tour/platformTour.ts",
     "components/navigation/sidebarNavigation.ts", "components/navigation/portalThemes.ts", "components/navigation/portalRoutes.ts",
-    "app/campaigns/campaignForm.ts", "app/campaigns/[id]/campaignFormat.ts",
+    "app/curator/campaigns/campaignForm.ts", "app/curator/campaigns/[id]/campaignFormat.ts",
   ].map(file => resolve(sourceRoot, file)));
   const stub = (id: string) => {
     if (!stubs.has(id)) {
@@ -147,7 +147,7 @@ function harness(pathname: string, locale: "en" | "pt-PT" = "en") {
 }
 
 test("declining a tour redirect preserves the new campaign's name and recipients", async () => {
-  const h = harness("/campaigns/new");
+  const h = harness("/curator/campaigns/new");
   try {
     h.render(newCampaignFile); await h.settle();
     let tree = h.render(newCampaignFile);
@@ -161,17 +161,17 @@ test("declining a tour redirect preserves the new campaign's name and recipients
     assert.equal(elements(tree).find(node => node.type === "input" && node.props.maxLength === 150).props.value, "Security review");
     assert.equal(elements(tree).find(node => node.type === "input" && node.props.type === "checkbox").props.checked, true);
     h.confirm(true); h.startTour();
-    assert.deepEqual(h.routes, ["/campaigns?tour=start"]);
+    assert.deepEqual(h.routes, ["/curator/campaigns?tour=start"]);
   } finally { h.dispose(); }
 });
 
 test("unchanged campaign defaults do not require a discard confirmation", async () => {
-  const h = harness("/campaigns/new");
+  const h = harness("/curator/campaigns/new");
   try {
     h.render(newCampaignFile); await h.settle(); h.render(newCampaignFile);
     h.startTour();
     assert.deepEqual(h.prompts, []);
-    assert.deepEqual(h.routes, ["/campaigns?tour=start"]);
+    assert.deepEqual(h.routes, ["/curator/campaigns?tour=start"]);
   } finally { h.dispose(); }
 });
 
@@ -181,7 +181,7 @@ for (const [field, edit] of [
   ["deadline", (tree: any) => elements(tree).find(node => node.type === "input" && node.props.type === "datetime-local").props.onChange({ target: { value: "2099-03-01T12:00" } })],
   ["profile", (tree: any) => elements(tree).find(node => node.props?.onChange && node.props?.value === null && "model" in node.props).props.onChange({ existingProfileId: "target" })],
 ] as const) test(`changing only the new campaign's ${field} protects it from a tour redirect`, async () => {
-  const h = harness("/campaigns/new");
+  const h = harness("/curator/campaigns/new");
   try {
     h.render(newCampaignFile); await h.settle();
     edit(h.render(newCampaignFile)); h.render(newCampaignFile);
@@ -192,7 +192,7 @@ for (const [field, edit] of [
 });
 
 test("campaign deadline edits are protected until successfully saved", async () => {
-  const h = harness("/campaigns/42", "pt-PT");
+  const h = harness("/curator/campaigns/42", "pt-PT");
   const props = { campaign: { id: 42, createdAt: "2026-01-01T12:00:00Z", endsAt: "2099-01-01T12:00:00Z", participants: [], targetProfile: null }, model: {}, onChanged: async () => {} };
   try {
     let tree = h.render(settingsFile, props);
@@ -210,13 +210,13 @@ test("campaign deadline edits are protected until successfully saved", async () 
     assert.equal(h.prompts.length, 1, "saving must not offer to discard pending work");
     finish(); await h.settle(); h.render(settingsFile, props);
     h.startTour();
-    assert.deepEqual(h.routes, ["/campaigns?tour=start"]);
+    assert.deepEqual(h.routes, ["/curator/campaigns?tour=start"]);
     assert.equal(h.prompts.length, 1, "saved edits no longer need confirmation");
   } finally { h.dispose(); }
 });
 
 test("campaign profile edits remain protected after a failed save", async () => {
-  const h = harness("/campaigns/42");
+  const h = harness("/curator/campaigns/42");
   const props = { campaign: { id: 42, createdAt: "2026-01-01T12:00:00Z", endsAt: "2099-01-01T12:00:00Z", participants: [], targetProfile: null }, model: {}, onChanged: async () => {} };
   try {
     let tree = h.render(settingsFile, props);
@@ -234,7 +234,7 @@ test("campaign profile edits remain protected after a failed save", async () => 
 });
 
 test("successfully saving an existing profile clears the guard even when the API resolves it to a custom profile", async () => {
-  const h = harness("/campaigns/42");
+  const h = harness("/curator/campaigns/42");
   const campaign: any = { id: 42, createdAt: "2026-01-01T12:00:00Z", endsAt: "2099-01-01T12:00:00Z", participants: [], targetProfile: null };
   const props = { campaign, model: {}, onChanged: async () => {
     campaign.targetProfile = { id: "resolved", name: "Resolved target", requirements: [] };
@@ -247,12 +247,12 @@ test("successfully saving an existing profile clears the guard even when the API
     await h.settle(); h.render(settingsFile, props);
     h.startTour();
     assert.deepEqual(h.prompts, []);
-    assert.deepEqual(h.routes, ["/campaigns?tour=start"]);
+    assert.deepEqual(h.routes, ["/curator/campaigns?tour=start"]);
   } finally { h.dispose(); }
 });
 
 for (const [page, file] of [
-  ["campaigns", "app/campaigns/page.tsx"],
+  ["campaigns", "app/curator/campaigns/page.tsx"],
   ["models", "app/maturity-models/page.tsx"],
   ["domains", "app/domains/page.tsx"],
 ]) test(`${page} keeps its tour mounted in the same position while loading`, async () => {

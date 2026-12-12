@@ -34,8 +34,8 @@ const assessment = (id: number, overrides: Partial<AssessmentResponse> = {}): As
 });
 
 test("members and administrators see history; people and details remain administrator-only", () => {
-  assert.deepEqual(visibleTabs(false).map(tab => tab.id), ["overview", "history"]);
-  assert.deepEqual(visibleTabs(true).map(tab => tab.id), ["overview", "history", "people", "details"]);
+  assert.deepEqual(visibleTabs(false).map(tab => tab.id), ["overview", "history", "campaigns"]);
+  assert.deepEqual(visibleTabs(true).map(tab => tab.id), ["overview", "history", "campaigns", "people", "details"]);
 });
 
 test("organization history includes every status and previous result, excluding other organizations", () => {

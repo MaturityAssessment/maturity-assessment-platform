@@ -25,6 +25,11 @@ import io.jsonwebtoken.JwtException;
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return "GET".equals(request.getMethod()) && requestPath(request).matches("/api/v1/public/campaign-reports/[0-9]+");
+    }
+
     private static final Logger logger = LoggerFactory.getLogger(JwtAuthFilter.class);
     private UserDetailsService userDetailsService;
     private JwtUtils jwtUtils;

@@ -17,6 +17,9 @@ public class CreateCampaignRequest {
     @Size(max = 150)
     private String name;
 
+    @Size(max = 4000)
+    private String description;
+
     @NotNull
     @Future
     private Instant endsAt;

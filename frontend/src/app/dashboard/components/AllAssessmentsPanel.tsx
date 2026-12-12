@@ -1,5 +1,6 @@
 "use client";
 
+import AssessmentCampaignContext from "@/components/assessment/AssessmentCampaignContext";
 import { useTranslations, useFormatter, useLocale } from "next-intl";
 
 
@@ -125,6 +126,8 @@ export default function AllAssessmentsPanel({
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [domainFilter, setDomainFilter] = useState("all");
+  const [campaignFilter, setCampaignFilter] = useState("all");
+  const campaigns = useMemo(() => Array.from(new Map(assessments.filter(item => item.assessment.campaignId).map(item => [String(item.assessment.campaignId), item.assessment.campaignName || ""])).entries()).sort((a, b) => a[1].localeCompare(b[1], locale)), [assessments, locale]);
   const [sortKey, setSortKey] = useState<SortKey>("updated");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
 
@@ -142,6 +145,7 @@ export default function AllAssessmentsPanel({
         normalizedQuery.length === 0 ||
         [
           assessment.name,
+          assessment.assessment.campaignName || "",
           assessment.domain,
           t(assessment.status === "draft" ? "common.status.inProgress" : assessment.status === "changes-requested" ? "common.status.changesRequested" : assessment.status === "completed" ? "common.status.completed" : "common.status.pendingReview"),
           assessment.status === "completed" ? assessment.maturityLevel : "",
@@ -154,7 +158,7 @@ export default function AllAssessmentsPanel({
       const matchesDomain =
         domainFilter === "all" || assessment.domainKey === domainFilter;
 
-      return matchesSearch && matchesStatus && matchesDomain;
+      return matchesSearch && matchesStatus && matchesDomain && (campaignFilter === "all" || (campaignFilter === "independent" ? !assessment.assessment.campaignId : String(assessment.assessment.campaignId) === campaignFilter));
     });
 
     return [...filtered].sort((a, b) => {
@@ -184,6 +188,7 @@ export default function AllAssessmentsPanel({
   }, [
     assessments,
     domainFilter,
+    campaignFilter,
     searchQuery,
     sortDirection,
     sortKey,
@@ -194,7 +199,7 @@ export default function AllAssessmentsPanel({
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
     statusFilter !== "all" ||
-    domainFilter !== "all";
+    domainFilter !== "all" || campaignFilter !== "all";
 
   const handleSort = (nextSortKey: SortKey) => {
     if (nextSortKey === sortKey) {
@@ -209,6 +214,7 @@ export default function AllAssessmentsPanel({
     setSearchQuery("");
     setStatusFilter("all");
     setDomainFilter("all");
+    setCampaignFilter("all");
   };
 
   return (
@@ -255,7 +261,8 @@ export default function AllAssessmentsPanel({
               )}
             </label>
 
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-col flex-wrap gap-3 sm:flex-row">
+              {campaigns.length > 0 && <label><span className="sr-only">{t("participation.filterCampaigns")}</span><select value={campaignFilter} onChange={event => setCampaignFilter(event.target.value)} className="h-10 w-full min-w-40 max-w-full rounded-lg border border-slate-200 bg-white px-3 pr-8 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-100 sm:w-auto"><option value="all">{t("participation.allCampaigns")}</option><option value="independent">{t("participation.independent")}</option>{campaigns.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>}
               <label className="relative">
                 <span className="sr-only">{t("dashboard.filterStatus")}</span>
                 <SlidersHorizontal
@@ -395,7 +402,7 @@ export default function AllAssessmentsPanel({
                             <span className="block truncate text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
                               {assessment.name}
                             </span>
-                            <span className="mt-1 block text-xs text-slate-500">{assessment.assessment.assessedOrganizationName}{assessment.assessment.campaignName ? ` · ${assessment.assessment.campaignName}` : ""} · {assessment.assessment.permissions?.canManage ? t("dashboard.manageSubmit") : assessment.assessment.permissions?.canEditResponses ? t("common.actions.edit") : t("dashboard.read")}</span>
+                            <span className="mt-1 block text-xs text-slate-500">{assessment.assessment.assessedOrganizationName} · {assessment.assessment.permissions?.canManage ? t("dashboard.manageSubmit") : assessment.assessment.permissions?.canEditResponses ? t("common.actions.edit") : t("dashboard.read")}</span>
                             {assessment.assessment.profiling && <span className="mt-1 block text-xs text-indigo-700">{assessment.assessment.profiling.complete ? t("dashboard.profile", { name: assessment.assessment.profiling.profileName || t("dashboard.noProfile") }) : t("dashboard.profilingIncomplete")}</span>}
                             {assessment.version != null && (
                               <span className="mt-0.5 block text-xs text-slate-500">
@@ -404,6 +411,7 @@ export default function AllAssessmentsPanel({
                             )}
                           </span>
                         </button>
+                        <AssessmentCampaignContext assessment={assessment.assessment} />
                       </td>
                       <td className="px-5 py-4 text-sm text-slate-600">
                         {assessment.domain}

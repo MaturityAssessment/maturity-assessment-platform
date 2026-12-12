@@ -1,5 +1,6 @@
 "use client";
 
+import AssessmentCampaignContext from "@/components/assessment/AssessmentCampaignContext";
 import { useEffect, useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
@@ -64,7 +65,7 @@ export default function AssessmentOverviewTab({
   progress?: OverviewProgress | null;
   target?: { profiling?: AssessmentProfiling | null; campaignOwned: boolean; onEdit?: () => void } | null;
   activity?: { assessmentId: number; campaignId?: string; model: MaturityModel; refreshKey: string } | null;
-  about: { rows: [string, string][]; context?: string; onEdit?: () => void };
+  about: { rows: [string, string][]; context?: string; onEdit?: () => void; campaign?: AssessmentResponse };
 }) {
   const ta = useTranslations("assessment");
   const changes = stage === "changes";
@@ -412,7 +413,7 @@ function TeamActivityCard({ assessmentId, campaignId, model }: { assessmentId: n
   );
 }
 
-function AboutCard({ rows, context, onEdit }: { rows: [string, string][]; context?: string; onEdit?: () => void }) {
+function AboutCard({ rows, context, onEdit, campaign }: { rows: [string, string][]; context?: string; onEdit?: () => void; campaign?: AssessmentResponse }) {
   const ta = useTranslations("assessment");
   return (
     <section aria-labelledby="assessment-about" className={cn(card, "px-4 pb-1.5 pt-3.5")}>
@@ -420,8 +421,9 @@ function AboutCard({ rows, context, onEdit }: { rows: [string, string][]; contex
         <h2 id="assessment-about" className="text-sm font-bold text-slate-950">{ta("about")}</h2>
         {onEdit && <button type="button" onClick={onEdit} className={textAction}>{ta("edit")}</button>}
       </div>
+      {campaign?.campaignId && <AssessmentCampaignContext assessment={campaign} />}
       <dl className="mt-2">
-        {rows.map(([label, value]) => (
+        {rows.filter(([label]) => !campaign?.campaignId || (label !== ta("campaign") && label !== ta("closes"))).map(([label, value]) => (
           <div key={label} className="flex justify-between gap-3 border-t border-slate-100 py-2 text-[13px]">
             <dt className="shrink-0 text-slate-500">{label}</dt>
             <dd className="min-w-0 text-right font-medium text-slate-950">{value}</dd>

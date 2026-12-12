@@ -4,13 +4,14 @@ import type { Messages, useFormatter } from "next-intl";
 
 export type OrganizationMessage = { key: keyof Messages["organization"]; values?: Record<string, string | number> };
 
-export type OrganizationTab = "overview" | "history" | "people" | "details";
+export type OrganizationTab = "overview" | "history" | "campaigns" | "people" | "details";
 export type Tone = "amber" | "green" | "slate" | "blue" | "red";
 export type PeopleFilter = "all" | "waiting" | "invited" | "administrators" | "no-access";
 
 export const ORGANIZATION_TABS: { id: OrganizationTab; href: string; adminOnly: boolean }[] = [
   { id: "overview", href: "/organization", adminOnly: false },
   { id: "history", href: "/organization/history", adminOnly: false },
+  { id: "campaigns", href: "/organization/campaigns", adminOnly: false },
   { id: "people", href: "/organization/people", adminOnly: true },
   { id: "details", href: "/organization/details", adminOnly: true },
 ];

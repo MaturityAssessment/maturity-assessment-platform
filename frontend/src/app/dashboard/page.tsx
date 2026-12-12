@@ -153,7 +153,7 @@ export default function Dashboard() {
               <div className="min-w-0 flex-1">
                 {views.length === 0 ? (
                   <HomeNoWork
-                    latest={latest ? { name: getAssessmentName(latest, modelDetails, t), evaluatedAt: latest.updatedAt ?? latest.createdAt, href: workHref(latest, "results") } : null}
+                    latest={latest ? { name: getAssessmentName(latest, modelDetails, t), evaluatedAt: latest.updatedAt ?? latest.createdAt, href: workHref(latest, "results"), assessment: latest } : null}
                     onNewAssessment={openNewAssessment}
                   />
                 ) : views.length === 1 ? (

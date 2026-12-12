@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,6 +19,7 @@ export default function OrganizationShell({ tab, subtitle, actions, waitingCount
   const format = useFormatter();
   const { user, isAuthenticated } = useAuth();
   const router = useRouter();
+  const sections = useRef<HTMLElement>(null);
   const administrator = user?.organizationAdministrator === true;
   const current = ORGANIZATION_TABS.find(item => item.id === tab);
   const blocked = Boolean(user && current?.adminOnly && !administrator);
@@ -27,6 +28,9 @@ export default function OrganizationShell({ tab, subtitle, actions, waitingCount
     if (isAuthenticated === false) router.replace(`/login?returnTo=${encodeURIComponent(current?.href ?? "/organization")}`);
   }, [isAuthenticated, router, current?.href]);
   useEffect(() => { if (blocked) router.replace("/organization"); }, [blocked, router]);
+  useEffect(() => {
+    sections.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab]);
 
   const tabs = visibleTabs(administrator);
   return (
@@ -43,7 +47,7 @@ export default function OrganizationShell({ tab, subtitle, actions, waitingCount
             {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
           </header>
           {tabs.length > 1 && (
-            <nav aria-label={t("sections")} className="mt-7 flex gap-7 overflow-x-auto overflow-y-hidden border-b border-slate-200">
+            <nav ref={sections} aria-label={t("sections")} className="mt-7 flex gap-7 overflow-x-auto overflow-y-hidden border-b border-slate-200">
               {tabs.map(item => {
                 const active = item.id === tab;
                 return (

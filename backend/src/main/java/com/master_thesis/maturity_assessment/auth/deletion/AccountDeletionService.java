@@ -50,7 +50,7 @@ public class AccountDeletionService {
         // Literal substring search; no wildcard interpretation. Limited directory is already platform-admin visible.
         return db.query("""
             SELECT u.id,u.name,u.email,o.name FROM users u JOIN organizations o ON o.id=u.organization_id
-            WHERE u.approval_status='APPROVED' AND u.organization_access='ACTIVE' AND NOT u.password_change_required
+            WHERE u.role IN ('CURATOR','ADMIN') AND u.approval_status='APPROVED' AND u.organization_access='ACTIVE' AND NOT u.password_change_required
               AND NOT u.profile_completion_required AND o.closed_at IS NULL
               AND (u.temporary_password_expires_at IS NULL OR u.temporary_password_expires_at>now())
               AND u.id NOT IN (%s) AND strpos(lower(coalesce(u.name,'')||' '||u.email||' '||o.name),?)>0

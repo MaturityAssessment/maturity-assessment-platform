@@ -59,6 +59,8 @@ class OrganizationCampaignIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired com.master_thesis.maturity_assessment.campaigns.repository.CampaignRepository campaigns;
     @Autowired com.master_thesis.maturity_assessment.campaigns.repository.CampaignParticipantRepository participants;
+    @Autowired com.master_thesis.maturity_assessment.campaigns.services.OrganizationCampaignService organizationCampaigns;
+    @Autowired com.master_thesis.maturity_assessment.campaigns.services.CampaignPublicationService publications;
     User admin, first, second, reader, external, externalAdmin;
     Long modelId, moduleId, otherModuleId, p1, p2, p3, q1, q2, q3;
 
@@ -79,6 +81,7 @@ class OrganizationCampaignIntegrationTest {
         admin = user(host, true, "Host administrator"); first = user(host, false, "First contributor");
         second = user(host, false, "Second contributor"); reader = user(host, false, "Reader");
         external = user(guest, false, "Guest contributor"); externalAdmin = user(guest, true, "Guest administrator");
+        externalAdmin.setRole(UserRole.CURATOR); externalAdmin = users.saveAndFlush(externalAdmin);
         new TransactionTemplate(transactions).executeWithoutResult(status -> {
             MaturityModel model = new MaturityModel(); model.setName("Shared test"); model.setIsActive(true); model.setAutoEvaluated(false);
             MaturityLevel level = new MaturityLevel(); level.setNumber(1); level.setLevelNumber(1); level.setName("Initial"); level.setMaturityModel(model); model.setLevels(List.of(level));
@@ -249,6 +252,7 @@ class OrganizationCampaignIntegrationTest {
         jdbc.update("UPDATE assessments SET status='DRAFT' WHERE id=?",excluded);var preview=lifecycle.preview(c.getId(),externalAdmin,true);assertEquals(excluded,preview.targets().getFirst().assessmentId());var request=new com.master_thesis.maturity_assessment.campaigns.services.CampaignLifecycleService.Cleanup(preview.previewId(),preview.impactDigest(),UUID.randomUUID());var outcome=lifecycle.cleanup(c.getId(),externalAdmin,request);assertEquals(1,outcome.assessmentCount());assertEquals(outcome,lifecycle.cleanup(c.getId(),externalAdmin,request));assertFalse(assessments.existsById(excluded));assertTrue(assessments.existsById(included));assertEquals(before,json.valueToTree(campaignService.getCampaignResults(c.getId(),externalAdmin)));assertNotNull(jdbc.queryForObject("SELECT cleaned_at FROM campaign_participants WHERE id=?",java.sql.Timestamp.class,gp));
     }
     @Test void finalManagerDeletionPreservesFrozenSummaryAndSuccessorAccess() {
+        first.setRole(UserRole.CURATOR); first=users.saveAndFlush(first);
         var c=newCampaign(externalAdmin,admin.getOrganization().getId());long id=decisions.decide(c.getParticipants().getFirst().getId(),admin,true,1).getAssessmentId();completed(id,0.9);var review=lifecycle.preview(c.getId(),externalAdmin,false);lifecycle.finalizeCampaign(c.getId(),externalAdmin,new com.master_thesis.maturity_assessment.campaigns.services.CampaignLifecycleService.Finalize(review.revision(),review.impactDigest(),Map.of(),UUID.randomUUID()));
         var original=campaignService.getCampaignResults(c.getId(),externalAdmin);jdbc.update("UPDATE users SET role='ADMIN' WHERE id=?",admin.getId());var preview=deletion.preview(externalAdmin.getId(),admin.getId());var request=new com.master_thesis.maturity_assessment.auth.deletion.AccountDeletionContracts.Delete(preview.previewId(),preview.impactDigest(),true,List.of(new com.master_thesis.maturity_assessment.auth.deletion.AccountDeletionContracts.Replacement(c.getId(),first.getId())),UUID.randomUUID());deletion.delete(externalAdmin.getId(),admin.getId(),request);assertEquals(original,campaignService.getCampaignResults(c.getId(),first));
     }
@@ -312,4 +316,29 @@ class OrganizationCampaignIntegrationTest {
         reinvite(c.getId(),admin.getOrganization().getId());assertEquals(id,decisions.decide(p,admin,true,2).getAssessmentId());assertNull(assessmentService.getAssessmentById(id,admin).getTargetProfile());
     }
     List<Object> race(Callable<?> a,Callable<?> b)throws Exception {var pool=Executors.newFixedThreadPool(2);var go=new CountDownLatch(1);try{var x=pool.submit(()->{go.await();try{return a.call();}catch(Throwable e){return e;}});var y=pool.submit(()->{go.await();try{return b.call();}catch(Throwable e){return e;}});go.countDown();return List.of(x.get(15,TimeUnit.SECONDS),y.get(15,TimeUnit.SECONDS));}finally{pool.shutdownNow();}}
+    @Test void membersDiscoverSeveralCampaignsAndOnlyExplicitlyPublishedAggregatesArePublic() throws Exception {
+        var firstCampaign=newCampaign(externalAdmin,admin.getOrganization().getId());
+        var secondCampaign=newCampaign(externalAdmin,admin.getOrganization().getId());
+        long firstAssignment=firstCampaign.getParticipants().getFirst().getId();
+        long secondAssignment=secondCampaign.getParticipants().getFirst().getId();
+        long assessment=decisions.decide(firstAssignment,admin,true,1).getAssessmentId();
+        decisions.decide(secondAssignment,admin,true,1);
+        assertEquals(2,organizationCampaigns.list(first).size());
+        assertTrue(organizationCampaigns.list(external).isEmpty());
+        assertEquals(assessment,organizationCampaigns.detail(firstCampaign.getId(),firstAssignment,first).assessmentId());
+        http.perform(get("/api/v1/organizations/me/campaigns/"+firstCampaign.getId()).param("assignmentId",String.valueOf(secondAssignment)).header("Authorization",bearer(first))).andExpect(status().isNotFound());
+        http.perform(get("/api/v1/campaigns").header("Authorization",bearer(first))).andExpect(status().isUnauthorized());
+        http.perform(get("/api/v1/public/campaign-reports/"+firstCampaign.getId())).andExpect(status().isNotFound());
+        completed(assessment,0.8);
+        var review=lifecycle.preview(firstCampaign.getId(),externalAdmin,false);
+        lifecycle.finalizeCampaign(firstCampaign.getId(),externalAdmin,new com.master_thesis.maturity_assessment.campaigns.services.CampaignLifecycleService.Finalize(review.revision(),review.impactDigest(),Map.of(),UUID.randomUUID()));
+        assertEquals("COMPLETED",organizationCampaigns.detail(firstCampaign.getId(),firstAssignment,first).status());
+        assertNull(organizationCampaigns.detail(firstCampaign.getId(),firstAssignment,first).reportPublishedAt());
+        var report=publications.publish(firstCampaign.getId(),externalAdmin,management(firstCampaign.getId()));
+        assertNotNull(report.publishedAt());
+        assertEquals(report,publications.publicReport(firstCampaign.getId()));
+        assertNotNull(organizationCampaigns.detail(firstCampaign.getId(),firstAssignment,first).reportPublishedAt());
+        http.perform(get("/api/v1/public/campaign-reports/"+firstCampaign.getId())).andExpect(status().isOk()).andExpect(jsonPath("$.overallAverage").value(0.8)).andExpect(jsonPath("$.participants").doesNotExist()).andExpect(jsonPath("$.assessmentId").doesNotExist());
+    }
+
 }

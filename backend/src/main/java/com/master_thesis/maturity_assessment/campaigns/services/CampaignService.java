@@ -172,6 +172,7 @@ public class CampaignService {
         assignmentService.validateTargets(request.getMode(), request.getParticipantEmails(), request.getOrganizationIds());
         access.lockCampaignOrganizations(-1L,creator,request.getOrganizationIds()==null?List.of():request.getOrganizationIds());
         creator = access.lockActor(creator);
+        CampaignPolicy.requireCurator(creator);
 
         MaturityModel model = maturityModelRepository.findById(request.getMaturityModelId())
                 .orElseThrow(() -> new ResourceNotFoundException("Maturity model not found"));
@@ -186,6 +187,7 @@ public class CampaignService {
         campaign.setTargetProfile(profiles.resolve(model, request.getProfile()));
         campaign.setMode(CampaignMode.SHARED_ORGANIZATION);
         campaign.setName(request.getName().trim());
+        campaign.setDescription(request.getDescription() == null ? null : request.getDescription().trim());
         campaign.setEndsAt(request.getEndsAt());
         campaign.setMaturityModel(model);
         campaign.setCreatedBy(creator);
@@ -375,6 +377,7 @@ public class CampaignService {
         response.setId(campaign.getId());
         response.setMode(campaign.getMode());
         response.setName(campaign.getName());
+        response.setDescription(campaign.getDescription());
         response.setEndsAt(campaign.getEndsAt());
         response.setMaturityModelId(campaign.getMaturityModel().getId());
         response.setMaturityModelName(campaign.getMaturityModel().getName());
@@ -594,7 +597,7 @@ public class CampaignService {
     }
 
     private void requirePersistedUser(User user) {
-        OrganizationAuthorization.requireDataAccess(user);
+        CampaignPolicy.requireCurator(user);
         if (user == null || user.getId() == null) {
             throw new IllegalOperationException("USER_REQUIRED", "Authenticated user is required.");
         }

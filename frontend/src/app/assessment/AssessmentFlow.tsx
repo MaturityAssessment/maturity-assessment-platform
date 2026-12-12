@@ -1,4 +1,5 @@
 "use client";
+import AssessmentCampaignContext from "@/components/assessment/AssessmentCampaignContext";
 import { canEditModule } from "./sharedAssessments";
 import { formatAssessmentTimestamp } from "@/app/assessment/assessmentDates";
 import { useFormatter } from "next-intl";
@@ -1226,7 +1227,7 @@ export default function AssessmentFlow() {
   };
   const campaignDeadlinePassed = Boolean(loadedAssessment?.campaignEndsAt && loadedAssessment.status === "DRAFT" && Date.parse(loadedAssessment.campaignEndsAt) <= Date.now());
   const campaignNotice = loadedAssessment?.campaignEndsAt ? <div role="status" className="border-b border-slate-200 bg-slate-50 px-5 py-2 text-sm text-slate-700">
-      {loadedAssessment.campaignName} · {ta("deadline", { date: formatAssessmentTimestamp(format, loadedAssessment.campaignEndsAt) })}
+      <AssessmentCampaignContext assessment={loadedAssessment} />
       {loadedAssessment.status === "DRAFT" && Date.parse(loadedAssessment.campaignEndsAt) <= Date.now() && ta("deadlineReadOnly")}
       {loadedAssessment.status === "CHANGES_REQUESTED" && ta("deadlineCorrections")}
     </div> : null;

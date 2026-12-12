@@ -146,7 +146,7 @@ One modal contains model, deadline, mode, recipients, profile configuration, and
 
 **Browser validation, 1 December 2026:** with a long recipient list the modal grows past the viewport and its submit button can no longer be reached. Replaced by a full-page form with a Summary card that follows the scroll and holds the submit action (below the form on phones).
 
-Source: [campaign creation](../frontend/src/app/campaigns/CreateCampaignModal.tsx).
+Source: [campaign creation](../frontend/src/app/curator/campaigns/CreateCampaignModal.tsx).
 
 ### 11 Target profiles
 
@@ -154,7 +154,7 @@ Source: [campaign creation](../frontend/src/app/campaigns/CreateCampaignModal.ts
 
 Existing/custom/no-profile choices can expand into many dimension and module thresholds. Make profile selection, configuration, inheritance, and locking easier to understand. Distinguish profiling questions from target profiles.
 
-Sources: [campaign profile editor](../frontend/src/app/campaigns/CampaignProfileEditor.tsx), [assessment profiling](../frontend/src/app/assessment/AssessmentProfilingDialog.tsx).
+Sources: [campaign profile editor](../frontend/src/app/curator/campaigns/CampaignProfileEditor.tsx), [assessment profiling](../frontend/src/app/assessment/AssessmentProfilingDialog.tsx).
 
 ### 12 Assignment inbox
 
@@ -170,7 +170,7 @@ Sources: [campaign assignments](../frontend/src/app/dashboard/components/Campaig
 
 Deadline extension, new requests, and profile editing sit in one disclosure. Group these tasks by purpose and explain when an action is unavailable.
 
-Source: [campaign management](../frontend/src/app/campaigns/[id]/CampaignManagement.tsx).
+Source: [campaign management](../frontend/src/app/curator/campaigns/[id]/CampaignManagement.tsx).
 
 ### 14 Participant tracking
 
@@ -178,7 +178,7 @@ Source: [campaign management](../frontend/src/app/campaigns/[id]/CampaignManagem
 
 Invitation and assessment states appear as raw text; there is no search/filter control in the participant component. Add a readable status system and decide how large recipient lists should be navigated.
 
-Source: [campaign participants](../frontend/src/app/campaigns/[id]/CampaignParticipantsTab.tsx).
+Source: [campaign participants](../frontend/src/app/curator/campaigns/[id]/CampaignParticipantsTab.tsx).
 
 ### 15 Deadline states
 
@@ -186,7 +186,7 @@ Source: [campaign participants](../frontend/src/app/campaigns/[id]/CampaignParti
 
 Draft expiry blocks editing, while returned work remains correctable. Both are explained in text banners. Define distinct visual states for active, expired/read-only, and corrections allowed.
 
-Sources: [assessment flow](../frontend/src/app/assessment/AssessmentFlow.tsx), [campaign management](../frontend/src/app/campaigns/[id]/CampaignManagement.tsx).
+Sources: [assessment flow](../frontend/src/app/assessment/AssessmentFlow.tsx), [campaign management](../frontend/src/app/curator/campaigns/[id]/CampaignManagement.tsx).
 
 ### 16 Reporting and exports
 
@@ -194,7 +194,7 @@ Sources: [assessment flow](../frontend/src/app/assessment/AssessmentFlow.tsx), [
 
 Reports expose several populations: requested, submitted, completed, included, withheld, and unavailable. Clarify metric definitions and denominators; make missing scores visually distinct from zero. Explain export scope.
 
-Sources: [campaign overview](../frontend/src/app/campaigns/[id]/CampaignOverviewTab.tsx), [campaign results](../frontend/src/app/campaigns/[id]/CampaignResultsTab.tsx), [export client](../frontend/src/app/campaigns/[id]/campaignResultsExportClient.ts).
+Sources: [campaign overview](../frontend/src/app/curator/campaigns/[id]/CampaignOverviewTab.tsx), [campaign results](../frontend/src/app/curator/campaigns/[id]/CampaignResultsTab.tsx), [export client](../frontend/src/app/curator/campaigns/[id]/campaignResultsExportClient.ts).
 
 ### 17 Rejected recipients
 
@@ -202,7 +202,7 @@ Sources: [campaign overview](../frontend/src/app/campaigns/[id]/CampaignOverview
 
 Rejected accounts remain in assignment history with concealed identity and disabled invitation actions. Provide a consistent unavailable-recipient treatment and explain why historical totals retain them.
 
-Sources: [campaign participants](../frontend/src/app/campaigns/[id]/CampaignParticipantsTab.tsx), [user administration](../frontend/src/app/admin/users/page.tsx).
+Sources: [campaign participants](../frontend/src/app/curator/campaigns/[id]/CampaignParticipantsTab.tsx), [user administration](../frontend/src/app/admin/users/page.tsx).
 
 ## Platform-wide review
 
@@ -230,7 +230,7 @@ Sources: [sidebar](../frontend/src/components/navigation/SideNavbar.tsx), [asses
 
 Replace exposed values such as `REQUESTED` and `CHANGES_REQUESTED` with consistent user-facing labels. Keep account approval, organization access, invitations, and assessment lifecycle visually distinct.
 
-Sources: [Organization page](../frontend/src/app/organization/page.tsx), [campaign participants](../frontend/src/app/campaigns/[id]/CampaignParticipantsTab.tsx), [campaign assignments](../frontend/src/app/dashboard/components/CampaignAssignments.tsx).
+Sources: [Organization page](../frontend/src/app/organization/page.tsx), [campaign participants](../frontend/src/app/curator/campaigns/[id]/CampaignParticipantsTab.tsx), [campaign assignments](../frontend/src/app/dashboard/components/CampaignAssignments.tsx).
 
 ### 21 Loading, empty, error, and success states
 

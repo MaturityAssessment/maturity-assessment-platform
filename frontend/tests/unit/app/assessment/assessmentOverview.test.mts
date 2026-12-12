@@ -60,6 +60,7 @@ function activityHarness(campaignId?: string) {
   const scopedRequire = (id: string) => {
     if (id === "react") return react;
     if (id === "next-intl") return { useTranslations: () => ta, useFormatter: () => createFormatter({ locale: "en", timeZone: "UTC" }) };
+    if (id === "@/components/assessment/AssessmentCampaignContext") return () => null;
     if (id === "@/api/axios") return api;
     if (id === "@/lib/utils") return { cn };
     if (id === "./assessmentLogs") return { summarizeTeamActivity };

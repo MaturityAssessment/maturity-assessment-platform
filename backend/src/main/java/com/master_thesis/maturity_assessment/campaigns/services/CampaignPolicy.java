@@ -9,6 +9,13 @@ import org.springframework.web.server.ResponseStatusException;
 /** Deadline policy applies to operations on persisted lifecycle state, never reading. */
 public final class CampaignPolicy {
     private CampaignPolicy() {}
+    public static void requireCurator(com.master_thesis.maturity_assessment.auth.models.User actor) {
+        com.master_thesis.maturity_assessment.organizations.OrganizationAuthorization.requireDataAccess(actor);
+        if (!com.master_thesis.maturity_assessment.auth.utils.RoleUtils.hasRequiredRole(actor.getRole(),
+                com.master_thesis.maturity_assessment.auth.models.UserRole.CURATOR))
+            throw new com.master_thesis.maturity_assessment.config.CodedResponseStatusException(HttpStatus.FORBIDDEN,
+                "INSUFFICIENT_PERMISSIONS", "Campaign management requires a curator.");
+    }
     public static boolean expired(Campaign campaign) {
         return campaign != null && (campaign.getEndsAt() == null || !campaign.getEndsAt().isAfter(Instant.now()));
     }

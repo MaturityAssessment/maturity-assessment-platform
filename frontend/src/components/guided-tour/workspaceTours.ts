@@ -7,7 +7,7 @@ export const WORKSPACE_TOURS = {
   organizationPeople: { key: "organization-people", path: "/organization/people" },
   organizationHistory: { key: "organization-history", path: "/organization/history" },
   organizationDetails: { key: "organization-details", path: "/organization/details" },
-  campaigns: { key: "campaigns", path: "/campaigns" },
+  campaigns: { key: "campaigns", path: "/curator/campaigns" },
   models: { key: "model-library", path: "/maturity-models" },
   domains: { key: "domains", path: "/domains" },
 } as const;

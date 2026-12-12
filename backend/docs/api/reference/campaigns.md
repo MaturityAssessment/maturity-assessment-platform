@@ -2,7 +2,7 @@
 
 [API index](../README.md#endpoint-index) · [Workflow](../workflows/campaigns.md) · [Operations](../../operations/organization-campaigns.md)
 
-All routes use `/api/v1`, bearer authentication and `Cache-Control: no-store`. Accounts need platform approval, active access in their fixed organization and completed setup. Any eligible account can create a campaign. The current campaign manager alone manages it; platform/organization administration supplies no bypass. Plan 04's reviewed deletion can transfer management, preserving original creator attribution, including for finalized campaigns and archives. Inaccessible management IDs return `404`.
+All routes use `/api/v1`. Private routes require bearer authentication and use `Cache-Control: no-store`. The published report route below is public. Accounts need platform approval, active access in their fixed organization and completed setup. Campaign creation and management require `CURATOR` or `ADMIN`, plus the existing resource manager authority. The current campaign manager alone manages it; platform/organization administration supplies no bypass. Plan 04's reviewed deletion can transfer management, preserving original creator attribution, including for finalized campaigns and archives. Inaccessible management IDs return `404`.
 
 ## Creation, discovery and settings
 
@@ -72,3 +72,18 @@ Finalization/cleanup use client UUID operation keys. Committed retries return th
 ## Legacy archives
 
 V72 captures individual campaigns before converting their assessments to the unified engine. Each historical participant/assessment remains separate, including multiple entries attributed to one assessed organization. Unstarted entries use only immutable bound-account organization attribution; unknown emails remain unresolved. Later registrations never claim them. Public snapshots contain organization labels/historical-entry IDs and no invitation emails. Archive writes return `409 LEGACY_CAMPAIGN_READ_ONLY`; exact granted content reads remain subject to current access and removal/closure precedence. Manager succession preserves archive access and original creator snapshots.
+
+
+## Organization participation and public reports (V74)
+
+`GET /organizations/me/campaigns` lists the signed-in organization's participation, including accepted, finalized, removed, declined and organization-attributed legacy entries. Pending invitations are visible to organization administrators. `GET /organizations/me/campaigns/{campaignId}?assignmentId={id}` reads one exact entry; foreign organization/assignment IDs return `404`. Legacy entries preserve separate assignment identities. Responses contain campaign purpose, organizer snapshots, pinned model/profile, deadline, participation state, own assessment status/permissions, and publication timestamp. Detail responses include branching-aware answered/total question counts. No roster or other organization results are returned.
+
+Campaign status is `OPEN`, `REVIEW` (deadline passed), `COMPLETED` (finalized) or `ARCHIVED`. Assessment status and participation state remain independent. Existing administrator-only accept/decline and assessment content/assignment authority remain unchanged.
+
+Managers use `GET /campaigns/{id}/publication-preview` to review an explicit allowlist projection of the finalized or legacy aggregate report. `POST /campaigns/{id}/publication` accepts `{revision}` and publishes that reviewed projection; publishing is idempotent and never follows automatically from finalization. It serializes on the campaign lock, enforces current curator and resource-manager authority, and checks the management revision. Unfinalized campaigns return `409 CAMPAIGN_REPORT_NOT_FINAL`.
+
+`GET /public/campaign-reports/{id}` requires no account. Unpublished IDs return `404`. The stored report contains campaign/model metadata, publication time, aggregate counts/average, maturity distribution and dimension aggregates. It excludes organization/participant identities, individual scores, assessment IDs, responses, files and audit data. Publication storage is separate from the immutable finalized summary and survives manager account changes.
+
+Creation optionally accepts `description` (up to 4,000 characters), displayed to participants and included in the reviewed public report.
+
+Frontend participation lives at `/organization/campaigns` and `/organization/campaigns/{id}?assignmentId={id}` under the Organization tabs. Management lives at `/curator/campaigns`; old `/campaigns` bookmarks redirect according to the person's role. Public report links use `/reports/campaigns/{id}` and bypass account setup prompts.

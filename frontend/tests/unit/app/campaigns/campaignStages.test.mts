@@ -10,7 +10,7 @@ import {
   participantStage,
   sortByStage,
   stageLabel,
-} from "../../../../src/app/campaigns/campaignStages.ts";
+} from "../../../../src/app/curator/campaigns/campaignStages.ts";
 
 const t = createTranslator({ locale: "en", messages: JSON.parse(readFileSync(new URL("../../../../messages/en.json", import.meta.url), "utf8")), namespace: "campaigns" });
 

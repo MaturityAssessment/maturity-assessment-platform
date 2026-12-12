@@ -77,6 +77,7 @@ class AccountDeletionIntegrationTest {
         admin = user(host, true, "Host administrator"); first = user(host, false, "First contributor");
         second = user(host, false, "Second contributor"); reader = user(host, false, "Reader");
         external = user(guest, false, "Guest contributor"); externalAdmin = user(guest, true, "Guest administrator");
+        external.setRole(UserRole.CURATOR); external=users.saveAndFlush(external);
         new TransactionTemplate(transactions).executeWithoutResult(status -> {
             MaturityModel model = new MaturityModel(); model.setName("Shared test"); model.setIsActive(true); model.setAutoEvaluated(false);
             MaturityLevel level = new MaturityLevel(); level.setNumber(1); level.setLevelNumber(1); level.setName("Initial"); level.setMaturityModel(model); model.setLevels(List.of(level));

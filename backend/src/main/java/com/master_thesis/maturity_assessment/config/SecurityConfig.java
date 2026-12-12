@@ -64,6 +64,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll() // DEBUG
                         .requestMatchers("/error", "/error/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/public/campaign-reports/*").permitAll()
+                        .requestMatchers("/api/v1/campaigns", "/api/v1/campaigns/**").hasAnyRole("CURATOR", "ADMIN")
                         .requestMatchers("/api/v1/campaign-response", "/api/v1/campaign-response/**")
                         .authenticated()
                         // Admin endpoints require ADMIN role

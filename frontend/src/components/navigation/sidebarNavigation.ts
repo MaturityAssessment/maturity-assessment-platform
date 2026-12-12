@@ -80,7 +80,6 @@ export function navigationPortals(user: NavigationUser, t: NavigationTranslator)
         { href: "/dashboard", label: t("home"), icon: Home },
         { href: "/assessments", label: t("myAssessments"), icon: ClipboardList },
         { href: "/organization", label: t("organization"), icon: Building2 },
-        { href: "/campaigns", label: t("campaigns"), icon: Send },
         {
           href: "/maturity-models",
           label: t("modelLibrary"),
@@ -110,6 +109,7 @@ export function navigationPortals(user: NavigationUser, t: NavigationTranslator)
         },
         { href: "/curator/maturity-models", label: t("models"), icon: Layers },
         { href: "/curator/domains", label: t("domains"), icon: Tag },
+        { href: "/curator/campaigns", label: t("campaigns"), icon: Send },
       ],
     });
   }

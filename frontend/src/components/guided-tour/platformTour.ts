@@ -9,7 +9,7 @@ export const PAGE_TOUR_PATHS = [
   "/organization/history",
   "/organization/details",
   "/organization",
-  "/campaigns",
+  "/curator/campaigns",
   "/maturity-models",
   "/domains",
 ] as const;

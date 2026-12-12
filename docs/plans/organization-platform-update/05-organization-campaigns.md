@@ -98,7 +98,7 @@ The archive flag must take effect before setting all assessment engine flags to 
 - [x] **CAM-06 Legacy archives.** Capture attribution/result fixtures, migrate without merging, implement read-only APIs and UI.
 - [x] **CAM-07 Pages and regression evidence.** Implement the states below; supply E2/C1 migrations and rehearsal expectations to 07.
 
-Existing sources: [CampaignService](../../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignService.java), [CampaignAssignmentService](../../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignAssignmentService.java), [CampaignPolicy](../../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignPolicy.java), campaign participant/repository/DTOs, dimension repository, campaign response controller/service, `campaignForm.ts`, `campaignStages.ts` and [campaign detail tabs](../../../frontend/src/app/campaigns/[id]/page.tsx).
+Existing sources: [CampaignService](../../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignService.java), [CampaignAssignmentService](../../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignAssignmentService.java), [CampaignPolicy](../../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignPolicy.java), campaign participant/repository/DTOs, dimension repository, campaign response controller/service, `campaignForm.ts`, `campaignStages.ts` and [campaign detail tabs](../../../frontend/src/app/curator/campaigns/[id]/page.tsx).
 
 ## Frontend design and verification
 

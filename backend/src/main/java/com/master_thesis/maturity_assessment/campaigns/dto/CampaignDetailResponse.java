@@ -15,6 +15,7 @@ public class CampaignDetailResponse {
 
     private com.master_thesis.maturity_assessment.campaigns.models.CampaignMode mode;
     private String name;
+    private String description;
     private Instant endsAt;
     private Long maturityModelId;
     private String maturityModelName;

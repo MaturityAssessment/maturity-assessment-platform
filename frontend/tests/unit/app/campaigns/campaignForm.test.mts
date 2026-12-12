@@ -5,7 +5,7 @@ import {
   isCampaignExpired,
   parseParticipantEmails,
   toCampaignEndIso,
-} from "../../../../src/app/campaigns/campaignForm.ts";
+} from "../../../../src/app/curator/campaigns/campaignForm.ts";
 
 test("parses, normalizes, and deduplicates participant emails", () => {
   const parsed = parseParticipantEmails(

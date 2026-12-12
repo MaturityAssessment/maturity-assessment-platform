@@ -102,6 +102,7 @@ class CampaignServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(service,"entities",mock(jakarta.persistence.EntityManager.class));
         creator = new User();
         creator.setId(7L);
+        creator.setRole(com.master_thesis.maturity_assessment.auth.models.UserRole.CURATOR);
         creator.setEmail("curator@example.com");
         var organization = new com.master_thesis.maturity_assessment.organizations.Organization(); organization.setId(1L);
         creator.setOrganization(organization); creator.setOrganizationAccess(com.master_thesis.maturity_assessment.organizations.OrganizationAccess.ACTIVE);

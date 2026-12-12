@@ -17,6 +17,7 @@ public class CampaignMutationGuard {
     private final EntityManager entities;
     public Campaign lock(Long id, User actor) { return lock(id,actor,List.of()); }
     public Campaign lock(Long id, User actor, Collection<Long> additionalOrganizations) {
+        CampaignPolicy.requireCurator(actor);
         // The canonical access helper acquires the identity barrier before sorted organization locks.
         java.util.SortedSet<Long> organizations=new TreeSet<>(additionalOrganizations);
         organizations.add(actor.getOrganization().getId());
@@ -27,7 +28,7 @@ public class CampaignMutationGuard {
         if(!c.getCreatedBy().getId().equals(actor.getId()))throw new ResourceNotFoundException("Campaign not found");
         entities.createNativeQuery("SELECT id FROM campaign_participants WHERE campaign_id=:id ORDER BY id FOR UPDATE").setParameter("id",id).getResultList();
         entities.createNativeQuery("SELECT id FROM assessments WHERE campaign_id=:id ORDER BY id FOR UPDATE").setParameter("id",id).getResultList();
-        access.lockActor(actor);
+        CampaignPolicy.requireCurator(access.lockActor(actor));
         return c;
     }
     public static void revision(Campaign c,Long revision) {

@@ -1,5 +1,6 @@
 "use client";
 
+import AssessmentCampaignContext from "@/components/assessment/AssessmentCampaignContext";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -140,6 +141,7 @@ function WorkCard({ view, loading }: { view: HomeWorkView; loading: boolean }) {
               <StageChip stage={stage} />
               {meta && <p className="min-w-0 truncate text-sm text-slate-500" title={meta}>{meta}</p>}
             </div>
+            <AssessmentCampaignContext assessment={assessment} />
           </div>
         </div>
         <div className="mt-5">{progress}</div>

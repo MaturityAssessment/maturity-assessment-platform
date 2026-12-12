@@ -17,7 +17,7 @@ test("the side menu uses the current menu page, with Home as the default", () =>
 });
 
 test("detail views use their section's tour and path lookalikes do not match", () => {
-  assert.equal(platformTourHref("/campaigns/42"), "/campaigns?tour=start");
+  assert.equal(platformTourHref("/curator/campaigns/42"), "/curator/campaigns?tour=start");
   assert.equal(platformTourHref("/maturity-models/3"), "/maturity-models?tour=start");
   assert.equal(platformTourHref("/organization/people"), "/organization/people?tour=start");
   assert.equal(platformTourHref("/organization/assessments/17"), "/organization?tour=start");

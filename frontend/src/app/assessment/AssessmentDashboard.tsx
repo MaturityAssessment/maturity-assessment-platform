@@ -337,6 +337,7 @@ export default function AssessmentDashboard({
             refreshKey: `${assessment.id}-${assessment.updatedAt ?? ""}`,
           }}
           about={{
+            campaign: assessment,
             rows: aboutRows(ta, format, assessment, model, referenceDate ?? assessment.referenceDate),
             context: assessment.context?.trim() || undefined,
             onEdit: manages && onDetailsSaved ? () => setDetailsOpen(true) : undefined,

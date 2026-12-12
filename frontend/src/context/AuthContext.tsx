@@ -51,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isSigningOut, setIsSigningOut] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
+  const publicReport = /^\/reports\/campaigns\/\d+$/.test(pathname);
 
   useEffect(() => { setIsSigningOut(false); }, [pathname]);
 
@@ -108,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    if (publicReport) return;
     const token = localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
     const refreshToken = localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
     if (token && refreshToken) {
@@ -116,9 +118,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsAuthenticated(false);
       setUser(null);
     }
-  }, [refreshUserData]);
+  }, [refreshUserData, publicReport]);
 
   useEffect(() => {
+    if (publicReport) return;
     const update = () => {
       if (localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY)) void refreshUserData().catch(() => undefined);
     };
@@ -128,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("organization-access-changed", update);
       window.removeEventListener("focus", update);
     };
-  }, [refreshUserData]);
+  }, [refreshUserData, publicReport]);
 
   const handleLogout = useCallback((redirectTo = "/") => {
     ++refreshSequence.current;
@@ -153,7 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTourRecommendationsEnabled,
       }}
     >
-      {isAuthenticated === null ? <div role="status" className="p-6">{common("loading")}</div> : user?.passwordChangeRequired ? (
+      {publicReport ? children : isAuthenticated === null ? <div role="status" className="p-6">{common("loading")}</div> : user?.passwordChangeRequired ? (
         <div className="relative flex min-h-screen items-center justify-center bg-slate-50 p-6">
           <div className="absolute right-4 top-4"><SettingsButton /></div>
           <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">

@@ -80,6 +80,9 @@ public class Campaign {
     @Column(nullable = false, length = 150)
     private String name;
 
+    @Column(length = 4000)
+    private String description;
+
     @Column(name = "ends_at", nullable = false)
     private Instant endsAt;
 

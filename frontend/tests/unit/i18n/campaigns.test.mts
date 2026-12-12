@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createTranslator } from "next-intl";
-import { buildCreateCampaignRequest } from "../../../src/app/campaigns/campaignForm.ts";
-import { stageLabel, targetName } from "../../../src/app/campaigns/campaignStages.ts";
-import { deadlinePhrase, formatDay, formatDateTime } from "../../../src/app/campaigns/[id]/campaignFormat.ts";
+import { buildCreateCampaignRequest } from "../../../src/app/curator/campaigns/campaignForm.ts";
+import { stageLabel, targetName } from "../../../src/app/curator/campaigns/campaignStages.ts";
+import { deadlinePhrase, formatDay, formatDateTime } from "../../../src/app/curator/campaigns/[id]/campaignFormat.ts";
 import { requestErrorKey } from "../../../src/i18n/requestError.ts";
 
 const messages = (locale: string) => JSON.parse(readFileSync(new URL(`../../../messages/${locale}.json`, import.meta.url), "utf8"));

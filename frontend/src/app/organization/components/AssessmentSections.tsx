@@ -1,4 +1,5 @@
 "use client";
+import AssessmentCampaignContext from "@/components/assessment/AssessmentCampaignContext";
 import { useTranslations, useFormatter } from "next-intl";
 import Link from "next/link";
 import type { AssessmentResponse, MaturityModelSummary } from "@/api/types";
@@ -64,6 +65,7 @@ export function TeamAssessments({ assessments, models, teams, administrator, onS
             <li key={assessment.id} className="flex flex-wrap items-center gap-4 border-t border-slate-100 px-5 py-4">
               <div className="min-w-0 flex-[1_1_220px]">
                 <p className="font-semibold text-slate-900">{getAssessmentName(assessment, models, t)}</p>
+                <AssessmentCampaignContext assessment={assessment} />
                 <p className="text-sm text-slate-600">{modelLabel(assessment, models, t("organization.modelFallback"))} · {t("dashboard.updatedAt", { date: formatRelativeDate(assessment.updatedAt || assessment.createdAt, t, format) })}</p>
                 {!waiting && !changes && <div className="mt-2"><People people={teams[assessment.id] ?? []} strict={assessment.moduleAssignmentsEnabled === true} /></div>}
                 {assessment.moduleAssignmentsEnabled && !administrator && !waiting && (assigned > 0 || (teams[assessment.id]?.length ?? 0) > 0) && (
@@ -107,6 +109,7 @@ export function LatestResults({ assessments, models }: { assessments: Assessment
             <li key={assessment.id} className="flex flex-wrap items-center gap-4 border-t border-slate-100 px-5 py-4">
               <div className="min-w-0 flex-[1_1_200px]">
                 <p className="font-semibold text-slate-900">{getAssessmentName(assessment, models, t)}</p>
+                <AssessmentCampaignContext assessment={assessment} />
                 <p className="text-sm text-slate-600">{modelLabel(assessment, models, t("organization.modelFallback"))} · {t("dashboard.completedAt", { date: formatRelativeDate(assessment.updatedAt || assessment.createdAt, t, format) })}</p>
               </div>
               <div className="flex w-full items-center gap-3 sm:w-52">

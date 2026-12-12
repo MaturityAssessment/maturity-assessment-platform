@@ -47,7 +47,7 @@ export default function SideNavbar() {
     ?? (withRail ? portal.name : t("platformName"));
   const router = useRouter();
   // Menu pages replay their own tour; detail views open their section's introduction.
-  const startTour = portal.id === "workspace" ? () => {
+  const startTour = (portal.id === "workspace" || pathname === "/curator/campaigns" || pathname.startsWith("/curator/campaigns/")) ? () => {
     const staysOnPage = pathname === platformTourPath(pathname);
     if (!staysOnPage && !window.dispatchEvent(new Event(PLATFORM_TOUR_BEFORE_NAVIGATE_EVENT, { cancelable: true }))) return;
     setMobileOpen(false);

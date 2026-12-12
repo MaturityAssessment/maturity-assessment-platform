@@ -562,6 +562,7 @@ export interface CampaignSummary {
 }
 
 export interface CampaignDetail {
+  description?: string | null;
   kind?: "ORGANIZATION" | "LEGACY_ARCHIVE";
   managementRevision?: number;
   finalizedAt?: string | null;
@@ -651,6 +652,7 @@ export interface CampaignResults {
 }
 
 export interface CreateCampaignRequest {
+  description?: string;
   profile?: { existingProfileId?: string; customProfile?: TargetProfile } | null;
   mode?: CampaignMode;
   organizationIds?: number[];

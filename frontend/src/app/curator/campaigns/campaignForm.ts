@@ -54,6 +54,7 @@ export function isCampaignExpired(endsAt: string, now = Date.now()): boolean {
 export const MAX_CAMPAIGN_TARGETS = 1_000;
 
 export interface CampaignDraft {
+  description?: string;
   name: string;
   maturityModelId: string;
   endsAt: string;
@@ -78,6 +79,7 @@ export function buildCreateCampaignRequest(draft: CampaignDraft, now = Date.now(
   return {
     request: {
       name, endsAt, maturityModelId, profile: draft.profile ?? null,
+      ...(draft.description?.trim() ? { description: draft.description.trim() } : {}),
       organizationIds: [...new Set(draft.organizationIds)],
     },
   };

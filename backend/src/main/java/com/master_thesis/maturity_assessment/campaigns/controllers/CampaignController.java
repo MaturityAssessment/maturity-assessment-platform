@@ -30,11 +30,22 @@ import java.util.List;
 @RequestMapping("/api/v1/campaigns")
 @RequiredArgsConstructor
 @CrossOrigin(origins = "*")
-@PreAuthorize("isAuthenticated()")
+@PreAuthorize("hasAnyRole('CURATOR', 'ADMIN')")
 public class CampaignController {
 
     private final CampaignService campaignService;
     private final com.master_thesis.maturity_assessment.campaigns.services.CampaignProfileService profiles;
+    private final com.master_thesis.maturity_assessment.campaigns.services.CampaignPublicationService publications;
+
+    @GetMapping("/{id}/publication-preview")
+    public com.master_thesis.maturity_assessment.campaigns.dto.PublicCampaignReport publicationPreview(@PathVariable Long id) {
+        return publications.preview(id, getCurrentUser());
+    }
+    public record Publish(Long revision) {}
+    @PostMapping("/{id}/publication")
+    public com.master_thesis.maturity_assessment.campaigns.dto.PublicCampaignReport publish(@PathVariable Long id, @RequestBody Publish request) {
+        return publications.publish(id, getCurrentUser(), request.revision());
+    }
 
     @GetMapping
     public ResponseEntity<List<CampaignSummaryResponse>> getMyCampaigns() {

@@ -5,10 +5,12 @@ import { useTranslations } from "next-intl";
 import { BarChart3, ClipboardList, Plus } from "lucide-react";
 import { homeCardClass, primaryButtonClass, secondaryButtonClass } from "./HomePrimitives";
 import { useShortDate } from "./HomeWorkCards";
+import type { AssessmentResponse } from "@/api/types";
+import AssessmentCampaignContext from "@/components/assessment/AssessmentCampaignContext";
 
 /** No ongoing work: start something new, or go back to the latest results once there are some. */
 export default function HomeNoWork({ latest, onNewAssessment }: {
-  latest: { name: string; evaluatedAt?: string; href: string } | null;
+  latest: { name: string; evaluatedAt?: string; href: string; assessment?: AssessmentResponse } | null;
   onNewAssessment: () => void;
 }) {
   const t = useTranslations("dashboard.home");
@@ -24,6 +26,7 @@ export default function HomeNoWork({ latest, onNewAssessment }: {
           ? t.rich("noWorkFinished", { name: latest.name, date: shortDate(latest.evaluatedAt), strong: chunks => <strong className="font-semibold text-slate-900">{chunks}</strong> })
           : t("noWorkFirst")}
       </p>
+      {latest?.assessment && <AssessmentCampaignContext assessment={latest.assessment} />}
       <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
         <button type="button" data-help-tour="dashboard-start-assessment" onClick={onNewAssessment} className={primaryButtonClass}>
           <Plus className="h-4 w-4" aria-hidden="true" />

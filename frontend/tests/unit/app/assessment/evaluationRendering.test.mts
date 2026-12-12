@@ -30,6 +30,7 @@ function load(path: string): any {
       (id === "./AssessmentResultsTab" && filename.endsWith("AssessmentDashboard.tsx"))) {
       return { __esModule: true, default: () => null };
     }
+    if (id === "@/components/assessment/AssessmentCampaignContext") return () => null;
     if (id === "@/components") return { AgentChatModal: () => null };
     if (id === "next/navigation") return {
       redirect: (url: string) => { throw new Error(`redirect:${url}`); },

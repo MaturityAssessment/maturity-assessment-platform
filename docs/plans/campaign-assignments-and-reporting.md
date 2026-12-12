@@ -148,7 +148,7 @@ Verification should cover both modes, concurrent organization acceptance, creato
 
 ## Current source references
 
-[Campaign workflow](../../backend/docs/api/workflows/campaigns.md), [campaign entity](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/models/Campaign.java), [participant entity](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/models/CampaignParticipant.java), [respondent service](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignRespondentService.java), [results contract](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/dto/CampaignResultsResponse.java), [campaign UI](../../frontend/src/app/campaigns/CampaignsPanel.tsx).
+[Campaign workflow](../../backend/docs/api/workflows/campaigns.md), [campaign entity](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/models/Campaign.java), [participant entity](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/models/CampaignParticipant.java), [respondent service](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignRespondentService.java), [results contract](../../backend/src/main/java/com/master_thesis/maturity_assessment/campaigns/dto/CampaignResultsResponse.java), [campaign UI](../../frontend/src/app/curator/campaigns/CampaignsPanel.tsx).
 
 
 ## Confirmed campaign profiles and optional profiling

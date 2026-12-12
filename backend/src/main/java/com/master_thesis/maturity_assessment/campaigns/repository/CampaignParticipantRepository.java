@@ -16,6 +16,13 @@ import java.util.Optional;
 
 @Repository
 public interface CampaignParticipantRepository extends JpaRepository<CampaignParticipant, Long> {
+    @EntityGraph(attributePaths = {"campaign", "campaign.maturityModel", "assessment"})
+    @Query("select p from CampaignParticipant p left join p.organization o where o.id = :organizationId or p.historicalOrganizationId = :organizationId order by p.createdAt desc, p.id desc")
+    List<CampaignParticipant> organizationParticipation(Long organizationId);
+
+    @EntityGraph(attributePaths = {"campaign", "campaign.maturityModel", "assessment"})
+    @Query("select p from CampaignParticipant p left join p.organization o where p.campaign.id = :campaignId and (o.id = :organizationId or p.historicalOrganizationId = :organizationId) order by p.id")
+    List<CampaignParticipant> organizationParticipationInCampaign(Long campaignId, Long organizationId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from CampaignParticipant p where p.id = :id")
     Optional<CampaignParticipant> lockById(Long id);

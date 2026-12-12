@@ -136,7 +136,7 @@ export default function CampaignSettingsTab({ campaign, model, onChanged }: {
           <div className="flex justify-end gap-3">
             <button type="button" className="inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100" disabled={busy === "delete"} onClick={() => setConfirmDelete(false)}>{common("actions.cancel")}</button>
             <button type="button" className="inline-flex min-h-10 items-center rounded-lg bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50" disabled={busy === "delete"}
-              onClick={() => void run("delete", async () => { await apiClient.delete(`/api/v1/campaigns/${campaign.id}`, { params: { revision: campaign.managementRevision } }); setConfirmDelete(false); router.push("/campaigns"); })}>
+              onClick={() => void run("delete", async () => { await apiClient.delete(`/api/v1/campaigns/${campaign.id}`, { params: { revision: campaign.managementRevision } }); setConfirmDelete(false); router.push("/curator/campaigns"); })}>
               {busy === "delete" ? common("actions.deleting") : t("delete")}
             </button>
           </div>

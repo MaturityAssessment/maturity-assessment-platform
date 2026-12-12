@@ -1,5 +1,6 @@
 "use client";
 
+import AssessmentCampaignContext from "@/components/assessment/AssessmentCampaignContext";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { formatRelativeDate } from "../dashboardAssessments";
@@ -48,6 +49,7 @@ function NextStepCard({ view, loading }: { view: HomeWorkView; loading: boolean 
             <h1 id="home-next-title" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">{title}</h1>
           )}
           <p className="mt-1 text-sm text-slate-600">{trail}</p>
+          <AssessmentCampaignContext assessment={assessment} />
           {step.kind === "practice" && (
             <div className="mt-4 flex items-center gap-3">
               <ProgressBar value={step.next.total - step.next.left} total={step.next.total} className="w-full max-w-xs" />
