@@ -3,11 +3,11 @@ import { Suspense, useMemo, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Search, UserPlus } from "lucide-react";
+import { Search, Upload, UserPlus } from "lucide-react";
 import apiClient from "@/api/axios";
 import { type OrganizationInvitation, type OrganizationMember } from "@/api/organizations";
 import { useAuth } from "@/context/AuthContext";
-import OrganizationShell, { Avatar, Notice, StatusPill, primaryButton } from "../components/OrganizationShell";
+import OrganizationShell, { Avatar, Notice, StatusPill, headerButton, primaryButton } from "../components/OrganizationShell";
 import MemberPanel, { type MemberChange } from "../components/MemberPanel";
 import InviteDialog from "../components/InviteDialog";
 import useOrganizationPeople from "../useOrganizationPeople";
@@ -21,6 +21,7 @@ const small = "inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-sem
 function PeopleContent() {
   const t = useTranslations("organization");
   const common = useTranslations("common");
+  const importText = useTranslations("memberImports");
   const errorText = useTranslations("errors");
   const format = useFormatter();
   const { user, refreshUserData } = useAuth();
@@ -33,6 +34,7 @@ function PeopleContent() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [inviting, setInviting] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<RequestErrorKey | null>(null);
   const [message, setMessage] = useState<OrganizationMessage | null>(null);
@@ -67,14 +69,19 @@ function PeopleContent() {
 
   return (
     <OrganizationShell tab="people" subtitle={t("peopleSubtitle")} waitingCount={counts.waiting}
-      actions={<button data-help-tour="organization-invite" type="button" className={primaryButton} onClick={() => setInviting(true)}><UserPlus className="h-4 w-4" aria-hidden="true" />{t("invitePeople")}</button>}>
+      actions={<>
+        <button data-help-tour="organization-invite" type="button" className={primaryButton} onClick={() => setInviting(true)}><UserPlus className="h-4 w-4" aria-hidden="true" />{t("invitePeople")}</button>
+        {people.administrator && <button type="button" className={headerButton} aria-expanded={isImportOpen} aria-controls="organization-member-imports" onClick={() => setIsImportOpen(open => !open)}>
+          <Upload className="h-4 w-4" aria-hidden="true" />{importText("title")}
+        </button>}
+      </>}>
       <WorkspacePageTour page="organizationPeople" ready={people.administrator && !people.loading && !people.error}
         blocked={inviting || selected !== null || busy} />
       {error && <Notice tone="error">{errorText(error)}</Notice>}
       {message && <Notice tone="success">{t(message.key, message.values)}{newLink && <input aria-label={t("newInvitationLink")} readOnly value={newLink} onFocus={event => event.target.select()} className="mt-2 block min-h-9 w-full rounded-lg border border-emerald-200 bg-white px-3 text-sm text-slate-800" />}</Notice>}
       {people.error && <Notice tone="error">{errorText(people.error)}</Notice>}
 
-      {people.administrator && <MemberImports onApplied={() => void people.reload()} />}
+      {people.administrator && <MemberImports id="organization-member-imports" open={isImportOpen} onApplied={() => void people.reload()} />}
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">
           <div data-help-tour="organization-people-filters" className="mb-4 flex flex-wrap items-center justify-between gap-3">

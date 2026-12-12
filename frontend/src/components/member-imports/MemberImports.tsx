@@ -11,9 +11,10 @@ import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 const button = "min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50";
 const primary = `${button} border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700`;
 
-export default function MemberImports({ platform = false, onApplied }: { platform?: boolean; onApplied?: () => void }) {
+export default function MemberImports({ platform = false, onApplied, open: controlledOpen, id }: { platform?: boolean; onApplied?: () => void; open?: boolean; id?: string }) {
   const t = useTranslations("memberImports"), e = useTranslations("errors"), format = useFormatter();
-  const [open, setOpen] = useState(false), [tab, setTab] = useState("upload");
+  const [internalOpen, setOpen] = useState(false), [tab, setTab] = useState("upload");
+  const open = controlledOpen ?? internalOpen;
   const [selection, setSelection] = useState<OrganizationSelection>({ organizationName: "" });
   const [file, setFile] = useState<File | null>(null), [previous, setPrevious] = useState<string | null>(null);
   const [batches, setBatches] = useState<ImportBatch[]>([]), [batch, setBatch] = useState<ImportBatch | null>(null);
@@ -47,9 +48,9 @@ export default function MemberImports({ platform = false, onApplied }: { platfor
   const codes = (values: string[]) => values.map(code => knownText("issues", code)).join(" ");
   const counts = batch ? importCounts(batch) : null;
   const canCorrect = batch && batch.status !== "APPLIED" && (platform ? batch.origin === "PLATFORM_ADMIN" : batch.origin === "ORGANIZATION_ADMIN");
-  return <section className="my-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-6" aria-label={t("title")}>
-    <button type="button" className={button} aria-expanded={open} onClick={() => setOpen(!open)}>{t("title")}</button>
-    {open && <div className="mt-4 space-y-4">
+  return <section id={id} hidden={controlledOpen === false} className="my-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-6" aria-label={t("title")}>
+    {controlledOpen === undefined && <button type="button" className={button} aria-expanded={open} onClick={() => setOpen(!open)}>{t("title")}</button>}
+    {open && <div className={controlledOpen === undefined ? "mt-4 space-y-4" : "space-y-4"}>
       <p className="text-sm text-slate-600">{t(platform ? "platformHelp" : "organizationHelp")}</p>
       <nav className="flex flex-wrap gap-2" aria-label={t("navigation")}>
         <button type="button" className={button} disabled={busy} onClick={() => { setTab("upload"); setBatch(null); setPrevious(null); setError(null); }}>{t("uploadTab")}</button>

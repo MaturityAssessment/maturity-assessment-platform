@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import OrganizationChoice from "@/components/auth/OrganizationChoice";
 import type { OrganizationSelection } from "@/api/organizations";
 import { useRouter } from "next/navigation";
-import { Check, KeyRound, Pencil, Search, Trash2, UserPlus, X } from "lucide-react";
+import { Check, KeyRound, Pencil, Search, Trash2, Upload, UserPlus, X } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { adminErrorKey } from "@/i18n/adminErrors";
 import type { RequestErrorKey } from "@/i18n/requestError";
@@ -53,6 +53,7 @@ export default function UserManagementPage() {
   const [userToReset, setUserToReset] = useState<UserDTO | null>(null);
   const [success, setSuccess] = useState<{ key: "userCreated" | "passwordSent" | "registrationRejected" | "accountsDeleted" | "organizationClosed"; values?: { email?: string; count?: number } } | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   const handleCreateUser = async (data: CreateUserRequest) => {
     const response = await apiClient.post<UserDTO>("/api/v1/admin/users", data);
@@ -218,14 +219,26 @@ export default function UserManagementPage() {
               <p className="mt-2 text-sm text-slate-600 sm:text-base">
                 {t("admin.usersDescription")}
               </p>
-              <button
-                type="button"
-                onClick={() => { setSuccess(null); setIsCreateModalOpen(true); }}
-                className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-portal-action px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-action-hover focus:outline-none focus:ring-2 focus:ring-portal-300"
-              >
-                <UserPlus className="h-4 w-4" aria-hidden="true" />
-                {t("admin.createUser")}
-              </button>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => { setSuccess(null); setIsCreateModalOpen(true); }}
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-portal-action px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-action-hover focus:outline-none focus:ring-2 focus:ring-portal-300"
+                >
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  {t("admin.createUser")}
+                </button>
+                <button
+                  type="button"
+                  aria-expanded={isImportOpen}
+                  aria-controls="user-member-imports"
+                  onClick={() => setIsImportOpen((open) => !open)}
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-portal-300"
+                >
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  {t("memberImports.title")}
+                </button>
+              </div>
             </header>
 
             {success && (
@@ -242,7 +255,7 @@ export default function UserManagementPage() {
               </div>
             )}
 
-            <MemberImports platform onApplied={() => { void apiClient.get<UserDTO[]>("/api/v1/admin/users").then(response => setUsers(response.data)); }} />
+            <MemberImports id="user-member-imports" open={isImportOpen} platform onApplied={() => { void apiClient.get<UserDTO[]>("/api/v1/admin/users").then(response => setUsers(response.data)); }} />
 
             <DashboardPanel
               id="platform-users"
