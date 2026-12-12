@@ -151,7 +151,7 @@ export default function CampaignDetailPage() {
             </p>
             <div className="mt-5 flex justify-center gap-3">
               <Link href="/curator/campaigns" className="inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100">{t("allCampaigns")}</Link>
-              <button type="button" onClick={() => void loadCampaign()} className="inline-flex min-h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700">{common("actions.retry")}</button>
+              <button type="button" onClick={() => void loadCampaign()} className="inline-flex min-h-10 items-center rounded-lg bg-portal-action px-4 text-sm font-semibold text-white hover:bg-portal-action-hover">{common("actions.retry")}</button>
             </div>
           </div>
         </main>
@@ -170,12 +170,12 @@ export default function CampaignDetailPage() {
       <SideNavbar />
       <main className="relative min-w-0 flex-1">
         <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-          <Link href="/curator/campaigns" className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
+          <Link href="/curator/campaigns" className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-portal-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300">
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />{t("allCampaigns")}
           </Link>
           <header className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">{t(ended ? "endedCampaign" : "campaign")}</p>
+              <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-portal-action">{t(ended ? "endedCampaign" : "campaign")}</p>
               <h1 className="break-words text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{campaign.name}</h1>
               <p className="mt-2 text-sm text-slate-600 sm:text-base">
                 {campaign.maturityModelName} v{campaign.maturityModelVersion} · {t(campaign.kind === "LEGACY_ARCHIVE" ? "individualMode" : "teamMode")}
@@ -194,7 +194,7 @@ export default function CampaignDetailPage() {
             </div>
           </header>
 
-          {readOnly && <p role="status" className="mt-5 rounded-lg bg-indigo-50 p-4 text-sm text-indigo-900">{t(campaign.kind === "LEGACY_ARCHIVE" ? "archiveNotice" : "finalizedNotice")}</p>}
+          {readOnly && <p role="status" className="mt-5 rounded-lg bg-portal-50 p-4 text-sm text-portal-900">{t(campaign.kind === "LEGACY_ARCHIVE" ? "archiveNotice" : "finalizedNotice")}</p>}
           {results.frozenMetrics && <p className="mt-2 text-sm text-slate-600">{t("frozenMetrics")}</p>}
           <nav aria-label={t("sections")} role="tablist" className="mt-7 flex gap-7 overflow-x-auto overflow-y-hidden border-b border-slate-200">
             {TABS.map(tab => {
@@ -203,8 +203,8 @@ export default function CampaignDetailPage() {
               return (
                 <button key={tab} type="button" role="tab" id={`campaign-tab-${tab}`} aria-controls={`campaign-panel-${tab}`} aria-selected={active}
                   onClick={() => { if (tab === "participants") setParticipantFilter("all"); setActiveTab(tab); }}
-                  className={cn("inline-flex shrink-0 items-center gap-2 border-b-2 px-0.5 pb-3 text-[15px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300",
-                    active ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800")}>
+                  className={cn("inline-flex shrink-0 items-center gap-2 border-b-2 px-0.5 pb-3 text-[15px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300",
+                    active ? "border-portal-600 text-portal-700" : "border-transparent text-slate-500 hover:text-slate-800")}>
                   {t(tab)}
                   {count > 0 && (
                     <span className={cn("inline-flex min-w-5 justify-center rounded-full px-1.5 py-px text-xs font-semibold", tab === "participants" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600")}

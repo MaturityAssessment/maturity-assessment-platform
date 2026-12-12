@@ -79,7 +79,7 @@ export default function CampaignSettingsTab({ campaign, model, onChanged }: {
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1.5 text-sm font-semibold text-slate-800">{t("newDeadline")}
               <input type="datetime-local" required value={deadline} onChange={event => setDeadline(event.target.value)}
-                className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-normal focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+                className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-normal focus:border-portal-500 focus:outline-none focus:ring-2 focus:ring-portal-200" />
             </label>
             <button type="submit" className={primaryButton} disabled={busy !== null}>
               {busy === "deadline" ? t("extending") : proposedEnd ? t("extendTo", { date: formatDay(proposedEnd, locale) }) : t("extendDeadline")}

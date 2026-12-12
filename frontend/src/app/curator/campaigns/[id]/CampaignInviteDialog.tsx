@@ -80,7 +80,7 @@ export default function CampaignInviteDialog({ open, campaign, onClose, onSent }
           {t(campaign.targetProfile ? "inviteProfileDeadline" : "inviteDeadline", { date: formatDay(campaign.endsAt, locale), deadline: deadlinePhrase(campaign.endsAt, undefined, t, locale) })}
         </p>
         {preview ? (
-          <div role="status" className="rounded-lg bg-indigo-50 p-4 text-sm text-indigo-950">
+          <div role="status" className="rounded-lg bg-portal-50 p-4 text-sm text-portal-950">
             {count === 0 ? t("alreadyAll") : (
               <>
                 <p><strong>{t("newRequests", { count })}</strong> {t(shared ? "inviteSharedHelp" : "inviteIndividualHelp")}</p>
@@ -92,7 +92,7 @@ export default function CampaignInviteDialog({ open, campaign, onClose, onSent }
           <>
             <label className="block text-sm font-semibold text-slate-800">{t("findOrganizations")}
               <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t("typeName")}
-                className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+                className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal focus:border-portal-500 focus:outline-none focus:ring-2 focus:ring-portal-200" />
             </label>
             <fieldset className="max-h-72 overflow-y-auto rounded-lg border border-slate-200">
               <legend className="sr-only">{t("organizations")}</legend>
@@ -101,7 +101,7 @@ export default function CampaignInviteDialog({ open, campaign, onClose, onSent }
                 const already = existing.get(organization.id);
                 return (
                   <label key={organization.id} className={`flex min-h-11 items-center gap-3 border-t border-slate-100 px-4 py-2 text-sm first:border-t-0 ${already ? "bg-slate-50 text-slate-500" : "text-slate-800"}`}>
-                    <input type="checkbox" className="h-[18px] w-[18px] accent-indigo-600" disabled={Boolean(already) || busy}
+                    <input type="checkbox" className="h-[18px] w-[18px] text-portal-action accent-portal-action focus:ring-portal-500" disabled={Boolean(already) || busy}
                       checked={Boolean(already) || selected.includes(organization.id)}
                       onChange={event => setSelected(current => event.target.checked ? [...current, organization.id] : current.filter(id => id !== organization.id))} />
                     {organization.name}

@@ -58,15 +58,15 @@ export default function CampaignPaceChart({ campaign, now = Date.now() }: { camp
             {x(now) > LEFT + 90 && x(now) < RIGHT - 130 && <text x={x(now)} y={BOTTOM + 22} fontSize="12" fill="#64748b" textAnchor="middle">{t("paceToday")}</text>}
           </>
         )}
-        <path d={steps.join(" ")} fill="none" stroke="#4f46e5" strokeWidth="2" strokeLinejoin="round" />
+        <path d={steps.join(" ")} fill="none" stroke="#0f766e" strokeWidth="2" strokeLinejoin="round" />
         {projected != null && (
           <>
-            <line x1={x(now)} y1={y(submitted)} x2={RIGHT} y2={y(projected)} stroke="#4f46e5" strokeWidth="2" strokeDasharray="6 5" />
-            <circle cx={RIGHT} cy={y(projected)} r="4" fill="#fff" stroke="#4f46e5" strokeWidth="2" />
+            <line x1={x(now)} y1={y(submitted)} x2={RIGHT} y2={y(projected)} stroke="#0f766e" strokeWidth="2" strokeDasharray="6 5" />
+            <circle cx={RIGHT} cy={y(projected)} r="4" fill="#fff" stroke="#0f766e" strokeWidth="2" />
             <text x={RIGHT - 10} y={y(projected) - 10} fontSize="12" fontWeight="700" fill="#0f172a" textAnchor="end">{t("paceAbout", { projected })}</text>
           </>
         )}
-        <circle cx={x(last)} cy={y(submitted)} r="4" fill="#4f46e5" />
+        <circle cx={x(last)} cy={y(submitted)} r="4" fill="#0f766e" />
         {submissions.map((time, index) => (
           <circle key={`${time}-${index}`} cx={x(time)} cy={y(index + 1)} r="10" fill="transparent">
             <title>{t("pacePoint", { date: formatDay(new Date(time).toISOString(), locale), submitted: index + 1 })}</title>

@@ -26,7 +26,7 @@ test("each role sees only the portals it can use; members get no portal rail", (
     ["Workspace", ["Home", "My assessments", "Organization", "Model library"]],
   ]);
   assert.deepEqual(labels({ ...member, role: "CURATOR" }).slice(1), [
-    ["Assessor studio", ["Evaluations", "Models", "Domains", "Campaigns"]],
+    ["Assessor studio", ["Evaluations", "Campaigns", "Model library"]],
   ]);
   assert.deepEqual(labels({ ...member, role: "ADMIN" }).map(([portal]) => portal), [
     "Workspace", "Assessor studio", "Admin console",
@@ -68,8 +68,8 @@ test("model and domain URLs select their portal independently of navigation hist
   };
   assert.deepEqual(at("/maturity-models"), ["workspace", "Model library"]);
   assert.deepEqual(at("/domains"), ["workspace", "Model library"]);
-  assert.deepEqual(at("/curator/maturity-models/4/versions/2"), ["studio", "Models"]);
-  assert.deepEqual(at("/curator/domains"), ["studio", "Domains"]);
+  assert.deepEqual(at("/curator/maturity-models/4/versions/2"), ["studio", "Model library"]);
+  assert.deepEqual(at("/curator/domains"), ["studio", "Model library"]);
   // A portal the person cannot use, such as a previous account's, is ignored.
   assert.deepEqual(at("/maturity-models"), ["workspace", "Model library"]);
   assert.equal(currentPortal(navigationPortals(member, t), "/curator/evaluate").id, "workspace");

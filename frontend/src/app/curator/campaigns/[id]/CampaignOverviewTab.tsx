@@ -73,7 +73,7 @@ export default function CampaignOverviewTab({
                   </h2>
                   {flagged > INDIVIDUAL_ATTENTION_LIMIT && <p className="mt-1 text-sm text-slate-500">{t("overviewGroupedHelp")}</p>}
                 </div>
-                <button type="button" onClick={() => onShowParticipants("attention")} className="text-sm font-semibold text-indigo-700 hover:underline">{t("overviewSeeAll")}</button>
+                <button type="button" onClick={() => onShowParticipants("attention")} className="text-sm font-semibold text-portal-700 hover:underline">{t("overviewSeeAll")}</button>
               </div>
               <ul className="divide-y divide-slate-100 border-t border-slate-100">
                 {flagged > INDIVIDUAL_ATTENTION_LIMIT
@@ -100,7 +100,7 @@ export default function CampaignOverviewTab({
           )}
 
           <section aria-labelledby="campaign-deadline" className="flex flex-wrap items-start gap-4 rounded-xl border border-slate-200 bg-white p-5">
-            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" aria-hidden="true" />
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-portal-action" aria-hidden="true" />
             <div className="min-w-0 flex-1 basis-72">
               <h2 id="campaign-deadline" className="text-[15px] font-bold text-slate-950">
                 {t(ended ? "overviewEndedOn" : "overviewWhatHappens", { date: formatDay(campaign.endsAt, locale) })}
@@ -109,7 +109,7 @@ export default function CampaignOverviewTab({
                 {ended
                   ? t(shared ? "overviewEndedShared" : "overviewEndedIndividual", { answering: counts.answering, waiting: counts.waiting })
                   : t(unsubmitted === 0 ? "overviewAllSubmitted" : "overviewUnsubmitted", { count: unsubmitted })}
-                {!ended && <> {t.rich("overviewMoveDeadline", { settings: chunks => <button type="button" onClick={() => onOpenTab("settings")} className="font-semibold text-indigo-700 hover:underline">{chunks}</button> })}</>}
+                {!ended && <> {t.rich("overviewMoveDeadline", { settings: chunks => <button type="button" onClick={() => onOpenTab("settings")} className="font-semibold text-portal-700 hover:underline">{chunks}</button> })}</>}
               </p>
             </div>
             {ended && unsubmitted > 0 && <button type="button" className={headerButton} onClick={() => onOpenTab("settings")}>{t("extendDeadline")}</button>}
@@ -121,7 +121,7 @@ export default function CampaignOverviewTab({
           <section aria-labelledby="campaign-about" className="rounded-xl border border-slate-200 bg-white p-5">
             <div className="flex items-center justify-between">
               <h2 id="campaign-about" className="text-[17px] font-bold text-slate-950">{t("overviewAbout")}</h2>
-              <button type="button" onClick={() => onOpenTab("settings")} className="text-sm font-semibold text-indigo-700 hover:underline">{t("settings")}</button>
+              <button type="button" onClick={() => onOpenTab("settings")} className="text-sm font-semibold text-portal-700 hover:underline">{t("settings")}</button>
             </div>
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
               <dt className="text-slate-500">{t("model")}</dt><dd className="text-right font-semibold text-slate-900">{t("modelVersion", { name: campaign.maturityModelName, version: campaign.maturityModelVersion })}</dd>
@@ -208,7 +208,7 @@ function ResultsSoFar({ results, scaleMax, total, targetName: profileName, onOpe
     <section aria-labelledby="campaign-early-results" className="rounded-xl border border-slate-200 bg-white p-5">
       <div className="flex items-center justify-between">
         <h2 id="campaign-early-results" className="text-[17px] font-bold text-slate-950">{t("overviewResultsSoFar")}</h2>
-        {results.evaluatedParticipantCount > 0 && <button type="button" onClick={onOpen} className="text-sm font-semibold text-indigo-700 hover:underline">{t("overviewSeeResults")}</button>}
+        {results.evaluatedParticipantCount > 0 && <button type="button" onClick={onOpen} className="text-sm font-semibold text-portal-700 hover:underline">{t("overviewSeeResults")}</button>}
       </div>
       {included === 0 ? (
         <p className="mt-2 text-sm text-slate-500">{t("overviewResultsHelp")}</p>

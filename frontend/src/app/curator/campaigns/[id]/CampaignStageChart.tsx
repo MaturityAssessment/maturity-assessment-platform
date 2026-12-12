@@ -9,10 +9,10 @@ import {
 
 /** Fill and text classes per stage; lightness differs so stages stay distinguishable without hue. */
 export const STAGE_STYLES: Record<CampaignStage, string> = {
-  completed: "bg-indigo-900 text-white",
-  review: "bg-indigo-600 text-white",
+  completed: "bg-teal-900 text-white",
+  review: "bg-teal-700 text-white",
   returned: "bg-orange-700 text-white",
-  answering: "bg-indigo-300 text-indigo-950",
+  answering: "bg-teal-300 text-teal-950",
   waiting: "bg-white text-slate-600 ring-[1.5px] ring-inset ring-slate-400",
   closed: "bg-slate-400 text-slate-950",
 };
@@ -63,7 +63,7 @@ export default function CampaignStageChart({ participants, mode, ended, onSelect
               return (
                 <button key={participant.id} type="button" title={t("stageParticipant", { name, stage: stageLabel(stage, mode, ended, t) })}
                   aria-label={t("stageParticipant", { name, stage: stageLabel(stage, mode, ended, t) })} onClick={() => onSelect(stage)}
-                  className={cn("flex items-center justify-center rounded-lg text-[13px] font-bold transition hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2", STAGE_STYLES[stage])}>
+                  className={cn("flex items-center justify-center rounded-lg text-[13px] font-bold transition hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 focus-visible:ring-offset-2", STAGE_STYLES[stage])}>
                   {initials(name)}
                 </button>
               );
@@ -75,7 +75,7 @@ export default function CampaignStageChart({ participants, mode, ended, onSelect
               <button key={stage} type="button" onClick={() => onSelect(stage)} style={{ flexGrow: counts[stage], flexBasis: 0 }}
                 title={t("stageCount", { stage: stageLabel(stage, mode, ended, t), count: counts[stage] })}
                 aria-label={t("stageShare", { stage: stageLabel(stage, mode, ended, t), count: counts[stage], total, percent: format.number(percent(counts[stage]) / 100, { style: "percent", maximumFractionDigits: 0 }) })}
-                className={cn("flex min-w-8 flex-col items-start justify-center overflow-hidden whitespace-nowrap rounded-lg px-1 text-left sm:px-3 text-[15px] font-bold transition hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2", STAGE_STYLES[stage])}>
+                className={cn("flex min-w-8 flex-col items-start justify-center overflow-hidden whitespace-nowrap rounded-lg px-1 text-left sm:px-3 text-[15px] font-bold transition hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-400 focus-visible:ring-offset-2", STAGE_STYLES[stage])}>
                 {format.number(counts[stage])}
                 <span className="text-xs font-semibold opacity-90">{format.number(percent(counts[stage]) / 100, { style: "percent", maximumFractionDigits: 0 })}</span>
               </button>
@@ -86,7 +86,7 @@ export default function CampaignStageChart({ participants, mode, ended, onSelect
       <div className="-ml-2.5 flex flex-wrap gap-x-2 gap-y-1">
         {stages.map(stage => (
           <button key={stage} type="button" onClick={() => onSelect(stage)}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300">
             <StageSwatch stage={stage} className="h-3.5 w-3.5" />{stageLabel(stage, mode, ended, t)} <strong className="text-slate-900">{format.number(counts[stage])}</strong>
           </button>
         ))}

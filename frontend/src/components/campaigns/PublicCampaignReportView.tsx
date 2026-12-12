@@ -27,7 +27,7 @@ export default function PublicCampaignReportView({ report }: { report: PublicCam
   const format = useFormatter();
   const score = (value?: number | null) => value == null ? t("unavailable") : format.number(value, { maximumFractionDigits: 2 });
   return <article className="space-y-6">
-    <header><p className="text-sm font-semibold text-indigo-700">{t("campaignReport")}</p><h1 className="mt-2 break-words text-2xl font-bold text-slate-950 sm:text-3xl">{report.name}</h1><p className="mt-2 text-sm text-slate-600">{report.maturityModelName} v{report.maturityModelVersion}</p>{report.description && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{report.description}</p>}
+    <header><p className="text-sm font-semibold text-portal-700">{t("campaignReport")}</p><h1 className="mt-2 break-words text-2xl font-bold text-slate-950 sm:text-3xl">{report.name}</h1><p className="mt-2 text-sm text-slate-600">{report.maturityModelName} v{report.maturityModelVersion}</p>{report.description && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{report.description}</p>}
       {report.publishedAt && <p className="mt-3 text-sm text-slate-500">{t("publishedOn", { date: format.dateTime(new Date(report.publishedAt), { dateStyle: "long" }) })}</p>}
       <p className="mt-2 text-sm text-slate-600">{t("reportHelp")}</p>
     </header>

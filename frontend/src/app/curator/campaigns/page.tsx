@@ -110,7 +110,7 @@ export default function CampaignsPage() {
               <>
                 <header data-help-tour="campaigns-overview" className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">
+                    <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-portal-action">
                       {t("outreach")}
                     </p>
                     <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
@@ -124,7 +124,7 @@ export default function CampaignsPage() {
                     data-help-tour="campaigns-create"
                     href="/curator/campaigns/new"
                     aria-disabled={models.length === 0}
-                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-portal-action px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-action-hover focus:outline-none focus:ring-2 focus:ring-portal-300 focus:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
                   >
                     <Plus className="h-4 w-4" />
                     {t("new")}

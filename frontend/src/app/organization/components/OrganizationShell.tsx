@@ -8,8 +8,8 @@ import { SideNavbar } from "@/components";
 import { useAuth } from "@/context/AuthContext";
 import { formatShortDate, ORGANIZATION_TABS, visibleTabs, type OrganizationTab, type StatusLabel } from "../organizationView";
 
-export const headerButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-50";
-export const primaryButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+export const headerButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-portal-200 hover:bg-portal-50 hover:text-portal-700 focus:outline-none focus:ring-2 focus:ring-portal-300 disabled:cursor-not-allowed disabled:opacity-50";
+export const primaryButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-portal-action px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-portal-action-hover focus:outline-none focus:ring-2 focus:ring-portal-300 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Page frame shared by the organization tabs: side menu, Dashboard-style header and section tabs. */
 export default function OrganizationShell({ tab, subtitle, actions, waitingCount = 0, children }: {

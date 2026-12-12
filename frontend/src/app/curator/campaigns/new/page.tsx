@@ -18,7 +18,7 @@ import { deadlinePhrase, formatDateTime } from "../[id]/campaignFormat";
 import useTourNavigationGuard from "@/components/guided-tour/useTourNavigationGuard";
 
 const DAY = 86_400_000;
-const inputClass = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-slate-50";
+const inputClass = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-portal-500 focus:outline-none focus:ring-2 focus:ring-portal-200 disabled:bg-slate-50";
 
 /** Full-page campaign setup; the primary action stays in a bar fixed to the bottom of the page. */
 export default function NewCampaignPage() {
@@ -120,11 +120,11 @@ export default function NewCampaignPage() {
       <SideNavbar />
       <main className="relative flex min-w-0 flex-1 flex-col">
         <div className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-          <Link href="/curator/campaigns" className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
+          <Link href="/curator/campaigns" className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-portal-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300">
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />{t("title")}
           </Link>
           <header className="mt-3">
-            <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">{t("new")}</p>
+            <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-portal-action">{t("new")}</p>
             <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{t("createTitle")}</h1>
             <p className="mt-2 text-sm text-slate-600 sm:text-base">
               {t("createHelp")}
@@ -162,9 +162,9 @@ export default function NewCampaignPage() {
                     {organizationIds.length > 0 && (
                       <div className="mb-3 flex flex-wrap gap-2">
                         {organizationIds.length <= 30 ? organizations.filter(item => organizationIds.includes(item.id)).map(item => (
-                          <span key={item.id} className="inline-flex items-center gap-1 rounded-full bg-indigo-50 py-1 pl-3 pr-1 text-[13px] font-semibold text-indigo-900">
+                          <span key={item.id} className="inline-flex items-center gap-1 rounded-full bg-portal-50 py-1 pl-3 pr-1 text-[13px] font-semibold text-portal-900">
                             {item.name}
-                            <button type="button" aria-label={t("removeTarget", { name: item.name })} onClick={() => edit(setOrganizationIds)(organizationIds.filter(id => id !== item.id))} className="inline-flex h-6 w-6 items-center justify-center rounded-full text-indigo-700 hover:bg-indigo-100"><X className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                            <button type="button" aria-label={t("removeTarget", { name: item.name })} onClick={() => edit(setOrganizationIds)(organizationIds.filter(id => id !== item.id))} className="inline-flex h-6 w-6 items-center justify-center rounded-full text-portal-700 hover:bg-portal-100"><X className="h-3.5 w-3.5" aria-hidden="true" /></button>
                           </span>
                         )) : <span className="text-sm font-semibold text-slate-700">{t("organizationsSelected", { count: organizationIds.length })}</span>}
                       </div>
@@ -180,7 +180,7 @@ export default function NewCampaignPage() {
                         {visibleOrganizations.length === 0 && <p className="p-4 text-sm text-slate-500">{t("noOrganizations")}</p>}
                         {visibleOrganizations.map(item => (
                           <label key={item.id} className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-slate-100 px-4 py-2 text-sm text-slate-800 first:border-t-0 hover:bg-slate-50">
-                            <input type="checkbox" className="h-[18px] w-[18px] accent-indigo-600" checked={organizationIds.includes(item.id)}
+                            <input type="checkbox" className="h-[18px] w-[18px] text-portal-action accent-portal-action focus:ring-portal-500" checked={organizationIds.includes(item.id)}
                               onChange={event => edit(setOrganizationIds)(event.target.checked ? [...organizationIds, item.id] : organizationIds.filter(id => id !== item.id))} />
                             {item.name}
                           </label>
@@ -220,7 +220,7 @@ export default function NewCampaignPage() {
                 <div className="mt-4 border-t border-slate-100 pt-4">
                   <p className="text-sm font-semibold text-slate-900">{t("whoAsked")}</p>
                   <ul className="mt-2 flex flex-wrap gap-1.5">
-                    {targetNames.slice(0, 8).map(target => <li key={target} className="max-w-full truncate rounded-full bg-indigo-50 px-2.5 py-0.5 text-[13px] font-semibold text-indigo-900">{target}</li>)}
+                    {targetNames.slice(0, 8).map(target => <li key={target} className="max-w-full truncate rounded-full bg-portal-50 px-2.5 py-0.5 text-[13px] font-semibold text-portal-900">{target}</li>)}
                     {targetNames.length > 8 && <li className="px-1 py-0.5 text-[13px] text-slate-500">{t("moreTargets", { count: targetNames.length - 8 })}</li>}
                   </ul>
                 </div>
@@ -264,7 +264,7 @@ function Step({ number, title, help, optional, refSetter, children }: {
   const t = useTranslations("campaigns");
   return (
     <section ref={refSetter} aria-labelledby={`campaign-step-${number}`} className="grid gap-4 p-5 sm:grid-cols-[40px_minmax(0,1fr)] sm:p-6">
-      <span aria-hidden="true" className="hidden h-8 w-8 items-center justify-center rounded-full bg-indigo-50 text-sm font-bold text-indigo-800 sm:inline-flex">{number}</span>
+      <span aria-hidden="true" className="hidden h-8 w-8 items-center justify-center rounded-full bg-portal-50 text-sm font-bold text-portal-800 sm:inline-flex">{number}</span>
       <div className="min-w-0">
         <h2 id={`campaign-step-${number}`} className="text-base font-bold text-slate-950">{title}{optional && <span className="ml-2 text-sm font-normal text-slate-500">{t("optional")}</span>}</h2>
         {help && <p className="mt-1 text-sm leading-relaxed text-slate-500">{help}</p>}

@@ -32,7 +32,7 @@ export default function CampaignResultsTab({ campaign, results, model, scaleMax,
     return (
       <section id="campaign-panel-results" role="tabpanel" aria-labelledby="campaign-tab-results"
         className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-        <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><BarChart3 className="h-6 w-6" aria-hidden="true" /></span>
+        <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-portal-50 text-portal-action"><BarChart3 className="h-6 w-6" aria-hidden="true" /></span>
         <h2 className="mt-4 text-lg font-bold text-slate-950">{t("resultsEmpty")}</h2>
         <p className="mx-auto mt-2 max-w-xl text-sm text-slate-500">
           {t("resultsEmptyHelp", { count: results.submittedAssessmentCount })}
@@ -95,8 +95,8 @@ export default function CampaignResultsTab({ campaign, results, model, scaleMax,
           <p className="mt-1 text-sm text-slate-500">{t(hasTargets ? "resultsDimensionsTargetHelp" : "resultsDimensionsWeakestHelp")}</p>
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-slate-700">
             {hasTargets && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-3 rounded-full bg-orange-700" />{t("resultsAverageBelow")}</span>}
-            <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-3 rounded-full bg-indigo-600" />{t(hasTargets ? "resultsAverageMet" : "resultsAverageLegend")}</span>
-            {hasRanges && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-5 rounded-full bg-indigo-200" />{t("resultsRange")}</span>}
+            <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-3 rounded-full bg-teal-700" />{t(hasTargets ? "resultsAverageMet" : "resultsAverageLegend")}</span>
+            {hasRanges && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-5 rounded-full bg-teal-200" />{t("resultsRange")}</span>}
             {hasTargets && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-3.5 w-0.5 bg-slate-900" />{t("target")}</span>}
           </div>
           <ul className="mt-3 divide-y divide-slate-100">
@@ -119,11 +119,11 @@ export default function CampaignResultsTab({ campaign, results, model, scaleMax,
                     <div className="relative h-7" role="img" aria-label={summary} title={summary}>
                       <span aria-hidden="true" className="absolute inset-x-0 top-3 h-1 rounded-full bg-slate-100" />
                       {dimension.responseCount > 1 && dimension.minNormalizedScore != null && dimension.maxNormalizedScore != null && (
-                        <span aria-hidden="true" className="absolute top-2.5 h-2 rounded-full bg-indigo-200"
+                        <span aria-hidden="true" className="absolute top-2.5 h-2 rounded-full bg-teal-200"
                           style={{ left: `${pct(dimension.minNormalizedScore)}%`, width: `${Math.max(1, pct(dimension.maxNormalizedScore) - pct(dimension.minNormalizedScore))}%` }} />
                       )}
                       {target != null && <span aria-hidden="true" className="absolute top-0 h-7 w-0.5 -translate-x-px bg-slate-900" style={{ left: `${pct(target)}%` }} />}
-                      <span aria-hidden="true" className={cn("absolute top-1.5 h-4 w-4 -translate-x-2 rounded-full border-2 border-white", below ? "bg-orange-700 ring-1 ring-orange-700" : "bg-indigo-600 ring-1 ring-indigo-600")}
+                      <span aria-hidden="true" className={cn("absolute top-1.5 h-4 w-4 -translate-x-2 rounded-full border-2 border-white", below ? "bg-orange-700 ring-1 ring-orange-700" : "bg-teal-700 ring-1 ring-teal-700")}
                         style={{ left: `${pct(average)}%` }} />
                     </div>
                   )}
@@ -144,7 +144,7 @@ export default function CampaignResultsTab({ campaign, results, model, scaleMax,
             {levels.map(level => (
               <li key={level.maturityLevel} className="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)_28px] items-center gap-3">
                 <span className="truncate text-slate-700">{level.maturityLevel}</span>
-                <span className="h-2.5 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-indigo-600" style={{ width: `${(level.participantCount / maxLevelCount) * 100}%` }} /></span>
+                <span className="h-2.5 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-teal-700" style={{ width: `${(level.participantCount / maxLevelCount) * 100}%` }} /></span>
                 <strong className="text-right text-slate-950">{format.number(level.participantCount)}</strong>
               </li>
             ))}
@@ -173,13 +173,13 @@ export default function CampaignResultsTab({ campaign, results, model, scaleMax,
                   <tr key={participant.assessmentId}>
                     <th scope="row" className="px-3 py-2 text-left font-semibold text-slate-900">{participant.displayName || participant.organizationName || participant.email}{campaign.kind === "LEGACY_ARCHIVE" && <span className="mt-1 block text-xs font-normal text-slate-500">{t("historicalEntry", { id: participant.participantId ?? participant.assessmentId })}</span>}{participant.organizationClosed && <span className="mt-1 block text-xs font-normal text-slate-500">{t("organizationClosed")}</span>}</th>
                     <td className="px-3 py-2 text-slate-700">{participant.overallMaturityLevel || t("resultsUnavailable")}</td>
-                    <td className={cn("rounded-md px-3 py-2 text-center font-semibold", participant.targetStatus === "NOT_MET" ? "bg-orange-100 text-orange-900" : "bg-indigo-50 text-indigo-950")}>
+                    <td className={cn("rounded-md px-3 py-2 text-center font-semibold", participant.targetStatus === "NOT_MET" ? "bg-orange-100 text-orange-900" : "bg-teal-50 text-teal-950")}>
                       {participant.overallScore == null ? (participant.scoreState === "withheld" ? t("resultsWithheld") : "–") : score(participant.overallScore)}
                     </td>
                     {results.dimensions.map(dimension => {
                       const cell = byDimension.get(dimension.dimensionId);
                       return (
-                        <td key={dimension.dimensionId} className={cn("rounded-md px-3 py-2 text-center font-semibold", cell?.targetStatus === "NOT_MET" ? "bg-orange-100 text-orange-900" : cell?.score != null ? "bg-indigo-50 text-indigo-950" : "text-slate-400")}>
+                        <td key={dimension.dimensionId} className={cn("rounded-md px-3 py-2 text-center font-semibold", cell?.targetStatus === "NOT_MET" ? "bg-orange-100 text-orange-900" : cell?.score != null ? "bg-teal-50 text-teal-950" : "text-slate-400")}>
                           {score(cell?.score)}
                           {cell?.targetStatus === "NOT_MET" && <span className="sr-only"> {t("resultsBelowTarget")}</span>}
                         </td>

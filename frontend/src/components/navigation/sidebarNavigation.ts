@@ -10,7 +10,6 @@ import {
   PenLine,
   Send,
   Shield,
-  Tag,
   Users,
 } from "lucide-react";
 import type { UserDTO } from "@/api/types";
@@ -107,9 +106,13 @@ export function navigationPortals(user: NavigationUser, t: NavigationTranslator)
           icon: ClipboardCheck,
           countKey: "pendingEvaluations",
         },
-        { href: "/curator/maturity-models", label: t("models"), icon: Layers },
-        { href: "/curator/domains", label: t("domains"), icon: Tag },
         { href: "/curator/campaigns", label: t("campaigns"), icon: Send },
+        {
+          href: "/curator/maturity-models",
+          label: t("modelLibrary"),
+          icon: Layers,
+          activePaths: ["/curator/maturity-models", "/curator/domains"],
+        },
       ],
     });
   }
