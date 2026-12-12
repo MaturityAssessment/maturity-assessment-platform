@@ -31,4 +31,5 @@ public class UserDTO {
     private Map<String, Integer> completedHelpTours;
     private Map<String, Integer> dismissedHelpTourPrompts;
     private boolean passwordChangeRequired;
+    private java.util.UUID memberImportBatchId;
 }

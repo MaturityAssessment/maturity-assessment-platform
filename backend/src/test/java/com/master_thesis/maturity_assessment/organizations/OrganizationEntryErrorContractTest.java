@@ -58,6 +58,20 @@ class OrganizationEntryErrorContractTest {
     RegistrationRequest registration(String password) {
         return new RegistrationRequest("invited@example.test", password, "Authored name", "New org", null, null, null);
     }
+    @Test void adminDirectoryIncludesAllOrganizationsWithoutThePublicPickerLimit() {
+        var records = java.util.stream.LongStream.rangeClosed(1, 55).mapToObj(id -> {
+            Organization organization = new Organization();
+            organization.setId(id); organization.setName("Organization " + id);
+            if (id == 55) organization.setClosedAt(Instant.now());
+            return organization;
+        }).toList();
+        when(organizations.findAll(any(org.springframework.data.domain.Sort.class))).thenReturn(records);
+        var result = service.adminDirectory();
+        assertEquals(55, result.size());
+        assertEquals("Organization 55", result.getLast().name());
+        assertTrue(result.getLast().closed());
+        assertFalse(result.getFirst().closed());
+    }
     void invitationLookup() {
         when(invitations.findByTokenHash(anyString())).thenReturn(Optional.of(invite));
         when(organizations.lock(1L)).thenReturn(Optional.of(org));

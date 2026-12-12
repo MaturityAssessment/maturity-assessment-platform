@@ -12,6 +12,7 @@ export type ImportBatch = {
   consentActorId: number | null; consentAt: string | null; decisionActorId: number | null;
   decisionAt: string | null; decisionReason: string | null; createdAt: string; errors: string[]; rows: ImportRow[];
 };
+export type ImportBatchCount = { status: ImportBatch["status"]; origin: ImportBatch["origin"]; count: number };
 export async function downloadMemberTemplate() {
   const response = await apiClient.get("/api/v1/member-imports/template", { responseType: "blob" });
   const url = URL.createObjectURL(response.data); const a = document.createElement("a");

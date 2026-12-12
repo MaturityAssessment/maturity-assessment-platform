@@ -64,12 +64,25 @@ public class MemberImportService implements OrganizationClosureParticipant {
         identities.invitations();User current=current(actor);Batch b=store.get(id,false);authorize(current,b);return b;
     }
     @Transactional public List<Batch> list(User actor,String status,boolean adminRoute) {
+        return list(actor,status,adminRoute,0);
+    }
+    @Transactional public List<Batch> list(User actor,String status,boolean adminRoute,int offset) {
+        return list(actor,status,adminRoute,offset,null);
+    }
+    @Transactional public List<Batch> list(User actor,String status,boolean adminRoute,int offset,String origin) {
         identities.invitations();User current=current(actor);requireImporter(current);if(adminRoute)requirePlatform(current);
+        if(offset<0)throw bad("BAD_REQUEST");
         if(status!=null && !List.of("DRAFT","SUBMITTED","APPLIED","REJECTED","CANCELLED").contains(status))throw bad("IMPORT_STATUS_INVALID");
-        String sql="SELECT id FROM member_import_batches WHERE (?::text IS NULL OR status=?)";
-        List<UUID> ids=platform(current)?store.jdbc().queryForList(sql+" ORDER BY created_at DESC LIMIT 100",UUID.class,status,status):
-            store.jdbc().queryForList(sql+" AND organization_id=? ORDER BY created_at DESC LIMIT 100",UUID.class,status,status,current.getOrganization().getId());
+        if(origin!=null && !List.of("PLATFORM_ADMIN","ORGANIZATION_ADMIN").contains(origin))throw bad("IMPORT_DESTINATION_INVALID");
+        String sql="SELECT id FROM member_import_batches WHERE (?::text IS NULL OR status=?) AND (?::text IS NULL OR origin=?)";
+        List<UUID> ids=platform(current)?store.jdbc().queryForList(sql+" ORDER BY created_at DESC,id DESC LIMIT 100 OFFSET ?",UUID.class,status,status,origin,origin,offset):
+            store.jdbc().queryForList(sql+" AND organization_id=? ORDER BY created_at DESC,id DESC LIMIT 100 OFFSET ?",UUID.class,status,status,origin,origin,current.getOrganization().getId(),offset);
         return ids.stream().map(id->store.get(id,false)).toList();
+    }
+    @Transactional(readOnly = true) public List<BatchCount> counts(User actor) {
+        identities.invitations();requirePlatform(current(actor));
+        return store.jdbc().query("SELECT status,origin,count(*) total FROM member_import_batches GROUP BY status,origin ORDER BY status,origin",
+                (r,n)->new BatchCount(r.getString("status"),r.getString("origin"),r.getLong("total")));
     }
     @Transactional public Batch submit(User actor,UUID id,Revision request) {
         Batch b=locked(actor,id);User current=current(actor);authorize(current,b);revision(b,request.revision());

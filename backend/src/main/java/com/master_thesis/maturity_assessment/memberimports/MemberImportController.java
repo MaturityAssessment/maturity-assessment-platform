@@ -24,7 +24,8 @@ public class MemberImportController {
     @PostMapping("/member-imports/{id}/submit") public Batch submit(@AuthenticationPrincipal User actor,@PathVariable UUID id,@Valid @RequestBody Revision body){return service.submit(actor,id,body);}
     @PostMapping("/member-imports/{id}/refresh") public Batch refresh(@AuthenticationPrincipal User actor,@PathVariable UUID id,@Valid @RequestBody Revision body){return service.refresh(actor,id,body);}
     @PostMapping("/member-imports/{id}/cancel") public Batch cancel(@AuthenticationPrincipal User actor,@PathVariable UUID id,@Valid @RequestBody Revision body){return service.cancel(actor,id,body);}
-    @GetMapping("/admin/member-imports") public List<Batch> queue(@AuthenticationPrincipal User actor,@RequestParam(required=false) String status){return service.list(actor,status,true);}
+    @GetMapping("/admin/member-imports") public List<Batch> queue(@AuthenticationPrincipal User actor,@RequestParam(required=false) String status,@RequestParam(defaultValue="0") int offset,@RequestParam(required=false) String origin){return service.list(actor,status,true,offset,origin);}
+    @GetMapping("/admin/member-imports/counts") public List<BatchCount> counts(@AuthenticationPrincipal User actor){return service.counts(actor);}
     @PostMapping("/admin/member-imports/{id}/accept") public Batch accept(@AuthenticationPrincipal User actor,@PathVariable UUID id,@Valid @RequestBody Accept body){return service.accept(actor,id,body);}
     @PostMapping("/admin/member-imports/{id}/reject") public Batch reject(@AuthenticationPrincipal User actor,@PathVariable UUID id,@Valid @RequestBody Reject body){return service.reject(actor,id,body);}
     @PostMapping("/admin/member-imports/{id}/retry-delivery") public Batch retry(@AuthenticationPrincipal User actor,@PathVariable UUID id,@Valid @RequestBody Revision body){return service.retry(actor,id,body);}

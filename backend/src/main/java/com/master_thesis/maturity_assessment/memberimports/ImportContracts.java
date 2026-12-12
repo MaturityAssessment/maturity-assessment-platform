@@ -17,6 +17,7 @@ public final class ImportContracts {
         public boolean valid() { return errors.isEmpty() && rows.stream().allMatch(r -> r.errors().isEmpty()); }
     }
     public record Revision(@NotNull @Positive Long revision) {}
+    public record BatchCount(String status, String origin, long count) {}
     public record Accept(@NotNull @Positive Long revision, @NotNull UUID operationKey) {}
     public record Reject(@NotNull @Positive Long revision, @NotBlank @Size(max=1000) String reason) {}
     public record Workbook(List<Row> rows, List<String> errors, String digest) {}

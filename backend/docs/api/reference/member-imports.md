@@ -11,7 +11,8 @@ Authenticated, setup-complete platform admins and active organization admins imp
 | POST `/member-imports/{id}/submit` | `{revision}`; a current destination admin submits a valid organization-origin draft and records consent. No accounts or emails. |
 | POST `/member-imports/{id}/refresh` | `{revision}`; creates a new validated draft linked to the prior list, cancelling a nonterminal prior revision. Current destination admins reconfirm organization-origin lists; platform admins refresh their own origin. Terminal decisions remain unchanged. |
 | POST `/member-imports/{id}/cancel` | `{revision}`; authorized initiator/destination admin/platform admin cancels before application. |
-| GET `/admin/member-imports?status=SUBMITTED` | Platform review queue; omit status for latest 100 batches. |
+| GET `/admin/member-imports?status=SUBMITTED` | Platform history/review queue, up to 100 batches per page; optional nonnegative `offset` (default `0`) loads older pages. Omit `status` for all states. Optional `origin=PLATFORM_ADMIN` or `origin=ORGANIZATION_ADMIN` filters before pagination; ordering is newest creation time, then batch ID. |
+| GET `/admin/member-imports/counts` | Platform-only complete history totals grouped by `status` and `origin`; entries contain `status`, `origin`, and `count`. Independent of pagination. |
 | POST `/admin/member-imports/{id}/accept` | `{revision, operationKey: UUID}`; current platform authority, exact review, live consent and destination are rechecked under the exclusive identity barrier. |
 | POST `/admin/member-imports/{id}/reject` | `{revision, reason}`; whole submitted list, reason required, max 1,000 characters. |
 | POST `/admin/member-imports/{id}/retry-delivery` | `{revision}`; only failed, unexpired encrypted setup deliveries return to the queue. No account or credential replay. |

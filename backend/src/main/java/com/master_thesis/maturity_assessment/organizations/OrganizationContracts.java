@@ -10,6 +10,9 @@ public final class OrganizationContracts {
     public record Summary(Long id, String name) {
         public static Summary of(Organization o) { return new Summary(o.getId(), o.getName()); }
     }
+    public record DirectoryEntry(Long id, String name, boolean closed) {
+        public static DirectoryEntry of(Organization o) { return new DirectoryEntry(o.getId(), o.getName(), o.isClosed()); }
+    }
     public record Account(Summary organization, OrganizationAccess access, boolean administrator, String informativeRole) {}
     public record Member(Long id, String name, String email, UserApprovalStatus platformApproval,
                          OrganizationAccess access, boolean administrator, String informativeRole, java.util.UUID importBatchId, boolean administratorRequested) {

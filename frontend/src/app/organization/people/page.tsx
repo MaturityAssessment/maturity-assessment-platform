@@ -71,7 +71,7 @@ function PeopleContent() {
     <OrganizationShell tab="people" subtitle={t("peopleSubtitle")} waitingCount={counts.waiting}
       actions={<>
         <button data-help-tour="organization-invite" type="button" className={primaryButton} onClick={() => setInviting(true)}><UserPlus className="h-4 w-4" aria-hidden="true" />{t("invitePeople")}</button>
-        {people.administrator && <button type="button" className={headerButton} aria-expanded={isImportOpen} aria-controls="organization-member-imports" onClick={() => setIsImportOpen(open => !open)}>
+        {people.administrator && <button type="button" className={headerButton} aria-haspopup="dialog" onClick={() => setIsImportOpen(true)}>
           <Upload className="h-4 w-4" aria-hidden="true" />{importText("title")}
         </button>}
       </>}>
@@ -81,7 +81,7 @@ function PeopleContent() {
       {message && <Notice tone="success">{t(message.key, message.values)}{newLink && <input aria-label={t("newInvitationLink")} readOnly value={newLink} onFocus={event => event.target.select()} className="mt-2 block min-h-9 w-full rounded-lg border border-emerald-200 bg-white px-3 text-sm text-slate-800" />}</Notice>}
       {people.error && <Notice tone="error">{errorText(people.error)}</Notice>}
 
-      {people.administrator && <MemberImports id="organization-member-imports" open={isImportOpen} onApplied={() => void people.reload()} />}
+      {people.administrator && isImportOpen && <MemberImports onClose={() => setIsImportOpen(false)} onApplied={() => void people.reload()} />}
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">
           <div data-help-tour="organization-people-filters" className="mb-4 flex flex-wrap items-center justify-between gap-3">

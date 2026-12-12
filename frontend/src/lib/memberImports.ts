@@ -1,4 +1,11 @@
-import type { ImportBatch } from "../api/memberImports.ts";
+import type { ImportBatch, ImportBatchCount } from "../api/memberImports.ts";
+export function countImportBatches(counts: ImportBatchCount[] | null, status: ImportBatch["status"] | "ALL" = "ALL", origin: ImportBatch["origin"] | "ALL" = "ALL") {
+  return counts === null ? null : counts.reduce((total, item) => total + ((status === "ALL" || item.status === status) && (origin === "ALL" || item.origin === origin) ? item.count : 0), 0);
+}
+export function importMatches(batch: ImportBatch, query: string) {
+  return !query || [batch.organizationName, batch.initiatorName, ...batch.rows.flatMap(row => [row.name, row.email])]
+    .some(value => value?.toLocaleLowerCase().includes(query));
+}
 export function importCounts(batch: ImportBatch) {
   return { create: batch.rows.filter(r => r.action === "CREATE").length,
     skip: batch.rows.filter(r => r.action === "SKIP_EXISTING").length,

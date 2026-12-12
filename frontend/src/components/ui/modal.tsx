@@ -11,6 +11,10 @@ interface ModalProps {
   title?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Extra controls shown in the header, before the close button. */
+  headerActions?: React.ReactNode;
+  /** Content shown between the header and the body, such as a step indicator. */
+  subheader?: React.ReactNode;
   maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl" | "4xl" | "full";
   closeButtonDisabled?: boolean;
   showCloseButton?: boolean;
@@ -34,6 +38,8 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   children,
   footer,
+  headerActions,
+  subheader,
   maxWidth = "md",
   closeButtonDisabled = false,
   showCloseButton = true,
@@ -57,6 +63,8 @@ export const Modal: React.FC<ModalProps> = ({
               {title && (
                 <DialogTitle className="text-xl font-semibold text-gray-900">{title}</DialogTitle>
               )}
+              <div className="flex shrink-0 items-center gap-1">
+              {headerActions}
               {showCloseButton && (
                 <button
                   type="button"
@@ -68,8 +76,10 @@ export const Modal: React.FC<ModalProps> = ({
                   <XMarkIcon className="w-5 h-5" />
                 </button>
               )}
+              </div>
             </div>
           )}
+          {subheader}
           <div className="p-6 flex-1 flex flex-col min-h-0">{children}</div>
           {footer && (
             <div className="px-6 py-4 border-t border-gray-200">{footer}</div>

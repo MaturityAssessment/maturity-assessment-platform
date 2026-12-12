@@ -12,6 +12,8 @@ async function mockDeletion(page: Page, closure = true, blockers = false) {
   await page.route("**/api/v1/**", async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname;
     if (path === "/api/v1/user/me") return route.fulfill({ json: admin });
+    if (path === "/api/v1/admin/member-imports/counts") return route.fulfill({ json: [] });
+    if (path === "/api/v1/admin/organizations/count") return route.fulfill({ json: { total: new Set(users.map(user => user.organizationId)).size } });
     if (path === "/api/v1/admin/users") return route.fulfill({ json: users });
     if (path === "/api/v1/assessments/pending") return route.fulfill({ json: [] });
     if (path.endsWith("/deletion-preview")) {
@@ -40,7 +42,6 @@ for (const locale of ["en", "pt-PT"]) for (const width of [1440, 375]) test(`${l
   await context.addCookies([{ name: "maturity_locale", value: locale, url: baseURL! }]);
   await page.setViewportSize({ width, height: 900 });const app = await mockDeletion(page);
   await page.goto("admin/users");
-  await page.getByRole("tab", { name: locale === "en" ? /^Approved/ : /^Aprovados/ }).click();
   const trigger = page.getByRole("button", { name: /owner@example.test/ }).filter({ has: page.locator("svg.lucide-trash2") });
   await trigger.click();const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("pending@example.test", { exact: false })).toBeVisible();await expect(dialog.getByText("rejected@example.test", { exact: false })).toBeVisible();
@@ -56,7 +57,7 @@ for (const locale of ["en", "pt-PT"]) for (const width of [1440, 375]) test(`${l
 
 test("normal deletion retries the same operation after network failure and restores focus on cancel", async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: "maturity_locale", value: "en", url: baseURL! }]);const app = await mockDeletion(page, false);
-  await page.goto("admin/users");await page.getByRole("tab", { name: /^Approved/ }).click();
+  await page.goto("admin/users");
   const trigger = page.getByRole("button", { name: /owner@example.test/ }).filter({ has: page.locator("svg.lucide-trash2") });await trigger.click();
   let dialog = page.getByRole("dialog");await expect(dialog.getByRole("heading", { name: "Delete account" })).toBeVisible();await dialog.getByRole("button", { name: "Cancel", exact: true }).click();await expect(trigger).toBeFocused();
   await trigger.click();dialog = page.getByRole("dialog");await dialog.getByRole("combobox").selectOption("30");app.state.fail = "network";
@@ -67,8 +68,8 @@ test("normal deletion retries the same operation after network failure and resto
 
 test("pending and rejected rows keep distinct explicit deletion and self-sweep blockers", async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: "maturity_locale", value: "en", url: baseURL! }]);const app = await mockDeletion(page, true, true);
-  await page.goto("admin/users");await expect(page.getByRole("button", { name: /Reject.*pending@example.test/ })).toBeVisible();
+  await page.goto("admin/users");await expect(page.getByRole("button", { name: "Review registration", exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Delete.*pending@example.test/ }).click();let dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("alert")).toContainText("includes your own account");await expect(dialog.getByRole("button", { name: /^Close Retained/ })).toBeDisabled();await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByRole("tab", { name: /^Rejected/ }).click();await page.getByRole("button", { name: /Delete.*rejected@example.test/ }).click();dialog = page.getByRole("dialog");await expect(dialog.getByText("rejected@example.test", { exact: false }).first()).toBeVisible();expect(app.requests).toHaveLength(0);expect(app.errors).toEqual([]);expect(app.unexpected).toEqual([]);
+  await page.getByRole("button", { name: /Delete.*rejected@example.test/ }).click();dialog = page.getByRole("dialog");await expect(dialog.getByText("rejected@example.test", { exact: false }).first()).toBeVisible();expect(app.requests).toHaveLength(0);expect(app.errors).toEqual([]);expect(app.unexpected).toEqual([]);
 });

@@ -2,6 +2,7 @@ import apiClient from "./axios";
 
 export type OrganizationAccess = "REQUESTED" | "ACTIVE" | "DENIED" | "REVOKED";
 export type OrganizationSummary = { id: number; name: string };
+export type OrganizationDirectoryEntry = OrganizationSummary & { closed: boolean };
 export type OrganizationSelection = { organizationId?: number; organizationName?: string };
 export type OrganizationMember = {
   id: number; name: string; email: string; platformApproval: "PENDING" | "APPROVED" | "REJECTED";

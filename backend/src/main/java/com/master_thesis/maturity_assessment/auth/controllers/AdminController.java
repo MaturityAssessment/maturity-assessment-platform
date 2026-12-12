@@ -222,6 +222,7 @@ public class AdminController {
     private UserDTO toUserDTO(User user) {
         UserDTO dto = new UserDTO();
         dto.setId(user.getId());
+        dto.setMemberImportBatchId(user.getMemberImportBatchId());
         dto.setProfileCompletionRequired(user.isProfileCompletionRequired());
         dto.setPasswordChangeRequired(user.isPasswordChangeRequired());
         dto.setEmail(user.getEmail());

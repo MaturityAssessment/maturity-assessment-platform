@@ -3,7 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import apiClient from "@/api/axios";
+import type { CampaignParticipant } from "@/api/types";
 import { type OrganizationInvitation, type OrganizationMember } from "@/api/organizations";
 import type { CollaborationInvitation } from "@/app/assessment/sharedAssessments";
 import { useAuth } from "@/context/AuthContext";
@@ -21,9 +23,11 @@ export default function OrganizationOverviewPage() {
   const t = useTranslations("organization");
   const errorText = useTranslations("errors");
   const { user, refreshUserData } = useAuth();
+  const router = useRouter();
   const people = useOrganizationPeople();
   const work = useOrganizationAssessments(user?.organizationId);
   const [collaborations, setCollaborations] = useState<CollaborationInvitation[]>([]);
+  const [campaigns, setCampaigns] = useState<CampaignParticipant[]>([]);
   const [starting, setStarting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<RequestErrorKey | null>(null);
@@ -36,7 +40,11 @@ export default function OrganizationOverviewPage() {
     apiClient.get<CollaborationInvitation[]>("/api/v1/assessments/collaboration-invitations")
       .then(response => setCollaborations(response.data.filter(invitation => invitation.organizationId != null && isOpenInvitation(invitation))))
       .catch(loadError => setError(requestErrorKey(loadError, "organizationDecisionsLoad")));
-  }, [administrator]);
+    apiClient.get<CampaignParticipant[]>("/api/v1/campaign-assignments")
+      .then(response => setCampaigns(response.data.filter(invitation => invitation.organizationId === user?.organizationId
+        && invitation.invitationStatus === "PENDING" && invitation.included !== false && !invitation.recipientRejected)))
+      .catch(loadError => setError(requestErrorKey(loadError, "campaignAssignmentsFailed")));
+  }, [administrator, user?.organizationId]);
 
   const requests = useMemo(() => people.members.filter(member => member.access === "REQUESTED"), [people.members]);
   const expiring = useMemo(() => expiringInvitations(people.invitations), [people.invitations]);
@@ -56,6 +64,14 @@ export default function OrganizationOverviewPage() {
     setCollaborations(current => current.filter(item => item.id !== invitation.id));
     if (accept) await work.reload();
   }, { key: accept ? "collaborationAccepted" : "collaborationDeclined" }, "organizationCollaborationDecision");
+  const decideCampaign = (invitation: CampaignParticipant, accept: boolean) => run(async () => {
+    const response = await apiClient.post<CampaignParticipant>(`/api/v1/campaign-assignments/${invitation.id}/${accept ? "accept" : "decline"}`, { invitationRound: invitation.invitationRound });
+    setCampaigns(current => current.filter(item => item.id !== invitation.id));
+    if (accept) {
+      await work.reload();
+      if (response.data.assessmentId) router.push(`/assessment?draftId=${response.data.assessmentId}&campaignId=${invitation.campaignId}&assignmentId=${invitation.id}`);
+    }
+  }, { key: accept ? "campaignAccepted" : "campaignDeclined" }, "campaignDecisionFailed");
   const resend = (invitation: OrganizationInvitation) => run(async () => {
     const response = await apiClient.post<OrganizationInvitation>("/api/v1/organizations/me/invitations", { email: invitation.email });
     setNewLink(response.data.registrationUrl || "");
@@ -85,8 +101,8 @@ export default function OrganizationOverviewPage() {
       {people.error && <Notice tone="error">{errorText(people.error)}</Notice>}
       <div className="space-y-6">
         {administrator && !people.loading && (
-          <NeedsDecision requests={requests} collaborations={collaborations} expiring={expiring} busy={busy}
-            onAccess={decideAccess} onCollaboration={decideCollaboration} onResend={resend} onRevoke={revoke} />
+          <NeedsDecision requests={requests} collaborations={collaborations} campaigns={campaigns} expiring={expiring} busy={busy}
+            onAccess={decideAccess} onCollaboration={decideCollaboration} onCampaign={decideCampaign} onResend={resend} onRevoke={revoke} />
         )}
         <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
           <div className="min-w-0 flex-1 space-y-6">

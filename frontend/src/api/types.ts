@@ -1,4 +1,5 @@
 export interface UserDTO {
+  memberImportBatchId?: string | null;
   organizationId?: number;
   organizationAccess?: import("./organizations").OrganizationAccess;
   organizationAdministrator?: boolean;

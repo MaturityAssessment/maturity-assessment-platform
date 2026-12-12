@@ -39,6 +39,13 @@ Temporary password generation and transactional email failure behavior are retai
 
 ## Discovery and restricted account operations
 
+Platform admins can use `GET /api/v1/admin/organizations` to list all organization
+records, including organizations without accounts and closed organizations retained
+for history. Each entry contains `id`, `name`, and `closed`; results are sorted by
+name and ID, without the public picker's 50-result limit. Responses use
+`Cache-Control: no-store`. `GET /api/v1/admin/organizations/count` provides the same
+admin-only inventory total as `{total}` without loading directory records.
+
 | Method | Route | Access / response |
 | --- | --- | --- |
 | GET | `/api/v1/auth/organizations?query=example` | Public name/ID directory, up to 50 matches; no membership or assessment data. |

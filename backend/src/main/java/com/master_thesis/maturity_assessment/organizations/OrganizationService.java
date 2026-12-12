@@ -42,6 +42,16 @@ public class OrganizationService {
             query == null ? "" : query.trim(), PageRequest.of(0, 50)).stream().map(Summary::of).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<DirectoryEntry> adminDirectory() {
+        return organizations.findAll(org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Order.asc("name").ignoreCase(),
+                org.springframework.data.domain.Sort.Order.asc("id")))
+                .stream().map(DirectoryEntry::of).toList();
+    }
+    @Transactional(readOnly = true)
+    public long adminDirectoryCount() { return organizations.count(); }
+
     @Transactional
     public User register(RegistrationRequest request) {
         identities.registration();

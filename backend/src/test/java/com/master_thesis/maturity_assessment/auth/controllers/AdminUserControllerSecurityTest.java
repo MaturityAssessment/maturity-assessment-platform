@@ -24,9 +24,10 @@ import com.master_thesis.maturity_assessment.config.CodedResponseStatusException
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(controllers = AdminController.class, properties = {
+@WebMvcTest(controllers = {AdminController.class, com.master_thesis.maturity_assessment.organizations.OrganizationReconciliationController.class}, properties = {
         "jwt.secret=test-only-secret-key-at-least-32-bytes-long"
 })
 @Import({SecurityConfig.class, JwtAuthFilter.class, JwtUtils.class})
@@ -43,6 +44,37 @@ class AdminUserControllerSecurityTest {
     @MockitoBean private PasswordService passwords;
     @MockitoBean private AdminUserService adminUsers;
     @MockitoBean private UserDetailsService userDetails;
+
+    @Test
+    void anonymousCannotListOrganizations() throws Exception {
+        mvc.perform(get("/api/v1/admin/organizations")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(organizations);
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void ordinaryUserCannotListOrganizations() throws Exception {
+        mvc.perform(get("/api/v1/admin/organizations")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/admin/organizations/count")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(organizations);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void administratorCanListOrganizationsIncludingClosedRecords() throws Exception {
+        when(organizations.adminDirectoryCount()).thenReturn(152L);
+        when(organizations.adminDirectory()).thenReturn(java.util.List.of(
+                new com.master_thesis.maturity_assessment.organizations.OrganizationContracts.DirectoryEntry(1L, "Empty organization", false),
+                new com.master_thesis.maturity_assessment.organizations.OrganizationContracts.DirectoryEntry(2L, "Historical organization", true)));
+        mvc.perform(get("/api/v1/admin/organizations")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$[0].name").value("Empty organization"))
+                .andExpect(jsonPath("$[0].closed").value(false))
+                .andExpect(jsonPath("$[1].closed").value(true));
+        mvc.perform(get("/api/v1/admin/organizations/count")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.total").value(152));
+    }
 
     @Test
     void anonymousCannotCreateUsers() throws Exception {
@@ -86,6 +118,22 @@ class AdminUserControllerSecurityTest {
                 .andExpect(jsonPath("$.passwordChangeRequired").value(true))
                 .andExpect(jsonPath("$.password").doesNotExist())
                 .andExpect(jsonPath("$.temporaryPassword").doesNotExist());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void directoryIdentifiesImportedAccountsWithoutReturningCredentials() throws Exception {
+        User user = new User();
+        user.setId(8L);
+        user.setEmail("imported@example.test");
+        user.setRole(UserRole.USER);
+        java.util.UUID batchId = java.util.UUID.randomUUID();
+        user.setMemberImportBatchId(batchId);
+        when(users.findAll()).thenReturn(java.util.List.of(user));
+
+        mvc.perform(get("/api/v1/admin/users")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].memberImportBatchId").value(batchId.toString()))
+                .andExpect(jsonPath("$[0].password").doesNotExist());
     }
 
     @Test
