@@ -5,6 +5,7 @@ import { useTranslations, useFormatter } from "next-intl";
 
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import {
+  ArrowRight,
   Download,
   Ellipsis,
   Pencil,
@@ -32,10 +33,12 @@ import ModelVersionHeader from "../../ModelVersionHeader";
 import ModelVersionOverview from "../../ModelVersionOverview";
 import { useNavigationPortal } from "@/components/navigation/PortalProvider";
 import { canManageLibrary, modelLibraryPaths } from "@/components/navigation/portalRoutes";
+import DraftSelectionModal from "@/components/assessment/DraftSelectionModal";
 import { selectModelIdentity } from "../../modelRepository";
+import useModelAssessmentStart from "../../../useModelAssessmentStart";
 
 type VersionTab = "overview" | "structure";
-type ConfirmationAction = "deactivate" | "delete" | null;
+type ConfirmationAction = "activate" | "deactivate" | "delete" | null;
 
 export default function MaturityModelVersionPage() {
   const t = useTranslations();
@@ -44,6 +47,7 @@ export default function MaturityModelVersionPage() {
   const { user } = useAuth();
   const canExport = hasOrganizationDataAccess(user);
   const canManage = canManageLibrary(user?.role, portal.id);
+  const assessmentStart = useModelAssessmentStart();
   const format = useFormatter();
   const formatCreatedAt = (value?: string) => {
     const date = value ? new Date(value) : null;
@@ -107,6 +111,14 @@ export default function MaturityModelVersionPage() {
     () => versions.find((version) => String(version.id) === versionId),
     [versionId, versions]
   );
+  const otherActiveVersion = useMemo(
+    () => versions.find((version) => version.isActive && String(version.id) !== versionId),
+    [versionId, versions]
+  );
+  const isLatest = useMemo(
+    () => versions.every((version) => (version.version ?? 0) <= (model?.version ?? 0)),
+    [model?.version, versions]
+  );
 
   useEffect(() => {
     if (modelRootId != null && String(modelRootId) !== requestedRootId) {
@@ -122,6 +134,7 @@ export default function MaturityModelVersionPage() {
     try {
       setIsLifecycleUpdating(true);
       await apiClient.put(`/api/v1/maturity-model/${versionId}/activate`);
+      setConfirmationAction(null);
       await fetchVersion(false);
       setNotification({
         variant: "success",
@@ -129,6 +142,7 @@ export default function MaturityModelVersionPage() {
         messageKey: "activatedDescription",
       });
     } catch (error) {
+      setConfirmationAction(null);
       setNotification({
         variant: "error",
         title: "activationFailedTitle",
@@ -245,13 +259,23 @@ export default function MaturityModelVersionPage() {
         } : null, [notification, t]);
 
   const confirmationIsDelete = confirmationAction === "delete";
+  const confirmationIsActivate = confirmationAction === "activate";
   const createdAt = formatCreatedAt(currentSummary?.createdAt);
 
   return (
     <>
       <AlertNotification
-        payload={notificationPayload}
-        onDismiss={dismissNotification}
+        payload={
+          notificationPayload ??
+          (assessmentStart.error && assessmentStart.selection === null
+            ? {
+                variant: "error",
+                title: t("models.startFailedTitle"),
+                message: assessmentStart.error,
+              }
+            : null)
+        }
+        onDismiss={notificationPayload ? dismissNotification : assessmentStart.closeSelection}
       />
       <div className="relative isolate flex min-h-screen flex-col bg-slate-50 lg:flex-row before:pointer-events-none before:fixed before:inset-0 before:-z-10 before:bg-slate-50 before:content-[''] [&>aside]:fixed [&>aside]:inset-y-0 [&>aside]:left-0 [&>aside]:z-20">
         <SideNavbar />
@@ -273,23 +297,46 @@ export default function MaturityModelVersionPage() {
               message={t("models.versionNotFoundDescription")}
             />
           ) : (
-            <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
+            <>
               <ModelVersionHeader
                 modelsHref={modelsHref}
-                model={currentSummary ?? identity}
+                modelName={(currentSummary ?? identity).name}
                 modelRootId={modelRootId}
                 versionId={versionId}
                 version={model.version}
                 isActive={model.isActive}
-                createdAt={createdAt}
+                isLatest={isLatest}
+                activeVersion={otherActiveVersion}
                 activeTab={activeTab}
                 actions={
                   <div className="flex flex-wrap items-center gap-2">
-                    {canManage && (
+                    {canManage ? (
                       <>
+                        {model.isActive ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setConfirmationAction("deactivate")}
+                            disabled={isLifecycleUpdating}
+                            className="border-amber-200 text-amber-800 hover:bg-amber-50 hover:text-amber-900"
+                          >
+                            <PowerOff aria-hidden="true" />
+                            {t("models.deactivate")}
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setConfirmationAction("activate")}
+                            disabled={isLifecycleUpdating}
+                            className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                          >
+                            <Power aria-hidden="true" />
+                            {t("models.makeActive")}
+                          </Button>
+                        )}
                         <Button
                           type="button"
-                          size="sm"
                           onClick={() => {
                             const returnHref = `${modelsHref}/${modelRootId}/versions/${versionId}${
                               activeTab === "structure" ? "?tab=structure" : ""
@@ -303,42 +350,28 @@ export default function MaturityModelVersionPage() {
                           className="bg-portal-action text-white hover:bg-portal-action-hover"
                         >
                           <Pencil aria-hidden="true" />
-                          {t("models.editVersion")}
+                          {t("models.newVersionFromThis")}
                         </Button>
-                        {model.isActive ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setConfirmationAction("deactivate")}
-                            disabled={isLifecycleUpdating}
-                            className="border-amber-200 text-amber-800 hover:bg-amber-50 hover:text-amber-900"
-                          >
-                            <PowerOff aria-hidden="true" />
-                            {t("models.deactivate")}
-                          </Button>
-                        ) : (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => void handleActivate()}
-                            disabled={isLifecycleUpdating}
-                            className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-                          >
-                            <Power aria-hidden="true" />
-                            {isLifecycleUpdating ? t("models.activating") : t("models.activate")}
-                          </Button>
-                        )}
                       </>
-                    )}
+                    ) : portal.id !== "studio" && model.isActive && currentSummary ? (
+                      <Button
+                        type="button"
+                        onClick={() => void assessmentStart.startAssessment(currentSummary)}
+                        disabled={assessmentStart.checkingModelId !== null}
+                        className="flex-1 bg-portal-action text-white hover:bg-portal-action-hover sm:flex-none"
+                      >
+                        {assessmentStart.checkingModelId === currentSummary.id
+                          ? t("models.checkingDrafts")
+                          : t("dashboard.startAssessment")}
+                        <ArrowRight aria-hidden="true" />
+                      </Button>
+                    ) : null}
                     <Menu as="div" className="relative">
                       <MenuButton
-                        className="inline-flex h-8 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-portal-300"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-portal-300"
                         aria-label={t("models.moreVersionActions")}
                       >
                         <Ellipsis className="h-4 w-4" aria-hidden="true" />
-                        <span className="hidden sm:inline">{t("models.more")}</span>
                       </MenuButton>
                       <MenuItems
                         anchor="bottom end"
@@ -385,16 +418,18 @@ export default function MaturityModelVersionPage() {
                 }
               />
 
-              {activeTab === "overview" ? (
-                <ModelVersionOverview
-                  model={model}
-                  creatorName={currentSummary?.creatorName}
-                  createdAt={createdAt}
-                />
-              ) : (
-                <ModelStructureExplorer key={model.id} model={model} />
-              )}
-            </div>
+              <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+                {activeTab === "overview" ? (
+                  <ModelVersionOverview
+                    model={model}
+                    creatorName={currentSummary?.creatorName}
+                    createdAt={createdAt}
+                  />
+                ) : (
+                  <ModelStructureExplorer key={model.id} model={model} />
+                )}
+              </div>
+            </>
           )}
         </main>
       </div>
@@ -405,7 +440,9 @@ export default function MaturityModelVersionPage() {
         title={
           confirmationIsDelete
             ? t("models.deleteVersionTitle")
-            : t("models.deactivateVersionTitle")
+            : confirmationIsActivate
+              ? t("models.makeActiveTitle", { version: model?.version ?? "?" })
+              : t("models.deactivateVersionTitle")
         }
         maxWidth="md"
         closeButtonDisabled={isDeleting || isLifecycleUpdating}
@@ -425,17 +462,23 @@ export default function MaturityModelVersionPage() {
               onClick={() =>
                 confirmationIsDelete
                   ? void handleDelete()
-                  : void handleDeactivate()
+                  : confirmationIsActivate
+                    ? void handleActivate()
+                    : void handleDeactivate()
               }
               disabled={isDeleting || isLifecycleUpdating}
               className={
                 confirmationIsDelete
                   ? undefined
-                  : "bg-amber-600 text-white hover:bg-amber-700"
+                  : confirmationIsActivate
+                    ? "bg-portal-action text-white hover:bg-portal-action-hover"
+                    : "bg-amber-600 text-white hover:bg-amber-700"
               }
             >
               {confirmationIsDelete ? (
                 <Trash2 aria-hidden="true" />
+              ) : confirmationIsActivate ? (
+                <Power aria-hidden="true" />
               ) : (
                 <PowerOff aria-hidden="true" />
               )}
@@ -443,19 +486,50 @@ export default function MaturityModelVersionPage() {
                 ? isDeleting
                   ? t("common.actions.deleting")
                   : t("models.deleteVersion")
-                : isLifecycleUpdating
-                  ? t("models.deactivating")
-                  : t("models.deactivateVersion")}
+                : confirmationIsActivate
+                  ? isLifecycleUpdating
+                    ? t("models.activating")
+                    : t("models.makeVersionActive", { version: model?.version ?? "?" })
+                  : isLifecycleUpdating
+                    ? t("models.deactivating")
+                    : t("models.deactivateVersion")}
             </Button>
           </div>
         }
       >
-        <p className="text-sm leading-6 text-slate-700">
-          {confirmationIsDelete
-            ? t("models.deleteVersionDescription")
-            : t("models.deactivateDescription")}
-        </p>
+        {confirmationIsActivate ? (
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700 marker:text-slate-400">
+            <li>
+              {otherActiveVersion
+                ? t("models.makeActiveReplaces", { version: model?.version ?? "?", current: otherActiveVersion.version ?? "?" })
+                : t("models.makeActiveFirst", { version: model?.version ?? "?" })}
+            </li>
+            {otherActiveVersion && (
+              <li>{t("models.makeActiveOldInactive", { current: otherActiveVersion.version ?? "?" })}</li>
+            )}
+            <li>{t("models.makeActiveKeepsStarted")}</li>
+          </ul>
+        ) : (
+          <p className="text-sm leading-6 text-slate-700">
+            {confirmationIsDelete
+              ? t("models.deleteVersionDescription")
+              : t("models.deactivateDescription")}
+          </p>
+        )}
       </Modal>
+
+      <DraftSelectionModal
+        isOpen={assessmentStart.selection !== null}
+        modelName={assessmentStart.selectedModel?.name ?? t("models.model")}
+        activeVersion={assessmentStart.selectedModel?.version}
+        selection={assessmentStart.selection}
+        actionInProgress={assessmentStart.actionInProgress}
+        error={assessmentStart.error}
+        onClose={assessmentStart.closeSelection}
+        onContinueDraft={assessmentStart.continueDraft}
+        canCreate={assessmentStart.canStart}
+        onStartNew={assessmentStart.startNew}
+      />
     </>
   );
 }

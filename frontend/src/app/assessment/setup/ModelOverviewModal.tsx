@@ -164,7 +164,7 @@ export default function ModelOverviewModal({
               <RotateCcw aria-hidden="true" /> {ta("tryAgain")} </Button>
           </div>
         ) : model ? (
-          <ModelStructureExplorer key={model.id} model={model} />
+          <ModelStructureExplorer key={model.id} model={model} contents={false} />
         ) : null}
       </div>
     </Modal>

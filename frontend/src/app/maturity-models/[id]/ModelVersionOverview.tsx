@@ -57,39 +57,36 @@ export default function ModelVersionOverview({
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.75fr)]">
       <section
         aria-labelledby="version-changelog-heading"
-        className="min-h-[34rem] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       >
-        <header className="flex items-start gap-3 border-b border-slate-200 px-5 py-5 sm:px-7 sm:py-6">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-portal-50 text-portal-700 ring-1 ring-inset ring-portal-100">
-            <ScrollText className="h-4.5 w-4.5" aria-hidden="true" />
-          </span>
-          <div>
-            <h2
-              id="version-changelog-heading"
-              className="text-base font-bold text-slate-950"
-            >
-              {t("models.changelog")}
-            </h2>
-            <p className="mt-0.5 font-mono text-xs text-slate-400">
-              {t("models.changelogVersion", { version: model.version ?? "?" })}
-            </p>
-          </div>
+        <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-slate-200 px-5 py-4 sm:px-7">
+          <h2
+            id="version-changelog-heading"
+            className="text-base font-bold text-slate-950"
+          >
+            {t("models.releaseNotes")}
+          </h2>
+          <p className="text-[13px] text-slate-500">
+            {createdAt
+              ? t("models.releaseNotesMeta", { version: model.version ?? "?", date: createdAt })
+              : t("models.version", { version: model.version ?? "?" })}
+          </p>
         </header>
 
         {changelog ? (
-          <article className="model-changelog px-5 py-7 sm:px-7 sm:py-8">
+          <article className="model-changelog px-5 py-6 sm:px-7 sm:py-7">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
               {changelog}
             </ReactMarkdown>
           </article>
         ) : (
-          <div className="flex min-h-[27rem] items-center justify-center px-6 py-16 text-center">
+          <div className="flex items-center justify-center px-6 py-14 text-center">
             <div className="max-w-sm">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-400">
                 <ScrollText className="h-5 w-5" aria-hidden="true" />
               </span>
               <h3 className="mt-4 text-sm font-semibold text-slate-800">
-                {t("models.noChangelog")}
+                {t("models.noReleaseNotes")}
               </h3>
               <p className="mt-1.5 text-sm leading-6 text-slate-500">
                 {t("models.changelogHelp")}
@@ -109,18 +106,18 @@ export default function ModelVersionOverview({
               id="version-stats-heading"
               className="text-sm font-bold text-slate-950"
             >
-              {t("models.overview")}
+              {t("models.detailsTitle")}
             </h2>
           </header>
           <div className="divide-y divide-slate-100">
             <OverviewStat
               value={creatorName?.trim() || t("models.unavailable")}
-              label={t("models.creator")}
+              label={t("models.createdBy")}
               icon={UserRound}
             />
             <OverviewStat
               value={createdAt || t("models.unavailable")}
-              label={t("models.creationDate")}
+              label={t("models.createdOn")}
               icon={CalendarDays}
             />
             <OverviewStat
