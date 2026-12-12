@@ -9,6 +9,7 @@ import type {
 } from "@/api/types";
 import type { AssessmentPracticeStep } from "./AssessmentStep";
 import { getFieldName } from "./assessmentFlowUtils.ts";
+import { assessmentExportFileName } from "./assessmentExportFileName.ts";
 import {
   buildAssessmentResultMetrics,
   getEffectiveQuestionScore,
@@ -36,6 +37,7 @@ export type AssessmentResultsExportData = {
   profiling?: AssessmentResponse["profiling"];
   profilingAnswers?: Array<{ question: string; answer: string }>;
   assessmentId: number;
+  assessmentName?: string;
   modelName: string;
   modelVersion: number | null;
   domainName: string;
@@ -94,7 +96,7 @@ export function buildAssessmentResultsExportData(
         questionCode: question.code?.trim() || String(question.id || ""),
         question: question.text,
         questionType: formatQuestionType(question.type),
-        answer: formatQuestionAnswer(question, evaluation, evidence),
+        answer: formatAssessmentExportAnswer(question, evaluation),
         respondentJustification:
           evaluation?.respondentJustification?.trim() || "",
         evidence: formatEvidenceContext(evidence, question.id),
@@ -116,6 +118,7 @@ export function buildAssessmentResultsExportData(
       return { question: question?.text ?? "Unavailable question", answer: question?.options.find(item => item.id === optionId)?.label ?? "Unavailable answer" };
     }),
     assessmentId: assessment.id,
+    assessmentName: assessment.name?.trim() || undefined,
     modelName: model.name,
     modelVersion: assessment.maturityModelVersion ?? model.version ?? null,
     domainName: assessment.domainName?.trim() || model.domain?.name?.trim() || "",
@@ -135,16 +138,11 @@ export function buildAssessmentResultsExportData(
 }
 
 export function getAssessmentExportFileName(
-  data: Pick<AssessmentResultsExportData, "modelName" | "assessmentId">,
-  extension: "pdf" | "xlsx"
+  data: Pick<AssessmentResultsExportData, "modelName" | "assessmentId" | "assessmentName">,
+  extension: "pdf" | "xlsx",
+  exportedAt = new Date().toISOString()
 ) {
-  const baseName = data.modelName
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "assessment";
-  return `${baseName}-assessment-${data.assessmentId}-results.${extension}`;
+  return assessmentExportFileName(data.assessmentName?.trim() || data.modelName, "results", extension, exportedAt);
 }
 
 function groupEvidenceByPracticeId(evidenceItems: Evidence[]) {
@@ -157,10 +155,9 @@ function groupEvidenceByPracticeId(evidenceItems: Evidence[]) {
   return grouped;
 }
 
-function formatQuestionAnswer(
+export function formatAssessmentExportAnswer(
   question: Question,
-  evaluation: QuestionEvaluationResponse | undefined,
-  evidence: Evidence[]
+  evaluation: QuestionEvaluationResponse | undefined
 ) {
   const value = evaluation?.response;
   if (value === undefined || value === null || value === "") {
@@ -220,7 +217,7 @@ function formatEvidence(evidenceItems: Evidence[]) {
     .join("\n");
 }
 
-function formatEvidenceContext(evidenceItems: Evidence[], questionId?: number) {
+export function formatEvidenceContext(evidenceItems: Evidence[], questionId?: number) {
   const linked = evidenceItems.filter(item => questionId != null && item.referencedQuestionIds?.includes(questionId));
   const general = evidenceItems.filter(item => !item.referencedQuestionIds?.length);
   return [linked.length ? `Linked to this question: ${formatEvidence(linked)}` : "",

@@ -40,7 +40,7 @@ function makeStep(
     name: `Practice ${questionId}`,
     questions: [question],
   };
-  const module = {
+  const moduleDefinition = {
     code: `M${questionId}`,
     name: `Module ${questionId}`,
     practices: [practice],
@@ -48,12 +48,12 @@ function makeStep(
   const dimension = {
     id: dimensionId,
     name: dimensionName,
-    modules: [module],
+    modules: [moduleDefinition],
   };
   return {
     key: `practice-${questionId}`,
     dimension,
-    module,
+    module: moduleDefinition,
     practice,
   };
 }
@@ -244,10 +244,13 @@ test("creates filesystem-safe export filenames", () => {
   assert.equal(
     getAssessmentExportFileName(
       { modelName: "Resiliência & Controls", assessmentId: 44 },
-      "xlsx"
+      "xlsx",
+      "2026-12-12T10:00:00Z"
     ),
-    "resiliencia-controls-assessment-44-results.xlsx"
+    "resiliencia-controls-results-2026-12-12.xlsx"
   );
+  assert.equal(getAssessmentExportFileName({ modelName: "Model", assessmentName: "Annual review", assessmentId: 44 }, "pdf", "2026-12-12T10:00:00Z"),
+    "annual-review-results-2026-12-12.pdf");
 });
 
 test("result exports preserve N/A labels and scores for every question type", () => {

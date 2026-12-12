@@ -16,6 +16,7 @@ import { ArrowRight, CircleHelp } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import AssessmentFeedbackReviewTab from "./AssessmentFeedbackReviewTab";
+import AssessmentAnswersExportMenu from "./AssessmentAnswersExportMenu";
 import AssessmentLogsTab from "./AssessmentLogsTab";
 import AssessmentOverviewTab, { aboutRows, continueLabel, type ModuleTeam, type OverviewAction } from "./AssessmentOverviewTab";
 import AssessmentResultsTab from "./AssessmentResultsTab";
@@ -160,6 +161,7 @@ export default function AssessmentDashboard({
   const nav = useTranslations("navigation");
   const format = useFormatter();
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [exportError, setExportError] = useState(false);
   const summary = useMemo(
     () =>
       buildAssessmentDashboardSummary(
@@ -276,6 +278,10 @@ export default function AssessmentDashboard({
                 className="order-last mb-2 w-full justify-center sm:order-none sm:mb-0 sm:w-auto" />
             )}
             {!evaluationActive && (
+              <AssessmentAnswersExportMenu assessmentId={assessment.id} model={model} practiceSteps={practiceSteps}
+                disabled={saveStatus !== "saved"} onError={setExportError} />
+            )}
+            {!evaluationActive && (
               <AssessmentBarButton label={ta("dashboardTour")} onClick={onStartTour}>
                 <CircleHelp className="size-5" aria-hidden="true" />
               </AssessmentBarButton>
@@ -309,6 +315,14 @@ export default function AssessmentDashboard({
         <div role="alert" className="mx-auto w-full max-w-[1280px] px-4 pt-5 sm:px-6 lg:px-8">
           <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
             {error}
+          </p>
+        </div>
+      )}
+
+      {exportError && (
+        <div role="alert" className="mx-auto w-full max-w-[1280px] px-4 pt-5 sm:px-6 lg:px-8">
+          <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            {ta("exportAnswersFailed")}
           </p>
         </div>
       )}
