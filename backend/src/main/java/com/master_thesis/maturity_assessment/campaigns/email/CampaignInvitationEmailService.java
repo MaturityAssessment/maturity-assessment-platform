@@ -61,7 +61,7 @@ public class CampaignInvitationEmailService {
             CampaignInvitationsCreatedEvent.Invitation invitation
     ) {
         String assessmentLink = frontendBaseUrl()
-                + (invitation.organizationTarget() ? "/dashboard?campaignAssignmentId=" + invitation.assignmentId()
+                + (invitation.organizationTarget() ? "/organization"
                     : "/assessment?campaignId=" + invitation.campaignId() + (invitation.assignmentId() == null ? "" : "&assignmentId=" + invitation.assignmentId()));
         String modelVersion = event.maturityModelVersion() == null
                 ? ""
@@ -71,25 +71,31 @@ public class CampaignInvitationEmailService {
         message.setFrom(properties.getFrom().trim());
         message.setTo(invitation.email());
         message.setSubject("Assessment invitation: " + singleLine(event.campaignName()));
-        message.setText((invitation.organizationTarget() ? "An administrator of your organization must accept participation from Dashboard before its shared assessment starts.\n\n" : "") + """
+        message.setText("""
                 Hello,
 
-                You have been invited to complete a maturity assessment.
+                %s
 
                 Campaign: %s
                 Maturity model: %s%s
                 Complete by: %s
 
-                Start or resume your assessment:
+                %s
                 %s
 
                 %s
                 If you were not expecting this invitation, you can ignore this email.
                 """.formatted(
+                invitation.organizationTarget()
+                        ? "Your organization has been invited to participate in a maturity assessment campaign. As an organization administrator, you can accept the invitation on your Organization page before the shared assessment starts."
+                        : "You have been invited to complete a maturity assessment.",
                 event.campaignName(),
                 event.maturityModelName(),
                 modelVersion,
                 DEADLINE_FORMAT.format(event.endsAt()),
+                invitation.organizationTarget()
+                        ? "Review and accept the invitation on your Organization page:"
+                        : "Start or resume your assessment:",
                 assessmentLink,
                 invitation.registrationRequired()
                         ? "Register with your invited email address and choose an organization first. Platform approval and organization access are required. Then reopen this campaign link."

@@ -52,10 +52,10 @@ public class PasswordEmailService {
                 %s
                 If you did not expect this email, contact your administrator.
                 """.formatted(
-                newAccount ? "An administrator has created a maturity assessment account for you."
+                newAccount ? "An administrator has created an account for you on Maturity Assessment, a platform for assessing your organization's maturity and identifying areas for improvement."
                         : "An administrator has reset your maturity assessment account password.",
                 temporaryPassword, baseUrl.trim().replaceAll("/+$", ""),
-                newAccount ? "Your account is platform-approved. Organization data access is granted separately; sign in to see its status."
+                newAccount ? "Your account is approved on the platform. You may still need approval from your organization administrator for full access; sign in to check your access status."
                         : "Your previous password and sessions no longer work."));
         try {
             mailSender.send(message);

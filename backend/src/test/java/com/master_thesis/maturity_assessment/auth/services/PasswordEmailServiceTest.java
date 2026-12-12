@@ -42,7 +42,7 @@ class PasswordEmailServiceTest {
         assertArrayEquals(new String[]{"new@example.com"}, message.getValue().getTo());
         assertTrue(message.getValue().getSubject().contains("Welcome"));
         String body = message.getValue().getText();
-        assertTrue(body.contains("created a maturity assessment account"));
+        assertTrue(body.contains("created an account for you on Maturity Assessment"));
         assertTrue(body.contains("temporary-secret"));
         assertTrue(body.contains("https://example.com/filipevm/login"));
         assertTrue(body.contains("24 hours"));

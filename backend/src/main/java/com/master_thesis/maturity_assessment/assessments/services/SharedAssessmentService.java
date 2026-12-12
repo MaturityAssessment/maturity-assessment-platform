@@ -234,10 +234,10 @@ public class SharedAssessmentService {
         }
         grant = grants.saveAndFlush(grant);
         String url = frontendBaseUrl.replaceAll("/+$", "") + "/dashboard";
-        if (grant.getEmail() != null) events.publishEvent(new CollaborationInvitationMail(grant.getEmail(), assessment.getName(), url, grant.getId(), grant.getRecipientUserId()));
+        if (grant.getEmail() != null) events.publishEvent(new CollaborationInvitationMail(grant.getEmail(), assessment.getName(), actor.getOrganization().getName(), url, grant.getId(), grant.getRecipientUserId()));
         else for (User recipient : users.findByOrganizationIdOrderByNameAscIdAsc(grant.getOrganization().getId()))
             if (recipient.hasOrganizationDataAccess() && recipient.isOrganizationAdministrator())
-                events.publishEvent(new CollaborationInvitationMail(recipient.getEmail(), assessment.getName(), url, grant.getId(), recipient.getId()));
+                events.publishEvent(new CollaborationInvitationMail(recipient.getEmail(), assessment.getName(), actor.getOrganization().getName(), url, grant.getId(), recipient.getId()));
         record(assessment, actor, "COLLABORATION_INVITED", "COLLABORATION", grant.getId(), "Collaboration invitation", Map.of("grantId", grant.getId()));
         return invitation(grant);
     }

@@ -37,7 +37,7 @@ class CampaignInvitationEmailServiceTest {
     }
 
     @Test
-    void sendsOnePersonalizedAssessmentLinkPerParticipant() {
+    void sendsOrganizationInvitationToEachRecipient() {
         properties.setEnabled(true);
         CampaignInvitationsCreatedEvent event = event();
 
@@ -55,15 +55,20 @@ class CampaignInvitationEmailServiceTest {
         assertTrue(aliceMessage.getText().contains("Security (version 3)"));
         assertTrue(aliceMessage.getText().contains("31 Aug 2026 at 18:30 UTC"));
         assertTrue(aliceMessage.getText().contains(
-                "https://assessments.example.com/assessment?campaignId=11"
+                "https://assessments.example.com/organization"
         ));
+        assertTrue(aliceMessage.getText().contains("As an organization administrator"));
+        assertTrue(aliceMessage.getText().contains("Review and accept the invitation on your Organization page:"));
+        assertFalse(aliceMessage.getText().contains("Start or resume"));
+        assertFalse(aliceMessage.getText().contains("/dashboard"));
+        assertFalse(aliceMessage.getText().contains("/assessment?"));
         assertFalse(aliceMessage.getText().contains("bob@example.com"));
         assertFalse(aliceMessage.getText().contains("B".repeat(43)));
 
         SimpleMailMessage bobMessage = messages.get(1);
         assertEquals("bob@example.com", bobMessage.getTo()[0]);
         assertTrue(bobMessage.getText().contains(
-                "https://assessments.example.com/assessment?campaignId=11"
+                "https://assessments.example.com/organization"
         ));
         assertFalse(bobMessage.getText().contains("alice@example.com"));
         assertFalse(bobMessage.getText().contains("A".repeat(43)));
@@ -97,11 +102,11 @@ class CampaignInvitationEmailServiceTest {
                 List.of(
                         new CampaignInvitationsCreatedEvent.Invitation(
                                 "alice@example.com",
-                                11L, false, false
+                                11L, false, false, false, 21L, true
                         ),
                         new CampaignInvitationsCreatedEvent.Invitation(
                                 "bob@example.com",
-                                11L, true, true
+                                11L, false, false, false, 22L, true
                         )
                 )
         );

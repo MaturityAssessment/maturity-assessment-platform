@@ -18,7 +18,7 @@ public class CollaborationInvitationEmailService {
         if (!properties.isEnabled() || properties.getFrom() == null || properties.getFrom().isBlank()) return;
         SimpleMailMessage mail = new SimpleMailMessage(); mail.setFrom(properties.getFrom()); mail.setTo(invitation.email());
         mail.setSubject("Assessment collaboration invitation");
-        mail.setText("You have been invited to collaborate on " + java.util.Objects.toString(invitation.assessmentName(), "an assessment")
+        mail.setText(invitation.invitingOrganizationName() + " has invited you to collaborate on " + java.util.Objects.toString(invitation.assessmentName(), "an assessment")
             + ". Sign in with your own organization account and accept the invitation on your Dashboard.\n\n" + invitation.url()
             + "\n\nPlatform approval and active access in your own organization are required.");
         try { delivery.deliverInvitation("collaboration", invitation.invitationId(), invitation.recipientUserId(), invitation.email(), () -> sender.send(mail)); } catch (MailException e) { log.warn("Assessment invitation delivery failed; the invitation remains available on the recipient Dashboard."); }
