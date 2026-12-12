@@ -5,7 +5,8 @@ import { useAuth } from "@/context";
 import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import type { OrganizationCampaign } from "./campaignParticipation";
 
-export default function useOrganizationCampaigns(id?: string, assignmentId?: string | null) {
+/** Loads the organization's campaign participations, or one of them when `id` is given; `skip` loads nothing. */
+export default function useOrganizationCampaigns(id?: string, assignmentId?: string | null, skip = false) {
   const { user } = useAuth();
   const userId = user?.id;
   const sequence = useRef(0);
@@ -23,8 +24,8 @@ export default function useOrganizationCampaigns(id?: string, assignmentId?: str
   }, [id, assignmentId]);
   useEffect(() => {
     const request = new AbortController();
-    if (userId) void load(request.signal);
+    if (userId && !skip) void load(request.signal);
     return () => request.abort();
-  }, [load, userId]);
+  }, [load, userId, skip]);
   return { campaigns, loading, error, reload: load };
 }

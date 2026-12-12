@@ -20,25 +20,133 @@ for (const width of [1440, 375]) for (const locale of ["en", "pt-PT"]) test(`${l
     const path = new URL(route.request().url()).pathname; requests.push(path);
     if (path === "/api/v1/organizations/me/campaigns") return route.fulfill({ json: [active, complete] });
     if (path === "/api/v1/organizations/me/campaigns/9") { expect(new URL(route.request().url()).searchParams.get("assignmentId")).toBe("20"); return route.fulfill({ json: active }); }
+    if (path === "/api/v1/organizations/me/campaigns/10") return route.fulfill({ json: complete });
     return route.fallback();
   });
   await page.goto("organization/campaigns");
   await expect(page.getByRole("heading", { name: "Test organization", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Regional benchmark 2026", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Earlier benchmark", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: locale === "en" ? "Completed" : "Concluídas", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Earlier benchmark", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: locale === "en" ? "View campaign report" : "Ver relatório da campanha", exact: true })).toHaveAttribute("href", /reports\/campaigns\/10$/);
-  await page.getByRole("button", { name: locale === "en" ? "Ongoing" : "Em curso", exact: true }).click();
-  await page.getByRole("link", { name: "Regional benchmark 2026", exact: true }).click();
-  await expect(page).toHaveURL(/organization\/campaigns\/9\?assignmentId=20/);
-  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
-  await expect(page.getByText(active.description!, { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: locale === "en" ? "Continue assessment" : "Continuar avaliação", exact: true })).toHaveAttribute("href", /draftId=41&campaignId=9&assignmentId=20/);
   await expect(page.getByRole("link", { name: locale === "en" ? "Campaigns" : "Campanhas", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: locale === "en" ? "Ongoing" : "Em curso" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: locale === "en" ? "Completed" : "Concluídas" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Earlier benchmark", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Regional benchmark 2026", exact: true }).click();
+  await expect(page).toHaveURL(/organization\/campaigns\?campaign=9&assignmentId=20$/);
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("heading", { name: "Regional benchmark 2026", exact: true })).toBeVisible();
+  await expect(panel.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+  await expect(panel.getByText(active.description!, { exact: true })).toBeVisible();
+  await expect(panel.getByRole("link", { name: locale === "en" ? "Continue assessment" : "Continuar avaliação", exact: true })).toHaveAttribute("href", /draftId=41&campaignId=9&assignmentId=20/);
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(page).toHaveURL(/organization\/campaigns$/);
+  await page.getByRole("button", { name: "Earlier benchmark", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("link", { name: locale === "en" ? "View campaign report" : "Ver relatório da campanha", exact: true })).toHaveAttribute("href", /reports\/campaigns\/10$/);
+  await page.goto("organization/campaigns/9?assignmentId=20");
+  await expect(page).toHaveURL(/organization\/campaigns\?campaign=9&assignmentId=20$/);
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Regional benchmark 2026", exact: true })).toBeVisible();
   expect(requests.some(path => path.startsWith("/api/v1/campaigns"))).toBe(false);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   if (width === 375 && locale === "en") await page.screenshot({ path: "/tmp/campaign-participation-mobile.png", fullPage: true });
+});
+
+test("administrators review and accept a campaign invitation from the strip", async ({ page, context }) => {
+  let invitation = campaign({ id: 11, assignmentId: 22, name: "Supplier readiness 2027", invitationStatus: "PENDING", canDecide: true, retainedWork: false, assessmentId: null, assessmentStatus: null, canOpenAssessment: false, canEditAssessment: false, answeredQuestionCount: null, totalQuestionCount: null });
+  const accepted: unknown[] = [];
+  await context.route("**/api/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/v1/organizations/me/campaigns") return route.fulfill({ json: [invitation, campaign()] });
+    if (path === "/api/v1/organizations/me/campaigns/11") return route.fulfill({ json: invitation });
+    if (path === "/api/v1/campaign-assignments/22/accept") {
+      accepted.push(route.request().postDataJSON());
+      invitation = { ...invitation, invitationStatus: "ACCEPTED", canDecide: false, assessmentId: 52, assessmentStatus: "DRAFT", canOpenAssessment: true, canEditAssessment: true };
+      return route.fulfill({ json: {} });
+    }
+    return route.fallback();
+  });
+  await page.goto("organization/campaigns");
+  const strip = page.getByRole("region", { name: "1 campaign invitation needs your decision" });
+  await expect(strip).toBeVisible();
+  await strip.getByRole("button", { name: "Hide", exact: true }).click();
+  await expect(strip.getByText("Supplier readiness 2027")).toHaveCount(0);
+  await page.reload();
+  await expect(strip.getByRole("button", { name: "Show invitations" })).toHaveAttribute("aria-expanded", "false");
+  await strip.getByRole("button", { name: "Show invitations" }).click();
+  await strip.getByRole("button", { name: "Review: Supplier readiness 2027", exact: true }).click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByText("Accept on behalf of your organization to start its campaign assessment.")).toBeVisible();
+  await panel.getByRole("button", { name: "Accept for organization", exact: true }).click();
+  await expect.poll(() => accepted).toEqual([{ invitationRound: 1 }]);
+  await expect(panel.getByRole("link", { name: "Continue assessment", exact: true })).toHaveAttribute("href", /draftId=52&campaignId=11&assignmentId=22/);
+  await expect(strip).toHaveCount(0);
+});
+
+test("campaign detail failures expose a retry instead of using invitation actions from the list", async ({ page, context }) => {
+  const invitation = campaign({ invitationStatus: "PENDING", canDecide: true, retainedWork: false, assessmentId: null, assessmentStatus: null, canOpenAssessment: false, canEditAssessment: false });
+  let failDetail = true;
+  await context.route("**/api/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/v1/organizations/me/campaigns") return route.fulfill({ json: [invitation] });
+    if (path === "/api/v1/organizations/me/campaigns/9") return failDetail
+      ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: invitation });
+    return route.fallback();
+  });
+  await page.goto("organization/campaigns");
+  await page.getByRole("button", { name: `Review: ${invitation.name}`, exact: true }).click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("alert")).toHaveText("Could not load this campaign. Please try again.");
+  await expect(panel.getByRole("button", { name: "Accept for organization", exact: true })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Decline invitation", exact: true })).toHaveCount(0);
+  failDetail = false;
+  await panel.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Accept for organization", exact: true })).toBeEnabled();
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+});
+
+for (const { accept, failList } of [{ accept: true, failList: false }, { accept: false, failList: true }]) test(`${accept ? "accepting" : "declining"} an invitation recovers from failed refreshes without repeating the decision`, async ({ page, context }) => {
+  let invitation = campaign({ invitationStatus: "PENDING", canDecide: true, retainedWork: false, assessmentId: null, assessmentStatus: null, canOpenAssessment: false, canEditAssessment: false });
+  const decisions: unknown[] = [];
+  let failRefresh = false;
+  let recovering = false;
+  let releaseDetail!: () => void;
+  const heldDetail = new Promise<void>(resolve => { releaseDetail = resolve; });
+  await context.route("**/api/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/v1/organizations/me/campaigns") return failRefresh && failList
+      ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: [invitation] });
+    if (path === "/api/v1/organizations/me/campaigns/9") {
+      if (recovering) await heldDetail;
+      return failRefresh ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: invitation });
+    }
+    if (path === `/api/v1/campaign-assignments/20/${accept ? "accept" : "decline"}`) {
+      decisions.push(route.request().postDataJSON());
+      invitation = { ...invitation, invitationStatus: accept ? "ACCEPTED" : "DECLINED", canDecide: false,
+        ...(accept ? { assessmentId: 52, assessmentStatus: "DRAFT", canOpenAssessment: true, canEditAssessment: true } : {}) };
+      failRefresh = true;
+      return route.fulfill({ json: {} });
+    }
+    return route.fallback();
+  });
+  await page.goto("organization/campaigns");
+  await page.getByRole("button", { name: `Review: ${invitation.name}`, exact: true }).click();
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("button", { name: accept ? "Accept for organization" : "Decline invitation", exact: true }).click();
+  await expect(panel.getByRole("alert")).toHaveText("Could not load this campaign. Please try again.");
+  await expect(panel.getByRole("button", { name: "Accept for organization", exact: true })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Decline invitation", exact: true })).toHaveCount(0);
+  failRefresh = false;
+  recovering = true;
+  await panel.getByRole("button", { name: "Try again", exact: true }).click();
+  try {
+    await expect(panel.getByRole("status")).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Accept for organization", exact: true })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Decline invitation", exact: true })).toHaveCount(0);
+  } finally { releaseDetail(); }
+  if (accept) await expect(panel.getByRole("link", { name: "Continue assessment", exact: true })).toHaveAttribute("href", /draftId=52&campaignId=9&assignmentId=20/);
+  else await expect(panel.getByText("Invitation declined", { exact: true }).first()).toBeVisible();
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("region", { name: "1 campaign invitation needs your decision" })).toHaveCount(0);
+  expect(decisions).toEqual([{ invitationRound: 1 }]);
 });
 
 test("assessment listings show linked campaign context and support campaign search and filtering", async ({ page, context, assessmentApp }) => {
@@ -46,7 +154,7 @@ test("assessment listings show linked campaign context and support campaign sear
   await context.route("**/api/v1/maturity-model", route => route.fulfill({ json: [{ ...assessmentApp.model, version: 1, totalQuestions: 4, dimensionCount: 2, moduleCount: 3 }] }));
   await page.goto("assessments");
   const campaignLink = page.getByRole("link", { name: "Regional benchmark 2026", exact: true });
-  await expect(campaignLink).toHaveAttribute("href", /organization\/campaigns\/9\?assignmentId=20/);
+  await expect(campaignLink).toHaveAttribute("href", /organization\/campaigns\?campaign=9&assignmentId=20/);
   await page.getByRole("searchbox").fill("Regional benchmark");
   await expect(campaignLink).toBeVisible();
   await page.getByRole("combobox", { name: "Filter campaigns", exact: true }).selectOption("independent");

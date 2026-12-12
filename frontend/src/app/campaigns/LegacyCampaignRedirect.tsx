@@ -3,14 +3,15 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context";
 import { PageLoading } from "@/components";
+import { campaignHref } from "@/app/organization/campaigns/campaignParticipation";
 
 export default function LegacyCampaignRedirect({ id }: { id?: string }) {
   const { isAuthenticated, user } = useAuth();
   const router = useRouter();
   useEffect(() => {
     if (isAuthenticated === null) return;
-    const root = user?.role === "CURATOR" || user?.role === "ADMIN" ? "/curator/campaigns" : "/organization/campaigns";
-    router.replace(`${root}${id ? `/${id}` : ""}`);
+    const curator = user?.role === "CURATOR" || user?.role === "ADMIN";
+    router.replace(curator ? `/curator/campaigns${id ? `/${id}` : ""}` : id ? campaignHref(Number(id)) : "/organization/campaigns");
   }, [id, isAuthenticated, router, user?.role]);
   return <PageLoading />;
 }
