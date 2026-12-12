@@ -18,6 +18,7 @@ import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
 export default function MyAssessmentsPage() {
   const t = useTranslations();
   const { user } = useAuth();
+  const canStart = user?.organizationAdministrator === true && user.organizationAccess === "ACTIVE";
   const [newAssessmentOpen, setNewAssessmentOpen] = useState(false);
   const { modelDetails, assessmentViews, loading, error, retry, refreshError } = useDashboardAssessments();
   const draftActions = useDashboardDraftActions();
@@ -30,7 +31,7 @@ export default function MyAssessmentsPage() {
       <main className="min-w-0 flex-1">
         <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10">
           <WorkspacePageTour page="assessments" empty={mine.length === 0} ready={!loading && !error}
-            blocked={newAssessmentOpen} />
+            canStart={canStart} blocked={newAssessmentOpen} />
           {refreshError && <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{refreshError}</p>}
           {loading || !user ? (
             <DashboardLoading />
@@ -40,24 +41,24 @@ export default function MyAssessmentsPage() {
             <AllAssessmentsPanel
               assessments={mine}
               onOpen={draftActions.openAssessment}
-              action={(
+              action={canStart ? (
                 <button data-help-tour="assessments-start" type="button" onClick={() => setNewAssessmentOpen(true)} className={`${primaryButtonClass} shrink-0`}>
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   {t("dashboard.home.newAssessment")}
                 </button>
-              )}
+              ) : undefined}
             />
           )}
         </div>
       </main>
 
-      <NewAssessmentDialog
+      {canStart && <NewAssessmentDialog
         open={newAssessmentOpen}
         onClose={closeNewAssessment}
         models={Object.values(modelDetails)}
-        administrator={user?.organizationAdministrator === true}
+        administrator={canStart}
         organizationName={user?.organizationName}
-      />
+      />}
     </div>
   );
 }

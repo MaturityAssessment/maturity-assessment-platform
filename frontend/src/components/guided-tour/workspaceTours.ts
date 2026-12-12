@@ -35,7 +35,7 @@ export function workspaceTourSteps(
     case "assessments":
       return [
         step("overview", "assessments-overview", empty ? "empty" : "overview"),
-        step("start", "assessments-start"),
+        ...(canStart ? [step("start", "assessments-start")] : []),
         ...(!empty ? [step("filters", "assessments-filters"), step("status", "assessments-status"), step("open", "assessments-open")] : []),
       ];
     case "organization":
