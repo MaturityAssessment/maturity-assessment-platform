@@ -1,0 +1,148 @@
+# Smoke test: campaign answered by three municipalities (2026-12-12)
+
+Goal: complete the main use case the way demo test users will, and find obvious friction
+before real sessions. Not a usability study: the "user" was an AI agent with a controlled
+brief (browser only, no code or docs, only the start URL typed), so its effort and confusion
+are indicative, not measured.
+
+## Setup
+
+| Role | Who | Notes |
+| --- | --- | --- |
+| Platform admin / assessor | existing admin account | Approvals and campaign creation done through the API (not under test). |
+| Câmara Norte (2 people) | Ana Ferreira (founder, admin), Bruno Costa (joined) | Team answering, simultaneous editing. |
+| Câmara Sul | Carla Mendes (founder) | Leave and come back, change answers. |
+| Câmara Centro | Diogo Santos (founder) | Look at invitation, decide later, answer in one go. |
+
+- Model: `[TEST-01] cyberDEMO` v1 (id 894): 6 modules, 15 practices, one question each.
+  No practice requires evidence and there are no evidence requirements (checked in the database);
+  the UI showed no evidence-required indicator. The model is **automatically evaluated**, so
+  there is no evaluator step or correction round.
+- Campaign 864, deadline 2027-01-15, no target profile. Assessments 560 (Norte), 561 (Sul), 562 (Centro).
+- Desktop 1440 px, default language (pt-PT). Not covered: assessor/evaluator flow, campaign
+  finalization and published report, other languages, phone layout, 10-minute idle release.
+
+## Result
+
+The main use case works end to end without blockers: sign-up, approval, invitation, team answering,
+resuming, submission and results all completed. The problems are in **understanding the results**
+(priority 2) and in **submitting as a team** (priority 1).
+
+| Step | Outcome |
+| --- | --- |
+| Sign-up (create organization / join existing) | Passed with friction |
+| Org admin approves colleague | Passed |
+| Accept campaign invitation | Passed with friction (details hard to find) |
+| Answer, leave, come back, change answers | Passed (resume is a strength) |
+| Two people on the same practice | Passed (notice names the colleague, unlocks by itself) |
+| Same person, second tab | Passed, old tab turns read-only after up to ~40 s |
+| Review and submit as a team | Passed with friction (no Review step) |
+| Read results, decide what to improve | Passed with **serious** friction (inconsistent figures) |
+| Find result again, member sees finished state | Passed |
+
+## Findings
+
+Severity: **High** = fix before test users; **Medium** = likely to cost test users time or trust;
+**Low** = polish. "Verified" = confirmed in code or data, not only observed.
+
+### High
+
+1. **Overall result contradicts the dimension scores** (verified). Norte shows overall
+   *Optimised 4,7/5* while every dimension is lower (4,4 / 4,2 / 4,3, each tagged "-0,3 face ao
+   global"); Sul shows *1,7* while every dimension is higher (2,3 / 1,8 / 1,8). Cause:
+   the global score averages each dimension's *awarded level* (Norte: 5, 4, 5 → 4,7), while
+   dimensions are shown as continuous scores (`AssessmentService.java`, global element:
+   "aggregates awarded dimension levels rather than normalized child scores"). The PDF repeats it.
+   The test user would not send "Optimised" to the mayor. This undermines the "traceable results"
+   claim. Fix needs a scoring/presentation decision (backend).
+   Screenshots: `p3-12`, `p3-13`, `p3-15`.
+2. **Item distribution chart is wrong** (verified). Norte answered mostly 3–4 of 4, yet the chart
+   puts all 15 items at "Nível 1" and says "15 itens estão abaixo do nível final 5"; Sul shows
+   "4 pontuados" of 15. `assessmentResults.ts` rounds the question's normalized 0–1 score as if it
+   were a 1–5 level, so scores ≥ 0,5 become level 1 and < 0,5 are dropped (Norte 15, Sul 4,
+   Centro 10 match exactly). Frontend fix. Screenshots: `p3-13`, `p3-16`.
+3. **No Review step before team submission** (verified). "Submeter pela equipa" on the overview
+   submits directly (`AssessmentDashboard.tsx:240`), contrary to the DESIGN.md decision that shared
+   submission goes through the same Review step. Instead, two native browser `confirm()` boxes appear,
+   the first with unexplained jargon: "Submeter sem perfil-alvo? …" (`assessmentProfile.ts:11`,
+   `AssessmentFlow.tsx:1214–1220`). The card also says "Envie a um revisor" while the model is
+   evaluated automatically. After the last practice the bottom bar only offers "Voltar à visão geral".
+   Screenshots: `p2-18`, `p2-19`, `p3-09`, `p3-10`, `p3-11`.
+4. **Next person to sign in lands on the previous user's assessment** (verified). Signing out on an
+   assessment page leaves `login?returnTo=<that assessment>` (`assessment/layout.tsx:40`); Carla
+   signed in there and got "Não foi possível abrir a avaliação · Este convite para a campanha é
+   inválido…". Likely in a test session on shared computers. Screenshot: `p2-11`.
+5. **Results don't say what to improve.** Only the weakest *dimension* is named; no practice-level
+   list of weak answers, no recommendations ("O revisor não acrescentou recomendações finais" on an
+   automatic model), and the "Conclusão e condições de cálculo" table lists every practice as
+   "Calculado 100% / 100%" under technical text. Ties (1,8 = 1,8) aren't explained. Answer scale
+   0–4 vs result scale 1–5 is never explained, and answer option "1 – Initial" shares its name with
+   the maturity level "Initial". Screenshots: `p3-12` to `p3-18`.
+
+### Medium
+
+6. **Model content and outputs in English inside the Portuguese UI**: questions, options, level
+   names, and the PDF export (headings like "FINAL ASSESSMENT RESULT"). For Portuguese test users,
+   use a Portuguese model or decide the UI language deliberately.
+7. **Guided-tour prompts are too frequent**: 5 prompts in about 10 minutes, covering answers and
+   charts; "Agora não" vs the X is unclear. Tour copy mentions a "Campanhas" menu item that does not
+   exist (it is a tab under Organização) and "a ligação do convite da campanha", which users never get.
+   Screenshots: `p2-02`, `p2-08`, `p2-24`.
+8. **Invitation details are hard to reach**: the Home invitation card only has Accept/Decline and
+   its title isn't clickable; details are only under Organização → Campanhas → "Rever". Accepting
+   gives no confirmation. Screenshots: `p2-21`, `p2-22`.
+9. **Team review is hard for the coordinator**: no view of answers by person; the practice page
+   doesn't show who answered; only the Atividade log does, with code labels
+   ("DEMO-D2 / DEMO-D2-M1 / DEMO-D2-M1-P3") and rows to expand. Changing a colleague's answer gives
+   no notice to either person. A teammate's note sits below the fold without its author.
+   Screenshots: `p3-02` to `p3-07`, `p3-23`.
+10. **Navigation dead ends**: at the end of a dimension the main button is "Voltar à visão geral"
+    instead of the next open module; "Módulo seguinte" opens a cover page needing another click;
+    module rows on Home aren't clickable. Screenshots: `p2-08`, `p2-15`, `p3-08`.
+11. **Progress counts disagree**: Home "Faltam 2 de 3 práticas" counts only the current module;
+    the overview said "1 resposta obrigatória em falta" while 6 practices were empty.
+    Screenshots: `p3-01`, `p3-05`.
+12. **A plain note requires "Data da evidência (obrigatório)"**. Screenshot: `p2-07`.
+
+### Low
+
+13. **Public organization list shows every organization** (verified), including unapproved and test
+    ones, to anyone on the sign-up page; anyone can ask to join an unapproved organization
+    (`OrganizationService.directory` has no status filter). Backend. Screenshot: `p1-13`.
+14. **Sign-up copy**: no job-role field (set later under Organização); "A sua organização fixa";
+    small "Nova/Existente" toggle; "approval by an organization administrator" shown for a new
+    organization; technical password hint ("72 bytes UTF-8"); amber, vague confirmation. The
+    pending sign-in error contradicts the form and gives no contact. No "forgot password" link.
+    Screenshots: `p1-02`, `p1-04`, `p1-12`.
+15. **Exports**: two separate export entry points (results PDF/XLSX vs "Exportar respostas"),
+    no download confirmation, file names without the organization. Screenshot: `p3-19`.
+16. **Codes shown to users**: "DEMO-D2-M2-P2 ·" on Home, a note checkbox labelled
+    "DEMO-Q-D1-M1-P3", code paths in Atividade.
+17. **Shared editing timing**: after a second tab takes over, the old tab still looks editable for
+    up to ~40 s; when a colleague leaves, the practice unlocks after ~10 s without saying so.
+    Screenshots: `c-01` to `c-05`.
+18. Sign-out shows no confirmation; the role label "Interlocutor" is unexplained.
+
+### Discounted
+
+- Date field "mm/dd/yyyy" and "Please fill out this field." in English come from the test browser's
+  en-US locale; Portuguese browsers localize them.
+- Home activity omits your own actions by design.
+- Console: only expected 401/403/409 responses during this run; older dev-server errors in the log
+  (missing chunks, `MemberImportManagement` module) predate it.
+
+## What worked well
+
+- Autosave feedback ("A guardar…" → "Todas as alterações guardadas") is clear and reassuring.
+- Home "A seguir para si" plus the module table with authors made resuming and seeing teammates'
+  progress immediate, for both Carla and Bruno.
+- Simultaneous editing: "Bruno Costa está a editar esta prática. Pode lê-la agora…" with a
+  read-only badge and presence avatar; it unlocks by itself.
+- Results are one or two clicks from Home, and members clearly see the assessment is finished.
+
+## Test data left in the local database
+
+- Accounts `demo.ana`, `demo.bruno`, `demo.carla`, `demo.diogo` `@example.com` (password given in the
+  session, not stored here), organizations 31–33, campaign 864 (open), assessments 560–562 (completed).
+- Screenshots: `.playwright-mcp/smoke/` (p1 sign-up, p2 answering, p3 submission and results,
+  c concurrency). Exports: `.playwright-mcp/verificacao-rapida-*.pdf|xlsx`.
