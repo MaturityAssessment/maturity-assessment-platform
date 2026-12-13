@@ -40,7 +40,7 @@ export default function CampaignDetailPage() {
   const locale = useLocale();
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isSigningOut } = useAuth();
   const [campaign, setCampaign] = useState<CampaignDetail | null>(null);
   const [results, setResults] = useState<CampaignResults | null>(null);
   const [maturityModel, setMaturityModel] = useState<MaturityModel | null>(null);
@@ -77,13 +77,13 @@ export default function CampaignDetailPage() {
   }, [params.id]);
 
   useEffect(() => {
-    if (isAuthenticated === null) return;
+    if (isAuthenticated === null || isSigningOut) return;
     if (!isAuthenticated || !canManage) {
       router.replace("/dashboard");
       return;
     }
     void loadCampaign();
-  }, [canManage, isAuthenticated, loadCampaign, router]);
+  }, [canManage, isAuthenticated, isSigningOut, loadCampaign, router]);
 
   const scaleMax = useMemo(
     () => Math.max(1, maturityModel?.levels?.reduce((maximum, level) => Math.max(maximum, level.number), 0) || maturityModel?.levels?.length || 5),

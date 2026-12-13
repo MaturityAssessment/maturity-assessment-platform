@@ -109,3 +109,20 @@ for (const problem of ["mapping", "choices", "dependency", "question-weight", "m
     }
   });
 }
+
+test("canceling sign-out keeps the editor draft and session; accepting leaves without an inherited return", async ({ page, baseURL, editorApp }) => {
+  await page.goto(`curator/maturity-models/${SOURCE_MODEL_ID}/edit`);
+  const notes = page.getByRole("textbox", { name: "Release notes", exact: true });
+  await notes.fill("Keep these unsaved release notes");
+  editorApp.dismissDialogs = true;
+  await page.getByRole("button", { name: "Open user menu", exact: true }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(notes).toHaveValue("Keep these unsaved release notes");
+  expect(await page.evaluate(() => localStorage.getItem("assessment_test_token"))).toBe("test");
+  expect(editorApp.dialogs).toHaveLength(1);
+  editorApp.dismissDialogs = false; editorApp.leaving = true;
+  await page.getByRole("button", { name: "Open user menu", exact: true }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL(baseURL!.replace(/\/$/, ""));
+  expect(await page.evaluate(() => localStorage.getItem("assessment_test_token"))).toBeNull();
+});

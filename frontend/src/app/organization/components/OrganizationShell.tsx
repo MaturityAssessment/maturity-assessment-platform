@@ -17,7 +17,7 @@ export default function OrganizationShell({ tab, subtitle, actions, waitingCount
 }) {
   const t = useTranslations("organization");
   const format = useFormatter();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isSigningOut } = useAuth();
   const router = useRouter();
   const sections = useRef<HTMLElement>(null);
   const administrator = user?.organizationAdministrator === true;
@@ -25,9 +25,9 @@ export default function OrganizationShell({ tab, subtitle, actions, waitingCount
   const blocked = Boolean(user && current?.adminOnly && !administrator);
 
   useEffect(() => {
-    if (isAuthenticated === false) router.replace(`/login?returnTo=${encodeURIComponent(current?.href ?? "/organization")}`);
-  }, [isAuthenticated, router, current?.href]);
-  useEffect(() => { if (blocked) router.replace("/organization"); }, [blocked, router]);
+    if (isAuthenticated === false && !isSigningOut) router.replace(`/login?returnTo=${encodeURIComponent(current?.href ?? "/organization")}`);
+  }, [isAuthenticated, isSigningOut, router, current?.href]);
+  useEffect(() => { if (blocked && !isSigningOut) router.replace("/organization"); }, [blocked, isSigningOut, router]);
   useEffect(() => {
     sections.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tab]);

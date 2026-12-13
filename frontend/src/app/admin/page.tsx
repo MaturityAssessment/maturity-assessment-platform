@@ -27,15 +27,16 @@ export default function AdminPage() {
   const t = useTranslations("admin");
   const shared = useTranslations("auth.home");
   const router = useRouter();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isSigningOut } = useAuth();
 
   useEffect(() => {
+    if (isSigningOut) return;
     if (isAuthenticated === false) {
       router.replace("/");
     } else if (user && user.role !== "ADMIN") {
       router.replace("/dashboard");
     }
-  }, [isAuthenticated, router, user]);
+  }, [isAuthenticated, isSigningOut, router, user]);
 
   if (isAuthenticated === null || (isAuthenticated && !user)) {
     return <PageLoading message={t("loadingTools")} />;

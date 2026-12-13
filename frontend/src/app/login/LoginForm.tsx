@@ -12,10 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import apiClient from "@/api/axios";
 import { useAuth } from "@/context/AuthContext";
-import {
-  ACCESS_TOKEN_STORAGE_KEY,
-  REFRESH_TOKEN_STORAGE_KEY,
-} from "@/config/authStorage";
+import { isCurrentAuthSession, startAuthSession } from "@/lib/authSession";
 
 interface LoginFormProps {
   registrationSubmitted?: boolean;
@@ -54,12 +51,10 @@ export default function LoginForm({
         password,
       });
 
-      localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, response.data.accessToken);
-      localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, response.data.refreshToken);
-
+      const destination = safeReturnTo(new URLSearchParams(window.location.search).get("returnTo"));
+      const generation = startAuthSession(response.data);
       await refreshUserData();
-
-      router.push(safeReturnTo(new URLSearchParams(window.location.search).get("returnTo")));
+      if (isCurrentAuthSession(generation)) router.replace(destination);
     } catch (failure) {
       setError(requestErrorKey(failure, "loginFailed"));
     } finally {

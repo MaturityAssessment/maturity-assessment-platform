@@ -19,6 +19,7 @@ import CompleteProfileForm from "@/components/auth/CompleteProfileForm";
 import Link from "next/link";
 import { isAccountBrowsePath, hasOrganizationDataAccess } from "@/lib/accountAccess";
 import { currentReturnTo } from "@/lib/authRedirect";
+import { endAuthSession } from "@/lib/authSession";
 import ChangePasswordForm from "@/components/auth/ChangePasswordForm";
 import {
   ACCESS_TOKEN_STORAGE_KEY,
@@ -65,8 +66,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(response.data);
     } catch (error) {
       if (sequence !== refreshSequence.current) return;
-      setUser(null);
-      setIsAuthenticated(false);
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status === 401 || status === 403 || !localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY)) {
+        setUser(null);
+        setIsAuthenticated(false);
+      } else {
+        // A failed access check must retain the current gate and its retry guidance.
+        setIsAuthenticated(current => current === null ? false : current);
+      }
       throw error;
     }
   }, []);
@@ -136,11 +143,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const handleLogout = useCallback((redirectTo = "/") => {
     ++refreshSequence.current;
     setIsSigningOut(true);
-    localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+    endAuthSession();
     setIsAuthenticated(false);
     setUser(null);
-    router.push(redirectTo);
+    router.replace(redirectTo);
   }, [router]);
 
   return (
@@ -161,7 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           <div className="absolute right-4 top-4"><SettingsButton /></div>
           <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <ChangePasswordForm required onSuccess={() => handleLogout(`/login?status=password-changed&returnTo=${encodeURIComponent(currentReturnTo())}`)} />
-            <button type="button" onClick={() => handleLogout("/login")}
+            <button type="button" onClick={() => handleLogout()}
               className="mt-5 w-full text-sm font-medium text-slate-600 hover:text-slate-900">
               {navigation("signOut")}
             </button>
@@ -172,7 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           <div className="absolute right-4 top-4"><SettingsButton /></div>
           <div className="w-full max-w-md rounded-xl border bg-white p-6 shadow-sm">
             <CompleteProfileForm onSuccess={refreshUserData} />
-            <button className="mt-5 text-sm" onClick={() => handleLogout(`/login?returnTo=${encodeURIComponent(currentReturnTo())}`)}>{navigation("signOut")}</button>
+            <button className="mt-5 text-sm" onClick={() => handleLogout()}>{navigation("signOut")}</button>
           </div>
         </div>
       ) : user && !hasOrganizationDataAccess(user) ? (
@@ -191,7 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ) : (
         <div className="relative">
           <div className="absolute right-4 top-4"><SettingsButton /></div>
-          <OrganizationAccessStatus user={user} refresh={refreshUserData} signOut={() => handleLogout(`/login?returnTo=${encodeURIComponent(currentReturnTo())}`)} />
+          <OrganizationAccessStatus user={user} refresh={refreshUserData} signOut={() => handleLogout()} />
         </div>
         )
       ) : <div key={user ? `${user.id}-${user.organizationAccess}` : "signed-out"}>{children}</div>}

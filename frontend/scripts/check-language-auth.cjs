@@ -11,7 +11,7 @@ const activeUser = { id: 1, name: 'Authored name', email: 'invited@example.test'
 const invitation = { id: 9, organization: { id: 7, name: 'Authored organization' }, email: activeUser.email, status: 'PENDING', expiresAt: '2026-12-06T00:30:00Z' };
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   const errors = [];
   async function fixture({ locale = 'en', user = null } = {}) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'America/New_York' });
@@ -153,13 +153,14 @@ const invitation = { id: 9, organization: { id: 7, name: 'Authored organization'
       state.handlers['POST /api/v1/auth/register'] = () => fail('ORGANIZATION_ALREADY_EXISTS');
       await page.getByRole('button', { name: pt.auth.register.submit, exact: true }).click();
       await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toHaveText(pt.errors.organizationAlreadyExists);
-      await page.getByLabel(pt.auth.choice.join, { exact: true }).check();
-      await page.getByLabel(pt.auth.choice.search, { exact: true }).fill('Authored');
+      await page.getByLabel(pt.auth.choice.join, { exact: true }).locator('..').click();
+      await page.getByRole('combobox', { name: pt.auth.choice.search, exact: true }).fill('Authored');
       await expect(page.getByRole('option', { name: 'Authored organization', exact: true })).toHaveCount(1);
-      await page.getByLabel(pt.auth.choice.select, { exact: true }).selectOption('7');
+      const selectedOrganizationRefresh = page.waitForResponse(response => response.url().includes('/auth/organizations') && new URL(response.url()).searchParams.get('query') === '');
+      await page.getByRole('option', { name: 'Authored organization', exact: true }).click();
+      await selectedOrganizationRefresh;
       await stableSwitch(page, state, 'en');
-      await expect(page.getByLabel(en.auth.choice.search, { exact: true })).toHaveValue('Authored');
-      await expect(page.getByLabel(en.auth.choice.select, { exact: true })).toHaveValue('7');
+      await expect(page.getByRole('combobox', { name: en.auth.choice.search, exact: true })).toHaveValue('Authored organization');
       await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toHaveText(en.errors.organizationAlreadyExists);
       delete state.handlers['POST /api/v1/auth/register'];
       await page.getByRole('button', { name: en.auth.register.submit, exact: true }).click();
@@ -294,7 +295,7 @@ const invitation = { id: 9, organization: { id: 7, name: 'Authored organization'
       if (process.env.LANGUAGE_AUTH_SCREENSHOT && gate === 'password') await page.screenshot({ path: process.env.LANGUAGE_AUTH_SCREENSHOT, fullPage: true });
       await switchTo(page, 'en');
       await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-      await expect(page).toHaveURL(url => url.pathname.endsWith('/login'));
+      await expect(page).toHaveURL(base);
       assert.equal((await ctx.cookies()).find(c => c.name === 'maturity_locale').value, 'en');
       await ctx.close();
       console.log(`PASS ${gate} gate: no data access, bidirectional locale changes, fields/errors/URL retained, narrow viewport and sign-out`);

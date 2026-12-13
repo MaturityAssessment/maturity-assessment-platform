@@ -22,7 +22,7 @@ export default function CampaignsPage() {
   const common = useTranslations("common");
   const errorText = useTranslations("errors");
   const router = useRouter();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isSigningOut } = useAuth();
   const [campaigns, setCampaigns] = useState<CampaignSummary[]>([]);
   const [models, setModels] = useState<MaturityModelSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,13 +61,13 @@ export default function CampaignsPage() {
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated === null) return;
+    if (isAuthenticated === null || isSigningOut) return;
     if (!isAuthenticated || !canManage) {
       router.replace("/dashboard");
       return;
     }
     loadPage();
-  }, [canManage, isAuthenticated, loadPage, router]);
+  }, [canManage, isAuthenticated, isSigningOut, loadPage, router]);
 
   const deleteCampaign = async () => {
     if (!campaignToDelete || deletingCampaignId !== null) return;

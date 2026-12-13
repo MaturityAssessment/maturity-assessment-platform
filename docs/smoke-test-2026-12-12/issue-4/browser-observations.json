@@ -1,0 +1,14 @@
+{
+  "start": "/filipevm/assessment?draftId=41&campaignId=864&assignmentId=99",
+  "afterOrdinarySignOut": "/filipevm/login?returnTo=%2Ffilipevm%2Fassessment%3FdraftId%3D41%26campaignId%3D864%26assignmentId%3D99",
+  "inheritedReturnTo": "/filipevm/assessment?draftId=41&campaignId=864&assignmentId=99",
+  "afterNextAccountLogin": "/filipevm/assessment?draftId=41&campaignId=864&assignmentId=99",
+  "denial": {
+    "status": 403,
+    "errorCode": "REQUEST_REJECTED"
+  },
+  "visibleContent": "Maturity Assessment Platform\n\nAnswer the questions to evaluate your organization's maturity level.\n\nN",
+  "openFailedHeadingVisible": 0,
+  "accountSwitchButtonVisible": 0,
+  "account": "next-account"
+}

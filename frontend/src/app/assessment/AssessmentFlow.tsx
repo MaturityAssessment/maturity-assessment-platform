@@ -113,6 +113,9 @@ import useEvaluation from "./evaluation/useEvaluation";
 import { hasEvidenceContentChanges } from "./evidenceReferences";
 import useAssessmentAutosave from "./useAssessmentAutosave";
 import useSharedAssessment from "./useSharedAssessment";
+import AssessmentLoadFailure from "./AssessmentLoadFailure";
+import { assessmentLoadIssue, type AssessmentLoadIssue } from "./assessmentLoadError";
+import { safeReturnTo } from "@/lib/authRedirect";
 
 type ReviewOrigin = "dashboard" | "assessment";
 
@@ -177,7 +180,7 @@ export default function AssessmentFlow() {
   const [isSavingAndLeaving, setIsSavingAndLeaving] = useState(false);
   const [contentsOpen, setContentsOpen] = useState(false);
   const [isLoadingDraft, setIsLoadingDraft] = useState(true);
-  const [draftLoadErrorIssue, setDraftLoadError] = useState<RequestIssue | null>(null);
+  const [draftLoadErrorIssue, setDraftLoadError] = useState<AssessmentLoadIssue | null>(null);
   const draftLoadError = draftLoadErrorIssue ? errors(draftLoadErrorIssue.key, draftLoadErrorIssue.values) : null;
   const [changeRevision, setChangeRevision] = useState(0);
   const [evidenceRevision, setEvidenceRevision] = useState(0);
@@ -217,6 +220,7 @@ export default function AssessmentFlow() {
     const context = readAssessmentRouteContext(searchParams.toString(), pathname);
     if (context) {
       setRouteContext(current => ({ ...context, draftId: context.draftId ?? current?.draftId }));
+      if (!loadedAssessment?.id || draftLoadErrorIssue) return;
       setDashboardTab(context.tab || (loadedAssessment?.isCompleted ? "results" : "overview"));
       if (isAssessmentRoot && context.step === "submission-review") setAssessmentStep("review");
       else if (!isLoadingDraft) {
@@ -224,7 +228,7 @@ export default function AssessmentFlow() {
         setSubmissionReview(null); reviewLoadAttempt.current = null;
       }
     }
-  }, [searchParams, pathname, loadedAssessment?.isCompleted, isAssessmentRoot, isLoadingDraft]);
+  }, [searchParams, pathname, loadedAssessment?.id, loadedAssessment?.isCompleted, draftLoadErrorIssue, isAssessmentRoot, isLoadingDraft]);
 
   const reviewCounts = useMemo(
     () =>
@@ -674,6 +678,7 @@ export default function AssessmentFlow() {
           throw new AssessmentLoadError({ key: "assessmentIdentity" });
         if (initialContext.assignmentId && draft.campaignParticipantId !== initialContext.assignmentId)
           throw new AssessmentLoadError({ key: "assessmentIdentity" });
+        if (!active) return;
         setRouteContext({ ...initialContext, draftId: draft.id, ...(draft.campaignParticipantId ? { assignmentId: draft.campaignParticipantId } : {}), ...(draft.campaignId ? { campaignId: String(draft.campaignId) } : {}) });
 
         if (
@@ -692,15 +697,11 @@ export default function AssessmentFlow() {
         );
         if (active) loadDraftIntoAssessment(draft, modelResponse.data);
       } catch (error) {
+        if (!active) return;
         console.error("Error loading initial assessment:", error);
-        setDraftLoadError(
-          initialContext.campaignId
-            ? getApiErrorMessage(
-                error,
-                { key: "assessmentInvitation" }
-              )
-            : { key: "assessmentLoad" }
-        );
+        setDraftLoadError(error instanceof AssessmentLoadError
+          ? { ...error.issue, retryable: false, switchAccount: false }
+          : assessmentLoadIssue(error));
       } finally {
         if (active) setIsLoadingDraft(false);
       }
@@ -1280,6 +1281,12 @@ export default function AssessmentFlow() {
   /> : undefined;
   const reviewed = submissionReview && maturityModel ? buildSubmissionReview(maturityModel, submissionReview.assessment) : null;
 
+  if (!isLoadingDraft && draftLoadErrorIssue) return <AssessmentLoadFailure
+    issue={draftLoadErrorIssue}
+    onHome={() => router.push("/dashboard")}
+    onSwitchAccount={() => handleLogout(`/login?returnTo=${encodeURIComponent(safeReturnTo(window.location.pathname + window.location.search))}`)}
+  />;
+
   if (
     isAssessmentRoot &&
     assessmentStep === "dashboard" &&
@@ -1559,37 +1566,6 @@ export default function AssessmentFlow() {
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
           <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
             <p className="text-sm font-medium text-gray-700"> {ta("loadingSaved")} </p>
-          </div>
-        </div>
-      )}
-
-      {!isLoadingDraft && draftLoadError && assessmentStep === "intro" && (
-        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
-          <div className="rounded-lg border border-red-200 bg-white p-8 text-center shadow-sm">
-            <h2 className="text-xl font-semibold text-gray-950"> {ta("assessmentOpenFailed")} </h2>
-            <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-red-700">
-              {draftLoadError}
-            </p>
-            <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
-              {campaignId ? (
-                <>
-                  <Button type="button" onClick={() => window.location.reload()}>{ta("tryAgain")}</Button>
-                  <Button type="button" variant="outline" onClick={() => handleLogout(`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}>{ta("anotherAccount")}</Button>
-                </>
-              ) : (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => router.push("/dashboard")}
-                  > {ta("backDashboard")} </Button>
-                  <Button
-                    type="button"
-                    onClick={() => router.push("/assessment/setup")}
-                  > {ta("chooseModel")} </Button>
-                </>
-              )}
-            </div>
           </div>
         </div>
       )}

@@ -27,19 +27,19 @@ export default function AssessmentLayout({
 function AssessmentSession() {
   const ta = useTranslations("assessment");
   const search = useSearchParams();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isSigningOut } = useAuth();
   const router = useRouter();
   const campaignId = search.get("campaignId");
   const pathname = usePathname();
   const legacyEvaluation = !pathname.startsWith("/curator/") && search.get("mode") === "evaluation";
   useEffect(() => {
-    if (legacyEvaluation) router.replace(`/curator${pathname}?${search.toString()}${window.location.hash}`);
-  }, [legacyEvaluation, pathname, router, search]);
+    if (legacyEvaluation && isAuthenticated && !isSigningOut) router.replace(`/curator${pathname}?${search.toString()}${window.location.hash}`);
+  }, [legacyEvaluation, isAuthenticated, isSigningOut, pathname, router, search]);
   useEffect(() => {
-    if (isAuthenticated === false) {
+    if (isAuthenticated === false && !isSigningOut) {
       router.replace(`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     }
-  }, [campaignId, isAuthenticated, router]);
+  }, [campaignId, isAuthenticated, isSigningOut, router]);
   if (legacyEvaluation) return <p className="p-8">{ta("loadingAssessment")}</p>;
   if (search.has("campaignToken")) return <p className="p-8">{ta("invalidInvitation")}</p>;
   if (!isAuthenticated) return <p className="p-8">{ta("signInAssessment")}</p>;

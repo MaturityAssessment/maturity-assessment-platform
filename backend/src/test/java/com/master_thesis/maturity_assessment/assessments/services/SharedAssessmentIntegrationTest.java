@@ -122,6 +122,26 @@ class SharedAssessmentIntegrationTest {
     void deny(int status, org.junit.jupiter.api.function.Executable action) { assertEquals(status, assertThrows(ResponseStatusException.class, action).getStatusCode().value()); }
     String bearer(User actor) { return "Bearer " + jwt.generateAccessToken(actor); }
 
+    @Test void exactAssessmentLinksFollowTheCurrentAccountAndAcceptedGrants() throws Exception {
+        Long id = create(); assign(id, first);
+        save(id, p1, first, shared.acquire(id, p1, first), "Host organization's saved answer");
+        String path = "/api/v1/assessments/" + id;
+        http.perform(get(path).header("Authorization", bearer(second)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id))
+            .andExpect(jsonPath("$.questionEvaluations." + key(p1) + ".response").value("Host organization's saved answer"));
+        http.perform(get(path).header("Authorization", bearer(external)))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.errorCode").value("REQUEST_REJECTED"))
+            .andExpect(jsonPath("$.questionEvaluations").doesNotExist());
+        http.perform(get("/api/v1/assessments/visible").header("Authorization", bearer(external)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        var invitation = shared.invite(id, admin, new Invite(external.getEmail(), null));
+        shared.decide(invitation.id(), external, true);
+        http.perform(get(path).header("Authorization", bearer(external)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id))
+            .andExpect(jsonPath("$.permissions.canRead").value(true));
+        assertEquals(1, assessments.count(), "Following a link must not create another assessment");
+    }
+
     @Autowired AssessmentAuditService audit;
     @Test void consecutiveAuditEditsConsolidateWithoutCrossingAnotherActorsEdit() {
         Long id = create();

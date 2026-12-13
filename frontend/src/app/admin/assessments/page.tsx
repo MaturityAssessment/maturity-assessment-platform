@@ -16,7 +16,7 @@ import AssessmentsPanel from "./AssessmentsPanel";
 export default function AssessmentManagementPage() {
   const t = useTranslations();
   const router = useRouter();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isSigningOut } = useAuth();
   const [assessments, setAssessments] = useState<AssessmentResponse[]>([]);
   const [models, setModels] = useState<ModelDetails>({});
   const [loading, setLoading] = useState(true);
@@ -49,7 +49,7 @@ export default function AssessmentManagementPage() {
   }, [router]);
 
   useEffect(() => {
-    if (isAuthenticated === null || (isAuthenticated && !user)) return;
+    if (isSigningOut || isAuthenticated === null || (isAuthenticated && !user)) return;
     if (!isAuthenticated) {
       router.replace("/");
       return;
@@ -59,7 +59,7 @@ export default function AssessmentManagementPage() {
       return;
     }
     void fetchAssessments();
-  }, [fetchAssessments, isAuthenticated, router, user]);
+  }, [fetchAssessments, isAuthenticated, isSigningOut, router, user]);
 
   const handleDeleteAssessment = async () => {
     if (!assessmentToDelete || deletingAssessmentId !== null) return;

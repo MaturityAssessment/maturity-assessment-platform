@@ -27,7 +27,7 @@ export default function NewCampaignPage() {
   const errorText = useTranslations("errors");
   const locale = useLocale();
   const router = useRouter();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isSigningOut } = useAuth();
   const [models, setModels] = useState<MaturityModelSummary[]>([]);
   const [organizations, setOrganizations] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,7 +49,7 @@ export default function NewCampaignPage() {
   const sections = useRef<Partial<Record<CampaignDraftField, HTMLElement | null>>>({});
 
   useEffect(() => {
-    if (isAuthenticated === null) return;
+    if (isAuthenticated === null || isSigningOut) return;
     if (!isAuthenticated || (user?.role !== "CURATOR" && user?.role !== "ADMIN")) { router.replace("/dashboard"); return; }
     Promise.all([
       apiClient.get<MaturityModelSummary[]>("/api/v1/maturity-model"),
@@ -61,7 +61,7 @@ export default function NewCampaignPage() {
       setOrganizations([...organizationResponse.data].sort((left, right) => left.name.localeCompare(right.name)));
     }).catch((failure: any) => setLoadError(requestErrorKey(failure, "campaignLoadSetup")))
       .finally(() => setLoading(false));
-  }, [isAuthenticated, router, user]);
+  }, [isAuthenticated, isSigningOut, router, user]);
 
   useEffect(() => {
     let active = true;

@@ -95,7 +95,7 @@ const assessment = {
     }
 };
 (async () => {
-    const browser = await chromium.launch({ headless: true });
+    const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
     try {
         const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
         const page = await ctx.newPage();
@@ -380,7 +380,7 @@ const assessment = {
         assert.equal(calls.filter(c => c[1].endsWith('/lease/release')).length, 0);
         holdSaves = false;
         delayedSaves.splice(0).forEach(resolve => resolve());
-        await expect(page).toHaveURL(url => url.pathname === '/filipevm/' || url.pathname === '/filipevm/login');
+        await expect(page).toHaveURL(base);
         assert.equal(await page.evaluate(() => localStorage.getItem('auth_token')), null);
         await expect(page.getByRole('button', { name: 'Definições', exact: true })).toBeVisible();
         assert.equal(calls.filter(c => c[1].endsWith('/lease/release')).length, 1);

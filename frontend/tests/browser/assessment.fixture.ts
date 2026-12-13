@@ -29,7 +29,7 @@ function model(): MaturityModel {
 
 type SavePayload = { questionResponses: Record<string, QuestionResponseRequest> };
 type SaveAttempt = { practiceId?: number; payload: SavePayload; failed: boolean };
-type AssessmentApp = {
+export type AssessmentApp = {
   model: MaturityModel;
   assessment: AssessmentResponse;
   user: UserDTO;
@@ -74,8 +74,11 @@ export const test = base.extend<{ assessmentApp: AssessmentApp }>({
     page.on("pageerror", error => errors.push(error.message));
     await context.addCookies([{ name: "maturity_locale", value: "en", url: baseURL! }]);
     await context.addInitScript(() => {
-      localStorage.setItem("assessment_test_token", "test");
-      localStorage.setItem("assessment_test_refresh_token", "test");
+      if (!sessionStorage.getItem("assessment-fixture-seeded")) {
+        localStorage.setItem("assessment_test_token", "test");
+        localStorage.setItem("assessment_test_refresh_token", "test");
+        sessionStorage.setItem("assessment-fixture-seeded", "true");
+      }
     });
     await context.route("**/api/**", async route => {
       const request = route.request();
