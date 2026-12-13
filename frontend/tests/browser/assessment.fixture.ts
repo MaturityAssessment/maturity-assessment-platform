@@ -36,6 +36,9 @@ type AssessmentApp = {
   practices: CollaborationState["practices"];
   lease: PracticeLease | null;
   failSaves: boolean;
+  failReviews: boolean;
+  submissions: number[];
+  submissionAttempts: Array<{ reviewToken: string; acknowledgeActiveEditors: boolean; acknowledgeMissingProfile: boolean }>;
   saves: SaveAttempt[];
   releases: number[];
 };
@@ -64,7 +67,7 @@ export const test = base.extend<{ assessmentApp: AssessmentApp }>({
         organizationAccess: "ACTIVE", organizationAdministrator: true,
         helpBalloonsEnabled: false, completedHelpTours: {}, dismissedHelpTourPrompts: {},
       },
-      practices: [], lease: null, failSaves: false, saves: [], releases: [],
+      practices: [], lease: null, failSaves: false, failReviews: false, submissions: [], submissionAttempts: [], saves: [], releases: [],
     };
     const errors: string[] = [];
     const unexpected: string[] = [];
@@ -84,7 +87,22 @@ export const test = base.extend<{ assessmentApp: AssessmentApp }>({
 
       if (path === "/user/me") body = app.user;
       else if (path === "/maturity-model/3") body = app.model;
+      else if (path === "/maturity-model") body = [app.model];
       else if (path === "/assessments/41") body = app.assessment;
+      else if (path === "/assessments/41/submission-review") {
+        if (app.failReviews) { status = 503; body = {}; }
+        else if (!app.assessment.permissions?.canSubmit) { status = 403; body = { errorCode: "ACTION_NOT_ALLOWED" }; }
+        else body = { assessment: app.assessment, activeEditors: app.practices, reviewToken: reviewToken(app) };
+      } else if (path === "/assessments/41/submit") {
+        const submit = request.postDataJSON(); app.submissionAttempts.push(submit);
+        if (submit.reviewToken !== reviewToken(app)) { status = 409; body = { errorCode: "ASSESSMENT_REVIEW_STALE" }; }
+        else if (app.practices.length && !submit.acknowledgeActiveEditors) { status = 409; body = { errorCode: "ACTIVE_EDITORS_ACKNOWLEDGEMENT_REQUIRED" }; }
+        else {
+          app.submissions.push(41); app.assessment.status = app.model.autoEvaluated !== false ? "COMPLETED" : "PENDING_REVIEW";
+          app.assessment.isCompleted = app.assessment.status === "COMPLETED"; app.assessment.permissions!.canSubmit = false;
+          app.assessment.permissions!.canEditResponses = false; app.practices = []; body = app.assessment;
+        }
+      }
       else if (path === "/assessments/41/collaboration") body = {
         assignments: app.model.dimensions.flatMap(d => d.modules.map(m => ({
           moduleId: m.id,
@@ -135,6 +153,7 @@ export const test = base.extend<{ assessmentApp: AssessmentApp }>({
       } else if (path.endsWith("/logs")) body = { entries: [] };
       else if (path === "/assessments/visible") body = [app.assessment];
       else if (path === "/campaign-assignments") body = [];
+      else if (path === "/assessments/collaboration-invitations") body = [];
       else { unexpected.push(`${method} ${path}`); status = 500; body = {}; }
       await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     });
@@ -145,3 +164,7 @@ export const test = base.extend<{ assessmentApp: AssessmentApp }>({
 });
 
 export { expect };
+
+function reviewToken(app: AssessmentApp) {
+  return JSON.stringify([app.assessment.questionEvaluations, app.assessment.evidence, app.assessment.referenceDate, app.assessment.profiling, app.assessment.targetProfile]);
+}

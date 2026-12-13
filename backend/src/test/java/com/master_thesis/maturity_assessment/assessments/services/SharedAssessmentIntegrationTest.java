@@ -74,6 +74,7 @@ class SharedAssessmentIntegrationTest {
         jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS assessments_direct_org_name ON assessments(assessed_organization_id,lower(btrim(name))) WHERE campaign_id IS NULL");
         Organization host = organization("Host"), guest = organization("Guest");
         admin = user(host, true, "Host administrator"); first = user(host, false, "First contributor");
+        admin.setRole(UserRole.CURATOR); admin = users.saveAndFlush(admin); // Campaign author requires curator authority.
         second = user(host, false, "Second contributor"); reader = user(host, false, "Reader");
         external = user(guest, false, "Guest contributor"); externalAdmin = user(guest, true, "Guest administrator");
         new TransactionTemplate(transactions).executeWithoutResult(status -> {
@@ -115,6 +116,9 @@ class SharedAssessmentIntegrationTest {
     PracticeSaved save(Long id, Long practice, User actor, Lease lease, String answer) throws Exception {
         return shared.save(id, practice, actor, write(practice, lease, answer), List.of(note(practice, "Evidence " + answer)), List.of(), List.of());
     }
+    Submit reviewedSubmit(Long id, User actor, boolean editors, boolean profile) {
+        return new Submit(editors, profile, shared.submissionReview(id, actor).reviewToken());
+    }
     void deny(int status, org.junit.jupiter.api.function.Executable action) { assertEquals(status, assertThrows(ResponseStatusException.class, action).getStatusCode().value()); }
     String bearer(User actor) { return "Bearer " + jwt.generateAccessToken(actor); }
 
@@ -141,7 +145,7 @@ class SharedAssessmentIntegrationTest {
         deny(403, () -> shared.create(first, new Create(modelId, "No", null)));
         deny(403, () -> shared.acquire(id, p1, admin)); deny(403, () -> shared.acquire(id, p1, reader));
         deny(403, () -> shared.assign(id, moduleId, first, new Assign(Set.of(first.getId()), revision(id))));
-        deny(403, () -> shared.submit(id, first, new Submit(true, true)));
+        deny(403, () -> shared.submit(id, first, reviewedSubmit(id, first, true, true)));
         deny(403, () -> shared.acquire(id, p3, first)); deny(403, () -> shared.state(id, external));
         assertFalse(assessmentService.getAssessmentById(id, reader).getPermissions().canEditResponses());
         assertTrue(assessmentService.getAssessmentById(id, admin).getPermissions().canSubmit());
@@ -279,23 +283,102 @@ class SharedAssessmentIntegrationTest {
     }
     @Test void submissionWarnsFreezesSavedContentAndRejectsDelayedWrites() throws Exception {
         Long id = filled(); assign(id, first, second); Lease lease = shared.acquire(id, p1, first);
-        deny(409, () -> shared.submit(id, admin, new Submit(false, true)));
-        var submitted = shared.submit(id, admin, new Submit(true, true)); assertEquals("PENDING_REVIEW", submitted.getStatus());
+        deny(409, () -> shared.submit(id, admin, reviewedSubmit(id, admin, false, true)));
+        var submitted = shared.submit(id, admin, reviewedSubmit(id, admin, true, true)); assertEquals("PENDING_REVIEW", submitted.getStatus());
         assertEquals("Saved " + p1, submitted.getQuestionEvaluations().get(key(p1)).getResponse());
         assertTrue(shared.state(id, admin).practices().isEmpty());
         deny(409, () -> save(id, p1, first, lease, "Late unsaved work"));
         assertEquals(3, evidenceService.getEvidenceByAssessment(id, reader).size());
     }
     @Test void submissionAndSaveRaceKeepsOneCoherentPersistedSnapshot() throws Exception {
-        Long id = filled(); assign(id, first); Lease lease = shared.acquire(id, p1, first);
-        List<Object> results = race(() -> shared.submit(id, admin, new Submit(true, true)), () -> save(id, p1, first, lease, "Racing saved answer"));
-        assertEquals(1, results.stream().filter(AssessmentResponse.class::isInstance).count(), results.toString());
-        var current = assessmentService.getAssessmentById(id, reader); assertEquals("PENDING_REVIEW", current.getStatus());
-        assertTrue(Set.of("Saved " + p1, "Racing saved answer").contains(current.getQuestionEvaluations().get(key(p1)).getResponse()));
-        assertTrue(shared.state(id, reader).practices().isEmpty());
+        assertReviewedSubmissionRace();
     }
+    void assertReviewedSubmissionRace() throws Exception {
+        Long id = filled(); assign(id, first); Lease lease = shared.acquire(id, p1, first);
+        Submit reviewed = reviewedSubmit(id, admin, true, true);
+        var results = race(() -> shared.submit(id, admin, reviewed), () -> save(id, p1, first, lease, "Racing saved answer"));
+        var current = assessmentService.getAssessmentById(id, reader);
+        boolean saveWon = results.stream().anyMatch(PracticeSaved.class::isInstance);
+        assertEquals(saveWon ? "DRAFT" : "PENDING_REVIEW", current.getStatus());
+        assertEquals(saveWon ? "Racing saved answer" : "Saved " + p1, current.getQuestionEvaluations().get(key(p1)).getResponse());
+        assertEquals(!saveWon, shared.state(id, admin).practices().isEmpty());
+        assertEquals(1, results.stream().filter(ResponseStatusException.class::isInstance).count(), results.toString());
+        if (saveWon) assertEquals("ASSESSMENT_REVIEW_STALE", ((com.master_thesis.maturity_assessment.config.CodedResponseStatusException)
+            results.stream().filter(ResponseStatusException.class::isInstance).findFirst().orElseThrow()).getErrorCode());
+    }
+
+    @Test void reviewIsSideEffectFreeAndBothSubmissionRoutesRequireItsToken() throws Exception {
+        Long id = filled(); var before = assessmentService.getAssessmentById(id, admin);
+        deny(403, () -> shared.submissionReview(id, first));
+        var review = shared.submissionReview(id, admin);
+        assertEquals(before.getQuestionEvaluations(), review.assessment().getQuestionEvaluations());
+        assertEquals(before.getUpdatedAt(), assessmentService.getAssessmentById(id, admin).getUpdatedAt());
+        assertTrue(shared.state(id, admin).practices().isEmpty());
+        for (String suffix : List.of("submit", "shared-submit")) {
+            http.perform(post("/api/v1/assessments/" + id + "/" + suffix).header("Authorization", bearer(admin))
+                .contentType("application/json").content("{\"acknowledgeActiveEditors\":true,\"acknowledgeMissingProfile\":true}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("ASSESSMENT_REVIEW_REQUIRED"));
+        }
+        http.perform(get("/api/v1/assessments/" + id + "/submission-review").header("Authorization", bearer(admin)))
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(jsonPath("$.reviewToken").value(review.reviewToken()));
+        assertEquals("PENDING_REVIEW", shared.submit(id, admin, new Submit(false, true, review.reviewToken())).getStatus());
+    }
+    @Test void savedChangesRequireNewReviewWithoutClosingEditors() throws Exception {
+        Long id = filled(); Lease lease = shared.acquire(id, p1, first);
+        var review = shared.submissionReview(id, admin);
+        var saved = save(id, p1, first, lease, "Updated since review");
+        for (String suffix : List.of("submit", "shared-submit"))
+            http.perform(post("/api/v1/assessments/" + id + "/" + suffix).header("Authorization", bearer(admin))
+                .contentType("application/json").content(json.writeValueAsString(new Submit(true, true, review.reviewToken()))))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.errorCode").value("ASSESSMENT_REVIEW_STALE"));
+        assertEquals("DRAFT", assessmentService.getAssessmentById(id, admin).getStatus());
+        assertFalse(shared.state(id, admin).practices().isEmpty());
+        var fresh = shared.submissionReview(id, admin); assertNotEquals(review.reviewToken(), fresh.reviewToken());
+        shared.heartbeat(id, p1, first, new Token(saved.lease().token()));
+        assertEquals(fresh.reviewToken(), shared.submissionReview(id, admin).reviewToken());
+        assertEquals("PENDING_REVIEW", shared.submit(id, admin, new Submit(true, true, fresh.reviewToken())).getStatus());
+    }
+    @Test void evidenceOnlyChangesAndMetadataInvalidateReviewButAssignmentChangesDoNot() throws Exception {
+        Long id = filled(); Lease lease = shared.acquire(id, p1, first);
+        var review = shared.submissionReview(id, admin);
+        var item = evidenceService.getEvidenceByAssessment(id, first).stream().filter(e -> e.getPracticeId().equals(p1)).findFirst().orElseThrow();
+        var changed = note(p1, "Changed evidence only"); changed.setEvidenceId(item.getId());
+        shared.save(id, p1, first, write(p1, lease, "Saved " + p1), List.of(changed), List.of(), List.of());
+        deny(409, () -> shared.submit(id, admin, new Submit(true, true, review.reviewToken())));
+        var afterEvidence = shared.submissionReview(id, admin);
+        var current = assessmentService.getAssessmentById(id, admin);
+        shared.metadata(id, admin, new Metadata(current.getMetadataRevision(), current.getName(), "New context", current.getReferenceDate(), null));
+        deny(409, () -> shared.submit(id, admin, new Submit(true, true, afterEvidence.reviewToken())));
+        var afterMetadata = shared.submissionReview(id, admin);
+        assign(id, first, second);
+        assertEquals(afterMetadata.reviewToken(), shared.submissionReview(id, admin).reviewToken());
+    }
+    @Test void reviewTokenCannotBeReusedForAnotherAssessment() throws Exception {
+        Long firstId = filled(), secondId = filled();
+        var reviewed = shared.submissionReview(firstId, admin);
+        deny(409, () -> shared.submit(secondId, admin, new Submit(true, true, reviewed.reviewToken())));
+        assertEquals("DRAFT", assessmentService.getAssessmentById(secondId, admin).getStatus());
+    }
+    @Test void replacingAFileWithTheSameNameAndSizeStillInvalidatesReview() throws Exception {
+        Long id = filled(); Lease lease = shared.acquire(id, p1, first);
+        var metadata = note(p1, "Policy"); metadata.setType(EvidenceType.FILE); metadata.setItemKey("policy");
+        byte[] content = "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var firstSave = shared.save(id, p1, first, write(p1, lease, "Saved " + p1), List.of(metadata),
+            List.of(new MockMultipartFile("evidenceFile", "policy.pdf", "application/pdf", content)), List.of("policy"));
+        var file = firstSave.assessment().getEvidence().stream().filter(e -> e.getPracticeId().equals(p1)).findFirst().orElseThrow();
+        metadata.setEvidenceId(file.getId()); var reviewed = shared.submissionReview(id, admin);
+        byte[] replacement = content.clone(); replacement[replacement.length - 1] = ' ';
+        shared.save(id, p1, first, write(p1, firstSave.lease(), "Saved " + p1), List.of(metadata),
+            List.of(new MockMultipartFile("evidenceFile", "policy.pdf", "application/pdf", replacement)), List.of("policy"));
+        var after = shared.submissionReview(id, admin);
+        assertEquals(file.getId(), after.assessment().getEvidence().stream().filter(e -> e.getPracticeId().equals(p1)).findFirst().orElseThrow().getId());
+        assertNotEquals(reviewed.reviewToken(), after.reviewToken());
+        deny(409, () -> shared.submit(id, admin, new Submit(true, true, reviewed.reviewToken())));
+    }
+
     @Test void returnedWorkRetainsAssignmentsAndAcceptedAnswersAndCanResubmit() throws Exception {
-        Long id = filled(); shared.submit(id, admin, new Submit(true, true));
+        Long id = filled(); shared.submit(id, admin, reviewedSubmit(id, admin, true, true));
         User evaluator = users.findById(admin.getId()).orElseThrow(); evaluator.setRole(UserRole.CURATOR); users.saveAndFlush(evaluator);
         var request = new ManualEvaluationRequest(); Map<String, QuestionEvaluationRequest> reviews = new LinkedHashMap<>();
         for (Long practice : List.of(p1, p2, p3)) { var r = new QuestionEvaluationRequest(); r.setQuestionId(question(practice));
@@ -307,13 +390,13 @@ class SharedAssessmentIntegrationTest {
         var write = new PracticeWrite(lease.token(), lease.revision(), Map.of(key(p1), response(p1, "Corrected")), Set.of(key(p1)));
         shared.save(id, p1, first, write, List.of(note(p1, "Corrected evidence")), List.of(), List.of());
         shared.release(id, p1, first, new Token(lease.token()));
-        var resubmitted = shared.submit(id, evaluator, new Submit(false, true)); assertEquals(id, resubmitted.getId()); assertEquals("PENDING_REVIEW", resubmitted.getStatus());
+        var resubmitted = shared.submit(id, evaluator, reviewedSubmit(id, evaluator, false, true)); assertEquals(id, resubmitted.getId()); assertEquals("PENDING_REVIEW", resubmitted.getStatus());
         assertEquals("ACCEPTED", resubmitted.getQuestionEvaluations().get(key(p2)).getValidationStatus());
         assertFalse(shared.state(id, reader).assignments().isEmpty());
     }
     @Test void incompleteSubmissionKeepsDraftAndSessionsIntact() {
         Long id = create(); assign(id, first); Lease lease = shared.acquire(id, p1, first);
-        assertThrows(RuntimeException.class, () -> shared.submit(id, admin, new Submit(true, true)));
+        assertThrows(RuntimeException.class, () -> shared.submit(id, admin, reviewedSubmit(id, admin, true, true)));
         assertEquals("DRAFT", assessmentService.getAssessmentById(id, first).getStatus());
         assertEquals(lease.token(), shared.heartbeat(id, p1, first, new Token(lease.token())).token());
     }
@@ -366,7 +449,7 @@ class SharedAssessmentIntegrationTest {
     @Test void automaticSharedSubmissionCompletesAndReadGrantsCanStillBeRevoked() throws Exception {
         Long id = filled(); new TransactionTemplate(transactions).executeWithoutResult(status -> models.findById(modelId).orElseThrow().setAutoEvaluated(true));
         var invitation = shared.invite(id, admin, new Invite(external.getEmail(), null)); shared.decide(invitation.id(), external, true);
-        assertEquals("COMPLETED", shared.submit(id, admin, new Submit(true, true)).getStatus());
+        assertEquals("COMPLETED", shared.submit(id, admin, reviewedSubmit(id, admin, true, true)).getStatus());
         assertEquals("COMPLETED", assessmentService.getAssessmentById(id, external).getStatus());
         shared.revoke(id, invitation.id(), admin); deny(403, () -> shared.state(id, external));
     }
@@ -465,16 +548,17 @@ class SharedAssessmentIntegrationTest {
         assertTrue(work.getPermissions().canEditAllModules()); assertNotNull(shared.acquire(id, p1, externalAdmin));
         assertEquals(1, shared.visible(external).stream().filter(a -> a.getId().equals(id)).count());
     }
-    @Test void campaignCreatorGetsOnlySummaryUnlessIndependentlyInvited() throws Exception {
+    @Test void curatorCreatorCanReadForEvaluationButCannotManageParticipantWork() throws Exception {
         Long id = launchOrganization(); Long campaignId = assessmentService.getAssessmentById(id, externalAdmin).getCampaignId();
         shared.assign(id, moduleId, externalAdmin, new Assign(Set.of(external.getId()), revision(id))); Lease lease = shared.acquire(id, p1, external);
         save(id, p1, external, lease, "Confidential answer");
         deny(403, () -> shared.assign(id, moduleId, admin, new Assign(Set.of(admin.getId()), revision(id))));
-        deny(403, () -> assessmentService.getAssessmentById(id, admin));
+        deny(403, () -> assessmentService.getAssessmentById(id, reader));
+        assertFalse(assessmentService.getAssessmentById(id, admin).getPermissions().canSubmit());
         String token = bearer(admin);
-        http.perform(get("/api/v1/assessments/" + id).header("Authorization", token)).andExpect(status().isForbidden());
-        http.perform(get("/api/v1/assessments/" + id + "/logs").header("Authorization", token)).andExpect(status().isForbidden());
-        http.perform(get("/api/v1/evidence/assessment/" + id).header("Authorization", token)).andExpect(status().isForbidden());
+        http.perform(get("/api/v1/assessments/" + id).header("Authorization", token)).andExpect(status().isOk());
+        http.perform(get("/api/v1/assessments/" + id + "/logs").header("Authorization", token)).andExpect(status().isOk());
+        http.perform(get("/api/v1/evidence/assessment/" + id).header("Authorization", token)).andExpect(status().isOk());
         var result = http.perform(get("/api/v1/campaigns/" + campaignId + "/results").header("Authorization", token))
             .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
             .andExpect(jsonPath("$.requestedAssignmentCount").value(1)).andReturn().getResponse().getContentAsString();
@@ -536,7 +620,7 @@ class SharedAssessmentIntegrationTest {
     @Test void expiredCampaignDraftsFreezeAndExtensionNeverRevivesStaleLeases() throws Exception {
         Long id = launchOrganization(); var work = assessmentService.getAssessmentById(id, externalAdmin); Long campaignId = work.getCampaignId();
         shared.assign(id, moduleId, externalAdmin, new Assign(Set.of(external.getId()), revision(id))); Lease old = shared.acquire(id, p1, external);
-        expire(campaignId); deny(409, () -> save(id, p1, external, old, "Too late")); deny(409, () -> shared.submit(id, externalAdmin, new Submit(true, true)));
+        expire(campaignId); deny(409, () -> save(id, p1, external, old, "Too late")); deny(409, () -> shared.submit(id, externalAdmin, reviewedSubmit(id, externalAdmin, true, true)));
         deny(409, () -> shared.assign(id, moduleId, externalAdmin, new Assign(Set.of(externalAdmin.getId()), revision(id))));
         deny(409, () -> shared.metadata(id, externalAdmin, new Metadata(work.getMetadataRevision(), "Late", null, LocalDate.now(), null)));
         assertEquals(id, assessmentService.getAssessmentById(id, external).getId()); assertFalse(assessmentService.getAssessmentById(id, external).getPermissions().canEditResponses());
@@ -586,7 +670,7 @@ class SharedAssessmentIntegrationTest {
         var campaign=campaign(false);Long id=retainedCampaign(campaign.getId(),first);
         jdbc.update("UPDATE assessments SET status='CHANGES_REQUESTED' WHERE id=?",id); expire(campaign.getId());
         assertEquals("CHANGES_REQUESTED",assessmentService.getAssessmentById(id,first).getStatus());
-        deny(409,()->shared.acquire(id,p1,first));deny(409,()->shared.submit(id,admin,new Submit(true,true)));
+        deny(409,()->shared.acquire(id,p1,first));deny(409,()->shared.submit(id, admin, reviewedSubmit(id, admin, true, true)));
         var curator=users.findById(admin.getId()).orElseThrow();curator.setRole(UserRole.CURATOR);users.saveAndFlush(curator);
         deny(409,()->assessmentService.saveEvaluationProgress(id,new ManualEvaluationRequest(),curator));
     }
@@ -594,7 +678,7 @@ class SharedAssessmentIntegrationTest {
         Long id = launchOrganization(); Long campaignId = assessmentService.getAssessmentById(id, externalAdmin).getCampaignId();
         shared.assign(id, moduleId, externalAdmin, new Assign(Set.of(external.getId()), revision(id))); shared.assign(id, otherModuleId, externalAdmin, new Assign(Set.of(external.getId()), revision(id)));
         for (Long practice : List.of(p1,p2,p3)) { Lease lease=shared.acquire(id,practice,external); save(id,practice,external,lease,"Saved " + practice); shared.release(id,practice,external,new Token(lease.token())); }
-        shared.submit(id,externalAdmin,new Submit(true, true)); expire(campaignId);
+        shared.submit(id, externalAdmin, reviewedSubmit(id, externalAdmin, true, true)); expire(campaignId);
         User evaluator=users.findById(admin.getId()).orElseThrow(); evaluator.setRole(UserRole.CURATOR); users.saveAndFlush(evaluator);
         var evaluation=new ManualEvaluationRequest(); Map<String,QuestionEvaluationRequest> reviews=new LinkedHashMap<>();
         for(Long practice:List.of(p1,p2,p3)) { var review=new QuestionEvaluationRequest(); review.setQuestionId(question(practice)); review.setManualScore(1.0); review.setValidationStatus(practice.equals(p1)?"FLAGGED":"ACCEPTED"); review.setReviewerNote(practice.equals(p1)?"Clarify":null); reviews.put(key(practice),review); }
@@ -602,7 +686,7 @@ class SharedAssessmentIntegrationTest {
         shared.assign(id,moduleId,externalAdmin,new Assign(Set.of(external.getId(),externalAdmin.getId()), revision(id)));
         Lease lease=shared.acquire(id,p1,external); assertTrue(lease.expiresAt().isAfter(Instant.now()));
         shared.save(id,p1,external,new PracticeWrite(lease.token(),lease.revision(),Map.of(key(p1),response(p1,"Corrected")),Set.of(key(p1))),List.of(note(p1,"Corrected evidence")),List.of(),List.of());
-        deny(403,()->shared.submit(id,external,new Submit(true, true))); var submitted=shared.submit(id,externalAdmin,new Submit(true, true));
+        deny(403,()->shared.submit(id, external, reviewedSubmit(id, external, true, true))); var submitted=shared.submit(id, externalAdmin, reviewedSubmit(id, externalAdmin, true, true));
         assertEquals(id,submitted.getId()); assertEquals("PENDING_REVIEW",submitted.getStatus()); assertEquals("ACCEPTED",submitted.getQuestionEvaluations().get(key(p2)).getValidationStatus());
         assertTrue(shared.state(id,external).practices().isEmpty()); deny(409,()->save(id,p1,external,lease,"Delayed correction"));
     }
@@ -631,8 +715,8 @@ class SharedAssessmentIntegrationTest {
     }
     @Test void campaignModeTargetsExtensionAndCreatorManagementAreEnforcedThroughHttp()throws Exception {
         var c=campaign(true);
-        http.perform(get("/api/v1/campaigns/"+c.getId()).header("Authorization",bearer(first))).andExpect(status().isNotFound());
-        http.perform(post("/api/v1/campaigns").header("Authorization",bearer(first)).contentType("application/json").content("{\"name\":\"Personal\",\"maturityModelId\":"+modelId+",\"endsAt\":\"2099-01-01T00:00:00Z\",\"participantEmails\":[\"person@example.test\"]}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("INVALID_CAMPAIGN_TARGETS"));
+        http.perform(get("/api/v1/campaigns/"+c.getId()).header("Authorization",bearer(first))).andExpect(status().isUnauthorized());
+        http.perform(post("/api/v1/campaigns").header("Authorization",bearer(admin)).contentType("application/json").content("{\"name\":\"Personal\",\"maturityModelId\":"+modelId+",\"endsAt\":\"2099-01-01T00:00:00Z\",\"participantEmails\":[\"person@example.test\"]}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("INVALID_CAMPAIGN_TARGETS"));
     }
     @Test void campaignReportingSeparatesSixCollaboratorsFromTwoAssessmentResults() {
         var request = new com.master_thesis.maturity_assessment.campaigns.dto.CreateCampaignRequest(); request.setName("Two organizations"); request.setMaturityModelId(modelId); request.setEndsAt(Instant.now().plusSeconds(3600));  request.setOrganizationIds(List.of(admin.getOrganization().getId(), external.getOrganization().getId()));
@@ -683,7 +767,7 @@ class SharedAssessmentIntegrationTest {
         shared.assign(sharedId,moduleId,externalAdmin,new Assign(Set.of(external.getId()), revision(sharedId)));shared.assign(sharedId,otherModuleId,externalAdmin,new Assign(Set.of(external.getId()), revision(sharedId)));
         for(Long practice:List.of(p1,p2,p3)){Lease lease=shared.acquire(sharedId,practice,external);save(sharedId,practice,external,lease,"Saved");shared.release(sharedId,practice,external,new Token(lease.token()));}
         new TransactionTemplate(transactions).executeWithoutResult(status -> models.findById(modelId).orElseThrow().setAutoEvaluated(true));
-        var completed=shared.submit(sharedId,externalAdmin,new Submit(true,false));assertEquals("COMPLETED",completed.getStatus());assertNotNull(completed.getTargetProfileComparison());assertEquals("Inherited shared profile",completed.getTargetProfileComparison().profileName());
+        var completed=shared.submit(sharedId, externalAdmin, reviewedSubmit(sharedId, externalAdmin, true, false));assertEquals("COMPLETED",completed.getStatus());assertNotNull(completed.getTargetProfileComparison());assertEquals("Inherited shared profile",completed.getTargetProfileComparison().profileName());
         assertThrows(RuntimeException.class,()->campaignProfiles.update(organizationCampaign.getId(),admin,new com.master_thesis.maturity_assessment.campaigns.services.CampaignProfileService.Update(1,null,managementRevision(organizationCampaign.getId()))));
         assertEquals("Inherited shared profile",assessmentService.getAssessmentById(sharedId,external).getTargetProfileComparison().profileName());
     }
@@ -694,13 +778,13 @@ class SharedAssessmentIntegrationTest {
         new TransactionTemplate(transactions).executeWithoutResult(status->assertNull(models.findById(modelId).orElseThrow().getTargetProfiles()));
         var bad=new com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.TargetProfile("bad","Bad",null,List.of(new com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.Requirement("dimension","missing",null,0.5)),null);
         request.setProfile(new com.master_thesis.maturity_assessment.campaigns.services.CampaignProfileService.Selection(null,bad));assertThrows(RuntimeException.class,()->campaignService.createCampaign(request,admin));assertEquals(1,campaigns.count());
-        http.perform(put("/api/v1/campaigns/"+campaign.getId()+"/profile").header("Authorization",bearer(externalAdmin)).contentType("application/json").content("{\"revision\":0,\"selection\":null}")).andExpect(status().isNotFound());
+        http.perform(put("/api/v1/campaigns/"+campaign.getId()+"/profile").header("Authorization",bearer(externalAdmin)).contentType("application/json").content("{\"revision\":0,\"selection\":null}")).andExpect(status().isUnauthorized());
     }
     @Test void missingProfileRequiresExplicitConfirmationButProducesNormalMaturityWithoutComparison() throws Exception {
         Long id=filled();new TransactionTemplate(transactions).executeWithoutResult(status -> models.findById(modelId).orElseThrow().setAutoEvaluated(true));
-        var failure=assertThrows(com.master_thesis.maturity_assessment.config.IllegalOperationException.class,()->shared.submit(id,admin,new Submit(true,false)));
+        var failure=assertThrows(com.master_thesis.maturity_assessment.config.IllegalOperationException.class,()->shared.submit(id, admin, reviewedSubmit(id, admin, true, false)));
         assertEquals("PROFILE_CONFIRMATION_REQUIRED",failure.getErrorCode());assertEquals("DRAFT",assessmentService.getAssessmentById(id,admin).getStatus());
-        var completed=shared.submit(id,admin,new Submit(true,true));assertEquals("COMPLETED",completed.getStatus());assertNull(completed.getTargetProfileComparison());
+        var completed=shared.submit(id, admin, reviewedSubmit(id, admin, true, true));assertEquals("COMPLETED",completed.getStatus());assertNull(completed.getTargetProfileComparison());
         var campaign=campaign(false);retainedCampaign(campaign.getId(),first);
         deny(410,()->campaignRespondent.submitAssessment(campaign.getId(),first,null,List.of(),List.of(),List.of()));
     }
@@ -867,14 +951,8 @@ class SharedAssessmentIntegrationTest {
             http.perform(post("/api/v1/assessments/organization").header("Authorization",bearer(admin)).contentType("application/json").content(body)).andExpect(status().isBadRequest());
         assertEquals(0,assessments.count());
     }
-    @Test void submissionRacingPracticeSaveFreezesExactlyTheLastCommittedContent() throws Exception {
-        Long id=filled();Lease lease=shared.acquire(id,p1,first);
-        var results=race(()->save(id,p1,first,lease,"Concurrent final answer"),()->shared.submit(id,admin,new Submit(true,true)));
-        assertEquals(1,results.stream().filter(AssessmentResponse.class::isInstance).count(),results.toString());
-        var committed=assessmentService.getAssessmentById(id,reader);
-        assertEquals("PENDING_REVIEW",committed.getStatus());
-        assertEquals(results.stream().anyMatch(PracticeSaved.class::isInstance)?"Concurrent final answer":"Saved "+p1,committed.getQuestionEvaluations().get(key(p1)).getResponse());
-        assertTrue(shared.state(id,admin).practices().isEmpty());deny(409,()->save(id,p1,first,lease,"Delayed"));
+    @Test void submissionRacingPracticeSaveFreezesExactlyTheReviewedContent() throws Exception {
+        assertReviewedSubmissionRace();
     }
 
     @Test void campaignProfileAdapterCannotRewriteRetainedArchiveContent() {
@@ -997,7 +1075,7 @@ class SharedAssessmentIntegrationTest {
             assertThrows(com.master_thesis.maturity_assessment.config.IllegalOperationException.class,()->shared.acquire(id,p3,first));
             for(Long practice:List.of(p1,p2,p3)) {Lease lease=shared.acquire(id,practice,first);save(id,practice,first,lease,"Done");shared.release(id,practice,first,new Token(lease.token()));}
             if(strict) deny(403,()->shared.acquire(id,p1,admin));
-            assertEquals("PENDING_REVIEW",shared.submit(id,admin,new Submit(true,true)).getStatus());
+            assertEquals("PENDING_REVIEW",shared.submit(id, admin, reviewedSubmit(id, admin, true, true)).getStatus());
             assertEquals(1,contributions.count(id));
             long contributors=jdbc.queryForObject("SELECT count(*) FROM assessment_module_contributors WHERE assessment_id=?",Long.class,id);
             User evaluator=users.findById(admin.getId()).orElseThrow();evaluator.setRole(UserRole.CURATOR);users.saveAndFlush(evaluator);

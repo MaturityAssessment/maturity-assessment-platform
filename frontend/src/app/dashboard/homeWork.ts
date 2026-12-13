@@ -192,8 +192,7 @@ export function nextStep(item: HomeWorkItem, detail?: HomeWorkDetail, now = Date
   if (stage === "changes") return { kind: "changes", href: workHref(assessment) };
   const allDone = detail.totalPractices > 0 && detail.answeredPractices === detail.totalPractices;
   if (allDone && canSubmit) {
-    // Submission is available on Overview for personal work and Team for shared work.
-    return { kind: "submit", href: workHref(assessment, shared ? "team" : undefined) };
+    return { kind: "submit", href: `${workHref(assessment)}&step=submission-review` };
   }
   if (shared && !detail.modules.some(module => module.mine)) return { kind: "team", href: workHref(assessment, "team") };
   return { kind: "answered", href: workHref(assessment, shared ? "team" : undefined) };

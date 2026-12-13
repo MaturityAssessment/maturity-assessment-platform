@@ -22,9 +22,36 @@ The UUID key identifies a request, including retries after a lost response. Repe
 
 Host administrators update editable assessment metadata with `{revision, name, context, referenceDate, profilingAnswers}`. `revision` is the current `metadataRevision`. Returns the canonical response. A stale revision returns `409 ASSESSMENT_DETAILS_STALE` without changes; rename applies the same direct-name rule as creation. Profiling is locked after first submission. `/{id}/shared-details` is an identical compatibility alias.
 
+## GET /api/v1/assessments/{id}/submission-review
+
+Host organization administrators in an editable lifecycle; no body. Returns
+`200 {assessment, activeEditors, reviewToken}` with `Cache-Control: no-store`.
+`assessment` is the canonical persisted response including evidence;
+`activeEditors` contains practice/editor IDs, names, expiry and lease revision.
+The opaque token identifies this assessment's saved answers, evidence (including
+file identity and references), correction state, model definition, profile and
+reference date. Opening review does not acquire a lease or change content/status.
+Heartbeats and unrelated collaboration changes do not invalidate the token.
+
+Save and release the current practice before requesting review. Display the
+snapshot to the submitting administrator. Fetching newer content must require
+another deliberate review and final Submit action, not an automatic POST retry.
+
 ## POST /api/v1/assessments/{id}/submit
 
-Host administrators submit `{acknowledgeActiveEditors, acknowledgeMissingProfile}` JSON. Submission validates latest committed practice answers/evidence, prerequisites, profiling confirmation and returned corrections while holding the assessment lock. Unsaved client snapshots are never accepted. Active editors require explicit acknowledgement (`409 ACTIVE_EDITORS_ACKNOWLEDGEMENT_REQUIRED`). Success closes every lease atomically and returns `COMPLETED` for automatic models or `PENDING_REVIEW` for manual models. `/{id}/shared-submit` is an identical compatibility alias.
+Host administrators submit `{reviewToken, acknowledgeActiveEditors, acknowledgeMissingProfile}`
+JSON. Obtain the token from the review operation above. Missing tokens return
+`400 ASSESSMENT_REVIEW_REQUIRED`; changed or invalid tokens return
+`409 ASSESSMENT_REVIEW_STALE` without changing status or closing editing sessions.
+The freshness check and submission run under the same assessment lock: a save
+that commits first requires another review; a submission that commits first
+closes leases and rejects delayed writes. Active editors still require explicit
+acknowledgement (`409 ACTIVE_EDITORS_ACKNOWLEDGEMENT_REQUIRED`). Unsaved work is
+excluded. Required answers/evidence, prerequisites, profiling confirmation and
+returned corrections retain their normal validation. Success closes every lease
+atomically and returns `COMPLETED` for automatic models or `PENDING_REVIEW` for
+manual models. `/{id}/shared-submit` enforces the identical contract, including
+the required review token. Clients must update their submission payloads.
 
 ## Practice request
 

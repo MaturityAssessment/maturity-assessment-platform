@@ -19,13 +19,13 @@ type Props = {
   assessment: AssessmentResponse; model: MaturityModel; user: UserDTO | null;
   state: CollaborationState | null; sharedError: string | null; practiceSteps: AssessmentPracticeStep[];
   answeredPracticeKeys: ReadonlySet<string>; practiceHref: (step: AssessmentPracticeStep) => string;
-  onRefresh: (assessment?: AssessmentResponse) => Promise<void> | void; onSubmit: () => void; submitting: boolean;
+  onRefresh: (assessment?: AssessmentResponse) => Promise<void> | void; onReview: () => void; submitting: boolean;
 };
 
 export default function AssessmentTeamTab(props: Props) {
   return <div id="assessment-panel-team" role="tabpanel" aria-labelledby="assessment-tab-team" className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-10"><TeamWorkspace {...props} /></div>;
 }
-function TeamWorkspace({ assessment, model, state, sharedError, practiceSteps, answeredPracticeKeys, practiceHref, onRefresh, onSubmit, submitting }: Props) {
+function TeamWorkspace({ assessment, model, state, sharedError, practiceSteps, answeredPracticeKeys, practiceHref, onRefresh, onReview, submitting }: Props) {
   const ta = useTranslations("assessment"), errors = useTranslations("errors");
   const format = useFormatter();
   const admin = Boolean(assessment.permissions?.canManage), editable = isSharedWorkEditable(assessment);
@@ -67,7 +67,7 @@ function TeamWorkspace({ assessment, model, state, sharedError, practiceSteps, a
     </>}
     {state && admin && <AccessSection assessment={assessment} state={state} admin={editable} busy={busy} onRevoke={(id,label) => { if(window.confirm(ta("removeAccessConfirm", { name: label }))) void run(() => apiClient.post(`/api/v1/assessments/${assessment.id}/collaboration-invitations/${id}/revoke`)); }} />}
     <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4"><h2 className="font-semibold">{ta("about")}</h2>{assessment.context && <p>{assessment.context}</p>}{assessment.referenceDate && <p>{ta("teamReferenceDate", { date: formatDate(format,assessment.referenceDate) })}</p>}{admin && editable && <button className={secondary} onClick={() => setDetailsOpen(true)}>{ta("editDetails")}</button>}</section>
-    {assessment.permissions?.canSubmit ? <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4"><p className="flex-1">{ta("teamSubmitHelp")}</p><button className={secondary} disabled={submitting} onClick={onSubmit}>{ta(assessment.status === "CHANGES_REQUESTED" ? "resubmitTeam" : "submitTeam")}</button></section> : <p className="text-sm text-slate-600">{ta("teamSubmitAdmin")}</p>}
+    {assessment.permissions?.canSubmit ? <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4"><p className="flex-1">{ta("teamSubmitHelp")}</p><button className={secondary} disabled={submitting} onClick={onReview}>{ta(assessment.status === "CHANGES_REQUESTED" ? "reviewAndResubmit" : "reviewAndSubmit")}</button></section> : <p className="text-sm text-slate-600">{ta("teamSubmitAdmin")}</p>}
     {inviteOpen && <InviteDialog assessment={assessment} onClose={() => setInviteOpen(false)} onInvited={() => void onRefresh()} />}
     {detailsOpen && <DetailsDialog assessment={assessment} onClose={() => setDetailsOpen(false)} onSaved={a => { setDetailsOpen(false); void onRefresh(a); }} />}
     {modeOpen && state && <CollaborationDialog assessment={assessment} state={state} onClose={() => setModeOpen(false)} onRefresh={onRefresh} />}

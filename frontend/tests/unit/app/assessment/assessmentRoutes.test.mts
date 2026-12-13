@@ -63,6 +63,15 @@ const model: MaturityModel = {
   ],
 };
 
+test("submission review survives reload without changing the feedback tab or leaking into practice routes", () => {
+  const context = { draftId: 41, campaignId: "9", tab: "team" as const, step: "submission-review" as const };
+  const href = buildAssessmentOverviewHref(context);
+  assert.deepEqual(readAssessmentRouteContext(href.split("?")[1]), context);
+  assert.doesNotMatch(buildAssessmentPracticeHref(buildPracticeSteps(model)[0], context), /step=/);
+  assert.deepEqual(readAssessmentRouteContext("?draftId=41&tab=review"), { draftId: 41, tab: "review" });
+  assert.equal(readAssessmentRouteContext("?draftId=41&mode=evaluation&step=submission-review")?.step, undefined);
+});
+
 test("module identities remain distinct when dimensions reuse a module code", () => {
   const repeatedCodes: MaturityModel = {
     ...model,

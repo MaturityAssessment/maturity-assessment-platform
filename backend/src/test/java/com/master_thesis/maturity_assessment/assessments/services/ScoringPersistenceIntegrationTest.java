@@ -77,7 +77,7 @@ class ScoringPersistenceIntegrationTest {
     @ParameterizedTest @ValueSource(longs={560,561,562})
     void originalInputsPersistAndApiSnapshotAgreeAfterAutomaticSubmission(long originalId) throws Exception {
         fixture(originalId,true);
-        var actual=shared.submit(id,actor,new Submit(true,true));
+        var actual=shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));
         double[] expected={.8125,35.0/144,37.0/72};int i=(int)originalId-560;
         assertEquals(expected[i],actual.getOverallNormalizedScore(),1e-14);
         String apiBody = http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/assessments/"+id)
@@ -103,7 +103,7 @@ class ScoringPersistenceIntegrationTest {
         participant.setCampaign(campaign);participant.setOrganization(actor.getOrganization());participant.setUser(actor);
         participant.setInvitationStatus(com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus.ACCEPTED);participant=participants.saveAndFlush(participant);
         var assessment=assessments.findById(id).orElseThrow();assessment.setCampaign(campaign);assessment.setCampaignParticipant(participant);assessments.saveAndFlush(assessment);
-        var result=shared.submit(id,actor,new Submit(true,true));
+        var result=shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));
         double[] expected={.8125,35.0/144,37.0/72};int i=(int)originalId-560;
         assertEquals(expected[i],result.getOverallNormalizedScore(),1e-14);
         assertEquals(campaign.getId(),result.getCampaignId());
@@ -113,7 +113,7 @@ class ScoringPersistenceIntegrationTest {
     }
 
     @Test void originalInputsRemainConsistentThroughCorrectionResubmissionAndImmediateReview() throws Exception {
-        fixture(560,false);shared.submit(id,actor,new Submit(true,true));
+        fixture(560,false);shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));
         var request=new ManualEvaluationRequest();Map<String,QuestionEvaluationRequest> reviews=new LinkedHashMap<>();
         var saved=responses.findByAssessmentIdOrderByIdAsc(id);var flagged=saved.getFirst();
         for(var row:saved){var r=new QuestionEvaluationRequest();r.setQuestionId(row.getQuestionId());
@@ -123,7 +123,7 @@ class ScoringPersistenceIntegrationTest {
         Lease lease=shared.acquire(id,practiceId,actor);var answer=new QuestionResponseRequest();answer.setQuestionId(flagged.getQuestionId());
         answer.setResponse(json.convertValue(flagged.getResponse(),Object.class));answer.setChoiceIndex(flagged.getChoiceIndex());
         shared.save(id,practiceId,actor,new PracticeWrite(lease.token(),lease.revision(),Map.of(flagged.getResponseKey(),answer),Set.of(flagged.getResponseKey())),List.of(),List.of(),List.of());
-        shared.release(id,practiceId,actor,new Token(lease.token()));shared.submit(id,actor,new Submit(true,true));
+        shared.release(id,practiceId,actor,new Token(lease.token()));shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));
         var accepted=reviews.get(flagged.getResponseKey());accepted.setValidationStatus("ACCEPTED");accepted.setReviewerNote(null);
         var result=scoring.evaluateAssessment(id,request,actor);
         assertEquals(.8125,result.getOverallNormalizedScore());assertEquals(81.3,result.getOverallPercentageScore());assertEquals(5,result.getOverallMaturityLevelNumber());
@@ -133,7 +133,7 @@ class ScoringPersistenceIntegrationTest {
 
     @ParameterizedTest @ValueSource(booleans={false,true})
     void finalCompletionRecalculatesSavedReviewAndResumedReviewMatchesImmediateEvaluation(boolean finish) throws Exception {
-        fixture(560,false);shared.submit(id,actor,new Submit(true,true));
+        fixture(560,false);shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));
         var request=new ManualEvaluationRequest();Map<String,QuestionEvaluationRequest> reviews=new LinkedHashMap<>();
         for(var row:responses.findByAssessmentIdOrderByIdAsc(id)){var r=new QuestionEvaluationRequest();r.setQuestionId(row.getQuestionId());r.setValidationStatus("ACCEPTED");reviews.put(row.getResponseKey(),r);}
         request.setQuestionEvaluations(reviews);
@@ -152,7 +152,7 @@ class ScoringPersistenceIntegrationTest {
         fixture(560,false);
         db.update("DELETE FROM question_evaluations WHERE assessment_id=?",id);
         db.update("UPDATE questions SET required=false");
-        shared.submit(id,actor,new Submit(true,true));
+        shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));
         var result=scoring.completeAssessment(id,new ManualEvaluationRequest(),actor);
         assertEquals("COMPLETED",result.getStatus());assertEquals("withheld",result.getScoreState());
         assertNull(result.getOverallNormalizedScore());assertNull(result.getOverallPercentageScore());
@@ -178,7 +178,7 @@ class ScoringPersistenceIntegrationTest {
                 case "multiple_selection"->"[0,1]";case "not_applicable"->"{\"notApplicable\":true}";case "open_answer"->"\"Original narrative\"";default->throw new IllegalArgumentException(type);};
             db.update("UPDATE question_evaluations SET response=?::jsonb,choice_index=NULL WHERE assessment_id=? AND question_id=?",raw,id,firstQuestion);
         }
-        shared.submit(id,actor,new Submit(true,true));
+        shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));
         var saved=responses.findByAssessmentIdOrderByIdAsc(id);var changed=saved.getFirst();
         var progress=new ManualEvaluationRequest();var adjusted=new QuestionEvaluationRequest();
         adjusted.setQuestionId(changed.getQuestionId());adjusted.setValidationStatus("ADJUSTED");
@@ -215,7 +215,7 @@ class ScoringPersistenceIntegrationTest {
         }
     }
     @Test void repairIsReadOnlyScopedStaleProtectedAtomicRecoverableAndIdempotent() throws Exception {
-        fixture(560,true);shared.submit(id,actor,new Submit(true,true));
+        fixture(560,true);shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));
         // Seed an old persisted result only inside the disposable database.
         db.update("UPDATE assessments SET overall_average=4.7,overall_percentage_score=92.5,overall_maturity_level_number=NULL,scoring_calculation_identity=NULL WHERE id=?",id);
         String before=db.queryForObject("SELECT to_jsonb(a)::text FROM assessments a WHERE id=?",String.class,id);
@@ -255,7 +255,7 @@ class ScoringPersistenceIntegrationTest {
         }
     }
     @Test void repairBlocksInsufficientAndMismatchedOriginalInputs() throws Exception {
-        fixture(560,true);shared.submit(id,actor,new Submit(true,true));
+        fixture(560,true);shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));
         long row=responses.findByAssessmentIdOrderByIdAsc(id).getFirst().getId();
         try(var tool=new ScoringRepairTool(source)) {
             db.update("UPDATE question_evaluations SET choice_index=0 WHERE id=?",row);
@@ -279,7 +279,7 @@ class ScoringPersistenceIntegrationTest {
         participant.setCampaign(campaign);participant.setOrganization(actor.getOrganization());participant.setUser(actor);
         participant.setInvitationStatus(com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus.ACCEPTED);participant=participants.saveAndFlush(participant);
         var assessment=assessments.findById(id).orElseThrow();assessment.setCampaign(campaign);assessment.setCampaignParticipant(participant);assessments.saveAndFlush(assessment);
-        shared.submit(id,actor,new Submit(true,true));
+        shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));
         db.update("UPDATE assessments SET status=?,is_completed=? WHERE id=?",status,completed,id);
         try(var tool=new ScoringRepairTool(source)) {
             var report=tool.report(Set.of());assertEquals(1,report.path("records").size());
@@ -294,9 +294,9 @@ class ScoringPersistenceIntegrationTest {
     }
 
     @Test void staleSecondRecordRollsBackEntireRepairBatch() throws Exception {
-        fixture(560,true);shared.submit(id,actor,new Submit(true,true));long first=id;
+        fixture(560,true);shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));long first=id;
         db.update("UPDATE assessments SET overall_percentage_score=92.5 WHERE id=?",first);
-        fixture(561,true);shared.submit(id,actor,new Submit(true,true));long second=id;
+        fixture(561,true);shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));long second=id;
         db.update("UPDATE assessments SET overall_percentage_score=17.5 WHERE id=?",second);
         try(var tool=new ScoringRepairTool(source)) {
             var report=tool.report(Set.of(first,second));String hash=report.path("reportHash").asText(),environment=report.path("database").asText();
@@ -308,7 +308,7 @@ class ScoringPersistenceIntegrationTest {
     }
 
     @Test void repairLocksOriginalResponsesAgainstConcurrentChanges() throws Exception {
-        fixture(560,true);shared.submit(id,actor,new Submit(true,true));
+        fixture(560,true);shared.submit(id,actor,new Submit(true,true,shared.submissionReview(id,actor).reviewToken()));
         long assessmentId=id,row=responses.findByAssessmentIdOrderByIdAsc(id).getFirst().getId();
         var locked=new java.util.concurrent.CountDownLatch(1);var release=new java.util.concurrent.CountDownLatch(1);
         var pool=java.util.concurrent.Executors.newFixedThreadPool(2);

@@ -3,6 +3,7 @@ import type { AssessmentResponse, QuestionResponseRequest } from "@/api/types";
 export type CollaborationPerson = { id: number; name: string; email: string; organizationName: string };
 export type CollaborationInvitation = { id: number; assessmentId: number; assessmentName?: string; email?: string; organizationId?: number; organizationName?: string; status: string; expiresAt: string };
 export type PracticeLease = { practiceId: number; token: string; revision: number; expiresAt: string };
+export type SubmissionReview = { assessment: AssessmentResponse; activeEditors: CollaborationState["practices"]; reviewToken: string };
 export type ModuleContributor = { userId: number; name: string; organizationName: string; accountDeleted: boolean; firstContributedAt: string; lastContributedAt: string };
 export type CollaborationState = {
   moduleAssignmentsEnabled: boolean;

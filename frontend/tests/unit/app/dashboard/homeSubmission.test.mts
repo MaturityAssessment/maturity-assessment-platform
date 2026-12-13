@@ -49,7 +49,7 @@ const model = {
 } as unknown as MaturityModel;
 const noOp = () => {};
 
-test("Home's completed-draft action renders submission controls at its destination", () => {
+test("Home's completed-draft action targets submission review and the overview offers review", () => {
   for (const shared of [false, true]) {
     const assessment: AssessmentResponse = {
       id: 42, maturityModelId: 3, shared, status: "DRAFT", isCompleted: false, createdAt: "2026-12-01T00:00:00Z",
@@ -66,7 +66,7 @@ test("Home's completed-draft action renders submission controls at its destinati
     const teamPanel = createElement(Team, {
       assessment, model, user: { id: 7, organizationAdministrator: true }, state: { assignments: [], eligiblePeople: [], invitations: [], practices: [] },
       sharedError: null, practiceSteps, answeredPracticeKeys: new Set(practiceSteps.map(practice => practice.key)),
-      practiceHref: noOp, onRefresh: noOp, onSubmit: noOp, submitting: false, beforeConvert: noOp, onConversionFinished: noOp,
+      practiceHref: noOp, onRefresh: noOp, onReview: noOp, submitting: false, beforeConvert: noOp, onConversionFinished: noOp,
     });
     const html = renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "en", messages: en, timeZone: "UTC", children:
       createElement(Dashboard, {
@@ -75,9 +75,10 @@ test("Home's completed-draft action renders submission controls at its destinati
         canReview: !shared, requiredComplete: true, readOnly: shared, completed: false, changesRequested: false, isPreparingReview: false,
         error: null, saveStatus: "saved", saveError: null, respondentUpdatedResponseKeys: new Set(), tourInvitation: null,
         onStartTour: noOp, onDismissTourInvitation: noOp, onTabChange: noOp,
-        onReview: noOp, onSubmitShared: noOp, onRetrySave: noOp, onInputChange: noOp, onClearAnswer: noOp, onEvidenceItemsChange: noOp,
+        onReview: noOp, onRetrySave: noOp, onInputChange: noOp, onClearAnswer: noOp, onEvidenceItemsChange: noOp,
       }),
     }));
-    assert.match(html, />Submit for the team<\/button>/);
+    assert.equal(routeContext?.step, "submission-review");
+    assert.match(html, />Review and submit<\/span>/);
   }
 });

@@ -77,6 +77,9 @@ interface AssessmentStepProps {
     items: AssessmentEvidenceInputItem[]
   ) => void;
   onOverview: () => void;
+  onReview?: () => void;
+  preparingReview?: boolean;
+  submissionHandoff?: boolean;
 }
 
 export default function AssessmentStep({
@@ -108,6 +111,9 @@ export default function AssessmentStep({
   onClearAnswer,
   onEvidenceItemsChange,
   onOverview,
+  onReview,
+  preparingReview,
+  submissionHandoff,
 }: AssessmentStepProps) {
   const ta = useTranslations("assessment");
   const practiceSectionRefs = useRef(new Map<string, HTMLElement>());
@@ -233,7 +239,9 @@ export default function AssessmentStep({
       ? { label: ta("workspace.nextPractice"), hint: nextPractice.practice.name, onClick: () => selectPractice(nextPractice.key) }
       : nextModuleName && onNextModule
         ? { label: ta("workspace.nextModule"), hint: nextModuleName, onClick: onNextModule }
-        : { label: ta("backOverviewShort"), icon: "overview", onClick: onOverview };
+        : onReview
+          ? { label: ta("reviewAndSubmit"), onClick: onReview, disabled: preparingReview }
+          : { label: ta("backOverviewShort"), icon: "overview", onClick: onOverview };
     return {
       label: ta("workspace.thisPractice"),
       title: ta("workspace.answeredOf", { answered: progress.answeredCount, total: progress.totalEnabledQuestions }),
@@ -241,7 +249,7 @@ export default function AssessmentStep({
         ? <span className="font-semibold text-orange-700">{ta("flaggedRemaining", { count: outstandingFlaggedCount })}</span>
         : !readOnly && issues
           ? <span className="font-semibold text-amber-700">{issues}</span>
-          : undefined,
+          : submissionHandoff ? ta("submissionHandoff") : undefined,
       action,
     };
   }

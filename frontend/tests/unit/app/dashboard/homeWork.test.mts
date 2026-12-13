@@ -128,7 +128,7 @@ test("next step follows the stage, the person's modules and who can submit", () 
   assert.deepEqual(step(personal, "review"), { kind: "review", href: "/assessment?draftId=42" });
   assert.deepEqual(step(personal, "results"), { kind: "results", href: "/assessment?draftId=42&tab=results" });
   const finished = assessment({ id: 42, questionEvaluations: { ...answer(10, "M1", 1), ...answer(11, "M1", 2), ...answer(20, "M2", 3) } });
-  assert.deepEqual(step(finished, "answering"), { kind: "submit", href: "/assessment?draftId=42&tab=team" });
+  assert.deepEqual(step(finished, "answering"), { kind: "submit", href: "/assessment?draftId=42&step=submission-review" });
   assert.equal(step(finished, "changes").kind, "changes");
   const permissions = { canManage: true, canSubmit: true, canEditResponses: true, canDelete: false, assignedModuleIds: [] as number[] };
   const managing = assessment({ id: 5, shared: true, permissions });
@@ -138,14 +138,14 @@ test("next step follows the stage, the person's modules and who can submit", () 
   assert.equal(workHref(assessment({ id: 8, campaignId: 3 }), "results"), "/assessment?draftId=8&campaignId=3&tab=results");
 });
 
-test("completed team drafts lead managers to submission on Team, including managers without modules", () => {
+test("completed team drafts lead managers to submission review, including managers without modules", () => {
   for (const assignedModuleIds of [[], [101]]) {
     const team = assessment({ id: 42, shared: true, campaignId: 9,
       questionEvaluations: { ...answer(10, "M1", 1), ...answer(11, "M1", 2), ...answer(20, "M2", 3) },
       permissions: { canManage: true, canSubmit: true, canEditResponses: assignedModuleIds.length > 0, canDelete: false, assignedModuleIds },
     });
     assert.deepEqual(nextStep({ assessment: team, stage: "answering" }, buildWorkDetail(team, MODEL, null)),
-      { kind: "submit", href: "/assessment?draftId=42&campaignId=9&tab=team" });
+      { kind: "submit", href: "/assessment?draftId=42&campaignId=9&step=submission-review" });
   }
 });
 

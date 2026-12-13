@@ -95,8 +95,6 @@ type AssessmentDashboardProps = {
   onTabChange: (tab: AssessmentDashboardTab) => void;
   beforeNavigateHome?: () => Promise<boolean>;
   onReview: () => void;
-  /** Submits a team assessment for the people allowed to. */
-  onSubmitShared?: () => void;
   /** A team assessment's details changed in the About dialog. */
   onDetailsSaved?: (assessment: AssessmentResponse) => void;
   onRetrySave: () => void;
@@ -150,7 +148,6 @@ export default function AssessmentDashboard({
   onTabChange,
   beforeNavigateHome,
   onReview,
-  onSubmitShared,
   onDetailsSaved,
   onRetrySave,
   onInputChange,
@@ -237,14 +234,14 @@ export default function AssessmentDashboard({
   if (manages && unassigned.length > 0) {
     actions.push({ kind: "assign", moduleNames: unassigned.map(module => module.name), onAssign: () => onTabChange("team") });
   }
-  if (stage === "ready" && permissions?.canSubmit && onSubmitShared) {
-    actions.push({ kind: "ready", answered: answeredPractices, total: totalPractices, team: true, busy: isSubmitting, label: ta("submitTeam"), onClick: onSubmitShared });
+  if (stage === "ready" && permissions?.canSubmit) {
+    actions.push({ kind: "ready", answered: answeredPractices, total: totalPractices, team: true, busy: isPreparingReview || Boolean(isSubmitting), label: ta("reviewAndSubmit"), onClick: onReview });
   } else if (stage === "changes") {
     actions.push({
       kind: "changes", note: evaluatorInsight,
       changed: summary.flaggedCount - summary.outstandingFlaggedCount, total: summary.flaggedCount,
-      resubmit: permissions?.canSubmit && onSubmitShared && requiredComplete && summary.outstandingFlaggedCount === 0
-        ? { label: ta("resubmitTeam"), busy: isSubmitting, onClick: onSubmitShared } : undefined,
+      resubmit: permissions?.canSubmit && requiredComplete && summary.outstandingFlaggedCount === 0
+        ? { label: ta("reviewAndResubmit"), busy: isPreparingReview || isSubmitting, onClick: onReview } : undefined,
     });
   } else if (stage === "review") {
     actions.push({ kind: "review" });

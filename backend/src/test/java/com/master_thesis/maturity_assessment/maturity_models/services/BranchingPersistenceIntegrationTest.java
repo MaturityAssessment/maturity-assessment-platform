@@ -107,7 +107,7 @@ class BranchingPersistenceIntegrationTest {
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(user,"",user.getAuthorities()));
         try {
             var submitted=http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/assessments/"+draft.getId()+"/submit")
-                    .contentType("application/json").content(mapper.writeValueAsBytes(new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true))))
+                    .contentType("application/json").content(mapper.writeValueAsBytes(new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true,shared.submissionReview(draft.getId(),user).reviewToken()))))
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn();
             var result=mapper.readTree(submitted.getResponse().getContentAsByteArray());assertEquals("COMPLETED",result.path("status").asText());
             long id=result.get("id").longValue();entities.flush();entities.clear();
@@ -122,7 +122,7 @@ class BranchingPersistenceIntegrationTest {
             participant.setOrganization(campaign.getCreatedBy().getOrganization());participant.setInvitationStatus(com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus.ACCEPTED);entities.persist(participant);entities.flush();
             var campaignDraft=DefinitionPersistenceFlows.draft(shared,assessments,model,user,request);
             var campaignAssessment=assessmentRepository.findById(campaignDraft.getId()).orElseThrow();campaignAssessment.setCampaign(campaign);campaignAssessment.setCampaignParticipant(participant);entities.flush();
-            var campaignResult=shared.submit(campaignDraft.getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true));
+            var campaignResult=shared.submit(campaignDraft.getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true,shared.submissionReview(campaignDraft.getId(),user).reviewToken()));
             assertEquals(assessment.getElementResults(),campaignResult.getElementResults());
             // A visible child restores its required evidence obligation; no upload was invented or deleted.
             answer.setResponse(true);
@@ -130,7 +130,7 @@ class BranchingPersistenceIntegrationTest {
             request.setQuestionResponses(java.util.Map.of(prefix+storedRoot.getId(),answer,prefix+storedChild.getId(),childAnswer));
             var missingEvidence=DefinitionPersistenceFlows.draft(shared,assessments,model,user,request);
             http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/assessments/"+missingEvidence.getId()+"/submit")
-                    .contentType("application/json").content(mapper.writeValueAsBytes(new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true))))
+                    .contentType("application/json").content(mapper.writeValueAsBytes(new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true,shared.submissionReview(missingEvidence.getId(),user).reviewToken()))))
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
         } finally {org.springframework.security.core.context.SecurityContextHolder.clearContext();}
     }

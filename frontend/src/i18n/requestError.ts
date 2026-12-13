@@ -69,6 +69,8 @@ const codeMessages: Record<string, RequestErrorKey> = {
   PRACTICE_OCCUPIED: "sharedPracticeOccupied",
   PRACTICE_REVISION_STALE: "sharedPracticeStale",
   ACTIVE_EDITORS_ACKNOWLEDGEMENT_REQUIRED: "sharedEditorsAcknowledgement",
+  ASSESSMENT_REVIEW_REQUIRED: "assessmentReviewRequired",
+  ASSESSMENT_REVIEW_STALE: "assessmentReviewStale",
   REQUIRED_QUESTIONS_UNANSWERED: "assessmentRequiredAnswers",
   MODULE_PREREQUISITES_INCOMPLETE: "assessmentPrerequisites",
   INVALID_NUMERIC_RESPONSE: "assessmentNumeric",

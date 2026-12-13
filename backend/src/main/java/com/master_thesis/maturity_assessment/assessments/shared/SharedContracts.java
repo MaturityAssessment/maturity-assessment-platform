@@ -32,7 +32,9 @@ public final class SharedContracts {
         @Override public String toString() { return "PracticeWrite[token=<redacted>, revision=" + revision + "]"; }
     }
     public record PracticeSaved(AssessmentResponse assessment, Lease lease) {}
-    public record Submit(boolean acknowledgeActiveEditors, boolean acknowledgeMissingProfile) {
+    public record SubmissionReview(AssessmentResponse assessment, List<Occupancy> activeEditors, String reviewToken) {}
+    public record Submit(boolean acknowledgeActiveEditors, boolean acknowledgeMissingProfile, String reviewToken) {
+        public Submit(boolean acknowledgeActiveEditors, boolean acknowledgeMissingProfile) { this(acknowledgeActiveEditors, acknowledgeMissingProfile, null); }
         public Submit(boolean acknowledgeActiveEditors) { this(acknowledgeActiveEditors, false); }
     }
     public record Contributor(Long userId, String name, String organizationName, boolean accountDeleted,

@@ -46,6 +46,7 @@ public class SharedAssessmentService {
     private final PracticeRepository practices;
     private final AssessmentService assessmentService;
     private final EvidenceService evidenceService;
+    private final com.master_thesis.maturity_assessment.assessments.repository.EvidenceRepository evidenceRepository;
     private final AssessmentEvidenceWorkflowService evidenceWorkflow;
     private final AssessmentAuditService audit;
     private final ObjectMapper json;
@@ -336,15 +337,59 @@ public class SharedAssessmentService {
         return new PracticeSaved(response, lease(session));
     }
 
+    /** A side-effect-free read in a normal transaction: the parent lock makes snapshot and token coherent. */
+    public SubmissionReview submissionReview(Long id, User actor) {
+        Assessment assessment = managed(id, actor);
+        editable(assessment);
+        AssessmentResponse snapshot = detail(assessment, actor);
+        var editors = sessions.findByAssessmentId(id).stream().filter(s -> s.active(Instant.now()))
+            .map(s -> new Occupancy(s.getPracticeId(), s.getEditor().getId(), s.getEditor().getName(), s.getExpiresAt(), s.getRevision())).toList();
+        return new SubmissionReview(snapshot, editors, reviewToken(assessment, snapshot));
+    }
+
+    /** Hash persisted content, never leases, transport URLs, or generic update timestamps. */
+    private String reviewToken(Assessment assessment, AssessmentResponse snapshot) {
+        var content = json.createObjectNode();
+        var view = json.valueToTree(snapshot);
+        for (String field : List.of("id", "name", "context", "assessedOrganizationId", "status", "referenceDate", "profiling", "targetProfile"))
+            content.set(field, view.path(field));
+        content.set("model", ScoringIdentity.definition(json, models.findById(assessment.getMaturityModelId()).orElseThrow()));
+        var answers = json.createObjectNode();
+        if (snapshot.getQuestionEvaluations() != null) snapshot.getQuestionEvaluations().forEach((key, answer) -> {
+            com.fasterxml.jackson.databind.node.ObjectNode row = json.valueToTree(answer);
+            row.remove(List.of("id", "createdAt", "updatedAt")); answers.set(key, row);
+        });
+        content.set("answers", answers);
+        var evidence = json.createArrayNode();
+        for (Evidence item : evidenceRepository.findByAssessmentIdOrderByIdAsc(assessment.getId())) {
+            var row = json.createObjectNode();
+            row.set("id", json.valueToTree(item.getId())); row.set("practiceId", json.valueToTree(item.getPractice().getId()));
+            row.set("type", json.valueToTree(item.getEvidenceType())); row.set("description", json.valueToTree(item.getDescription()));
+            row.set("url", json.valueToTree(item.getExternalUrl())); row.set("filePath", json.valueToTree(item.getFilePath()));
+            row.set("fileName", json.valueToTree(item.getFileName())); row.set("fileSize", json.valueToTree(item.getFileSize()));
+            row.set("fileType", json.valueToTree(item.getFileType())); row.set("collectedAt", json.valueToTree(item.getCollectedAt()));
+            row.set("requirementCode", json.valueToTree(item.getRequirementCode()));
+            row.set("questionIds", json.valueToTree(item.getReferencedQuestions().stream().map(q -> q.getId()).sorted().toList()));
+            evidence.add(row);
+        }
+        content.set("evidence", evidence);
+        return ScoringIdentity.hash(content);
+    }
+
     public AssessmentResponse submit(Long id, User actor, Submit request) {
         Assessment assessment = managed(id, actor);
         editable(assessment);
         boolean active = sessions.findByAssessmentId(id).stream().anyMatch(s -> s.active(Instant.now()));
         if (active && !request.acknowledgeActiveEditors()) throw new CodedResponseStatusException(HttpStatus.CONFLICT, "ACTIVE_EDITORS_ACKNOWLEDGEMENT_REQUIRED", "Editors are active. Confirm submission of the latest saved content; their unsaved work will not be included.");
+        if (request.reviewToken() == null || request.reviewToken().isBlank())
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_REVIEW_REQUIRED", "Review the saved assessment before submitting.");
+        AssessmentResponse before = detail(assessment, actor);
+        if (!reviewToken(assessment, before).equals(request.reviewToken()))
+            throw new CodedResponseStatusException(HttpStatus.CONFLICT, "ASSESSMENT_REVIEW_STALE", "Saved content changed. Review the updated assessment before submitting.");
         var persisted = assessmentService.persistedSharedRequest(assessment);
         var evidence = evidenceService.getEvidenceByAssessment(id, actor);
         evidenceWorkflow.validateRequiredEvidence(persisted, evidence);
-        AssessmentResponse before = detail(assessment, actor); before.setEvidence(evidence);
+        before.setEvidence(evidence);
         assessmentService.validateModulePrerequisiteAccess(persisted, before, null, true);
         assessmentService.submitShared(assessment, actor, request.acknowledgeMissingProfile());
         sessions.findByAssessmentId(id).forEach(PracticeSession::close);

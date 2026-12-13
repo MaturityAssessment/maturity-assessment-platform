@@ -48,6 +48,7 @@ async function workflow(page: Page, initial: AssessmentResponse, model: Maturity
       const lease = tokens.get(key)!; lease.revision++; saves.push(id);
       return route.fulfill({ json: { assessment, lease } });
     }
+    if (path.endsWith("/submission-review")) return route.fulfill({ json: { assessment, activeEditors: [], reviewToken: String(id) } });
     if (path.endsWith("/submit")) {
       submissions.push(id); assessment.status = "PENDING_REVIEW";
       assessment.permissions = { ...assessment.permissions!, canSubmit: false, canEditResponses: false, canEditAllModules: false };
@@ -113,8 +114,10 @@ test("two named instances keep exact identity through creation, practice saves, 
     return [key, { responseKey: key, questionId: practice * 10, response: 1, initialScore: null }];
   }));
   await page.goto("assessment?draftId=43&tab=team");
-  page.on("dialog", dialog => dialog.accept());
-  await page.getByRole("button", { name: "Submit for the team", exact: true }).click();
+  await page.getByRole("button", { name: "Review and submit", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Review your assessment", exact: true })).toBeVisible();
+  expect(app.submissions).toEqual([]);
+  await page.getByRole("button", { name: "Submit assessment", exact: true }).click();
   await expect.poll(() => app.submissions).toEqual([43]);
   expect(app.stored.get(42)?.status).toBe("DRAFT");
 });

@@ -8,6 +8,7 @@ import { getSingleChoiceIndex } from "./singleChoiceResponse";
 
 import type {
   AssessmentData,
+  AssessmentResponse,
   MaturityModel,
   Question,
   QuestionEvaluationResponse,
@@ -28,12 +29,25 @@ import { AssessmentPracticeStep } from "./AssessmentStep";
 import type { AssessmentEvidenceByField } from "./assessmentEvidence";
 import { getPracticeEvidenceField } from "./assessmentEvidence";
 import {
+  getAssessmentCompletionIssueLabel,
   getFieldName,
   isAnswered,
   isDependentQuestionDisabled,
 } from "./assessmentFlowUtils";
+import { buildSubmissionReview } from "./assessmentSubmissionReview";
+import { canEditModule, type CollaborationState } from "./sharedAssessments";
 
 interface ReviewStepProps {
+  assessment: AssessmentResponse;
+  activeEditors: CollaborationState["practices"];
+  acknowledged: boolean;
+  onAcknowledge: (value: boolean) => void;
+  stale: boolean;
+  refreshing: boolean;
+  canSubmit: boolean;
+  onRefresh: () => void;
+  onEdit: (step: AssessmentPracticeStep) => void;
+  onEditProfile?: () => void;
   maturityModel: MaturityModel;
   practiceSteps: AssessmentPracticeStep[];
   formData: AssessmentData;
@@ -48,6 +62,7 @@ interface ReviewStepProps {
 }
 
 export default function ReviewStep({
+  assessment, activeEditors, acknowledged, onAcknowledge, stale, refreshing, canSubmit, onRefresh, onEdit, onEditProfile,
   maturityModel,
   practiceSteps,
   formData,
@@ -61,6 +76,9 @@ export default function ReviewStep({
   onSubmit,
 }: ReviewStepProps) {
   const ta = useTranslations("assessment");
+  const review = buildSubmissionReview(maturityModel, assessment);
+  const profileName = assessment.campaignId ? assessment.targetProfile?.name
+    : assessment.profiling?.complete && assessment.profiling.profileId ? assessment.profiling.profileName : undefined;
   const dimensions = maturityModel.dimensions.map((dimension) => ({
     dimension,
     steps: practiceSteps.filter((step) => step.dimension === dimension),
@@ -73,7 +91,7 @@ export default function ReviewStep({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
               <CheckCircle2 className="h-4 w-4" />
-              {changesRequested ? ta("updatesComplete") : ta("readySubmission")}
+              {ta("reviewAndSubmit")}
             </div>
             <h1 className="mt-3 text-2xl font-semibold text-gray-950">
               {changesRequested
@@ -92,6 +110,21 @@ export default function ReviewStep({
             </span>
           </div>
         </div>
+      </div>
+
+      <div className="space-y-3 rounded-lg border bg-white p-5">
+        <p className="font-semibold">{assessment.name} {assessment.assessedOrganizationName && `· ${assessment.assessedOrganizationName}`}</p>
+        <p>{ta(maturityModel.autoEvaluated !== false ? "submissionAutomatic" : "submissionManual")}</p>
+        <p>{profileName ? ta("submissionProfile", { name: profileName }) : ta("submissionNoProfile")}</p>
+        {!profileName && onEditProfile && <Button variant="outline" onClick={onEditProfile}>{ta("submissionChooseProfile")}</Button>}
+        {stale && <div role="alert" className="rounded-lg bg-amber-50 p-3"><p>{ta("submissionChanged")}</p><Button type="button" onClick={onRefresh} disabled={refreshing}>{ta("reviewUpdatedAnswers")}</Button></div>}
+        {!review.ready && <div role="alert" className="rounded-lg bg-amber-50 p-3"><p className="font-semibold">{ta("submissionBlocked")}</p><ul className="mt-2 space-y-2">{review.blockers.map(({ step, issues, outstanding, locked }) => <li key={step.key}>
+          <button type="button" className="font-semibold underline" onClick={() => onEdit(step)}>{step.practice.name}</button>
+          <p>{[getAssessmentCompletionIssueLabel(ta, issues), outstanding ? ta("flaggedRemaining", { count: outstanding }) : "", locked ? ta("submissionPrerequisite") : ""].filter(Boolean).join(" · ")}</p>
+        </li>)}</ul></div>}
+        {activeEditors.length > 0 && <div className="rounded-lg border border-amber-300 bg-amber-50 p-3"><p>{ta("submissionEditors", { names: [...new Set(activeEditors.map(editor => editor.editorName))].join(", ") })}</p>
+          <label className="mt-3 flex items-start gap-3"><input type="checkbox" checked={acknowledged} disabled={isSubmitting || refreshing || stale} onChange={event => onAcknowledge(event.target.checked)} className="mt-1" /><span>{ta("submissionEditorsAcknowledge")}</span></label>
+        </div>}
       </div>
 
       <div className="space-y-4">
@@ -128,6 +161,7 @@ export default function ReviewStep({
                             <p className="text-sm font-semibold text-gray-950">
                               {step.practice.name}
                             </p>
+                            {canEditModule(assessment, step.module.id) && <Button type="button" variant="outline" disabled={isSubmitting || refreshing} onClick={() => onEdit(step)}>{ta("submissionEditPractice")}</Button>}
                           </div>
 
                           {step.practice.id != null && (
@@ -181,12 +215,12 @@ export default function ReviewStep({
           type="button"
           variant="outline"
           onClick={onBack}
-          disabled={isSubmitting}
+          disabled={isSubmitting || refreshing}
         >
           <ArrowLeft className="h-4 w-4" />
           {backLabel ?? ta("backAssessment")}
         </Button>
-        <Button type="button" onClick={onSubmit} disabled={isSubmitting}>
+        <Button type="button" onClick={onSubmit} disabled={isSubmitting || refreshing || stale || !canSubmit || !review.ready || activeEditors.length > 0 && !acknowledged}>
           <Send className="h-4 w-4" />
           {isSubmitting
             ? ta("submitting")

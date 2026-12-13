@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-13",
+  "backend": {
+    "suites": [
+      {
+        "suite": "com.master_thesis.maturity_assessment.assessments.services.AssessmentLanguageErrorContractTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.master_thesis.maturity_assessment.assessments.services.AssessmentServiceLifecycleTest",
+        "tests": 136,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.master_thesis.maturity_assessment.assessments.services.ScoringPersistenceIntegrationTest",
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.master_thesis.maturity_assessment.assessments.services.SharedAssessmentIntegrationTest",
+        "tests": 74,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.master_thesis.maturity_assessment.maturity_models.services.BranchingPersistenceIntegrationTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.master_thesis.maturity_assessment.maturity_models.services.TargetProfilesPersistenceIntegrationTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "total": 248,
+    "database": "Disposable PostgreSQL 18 databases on isolated port 55493; no application database used",
+    "compilation": "Clean Maven compilation"
+  },
+  "frontendUnit": {
+    "files": 94,
+    "failed": 0
+  },
+  "browser": {
+    "tests": 30,
+    "failed": 0,
+    "backend": "HTTP mocked in Playwright; atomicity independently exercised by backend integration tests",
+    "viewports": [
+      1440,
+      375
+    ],
+    "locales": [
+      "en",
+      "pt-PT"
+    ]
+  },
+  "frontendChecks": {
+    "typecheck": "passed",
+    "lint": "passed without warnings",
+    "messages": "passed",
+    "productionBuild": "passed"
+  }
+}

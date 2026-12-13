@@ -107,6 +107,7 @@ Personal mutation mappings are retained only to return coded retirement response
 | `GET` | [`/api/v1/assessments/visible`](reference/assessments.md#discovery-and-exact-reads) |
 | `GET` | [`/api/v1/assessments/{id}`](reference/assessments.md#discovery-and-exact-reads) |
 | `PUT` | [`/api/v1/assessments/{id}/details`](reference/assessments.md#put-apiv1assessmentsiddetails) |
+| `GET` | [`/api/v1/assessments/{id}/submission-review`](reference/assessments.md#get-apiv1assessmentsidsubmission-review) |
 | `POST` | [`/api/v1/assessments/{id}/submit`](reference/assessments.md#post-apiv1assessmentsidsubmit) |
 | `GET` | [`/api/v1/assessments/{id}/collaboration`](reference/shared-assessments.md#get-apiv1assessmentsidcollaboration) |
 | `POST/PUT` | [`/api/v1/assessments/{id}/practices/{practiceId}/lease`](reference/shared-assessments.md#post-apiv1assessmentsidpracticespracticeidlease) |

@@ -460,18 +460,18 @@ test("addressed corrections still show required blockers and Continue, including
     assert.match(html, scenario.warning);
     assert.match(html, /aria-label="Next up"/);
     assert.match(html, /href="\/assessment\/D1\/M1\/P1"/);
-    assert.doesNotMatch(html, />Review updates<|>Resubmit for the team</);
+    assert.doesNotMatch(html, />Review updates<|>Review and resubmit</);
   }
 });
 
 test("resubmission requires complete responses, addressed reviewer requests and submission permission", () => {
   for (const shared of [false, true]) {
     const html = renderReturnedAssessment(shared, { D1_M1_10_100: 5 }, returnedEvidence);
-    assert.match(html, />Resubmit for the team</);
+    assert.match(html, />Review and resubmit</);
     assert.doesNotMatch(html, /aria-label="Next up"/);
     for (const options of [{ canSubmit: false }, { outstanding: true }]) {
       assert.doesNotMatch(renderReturnedAssessment(shared, { D1_M1_10_100: 5 }, returnedEvidence, options),
-        />Review updates<|>Resubmit for the team</);
+        />Review updates<|>Review and resubmit</);
     }
   }
 });

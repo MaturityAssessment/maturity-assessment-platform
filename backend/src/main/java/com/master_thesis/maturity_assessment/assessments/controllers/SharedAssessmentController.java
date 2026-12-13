@@ -42,5 +42,6 @@ public class SharedAssessmentController {
         return response(shared.save(id, practiceId, actor, json.readValue(write, PracticeWrite.class),
             json.readValue(metadata, new TypeReference<List<EvidenceSubmissionItemRequest>>() {}), files, keys));
     }
+    @GetMapping("/{id}/submission-review") public ResponseEntity<SubmissionReview> review(@PathVariable Long id, @AuthenticationPrincipal User actor) { return response(shared.submissionReview(id, actor)); }
     @PostMapping({"/{id}/submit", "/{id}/shared-submit"}) public ResponseEntity<AssessmentResponse> submit(@PathVariable Long id, @AuthenticationPrincipal User actor, @RequestBody Submit request) { return response(shared.submit(id, actor, request)); }
 }

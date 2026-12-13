@@ -78,7 +78,8 @@ class TargetProfilesPersistenceIntegrationTest {
     }
     @Test void configurationAndFrozenComparisonSurvivePersistenceExcelAndNewVersions() throws Exception {
         var model = create(true); var user = respondent(); var request = request(model, true);
-        var result = shared.submit(DefinitionPersistenceFlows.draft(shared,assessments,model,user,request).getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true));
+        var draft = DefinitionPersistenceFlows.draft(shared,assessments,model,user,request);
+        var result = shared.submit(draft.getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true,shared.submissionReview(draft.getId(),user).reviewToken()));
         assertEquals("MET", result.getTargetProfileComparison().status());
         entities.flush(); entities.clear();
         var stored = assessmentRepository.findById(result.getId()).orElseThrow();
@@ -117,7 +118,8 @@ class TargetProfilesPersistenceIntegrationTest {
     }
     @Test void manualReviewOnlyComparesAfterCompletionAndCampaignsRemainUnprofiled() throws Exception {
         var model = create(false); var user = respondent(); var request = request(model, true);
-        var pending = shared.submit(DefinitionPersistenceFlows.draft(shared,assessments,model,user,request).getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true));
+        var draft = DefinitionPersistenceFlows.draft(shared,assessments,model,user,request);
+        var pending = shared.submit(draft.getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true,shared.submissionReview(draft.getId(),user).reviewToken()));
         assertEquals("PENDING_REVIEW", pending.getStatus()); assertNull(pending.getTargetProfileComparison());
         var evaluator = new User(); evaluator.setEmail("target-profile-evaluator@example.test"); evaluator.setRole(UserRole.CURATOR); evaluator = users.saveAndFlush(TestOrganizations.member(evaluator, organizations));
         var review = new ManualEvaluationRequest(); var decision = new QuestionEvaluationRequest();
@@ -138,7 +140,7 @@ class TargetProfilesPersistenceIntegrationTest {
         request.setProfilingAnswers(null);
         var campaignDraft=DefinitionPersistenceFlows.draft(shared,assessments,model,user,request);
         var campaignAssessment=assessmentRepository.findById(campaignDraft.getId()).orElseThrow();campaignAssessment.setCampaign(campaign);campaignAssessment.setCampaignParticipant(participant);campaignAssessment.setProfiling(null);entities.flush();
-        var campaignResult=shared.submit(campaignDraft.getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true));
+        var campaignResult=shared.submit(campaignDraft.getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true,shared.submissionReview(campaignDraft.getId(),user).reviewToken()));
         assertEquals("PENDING_REVIEW", campaignResult.getStatus()); assertNull(campaignResult.getProfiling()); assertNull(campaignResult.getTargetProfileComparison());
     }
     @Test void controllerDraftSaveReloadAndSubmitResolveProfileOnTheServer() throws Exception {
@@ -177,7 +179,7 @@ class TargetProfilesPersistenceIntegrationTest {
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn();
             assertEquals("small-org",mapper.readTree(read.getResponse().getContentAsByteArray()).path("profiling").path("profileId").asText());
             var submitted=http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/assessments/"+id+"/submit")
-                    .contentType("application/json").content(mapper.writeValueAsBytes(new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true))))
+                    .contentType("application/json").content(mapper.writeValueAsBytes(new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true,shared.submissionReview(id,user).reviewToken()))))
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn();
             var json=mapper.readTree(submitted.getResponse().getContentAsByteArray());
             assertEquals("COMPLETED",json.path("status").asText());assertEquals("NOT_MET",json.path("targetProfileComparison").path("status").asText());

@@ -352,7 +352,9 @@
     "importNotFound": "Esta lista de membros não está disponível.",
     "importQueueLoad": "Não foi possível carregar as listas de membros submetidas. Tente novamente para consultar os pedidos pendentes.",
     "importHistoryLoad": "Não foi possível carregar as listas de membros. Tente novamente para consultar o histórico de importações.",
-    "organizationDirectoryLoad": "Não foi possível carregar as organizações. Tente novamente."
+    "organizationDirectoryLoad": "Não foi possível carregar as organizações. Tente novamente.",
+    "assessmentReviewRequired": "Reveja a avaliação guardada antes de submeter.",
+    "assessmentReviewStale": "O conteúdo guardado mudou. Reveja as respostas atualizadas antes de submeter."
   },
   "settings": {
     "title": "Definições",
@@ -1580,7 +1582,7 @@
     "about": "Sobre",
     "editDetails": "Editar detalhes",
     "submittingHeading": "Submissão.",
-    "teamSubmitHelp": "Submete as respostas guardadas mais recentes de toda a equipa. As pessoas que ainda estão a editar são avisadas antes de o trabalho ser encerrado.",
+    "teamSubmitHelp": "Reveja as respostas e as evidências guardadas de toda a equipa antes de submeter.",
     "resubmitTeam": "Voltar a submeter pela equipa",
     "submitTeam": "Submeter pela equipa",
     "teamSubmitAdmin": "Um administrador da organização revê as respostas e submete pela equipa.",
@@ -1952,8 +1954,8 @@
     "assignPeople": "Atribuir pessoas",
     "allPracticesAnswered": "As {count, number} práticas estão respondidas",
     "requiredAnswered": "Tudo o que é obrigatório está respondido",
-    "readyHelp": "Verifique as respostas e envie-as a um revisor. Ainda pode alterar qualquer resposta antes de submeter.",
-    "readyTeamHelp": "Envie a um revisor as últimas respostas guardadas da equipa. Quem ainda estiver a editar é avisado primeiro.",
+    "readyHelp": "Reveja as respostas e as evidências guardadas antes de submeter.",
+    "readyTeamHelp": "Reveja as respostas e as evidências guardadas da equipa antes de submeter.",
     "reviewAndSubmit": "Rever e submeter",
     "changesRequestedTitle": "O revisor pediu alterações",
     "changedOf": "{count, number} de {total, number} alteradas",
@@ -2073,7 +2075,21 @@
     "readingPracticeAccess": "Está a ler esta prática. A edição não está disponível com o seu acesso atual.",
     "dominantScoreItems": "{count, plural, one {# item} other {# itens}} em {range}",
     "normalizedItemScores": "As pontuações dos itens são normalizadas; os níveis de maturidade são atribuídos apenas aos resultados agregados.",
-    "percentagePoints": "p.p."
+    "percentagePoints": "p.p.",
+    "reviewAndResubmit": "Rever e voltar a submeter",
+    "submissionAutomatic": "Os resultados serão calculados quando submeter. A edição será encerrada.",
+    "submissionManual": "As respostas guardadas serão enviadas para avaliação. Os resultados ficarão disponíveis quando o avaliador concluir. A edição será encerrada.",
+    "submissionProfile": "Os resultados também serão comparados com os objetivos de “{name}”.",
+    "submissionNoProfile": "O resultado de maturidade será calculado. Não foram selecionados objetivos, pelo que não haverá comparação com objetivos.",
+    "submissionChooseProfile": "Escolher objetivos para comparação",
+    "submissionChanged": "O conteúdo guardado mudou ou não foi possível verificá-lo. Reveja as respostas atuais antes de submeter.",
+    "reviewUpdatedAnswers": "Rever respostas atualizadas",
+    "submissionBlocked": "Existem itens a verificar antes de submeter.",
+    "submissionPrerequisite": "Conclua primeiro os módulos de pré-requisito.",
+    "submissionEditors": "Ainda a editar: {names}.",
+    "submissionEditorsAcknowledge": "Compreendo que o trabalho não guardado não será incluído e que as sessões de edição ativas serão encerradas.",
+    "submissionEditPractice": "Abrir prática",
+    "submissionHandoff": "O seu trabalho guardado está pronto para um administrador da organização rever e submeter."
   },
   "evidence": {
     "closeDialog": "Fechar diálogo de evidências",

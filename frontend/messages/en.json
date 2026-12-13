@@ -352,7 +352,9 @@
     "importNotFound": "This member list is unavailable.",
     "importQueueLoad": "Submitted member lists could not be loaded. Try again to check pending requests.",
     "importHistoryLoad": "Member lists could not be loaded. Try again to check import history.",
-    "organizationDirectoryLoad": "Organizations could not be loaded. Please try again."
+    "organizationDirectoryLoad": "Organizations could not be loaded. Please try again.",
+    "assessmentReviewRequired": "Review the saved assessment before submitting.",
+    "assessmentReviewStale": "Saved content changed. Review the updated answers before submitting."
   },
   "settings": {
     "title": "Settings",
@@ -1580,7 +1582,7 @@
     "about": "About",
     "editDetails": "Edit details",
     "submittingHeading": "Submitting.",
-    "teamSubmitHelp": "You submit the latest saved answers for the whole team. People who are still editing are told before their work closes.",
+    "teamSubmitHelp": "Review the saved answers and evidence for the whole team before submitting.",
     "resubmitTeam": "Resubmit for the team",
     "submitTeam": "Submit for the team",
     "teamSubmitAdmin": "An organization administrator reviews the answers and submits for the team.",
@@ -1952,8 +1954,8 @@
     "assignPeople": "Assign people",
     "allPracticesAnswered": "All {count, number} practices are answered",
     "requiredAnswered": "Everything required is answered",
-    "readyHelp": "Check your answers, then send them to a reviewer. You can still change any answer before you submit.",
-    "readyTeamHelp": "Send the team's latest saved answers to a reviewer. Anyone still editing is told first.",
+    "readyHelp": "Review the saved answers and evidence before submitting.",
+    "readyTeamHelp": "Review the team’s saved answers and evidence before submitting.",
     "reviewAndSubmit": "Review and submit",
     "changesRequestedTitle": "The reviewer asked for changes",
     "changedOf": "{count, number} of {total, number} changed",
@@ -2073,7 +2075,21 @@
     "readingPracticeAccess": "Reading this practice. Editing is unavailable with your current access.",
     "dominantScoreItems": "{count, plural, one {# item} other {# items}} at {range}",
     "normalizedItemScores": "Item scores are normalized; maturity levels are awarded to aggregate results.",
-    "percentagePoints": "p.p."
+    "percentagePoints": "p.p.",
+    "reviewAndResubmit": "Review and resubmit",
+    "submissionAutomatic": "Your results will be calculated when you submit. Editing will close.",
+    "submissionManual": "Your saved answers will be sent for evaluation. Results will be available after the evaluator finishes. Editing will close.",
+    "submissionProfile": "Your results will also be compared with the targets in “{name}”.",
+    "submissionNoProfile": "Your maturity result will still be calculated. No targets have been selected, so there will be no comparison against targets.",
+    "submissionChooseProfile": "Choose targets for comparison",
+    "submissionChanged": "Saved content changed or could not be checked. Review the current answers before submitting.",
+    "reviewUpdatedAnswers": "Review updated answers",
+    "submissionBlocked": "Some items need attention before submission.",
+    "submissionPrerequisite": "Complete the prerequisite modules first.",
+    "submissionEditors": "Still editing: {names}.",
+    "submissionEditorsAcknowledge": "I understand that unsaved work will not be included and active editing sessions will close.",
+    "submissionEditPractice": "Open practice",
+    "submissionHandoff": "Your saved work is ready for an organization administrator to review and submit."
   },
   "evidence": {
     "closeDialog": "Close evidence dialog",

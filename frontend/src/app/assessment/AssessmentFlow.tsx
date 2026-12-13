@@ -1,6 +1,7 @@
 "use client";
 import AssessmentCampaignContext from "@/components/assessment/AssessmentCampaignContext";
-import { canEditModule } from "./sharedAssessments";
+import { canEditModule, type SubmissionReview } from "./sharedAssessments";
+import { buildSubmissionReview } from "./assessmentSubmissionReview";
 import { formatAssessmentTimestamp } from "@/app/assessment/assessmentDates";
 import { useFormatter } from "next-intl";
 
@@ -67,7 +68,7 @@ import {
   sumAssessmentCompletionIssues,
 } from "./assessmentFlowUtils";
 import { getModulePrerequisiteStates } from "./assessmentModulePrerequisites";
-import { confirmMissingProfile, hasTargetProfile } from "./assessmentProfile";
+import { hasTargetProfile } from "./assessmentProfile";
 import {
   collectQuestionResponses,
   hydrateQuestionResponses,
@@ -129,6 +130,8 @@ export default function AssessmentFlow() {
   const pathname = usePathname();
   const isAssessmentRoot = pathname === "/assessment" || pathname === "/curator/assessment";
   const searchParams = useSearchParams();
+  const reviewNavigation = useRef("");
+  reviewNavigation.current = `${pathname}?${searchParams.toString()}`;
   const { user, handleLogout, completeHelpTour, dismissHelpTourPrompt } = useAuth();
   const [assessmentStep, setAssessmentStep] = useState<
     "intro" | "dashboard" | "review"
@@ -160,6 +163,13 @@ export default function AssessmentFlow() {
   );
   const [isPreparingReview, setIsPreparingReview] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionReview, setSubmissionReview] = useState<SubmissionReview | null>(null);
+  const [reviewStale, setReviewStale] = useState(false);
+  const [reviewEditors, setReviewEditors] = useState<SubmissionReview["activeEditors"]>([]);
+  const [editorsAcknowledged, setEditorsAcknowledged] = useState(false);
+  const reviewBusy = useRef(false);
+  const submissionBusy = useRef(false);
+  const reviewLoadAttempt = useRef<string | null>(null);
   const [departedPracticeKeys, setDepartedPracticeKeys] = useState<ReadonlySet<string>>(new Set());
   const previousPracticeKey = useRef<string | null>(null);
   const [reviewErrorIssue, setReviewError] = useState<RequestIssue | null>(null);
@@ -208,8 +218,13 @@ export default function AssessmentFlow() {
     if (context) {
       setRouteContext(current => ({ ...context, draftId: context.draftId ?? current?.draftId }));
       setDashboardTab(context.tab || (loadedAssessment?.isCompleted ? "results" : "overview"));
+      if (isAssessmentRoot && context.step === "submission-review") setAssessmentStep("review");
+      else if (!isLoadingDraft) {
+        setAssessmentStep("dashboard");
+        setSubmissionReview(null); reviewLoadAttempt.current = null;
+      }
     }
-  }, [searchParams, pathname, loadedAssessment?.isCompleted]);
+  }, [searchParams, pathname, loadedAssessment?.isCompleted, isAssessmentRoot, isLoadingDraft]);
 
   const reviewCounts = useMemo(
     () =>
@@ -267,12 +282,13 @@ export default function AssessmentFlow() {
     ]));
     if (!preservePracticeId) sharedCleanRef.current();
   }, [practiceSteps, profilingOpen]);
-  const sharedEditablePracticeId = loadedAssessment && capabilities.canEditResponses && activePracticeStep &&
+  const sharedEditablePracticeId = !isPreparingReview && assessmentStep !== "review" && loadedAssessment && capabilities.canEditResponses && activePracticeStep &&
     canEditModule(loadedAssessment,activePracticeStep.module.id) ? activePracticeStep.practice.id : undefined;
   const shared = useSharedAssessment({ assessment: loadedAssessment, activePracticeId: activePracticeStep?.practice.id,
     autoEditPracticeId: sharedEditablePracticeId, userId: user?.id,
     steps: practiceSteps, flush: () => sharedFlushRef.current(), hasUnsaved: () => sharedDirtyRef.current,
     onRefresh: refreshSharedSnapshot });
+  const leaveForReview = shared.leave;
   const canChangeResponses = capabilities.canEditResponses && shared.canEditPractice;
   useEffect(() => {
     const currentKey = activePracticeStep?.key ?? null;
@@ -623,7 +639,7 @@ export default function AssessmentFlow() {
           ? "results"
           : "overview")
       );
-      setAssessmentStep("dashboard");
+      setAssessmentStep(readAssessmentRouteContext(window.location.search, window.location.pathname)?.step === "submission-review" ? "review" : "dashboard");
     };
 
     const initialContext = readAssessmentRouteContext(
@@ -980,7 +996,7 @@ export default function AssessmentFlow() {
     setEvaluationFocus(null);
     setDashboardTab(capabilities.canEvaluate ? "evaluation" : "overview");
     setAssessmentStep("dashboard");
-    router.push(buildAssessmentOverviewHref({ ...routeContext, tab: capabilities.canEvaluate ? "evaluation" : "overview" }), { scroll: false });
+    router.push(buildAssessmentOverviewHref({ ...routeContext, step: undefined, tab: capabilities.canEvaluate ? "evaluation" : "overview" }), { scroll: false });
   };
 
   const prepareToGoHome = async () => {
@@ -996,41 +1012,60 @@ export default function AssessmentFlow() {
     }
   };
 
-  const saveDraftBeforeReview = async (origin: ReviewOrigin) => {
-    if (
-      !canReviewAssessment ||
-      isSavingAndLeaving ||
-      isPreparingReview
-    ) {
-      return;
-    }
-
-    setIsPreparingReview(true);
-
+  const saveDraftBeforeReview = useCallback(async (origin: ReviewOrigin, navigate = true) => {
+    if (!loadedAssessment || !capabilities.canSubmit || isSavingAndLeaving || reviewBusy.current || submissionBusy.current) return;
+    const id = loadedAssessment.id;
+    const startingRoute = reviewNavigation.current;
+    reviewBusy.current = true; setIsPreparingReview(true); setReviewError(null);
     try {
-      const saved = await autosave.flush();
-      if (!saved || !routeContext) return;
+      if (!await leaveForReview()) { setReviewError({ key: "sharedRecoverBeforeSubmit" }); return; }
+      const { data } = await apiClient.get<SubmissionReview>(`/api/v1/assessments/${id}/submission-review`);
+      if (reviewNavigation.current !== startingRoute) return;
+      setSubmissionReview(data); setReviewEditors(data.activeEditors);
+      setReviewStale(false); setEditorsAcknowledged(false);
       setReviewOrigin(origin);
       setReviewReturnStep(origin === "assessment" ? activePracticeStep : null);
       setAssessmentStep("review");
-      router.push(
-        buildAssessmentOverviewHref(routeContext),
-        { scroll: false }
-      );
+      if (navigate) router.push(buildAssessmentOverviewHref({ ...routeContext, draftId: id, step: "submission-review" }), { scroll: false });
     } catch (error) {
-      console.error("Error saving draft before review:", error);
-      setReviewError({ key: "assessmentReviewSave" });
+      setReviewError(getApiErrorMessage(error, { key: "assessmentReviewSave" }));
     } finally {
-      setIsPreparingReview(false);
+      reviewBusy.current = false; setIsPreparingReview(false);
     }
-  };
+  }, [loadedAssessment, capabilities.canSubmit, isSavingAndLeaving, leaveForReview, routeContext, activePracticeStep, router]);
+
+  // A bookmark/reload prepares a fresh review; a failed load waits for an explicit retry.
+  useEffect(() => {
+    if (!isAssessmentRoot || searchParams.get("step") !== "submission-review" || isLoadingDraft || !loadedAssessment) return;
+    const key = String(loadedAssessment.id);
+    if (submissionReview || reviewLoadAttempt.current === key || reviewBusy.current) return;
+    reviewLoadAttempt.current = key;
+    if (!capabilities.canSubmit) { setReviewError({ key: "actionNotAllowed" }); return; }
+    void saveDraftBeforeReview("dashboard", false);
+  }, [isAssessmentRoot, searchParams, isLoadingDraft, loadedAssessment, capabilities.canSubmit, submissionReview, saveDraftBeforeReview]);
+
+  // Poll freshness without replacing the snapshot the coordinator is reading.
+  useEffect(() => {
+    if (!submissionReview || !isAssessmentRoot || assessmentStep !== "review") return;
+    let active = true;
+    const check = async () => {
+      try {
+        const { data } = await apiClient.get<SubmissionReview>(`/api/v1/assessments/${submissionReview.assessment.id}/submission-review`);
+        if (!active) return;
+        setReviewEditors(data.activeEditors);
+        if (data.reviewToken !== submissionReview.reviewToken) { setReviewStale(true); setEditorsAcknowledged(false); }
+      } catch (error) { if (active) { setReviewStale(true); setEditorsAcknowledged(false); setReviewError(getApiErrorMessage(error, { key: "assessmentReviewSave" })); } }
+    };
+    const timer = setInterval(() => void check(), 8000);
+    return () => { active = false; clearInterval(timer); };
+  }, [submissionReview, isAssessmentRoot, assessmentStep]);
 
   const handleBackFromReview = () => {
     setReviewError(null);
     if (reviewOrigin === "dashboard") {
       setDashboardTab("overview");
       setAssessmentStep("dashboard");
-      router.push(buildAssessmentOverviewHref(routeContext), { scroll: false });
+      router.push(buildAssessmentOverviewHref({ ...routeContext, step: undefined }), { scroll: false });
       return;
     }
 
@@ -1044,8 +1079,6 @@ export default function AssessmentFlow() {
 
     openOverview();
   };
-
-  const submitAssessment = async () => { await submitSharedSaved(); };
 
   const startAssessmentTour = useCallback((view: AssessmentTourView) => {
     tourInvitationOfferedRef.current.add(view);
@@ -1208,22 +1241,21 @@ export default function AssessmentFlow() {
     );
   }, [activeTour, campaignId, completeHelpTour]);
 
-  const submitSharedSaved = async () => {
-    if (!loadedAssessment || !capabilities.canSubmit || isSubmitting) return;
-    const hasProfile = hasTargetProfile(loadedAssessment);
-    if (!confirmMissingProfile(ta, hasProfile, message => window.confirm(message))) return;
-    if (!await shared.leave()) { setReviewError({ key: "sharedRecoverBeforeSubmit" }); return; }
-    setIsSubmitting(true); setReviewError(null);
+  const submitAssessment = async () => {
+    if (!submissionReview || !maturityModel || !capabilities.canSubmit || reviewStale || submissionBusy.current || reviewBusy.current ||
+        !buildSubmissionReview(maturityModel, submissionReview.assessment).ready || (reviewEditors.length > 0 && !editorsAcknowledged)) return;
+    submissionBusy.current = true; setIsSubmitting(true); setReviewError(null);
     try {
-      const current = await apiClient.get<import("./sharedAssessments").CollaborationState>(`/api/v1/assessments/${loadedAssessment.id}/collaboration`);
-      const active = current.data.practices.length > 0;
-      if (!window.confirm(active
-        ? ta("submitActiveEditorsConfirm", { names: current.data.practices.map(p => p.editorName).join(", ") })
-        : ta("submitTeamConfirm"))) return;
-      const response = await apiClient.post<AssessmentResponse>(`/api/v1/assessments/${loadedAssessment.id}/submit`, { acknowledgeActiveEditors: active, acknowledgeMissingProfile: !hasProfile });
+      const response = await apiClient.post<AssessmentResponse>(`/api/v1/assessments/${submissionReview.assessment.id}/submit`, {
+        reviewToken: submissionReview.reviewToken, acknowledgeActiveEditors: editorsAcknowledged,
+        acknowledgeMissingProfile: !hasTargetProfile(submissionReview.assessment),
+      });
       router.push(`/dashboard?submitted=${response.data.isCompleted || response.data.status === "COMPLETED" ? "completed" : "pending"}&assessmentId=${response.data.id}`);
-    } catch (error) { setReviewError(getApiErrorMessage(error, { key: "assessmentSubmit" })); }
-    finally { setIsSubmitting(false); }
+    } catch (error) {
+      setReviewError(getApiErrorMessage(error, { key: "assessmentSubmit" }));
+      const key = requestErrorKey(error, "assessmentSubmit");
+      if (key === "assessmentReviewStale" || key === "sharedEditorsAcknowledgement") { setReviewStale(true); setEditorsAcknowledged(false); }
+    } finally { submissionBusy.current = false; setIsSubmitting(false); }
   };
   const campaignDeadlinePassed = Boolean(loadedAssessment?.campaignEndsAt && loadedAssessment.status === "DRAFT" && Date.parse(loadedAssessment.campaignEndsAt) <= Date.now());
   const campaignNotice = loadedAssessment?.campaignEndsAt ? <div role="status" className="border-b border-slate-200 bg-slate-50 px-5 py-2 text-sm text-slate-700">
@@ -1244,8 +1276,9 @@ export default function AssessmentFlow() {
     practiceSteps={practiceSteps} answeredPracticeKeys={answeredPracticeKeys}
     practiceHref={step => buildAssessmentPracticeHref(step, routeContext ? { ...routeContext, tab: undefined } : null)}
     onRefresh={async snapshot => { if (snapshot) refreshSharedSnapshot(snapshot, shared.lease?.practiceId); else await shared.refresh(); }}
-    onSubmit={() => void submitSharedSaved()} submitting={isSubmitting}
+    onReview={() => void saveDraftBeforeReview("dashboard")} submitting={isPreparingReview || isSubmitting}
   /> : undefined;
+  const reviewed = submissionReview && maturityModel ? buildSubmissionReview(maturityModel, submissionReview.assessment) : null;
 
   if (
     isAssessmentRoot &&
@@ -1308,7 +1341,6 @@ export default function AssessmentFlow() {
           }}
           beforeNavigateHome={prepareToGoHome}
           onReview={() => saveDraftBeforeReview("dashboard")}
-          onSubmitShared={() => void submitSharedSaved()}
           onDetailsSaved={snapshot => refreshSharedSnapshot(snapshot, shared.lease?.practiceId)}
           onInputChange={handleInputChange}
           onClearAnswer={handleClearAnswer}
@@ -1562,6 +1594,9 @@ export default function AssessmentFlow() {
         </div>
       )}
 
+      {isAssessmentWorkspace && reviewError && <div role="alert" className="border-b border-red-200 bg-red-50 px-5 py-3 text-red-800">
+        {reviewError} <Button type="button" variant="outline" disabled={isPreparingReview} onClick={() => void saveDraftBeforeReview("assessment")}>{ta("tryAgain")}</Button>
+      </div>}
       {isAssessmentWorkspace && (
         <div className="flex min-h-0 flex-1">
           {contents}
@@ -1595,7 +1630,7 @@ export default function AssessmentFlow() {
               assessmentContext={loadedAssessment ? { id: loadedAssessment.id, name: loadedAssessment.name, organizationName: loadedAssessment.assessedOrganizationName, moduleAssignmentsEnabled: loadedAssessment.moduleAssignmentsEnabled } : undefined}
               currentEvidenceFreshness={loadedAssessment?.currentEvidenceFreshness}
               historicalEvidenceValidity={loadedAssessment?.historicalEvidenceValidity}
-              readOnly={!canChangeResponses}
+              readOnly={!canChangeResponses || isPreparingReview || isSubmitting}
               evaluationController={capabilities.canEvaluate ? evaluation : undefined}
               maturityLevels={maturityModel?.levels}
               modelName={maturityModel?.name || ta("assessment")}
@@ -1635,6 +1670,9 @@ export default function AssessmentFlow() {
                 questionTourModel.targetIndexes
               }
               onOverview={openOverview}
+              onReview={canReviewAssessment && activePracticeStep?.key === practiceSteps.at(-1)?.key ? () => void saveDraftBeforeReview("assessment") : undefined}
+              preparingReview={isPreparingReview}
+              submissionHandoff={allRequiredItemsComplete && !capabilities.canSubmit && activePracticeStep?.key === practiceSteps.at(-1)?.key}
             />
           )}
         </div>
@@ -1653,18 +1691,34 @@ export default function AssessmentFlow() {
         maturityModel && (
           <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
             {reviewError && (
-              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                 {reviewError}
               </div>
             )}
-            <ReviewStep
+            {!submissionReview || !reviewed ? <div className="space-y-4 rounded-lg border bg-white p-5"><p>{isPreparingReview ? ta("preparingReview") : ta("reviewBeforeSubmit")}</p>
+              <Button type="button" disabled={isPreparingReview} onClick={() => void saveDraftBeforeReview("dashboard", false)}>{ta("tryAgain")}</Button>
+              <Button type="button" variant="outline" onClick={openOverview}>{ta("backOverviewShort")}</Button>
+            </div> : <ReviewStep
+              assessment={submissionReview.assessment}
+              activeEditors={reviewEditors}
+              acknowledged={editorsAcknowledged}
+              onAcknowledge={setEditorsAcknowledged}
+              stale={reviewStale}
+              refreshing={isPreparingReview}
+              canSubmit={capabilities.canSubmit}
+              onRefresh={() => void saveDraftBeforeReview(reviewOrigin, false)}
+              onEdit={step => { setSubmissionReview(null); openPractice(step); }}
+              onEditProfile={!campaignId && maturityModel.targetProfiles && loadedAssessment?.status === "DRAFT" && capabilities.canManage ? () => {
+                router.push(`${buildAssessmentOverviewHref({ ...routeContext, step: undefined })}&profiling=setup`);
+                setProfilingAnswers(loadedAssessment.profiling?.answers ?? {}); setProfilingRevision(loadedAssessment.metadataRevision || 0); setProfilingOpen(true);
+              } : undefined}
               maturityModel={maturityModel}
-              practiceSteps={practiceSteps}
-              formData={formData}
-              evidenceFiles={evidenceFiles}
-              questionEvaluations={loadedAssessment?.questionEvaluations}
+              practiceSteps={reviewed.steps}
+              formData={reviewed.formData}
+              evidenceFiles={reviewed.evidenceFiles}
+              questionEvaluations={submissionReview.assessment.questionEvaluations}
               respondentUpdatedResponseKeys={
-                respondentUpdatedResponseKeys
+                reviewed.respondentUpdatedResponseKeys
               }
               changesRequested={changesRequested}
               isSubmitting={isSubmitting}
@@ -1675,7 +1729,7 @@ export default function AssessmentFlow() {
               }
               onBack={handleBackFromReview}
               onSubmit={submitAssessment}
-            />
+            />}
           </div>
         )}
 
