@@ -89,6 +89,10 @@ export const test = base.extend<{ assessmentApp: AssessmentApp }>({
       const practiceId = Number(path.match(/\/practices\/(\d+)/)?.[1]);
 
       if (path === "/user/me") body = app.user;
+      else if (path === "/user/me/help-tour-preferences" && method === "PUT") {
+        app.user.helpBalloonsEnabled = request.postDataJSON().recommendationsEnabled;
+        body = app.user;
+      }
       else if (path === "/maturity-model/3") body = app.model;
       else if (path === "/maturity-model") body = [app.model];
       else if (path === "/assessments/41") body = app.assessment;

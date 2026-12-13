@@ -21,7 +21,6 @@ interface PageTourProps {
   acceptLabel?: string;
   note?: string;
   offerAutomatically?: boolean;
-  allowDisableRecommendations?: boolean;
   /** Shared introductory material covered by this variant, remembered with the same outcome. */
   relatedTourKeys?: readonly string[];
 }
@@ -29,7 +28,7 @@ interface PageTourProps {
 /** Opt-in, independently remembered page guidance. Manual replay ignores invitation preferences. */
 export default function PageTour({
   tourKey, version = 1, steps, ready, blocked = false,
-  title, description, acceptLabel, note, offerAutomatically = true, allowDisableRecommendations = false, relatedTourKeys = [],
+  title, description, acceptLabel, note, offerAutomatically = true, relatedTourKeys = [],
 }: PageTourProps) {
   const { user, completeHelpTour, dismissHelpTourPrompt, setTourRecommendationsEnabled } = useAuth();
   const t = useTranslations("tours");
@@ -120,10 +119,10 @@ export default function PageTour({
           title={title}
           description={description}
           acceptLabel={acceptLabel}
-          note={note ?? t("pageNote")}
+          note={note ?? t("disableRecommendationsNote")}
           onAccept={start}
           onDismiss={dismiss}
-          onDisableRecommendations={allowDisableRecommendations ? () => setTourRecommendationsEnabled(false) : undefined}
+          onDisableRecommendations={() => setTourRecommendationsEnabled(false)}
         />
       )}
       <GuidedTour open={active !== null} steps={active?.steps ?? []} onExit={exit} />

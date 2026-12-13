@@ -53,6 +53,18 @@ test("Home finishes by pointing to the control that launches page tours", () => 
   }
 });
 
+test("Home describes the workspace menu and campaign work without inventing a Campaigns menu item", () => {
+  for (const locale of ["en", "pt-PT"] as const) {
+    const messages = catalogs[locale];
+    const step = dashboardTourSteps(createTranslator<Messages>({ locale, messages }))[0];
+    for (const key of ["home", "myAssessments", "organization", "modelLibrary"]) {
+      assert.ok(step.description.includes(messages.navigation[key]));
+    }
+    assert.ok(!step.description.includes(messages.navigation.campaigns));
+    assert.match(step.description, /campaign assessments|avaliações de campanhas/);
+  }
+});
+
 test("uses each preferred placement when its main axis has room", () => {
   const targetRect = { top: 300, left: 400, width: 100, height: 80 };
   const cardSize = { width: 200, height: 100 };

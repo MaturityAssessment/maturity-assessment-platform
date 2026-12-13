@@ -46,7 +46,7 @@ test("defines stable versioned identities for the three assessment views", () =>
 });
 
 test("builds the complete five-step assessment dashboard tour", () => {
-  const steps = buildAssessmentDashboardTourSteps(ta, { isCampaign: false });
+  const steps = buildAssessmentDashboardTourSteps(ta, {});
 
   assert.deepEqual(
     steps.map((step) => step.id),
@@ -65,7 +65,6 @@ test("builds the complete five-step assessment dashboard tour", () => {
 
 test("omits dashboard tips whose controls are not rendered", () => {
   const steps = buildAssessmentDashboardTourSteps(ta, {
-    isCampaign: false,
     showAutosave: false,
     showJourney: false,
   });
@@ -76,37 +75,17 @@ test("omits dashboard tips whose controls are not rendered", () => {
   );
 });
 
-test("uses safe leave instructions for campaign respondents", () => {
-  const leaveStep = buildAssessmentDashboardTourSteps(ta, {
-    isCampaign: true,
-  }).at(-1)!;
-
-  assert.match(leaveStep.description, /all changes are saved/i);
-  assert.match(leaveStep.description, /close this tab/i);
-  assert.match(leaveStep.description, /invitation link/i);
-  assert.doesNotMatch(leaveStep.description, /My assessments/i);
-});
-
 test("matches leave guidance to completed and changes-requested dashboards", () => {
   const completedUserLeave = buildAssessmentDashboardTourSteps(ta, {
-    isCampaign: false,
     completed: true,
     showAutosave: false,
     showJourney: false,
   }).at(-1)!;
   const changesRequestedLeave = buildAssessmentDashboardTourSteps(ta, {
-    isCampaign: false,
     changesRequested: true,
     showJourney: false,
   }).at(-1)!;
-  const completedCampaignLeave = buildAssessmentDashboardTourSteps(ta, {
-    isCampaign: true,
-    completed: true,
-    showAutosave: false,
-    showJourney: false,
-  }).at(-1)!;
   const submittedUserLeave = buildAssessmentDashboardTourSteps(ta, {
-    isCampaign: false,
     savingOnLeave: false,
     showAutosave: false,
   }).at(-1)!;
@@ -115,11 +94,20 @@ test("matches leave guidance to completed and changes-requested dashboards", () 
   assert.doesNotMatch(completedUserLeave.description, /saving/i);
   assert.match(changesRequestedLeave.description, /My assessments/i);
   assert.match(changesRequestedLeave.description, /saves/i);
-  assert.match(completedCampaignLeave.description, /complete/i);
-  assert.match(completedCampaignLeave.description, /close this tab/i);
-  assert.doesNotMatch(completedCampaignLeave.description, /save indicator/i);
   assert.match(submittedUserLeave.description, /My assessments/i);
   assert.match(submittedUserLeave.description, /no unsaved answers/i);
+});
+
+test("all assessment leave guidance uses the current assessment list in both languages", () => {
+  for (const locale of ["en", "pt-PT"] as const) {
+    const messages = JSON.parse(readMessages(new URL(`../../../../messages/${locale}.json`, import.meta.url), "utf8"));
+    const translate = createTranslator({ locale, messages, namespace: "assessment" });
+    for (const state of [{}, { completed: true }, { changesRequested: true }, { savingOnLeave: false }]) {
+      const step = buildAssessmentDashboardTourSteps(translate, state).at(-1)!;
+      assert.ok(step.description.includes(messages.navigation.myAssessments));
+      assert.doesNotMatch(step.description, /invitation link|ligação do convite|close this tab|fechar este separador/i);
+    }
+  }
 });
 
 test("defines the three-step module overview tour", () => {

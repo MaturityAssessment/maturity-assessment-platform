@@ -21,7 +21,8 @@ assessments were corrected in place.
 | 3. No Review step before team submission | Resolved in a separate submission follow-up: Review restored, active-editor acknowledgement retained, and changed saved content requires another review. See [verification](issue-3/README.md). |
 | 4. Next account inherits the previous assessment after logout | Resolved in a separate authentication follow-up: ordinary logout clears the return, deliberate authentication returns remain usable, and failed assessment loads have visible recovery. See [verification](issue-4/README.md). |
 | 5. Automatic results imply assessor input and an improvement priority | Resolved for the agreed presentation scope: neutral results, recorded guidance only, factual score minima/ties, clearer calculation details and consistent PDF/XLSX semantics. Assessor interpretation remains manual. See [verification](issue-5/README.md). |
-| 6–18. Remaining navigation, guidance and other usability findings | Retained for dedicated follow-up; these verifications do not close them. |
+| 7. Tour invitations lack a global opt-out and describe outdated navigation | Resolved for the clarified scope: every signed-in tour invitation offers the saved global opt-out; workspace and campaign-return guidance matches current navigation in English and Portuguese. Prompt frequency is unchanged. See [verification](issue-7/README.md). |
+| 6, 8–18. Remaining navigation, guidance and other usability findings | Retained for dedicated follow-up; these verifications do not close them. |
 
 The original run below remains the baseline. Its screenshots and downloaded files show the
 pre-fix behavior. The scoring follow-up did not repeat sign-up, invitations, team editing or
@@ -169,6 +170,14 @@ the original run; dated resolution notes identify the findings closed by the sco
    charts; "Agora não" vs the X is unclear. Tour copy mentions a "Campanhas" menu item that does not
    exist (it is a tab under Organização) and "a ligação do convite da campanha", which users never get.
    Screenshots: `p2-02`, `p2-08`, `p2-24`.
+   Resolved on 2026-12-13 for the clarified scope: frequency itself is acceptable; the missing
+   global opt-out on invitations beyond Home was the problem. All signed-in page, assessment
+   overview, module and practice invitations now offer the same saved opt-out with retry feedback.
+   Manual tours remain available. Home describes the current workspace menu, and all assessment
+   tours explain the existing **As minhas avaliações / My assessments** return control rather than
+   an invitation link. The old organization Campaigns tab is also historical: the current
+   Organization page contains shared work, results and pending decisions. See
+   [implementation and verification](issue-7/README.md).
 8. **Invitation details are hard to reach**: the Home invitation card only has Accept/Decline and
    its title isn't clickable; details are only under Organização → Campanhas → "Rever". Accepting
    gives no confirmation. Screenshots: `p2-21`, `p2-22`.

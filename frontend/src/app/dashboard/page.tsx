@@ -139,7 +139,6 @@ export default function Dashboard() {
             title={t(views.length > 0 ? "tours.dashboardActivityInvitationTitle" : "tours.dashboardInvitationTitle")}
             description={t(views.length > 0 ? "tours.dashboardActivityInvitationDescription" : "tours.dashboardInvitationDescription")}
             acceptLabel={t("tours.dashboardAccept")}
-            allowDisableRecommendations
             note={t("tours.disableRecommendationsNote")}
           />
 

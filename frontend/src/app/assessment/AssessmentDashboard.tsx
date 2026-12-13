@@ -92,6 +92,7 @@ type AssessmentDashboardProps = {
   tourInvitation: AssessmentTourInvitationContent | null;
   onStartTour: () => void;
   onDismissTourInvitation: () => void;
+  onDisableTourRecommendations?: () => Promise<void>;
   onTabChange: (tab: AssessmentDashboardTab) => void;
   beforeNavigateHome?: () => Promise<boolean>;
   onReview: () => void;
@@ -145,6 +146,7 @@ export default function AssessmentDashboard({
   tourInvitation,
   onStartTour,
   onDismissTourInvitation,
+  onDisableTourRecommendations,
   onTabChange,
   beforeNavigateHome,
   onReview,
@@ -305,6 +307,7 @@ export default function AssessmentDashboard({
           description={tourInvitation.description}
           onAccept={onStartTour}
           onDismiss={onDismissTourInvitation}
+          onDisableRecommendations={onDisableTourRecommendations}
         />
       )}
 

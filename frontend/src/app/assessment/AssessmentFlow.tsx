@@ -135,7 +135,7 @@ export default function AssessmentFlow() {
   const searchParams = useSearchParams();
   const reviewNavigation = useRef("");
   reviewNavigation.current = `${pathname}?${searchParams.toString()}`;
-  const { user, handleLogout, completeHelpTour, dismissHelpTourPrompt } = useAuth();
+  const { user, handleLogout, completeHelpTour, dismissHelpTourPrompt, setTourRecommendationsEnabled } = useAuth();
   const [assessmentStep, setAssessmentStep] = useState<
     "intro" | "dashboard" | "review"
   >("intro");
@@ -466,7 +466,6 @@ export default function AssessmentFlow() {
   const dashboardTourSteps = useMemo(
     () =>
       buildAssessmentDashboardTourSteps(ta, {
-        isCampaign: Boolean(campaignId),
         completed: completedAssessment,
         changesRequested,
         savingOnLeave: assessmentAutosaveAvailable,
@@ -477,7 +476,6 @@ export default function AssessmentFlow() {
     [
       ta,
       assessmentAutosaveAvailable,
-      campaignId,
       changesRequested,
       completedAssessment,
       continueStep,
@@ -1342,6 +1340,7 @@ export default function AssessmentFlow() {
           }
           onStartTour={() => startAssessmentTour("dashboard")}
           onDismissTourInvitation={dismissAssessmentTourInvitation}
+          onDisableTourRecommendations={user ? () => setTourRecommendationsEnabled(false) : undefined}
           onTabChange={(tab) => {
             setDashboardTab(tab);
             router.push(buildAssessmentOverviewHref({ ...routeContext, tab }), { scroll: false });
@@ -1559,6 +1558,7 @@ export default function AssessmentFlow() {
             description={tourInvitationContent.description}
             onAccept={() => startAssessmentTour(tourInvitationView)}
             onDismiss={dismissAssessmentTourInvitation}
+            onDisableRecommendations={user ? () => setTourRecommendationsEnabled(false) : undefined}
           />
         )}
 

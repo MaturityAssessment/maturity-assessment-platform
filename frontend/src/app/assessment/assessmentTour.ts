@@ -56,7 +56,6 @@ export interface AssessmentTourStep {
 }
 
 export interface AssessmentDashboardTourOptions {
-  isCampaign: boolean;
   completed?: boolean;
   changesRequested?: boolean;
   savingOnLeave?: boolean;
@@ -65,7 +64,6 @@ export interface AssessmentDashboardTourOptions {
 }
 
 export function buildAssessmentDashboardTourSteps(ta: AssessmentTranslator, {
-  isCampaign,
   completed = false,
   changesRequested = false,
   savingOnLeave = true,
@@ -116,24 +114,14 @@ export function buildAssessmentDashboardTourSteps(ta: AssessmentTranslator, {
   steps.push({
     id: "leave",
     target: ASSESSMENT_TOUR_TARGETS.dashboard.leave,
-    title: isCampaign
-      ? completed
-        ? ta("tourSafeLeave")
-        : ta("tourLeaveSaved")
-      : completed || changesRequested
-        ? ta("tourReturn")
-        : ta("tourContinue"),
-    description: isCampaign
-      ? completed
-        ? ta("tourCampaignComplete")
-        : ta("tourCampaignSave")
-      : completed
-        ? ta("tourCompleteReturn")
-        : changesRequested
-          ? ta("tourCorrectionsReturn")
-          : savingOnLeave
-            ? ta("tourSaveReturn")
-            : ta("tourSubmittedReturn"),
+    title: completed || changesRequested ? ta("tourReturn") : ta("tourContinue"),
+    description: completed
+      ? ta("tourCompleteReturn")
+      : changesRequested
+        ? ta("tourCorrectionsReturn")
+        : savingOnLeave
+          ? ta("tourSaveReturn")
+          : ta("tourSubmittedReturn"),
     placement: "bottom",
   });
 

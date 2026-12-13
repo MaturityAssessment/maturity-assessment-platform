@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 import type { UserDTO } from "../../src/api/types";
 
-for (const width of [1440, 375]) {
-  test(`initial recommendation saves the global opt-out and permits retry and manual tours (${width}px)`, async ({ page, context, baseURL }) => {
+for (const width of [1440, 375]) for (const path of ["dashboard", "assessments"]) {
+  test(`${path} recommendation saves the global opt-out and permits retry and manual tours (${width}px)`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width, height: 900 });
     const user: UserDTO = {
       id: 7, name: "Tour Tester", email: "tester@example.test", role: "USER",
@@ -36,7 +36,7 @@ for (const width of [1440, 375]) {
       await route.fulfill({ contentType: "application/json", body: JSON.stringify(path.startsWith("/user/me") ? user : []) });
     });
 
-    await page.goto("dashboard");
+    await page.goto(path);
     const invitation = page.locator("[data-tour-recommendation]");
     const disable = invitation.getByRole("button", { name: "Turn off tour recommendations", exact: true });
     await expect(disable).toBeVisible();

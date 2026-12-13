@@ -95,7 +95,7 @@ export default function TourInvitation({
               {dismissLabel ?? t("later")}
             </button>
           </div>
-          <p className="mt-4 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">{note ?? t("note")}</p>
+          <p className="mt-4 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">{note ?? t(onDisableRecommendations ? "disableRecommendationsNote" : "note")}</p>
           {onDisableRecommendations && (
             <button
               type="button"

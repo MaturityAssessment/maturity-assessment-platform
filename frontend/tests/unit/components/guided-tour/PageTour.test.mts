@@ -213,10 +213,8 @@ test("turning recommendations off removes an existing invitation and preserves m
   h.dispose();
 });
 
-test("the initial invitation can disable recommendations without changing tour history", async () => {
+test("every page invitation can disable recommendations without changing tour history", async () => {
   const h = harness();
-  assert.equal(h.render().invitation.onDisableRecommendations, undefined);
-  h.setProps({ allowDisableRecommendations: true });
   await h.render().invitation.onDisableRecommendations();
   assert.deepEqual(h.preferenceWrites, [false]);
   assert.equal((await h.settle()).invitation, undefined);

@@ -57,7 +57,7 @@ test("UI scores and calendar dates localize while report labels retain explicit 
 test("assessment tour copy changes without changing IDs, targets, versions or campaign choices", () => {
   for (const isCampaign of [false, true]) {
     const build = (locale: "en" | "pt-PT") => [
-      ...buildAssessmentDashboardTourSteps(translator(locale), { isCampaign }),
+      ...buildAssessmentDashboardTourSteps(translator(locale), {}),
       ...buildAssessmentModuleTourSteps(translator(locale)),
       ...buildAssessmentQuestionTourSteps(translator(locale), { isCampaign }),
     ];
