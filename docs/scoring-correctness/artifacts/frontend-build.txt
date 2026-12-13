@@ -1,0 +1,75 @@
+English and Portuguese catalogs have matching keys, valid ICU messages and matching arguments.
+  ▲ Next.js 14.2.5
+  - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/36) ...
+   Generating static pages (9/36) 
+   Generating static pages (18/36) 
+   Generating static pages (27/36) 
+ ✓ Generating static pages (36/36)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                                  Size     First Load JS
+┌ ƒ /                                                        742 B           236 kB
+├ ƒ /_not-found                                              174 B          87.9 kB
+├ ƒ /account/organization-access                             505 B           166 kB
+├ ƒ /account/password                                        715 B           166 kB
+├ ƒ /admin                                                   1.24 kB         237 kB
+├ ƒ /admin/assessments                                       6.73 kB         245 kB
+├ ƒ /admin/users                                             12.4 kB         309 kB
+├ ○ /apple-icon.png                                          0 B                0 B
+├ ƒ /assessment                                              174 B          87.9 kB
+├ ƒ /assessment/[dimensionCode]/[moduleCode]                 174 B          87.9 kB
+├ ƒ /assessment/[dimensionCode]/[moduleCode]/[practiceCode]  174 B          87.9 kB
+├ ƒ /assessment/setup                                        3.18 kB         238 kB
+├ ƒ /assessments                                             1.12 kB         263 kB
+├ ƒ /campaigns                                               1.26 kB         237 kB
+├ ƒ /campaigns/[id]                                          1.26 kB         237 kB
+├ ƒ /campaigns/new                                           174 B          87.9 kB
+├ ƒ /curator                                                 174 B          87.9 kB
+├ ƒ /curator/assessment/[[...segments]]                      174 B          87.9 kB
+├ ƒ /curator/campaigns                                       8.88 kB         252 kB
+├ ƒ /curator/campaigns/[id]                                  18.5 kB         258 kB
+├ ƒ /curator/campaigns/new                                   6.18 kB         245 kB
+├ ƒ /curator/domains                                         208 B           251 kB
+├ ƒ /curator/evaluate                                        205 B           245 kB
+├ ƒ /curator/evaluate/[id]                                   174 B          87.9 kB
+├ ƒ /curator/maturity-models                                 208 B           253 kB
+├ ƒ /curator/maturity-models/[id]                            201 B           245 kB
+├ ƒ /curator/maturity-models/[id]/edit                       448 B           384 kB
+├ ƒ /curator/maturity-models/[id]/versions/[versionId]       214 B           316 kB
+├ ƒ /curator/maturity-models/new                             218 B           383 kB
+├ ƒ /dashboard                                               9.19 kB         266 kB
+├ ƒ /domains                                                 207 B           251 kB
+├ ƒ /evaluate                                                205 B           245 kB
+├ ƒ /evaluate/[id]                                           174 B          87.9 kB
+├ ○ /icon.svg                                                0 B                0 B
+├ ƒ /login                                                   1.46 kB         237 kB
+├ ƒ /maturity-models                                         209 B           253 kB
+├ ƒ /maturity-models/[id]                                    200 B           245 kB
+├ ƒ /maturity-models/[id]/edit                               447 B           384 kB
+├ ƒ /maturity-models/[id]/versions/[versionId]               214 B           316 kB
+├ ƒ /maturity-models/new                                     218 B           383 kB
+├ ƒ /organization                                            9.44 kB         255 kB
+├ ƒ /organization/assessments/[id]                           174 B          87.9 kB
+├ ƒ /organization/campaigns                                  7.01 kB         246 kB
+├ ƒ /organization/campaigns/[id]                             1.18 kB         236 kB
+├ ƒ /organization/details                                    1.62 kB         247 kB
+├ ƒ /organization/history                                    5.46 kB         257 kB
+├ ƒ /organization/people                                     4.89 kB         309 kB
+├ ƒ /register                                                3.81 kB         274 kB
+└ ƒ /reports/campaigns/[id]                                  1.79 kB         124 kB
++ First Load JS shared by all                                87.7 kB
+  ├ chunks/7023-5333bb045885cf69.js                          31.7 kB
+  ├ chunks/fd9d1056-e89b4c199251d012.js                      53.6 kB
+  └ other shared chunks (total)                              2.36 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

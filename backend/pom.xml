@@ -34,6 +34,8 @@
 		<flyway.user>${env.DB_USERNAME}</flyway.user>
 		<flyway.password>${env.DB_PASSWORD}</flyway.password>
 		<mockito.version>5.14.2</mockito.version>
+		<jacocoArgLine></jacocoArgLine>
+		<scoring.coverage.directory>${project.reporting.outputDirectory}/jacoco</scoring.coverage.directory>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -122,11 +124,19 @@
 
 	<build>
 		<plugins>
+            <plugin>
+                <groupId>org.jacoco</groupId><artifactId>jacoco-maven-plugin</artifactId><version>0.8.12</version>
+                <configuration><propertyName>jacocoArgLine</propertyName><outputDirectory>${scoring.coverage.directory}</outputDirectory></configuration>
+                <executions>
+                    <execution><goals><goal>prepare-agent</goal></goals></execution>
+                    <execution><id>report</id><phase>test</phase><goals><goal>report</goal></goals></execution>
+                </executions>
+            </plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
-					<argLine>-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar</argLine>
+					<argLine>@{jacocoArgLine} -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar</argLine>
 				</configuration>
 			</plugin>
 			<plugin>

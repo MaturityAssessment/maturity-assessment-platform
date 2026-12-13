@@ -1,0 +1,30 @@
+{
+  "head": "56c944192a27359f75b2650abb8ce9cf6dba31cb",
+  "unchangedTestSha256": "2c85ad15a7b53efdb5a1b906be9669b25beb24b3e855358967a756a23fa6b431",
+  "baseline": {
+    "tests": 18,
+    "failures": 0,
+    "errors": 11,
+    "skipped": 0
+  },
+  "current": {
+    "tests": 18,
+    "failures": 0,
+    "errors": 11,
+    "skipped": 0
+  },
+  "identicalErrorTests": [
+    "allowsSameEmailInDifferentCampaigns",
+    "allowsStandaloneAndMultipleCampaignDraftsForSameUserAndModel",
+    "campaignQueriesReturnParticipantsAndDerivedCompletionCount",
+    "normalizesParticipantIdentityFields",
+    "persistsAndLoadsValidCampaignGraph",
+    "rejectsAssessmentOwnedByDifferentUserThanMembership",
+    "rejectsCampaignAssessmentUsingWrongModel",
+    "rejectsDeletingCampaignWithAssessmentHistory",
+    "rejectsDuplicateEmailWithinCampaignIgnoringCase",
+    "rejectsParticipantFromAnotherCampaign",
+    "rejectsSecondAssessmentForParticipant"
+  ],
+  "reason": "Existing fixture saveParticipant omits organization_id required by current validate_campaign_assignment trigger; all eleven fail before scoring. Original retired standalone assertions are preserved; no production constraint was weakened."
+}

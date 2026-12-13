@@ -56,6 +56,7 @@ public class CampaignPublicationService {
             publishedAt, r.getRequestedAssignmentCount(), r.getCompletedAssessmentCount(), r.getIncludedResultCount(),
             r.getWithheldResultCount(), r.getUnavailableResultCount(), r.getOverallAverage(),
             r.getMaturityLevels() == null ? List.of() : List.copyOf(r.getMaturityLevels()),
-            r.getDimensions() == null ? List.of() : List.copyOf(r.getDimensions()));
+            r.getDimensions() == null ? List.of() : List.copyOf(r.getDimensions()),
+            new com.master_thesis.maturity_assessment.maturity_models.services.MaturityScoringService().resolveMaxLevelNumber(c.getMaturityModel().getLevels()), r.getOverallNormalizedScore());
     }
 }

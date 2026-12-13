@@ -84,4 +84,26 @@ class GatingPersistenceIntegrationTest {
         assertEquals("withheld", reloadedDimension.getScoreState()); assertEquals(25.0, reloadedDimension.getCoverage());
         assertNull(reloadedDimension.getAverageScore()); assertNull(reloadedDimension.getMaturityLevel());
     }
+    @Test
+    void combinedLimitsAndZeroNotApplicableConfigurationSurviveReloadAtEveryScope() {
+        var flag=new com.master_thesis.maturity_assessment.maturity_models.models.ChildStateGatingRule("any","computed","flagForReview");
+        var combined=new ScoreLimit("both",0.255,flag,null,0.755);
+        Dimension dimension=new Dimension();dimension.setDimensionId("COMBINED");dimension.setName("Combined interval");
+        dimension.setChildStateGatingRules(List.of(flag));dimension.setScoreLimits(List.of(combined));entities.persist(dimension);
+        Module module=new Module();module.setCode("M");module.setName("Combined module");module.setDimension(dimension);
+        module.setChildStateGatingRules(List.of(flag));module.setScoreLimits(List.of(combined));entities.persist(module);
+        Practice practice=new Practice();practice.setCode("P");practice.setName("Combined practice");practice.setModule(module);
+        practice.setChildStateGatingRules(List.of(flag));practice.setScoreLimits(List.of(combined));entities.persist(practice);
+        var question=new com.master_thesis.maturity_assessment.maturity_models.models.Question();
+        question.setCode("Q");question.setText("Optional scored N/A");question.setType("boolean");question.setPractice(practice);
+        question.setRequired(false);question.setWeight(0.0);question.setAllowNotApplicable(true);question.setNotApplicableScore(0.0);entities.persist(question);
+        entities.flush();entities.clear();
+        assertEquals(List.of(combined),entities.find(Dimension.class,dimension.getId()).getScoreLimits());
+        assertEquals(List.of(combined),entities.find(Module.class,module.getId()).getScoreLimits());
+        assertEquals(List.of(combined),entities.find(Practice.class,practice.getId()).getScoreLimits());
+        var restored=entities.find(com.master_thesis.maturity_assessment.maturity_models.models.Question.class,question.getId());
+        assertTrue(restored.getAllowNotApplicable());assertEquals(0.0,restored.getNotApplicableScore());
+        assertFalse(restored.getRequired());assertEquals(0.0,restored.getWeight());
+    }
+
 }

@@ -98,13 +98,14 @@ export function getAssessmentScorePercentage(
   assessment: AssessmentResponse,
   models: ModelDetails
 ) {
-  if (assessment.overallPercentageScore != null) {
+  if (assessment.scoreState === "withheld") return null;
+  if (assessment.overallNormalizedScore != null && Number.isFinite(assessment.overallNormalizedScore)) return Math.round(assessment.overallNormalizedScore * 100);
+  if (assessment.overallPercentageScore != null && Number.isFinite(assessment.overallPercentageScore)) {
     return Math.round(assessment.overallPercentageScore);
   }
 
-  const levelCount = getAssessmentModel(assessment, models)?.levelCount;
-  if (!levelCount || assessment.overallAverage == null) return null;
-  return Math.round((assessment.overallAverage / levelCount) * 100);
+  const global = assessment.elementResults?.find(element => element.elementType === "global");
+  return global?.normalizedScore != null && Number.isFinite(global.normalizedScore) ? Math.round(global.normalizedScore * 100) : null;
 }
 
 export function getAssessmentStatus(

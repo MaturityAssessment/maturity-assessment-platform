@@ -1,0 +1,34 @@
+✔ real PDF and XLSX preserve numeric units, zeros, flags and withheld values (418.17472ms)
+✔ real campaign XLSX keeps canonical dimensions and recorded participation states (7.658629ms)
+✔ original model 894 consumer files agree with independently worked raw-input references (1757.266467ms)
+✔ public, target and completion presentations retain distinct units and states (56.106705ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2362.008078
+ℹ start of coverage report
+ℹ -------------------------------------------------------------------------------------------------------------------------------
+ℹ file                                 | line % | branch % | funcs % | uncovered lines
+ℹ -------------------------------------------------------------------------------------------------------------------------------
+ℹ test-results                         |        |          |         | 
+ℹ  scoring-consumer-coverage           |        |          |         | 
+ℹ   scoring-artifacts-DjWn8e           |        |          |         | 
+ℹ    exports.mjs                       |  91.73 |    70.93 |   75.68 | 25-30 33-35 39-52 234-236 256-258 387-391 395-397 400-415
+ℹ   scoring-campaign-nhCGaN            |        |          |         | 
+ℹ    campaign.mjs                      |  91.07 |    30.77 |   50.00 | 5-7 42-45 106-108
+ℹ   scoring-presentation-DfAppX        |        |          |         | 
+ℹ    app                               |        |          |         | 
+ℹ     assessment                       |        |          |         | 
+ℹ      AssessmentCompletionResults.mjs | 100.00 |    61.54 |  100.00 | 
+ℹ      TargetProfileResults.mjs        |  96.64 |    69.23 |  100.00 | 110-113
+ℹ    components                        |        |          |         | 
+ℹ     campaigns                        |        |          |         | 
+ℹ      PublicCampaignReportView.mjs    | 100.00 |    76.92 |  100.00 | 
+ℹ -------------------------------------------------------------------------------------------------------------------------------
+ℹ all files                            |  93.06 |    64.02 |   79.37 | 
+ℹ -------------------------------------------------------------------------------------------------------------------------------
+ℹ end of coverage report

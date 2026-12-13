@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
         "spring.flyway.enabled=false"
 })
 @EnabledIfEnvironmentVariable(named = "MODEL_EXCEL_INTEGRATION_TEST", matches = "true")
-@Import({MaturityModelService.class, MaturityModelExcelService.class,
+@Import({MaturityModelService.class, MaturityModelExcelService.class, com.master_thesis.maturity_assessment.auth.services.AccountIdentityLock.class,
         MaturityModelExcelPersistenceIntegrationTest.JsonConfiguration.class})
 class MaturityModelExcelPersistenceIntegrationTest {
     @TestConfiguration

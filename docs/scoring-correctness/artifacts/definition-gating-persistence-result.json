@@ -1,0 +1,15 @@
+{
+  "class": "com.master_thesis.maturity_assessment.assessments.services.GatingPersistenceIntegrationTest",
+  "tests": "2",
+  "failures": "0",
+  "errors": "0",
+  "skipped": "0",
+  "time": "5.567",
+  "testNames": [
+    "combinedLimitsAndZeroNotApplicableConfigurationSurviveReloadAtEveryScope",
+    "completionThresholdsAndWithheldSnapshotSurviveReload"
+  ],
+  "database": "scoring_definitions@127.0.0.1:55439",
+  "log": "definition-gating-persistence-final.log",
+  "earlierRun": "Originalsinglecasepassed. Added targetedboth/upperValueatallscope andN/A0/optionalweight0 reloadcase; finaltwocasespassed."
+}

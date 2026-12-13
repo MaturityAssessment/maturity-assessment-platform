@@ -3,9 +3,12 @@ import type {
   DimensionResultResponse,
   MaturityModel,
   QuestionEvaluationResponse,
+  Question,
 } from "@/api/types";
 import type { AssessmentPracticeStep } from "./AssessmentStep";
 import { getFieldName } from "./assessmentFlowUtils.ts";
+import { getLevelNumber } from "../../lib/maturityFormat.ts";
+import { isNotApplicableAnswer } from "../../lib/notApplicable.ts";
 import type { AssessmentTranslator } from "./assessmentMessages";
 
 export type AssessmentDimensionResultMetric = {
@@ -18,7 +21,8 @@ export type AssessmentDimensionResultMetric = {
 };
 
 export type AssessmentScoreDistributionItem = {
-  level: number;
+  lowerBound: number;
+  upperBound: number;
   name: string;
   count: number;
   percentage: number;
@@ -51,8 +55,7 @@ export type AssessmentResultMetrics = {
   dimensions: AssessmentDimensionResultMetric[];
   scoreDistribution: AssessmentScoreDistributionItem[];
   scoredQuestionCount: number;
-  dominantLevel: AssessmentScoreDistributionItem | null;
-  belowFinalLevelCount: number;
+  dominantBucket: AssessmentScoreDistributionItem | null;
   adjustments: AssessmentAdjustmentMetric[];
   adjustedItemCount: number;
   raisedItemCount: number;
@@ -68,6 +71,7 @@ type QuestionLocation = {
   moduleName: string;
   practiceName: string;
   questionText: string;
+  question: Question;
   order: number;
 };
 
@@ -86,11 +90,7 @@ export function buildAssessmentResultMetrics(
   );
   const overallScore = assessment.scoreState === "withheld" ? null : finiteNumber(assessment.overallAverage);
   const finalLevelNumber = overallScore == null ? null :
-    scaleLevels.find(
-      (level) =>
-        level.name.trim().toLowerCase() ===
-        assessment.overallMaturityLevel?.trim().toLowerCase()
-    )?.number ?? scoreToLevel(overallScore, scaleMax);
+    finiteNumber(assessment.overallMaturityLevelNumber) ?? getLevelNumber(assessment.overallMaturityLevel, scaleLevels);
   const locations = buildQuestionLocations(practiceSteps);
   const evaluations = Object.values(assessment.questionEvaluations || {});
 
@@ -112,40 +112,32 @@ export function buildAssessmentResultMetrics(
     ];
   });
 
-  const distributionCounts = new Map<number, number>();
-  evaluations.forEach((evaluation) => {
-    const effectiveScore = getEffectiveQuestionScore(evaluation);
-    if (effectiveScore == null) return;
-    const level = Math.round(effectiveScore);
-    if (level < 1 || level > scaleMax) return;
-    distributionCounts.set(level, (distributionCounts.get(level) || 0) + 1);
-  });
-  const scoredQuestionCount = Array.from(distributionCounts.values()).reduce(
-    (sum, count) => sum + count,
-    0
-  );
-  const scoreDistribution = Array.from({ length: scaleMax }, (_, index) => {
-    const level = index + 1;
-    const count = distributionCounts.get(level) || 0;
+  // Snapshots define participation, including hidden defaults and legitimate zeros.
+  // Legacy assessments without snapshots use type-aware review-score units.
+  const questionSnapshots = assessment.elementResults?.filter(item => item.elementType === "question");
+  const scoreBucketIndices = questionSnapshots != null
+    ? questionSnapshots.flatMap(item => item.state === "computed" || item.state === "flagForReview"
+      ? (() => { const bucket = normalizedScoreBucket(item.normalizedScore, item.exactScore); return bucket == null ? [] : [bucket]; })() : [])
+    : evaluations.flatMap(evaluation => {
+      const score = getNormalizedQuestionScore(evaluation, locations.get(evaluation.responseKey)?.question, scaleMax);
+      const bucket = normalizedScoreBucket(score);
+      return bucket == null ? [] : [bucket];
+    });
+  const scoredQuestionCount = scoreBucketIndices.length;
+  const scoreDistribution = Array.from({ length: 5 }, (_, index) => {
+    const lowerBound = index / 5;
+    const upperBound = (index + 1) / 5;
+    const count = scoreBucketIndices.filter(bucket => bucket === index).length;
     return {
-      level,
-      name:
-        scaleLevels.find((candidate) => candidate.number === level)?.name ||
-        (ta ? ta("level", { level }) : `Level ${level}`),
+      lowerBound, upperBound,
+      name: `${index * 20}–${index < 4 ? "<" : ""}${(index + 1) * 20}%`,
       count,
-      percentage:
-        scoredQuestionCount > 0 ? (count / scoredQuestionCount) * 100 : 0,
+      percentage: scoredQuestionCount > 0 ? (count / scoredQuestionCount) * 100 : 0,
     };
   });
-  const dominantLevel =
-    scoredQuestionCount > 0
-      ? scoreDistribution.reduce((current, candidate) =>
-          candidate.count > current.count ? candidate : current
-        )
-      : null;
-  const belowFinalLevelCount = scoreDistribution
-    .filter(({ level }) => finalLevelNumber != null && level < finalLevelNumber)
-    .reduce((sum, item) => sum + item.count, 0);
+  const dominantBucket = scoredQuestionCount > 0
+    ? scoreDistribution.reduce((current, candidate) => candidate.count > current.count ? candidate : current)
+    : null;
 
   const adjustmentGroups = new Map<
     string,
@@ -166,8 +158,9 @@ export function buildAssessmentResultMetrics(
 
   evaluations.forEach((evaluation) => {
     if (evaluation.validationStatus !== "ADJUSTED") return;
-    const initialScore = finiteNumber(evaluation.initialScore);
-    const finalScore = finiteNumber(evaluation.manualScore);
+    const question = locations.get(evaluation.responseKey)?.question;
+    const initialScore = normalizeQuestionScore(evaluation.initialScore, question, evaluation.response, scaleMax);
+    const finalScore = normalizeQuestionScore(evaluation.manualScore, question, evaluation.response, scaleMax);
     if (initialScore == null || finalScore == null) return;
 
     const location = locations.get(evaluation.responseKey);
@@ -253,8 +246,7 @@ export function buildAssessmentResultMetrics(
     dimensions,
     scoreDistribution,
     scoredQuestionCount,
-    dominantLevel,
-    belowFinalLevelCount,
+    dominantBucket,
     adjustments,
     adjustedItemCount,
     raisedItemCount,
@@ -266,12 +258,12 @@ export function buildAssessmentResultMetrics(
 }
 
 export function getEffectiveQuestionScore(
-  evaluation: QuestionEvaluationResponse
+  evaluation: QuestionEvaluationResponse,
+  question?: Question
 ) {
-  return (
-    finiteNumber(evaluation.manualScore) ??
-    finiteNumber(evaluation.initialScore)
-  );
+  const manualApplies = evaluation.validationStatus === "ADJUSTED" ||
+    (evaluation.validationStatus === "ACCEPTED" && question?.type === "open_answer" && !isNotApplicableAnswer(evaluation.response));
+  return (manualApplies ? finiteNumber(evaluation.manualScore) : null) ?? finiteNumber(evaluation.initialScore);
 }
 
 function buildQuestionLocations(practiceSteps: AssessmentPracticeStep[]) {
@@ -286,6 +278,7 @@ function buildQuestionLocations(practiceSteps: AssessmentPracticeStep[]) {
         moduleName: step.module.name,
         practiceName: step.practice.name,
         questionText: question.text,
+        question,
         order,
       });
       order += 1;
@@ -312,9 +305,40 @@ function orderDimensionResults(
   ];
 }
 
-function scoreToLevel(score: number, scaleMax: number) {
-  if (!Number.isFinite(score) || score <= 0) return null;
-  return Math.min(scaleMax, Math.max(1, Math.round(score)));
+/** Review scores are normalized except manually scored open answers (1..N).
+ * N/A always uses the authored normalized score, including on open answers. */
+export function normalizeQuestionScore(value: number | null | undefined, question: Question | undefined, response: unknown, scaleMax: number) {
+  const score = finiteNumber(value);
+  if (score == null) return null;
+  const notApplicable = typeof response === "object" && response !== null && "notApplicable" in response && response.notApplicable === true;
+  if (question?.type === "open_answer" && !notApplicable) {
+    return validNormalizedScore(scaleMax <= 1 ? score === 1 ? 0 : null : (score - 1) / (scaleMax - 1));
+  }
+  return validNormalizedScore(score);
+}
+
+export function getNormalizedQuestionScore(evaluation: QuestionEvaluationResponse, question: Question | undefined, scaleMax: number) {
+  return normalizeQuestionScore(getEffectiveQuestionScore(evaluation, question), question, evaluation.response, scaleMax);
+}
+
+/** Exact snapshot ratios decide chart boundaries before binary64 projection. */
+function normalizedScoreBucket(value: number | null | undefined, exactScore?: string | null) {
+  const score = validNormalizedScore(value);
+  if (score == null) return null;
+  if (exactScore != null) {
+    const parts = exactScore.match(/^([0-9]+)\/([1-9][0-9]*)$/);
+    if (!parts) return null;
+    const numerator = BigInt(parts[1]);
+    const denominator = BigInt(parts[2]);
+    if (numerator > denominator) return null;
+    return Math.min(4, Number((BigInt(5) * numerator) / denominator));
+  }
+  return Math.min(4, Math.floor(score * 5));
+}
+
+function validNormalizedScore(value: number | null | undefined) {
+  const score = finiteNumber(value);
+  return score != null && score >= 0 && score <= 1 ? score : null;
 }
 
 function finiteNumber(value: number | null | undefined) {

@@ -1,0 +1,69 @@
+02:08:39.231 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.master_thesis.maturity_assessment.MaturityAssessmentApplication for test class com.master_thesis.maturity_assessment.maturity_models.services.TargetProfilesPersistenceIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.4.4)
+
+2026-12-13T02:08:39.567Z  INFO 479715 --- [maturity_assessment] [           main] TargetProfilesPersistenceIntegrationTest : Starting TargetProfilesPersistenceIntegrationTest using Java 21.0.13.1 with PID 479715 (started by renato-desktop in /home/renato-desktop/maturity-assessment-platform/backend)
+2026-12-13T02:08:39.568Z  INFO 479715 --- [maturity_assessment] [           main] TargetProfilesPersistenceIntegrationTest : No active profile set, falling back to 1 default profile: "default"
+2026-12-13T02:08:40.192Z  INFO 479715 --- [maturity_assessment] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-13T02:08:40.264Z  INFO 479715 --- [maturity_assessment] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 65 ms. Found 19 JPA repository interfaces.
+2026-12-13T02:08:40.667Z  INFO 479715 --- [maturity_assessment] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-13T02:08:40.704Z  INFO 479715 --- [maturity_assessment] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.11.Final
+2026-12-13T02:08:40.724Z  INFO 479715 --- [maturity_assessment] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-13T02:08:40.904Z  INFO 479715 --- [maturity_assessment] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-13T02:08:40.921Z  INFO 479715 --- [maturity_assessment] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-13T02:08:41.007Z  INFO 479715 --- [maturity_assessment] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@266e0341
+2026-12-13T02:08:41.008Z  INFO 479715 --- [maturity_assessment] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-13T02:08:41.032Z  WARN 479715 --- [maturity_assessment] [           main] org.hibernate.orm.deprecation            : HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-12-13T02:08:41.046Z  INFO 479715 --- [maturity_assessment] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 18.7
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-13T02:08:42.494Z  INFO 479715 --- [maturity_assessment] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-13T02:08:42.613Z  INFO 479715 --- [maturity_assessment] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-13T02:08:42.907Z  INFO 479715 --- [maturity_assessment] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-13T02:08:44.955Z  INFO 479715 --- [maturity_assessment] [           main] eAuthenticationProviderManagerConfigurer : Global AuthenticationManager configured with AuthenticationProvider bean with name authenticationProvider
+2026-12-13T02:08:44.956Z  WARN 479715 --- [maturity_assessment] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+2026-12-13T02:08:45.308Z  WARN 479715 --- [maturity_assessment] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-12-13T02:08:45.727Z  INFO 479715 --- [maturity_assessment] [           main] TargetProfilesPersistenceIntegrationTest : Started TargetProfilesPersistenceIntegrationTest in 6.388 seconds (process running for 7.347)
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+2026-12-13T02:08:46.337Z  INFO 479715 --- [maturity_assessment] [           main] o.s.mock.web.MockServletContext          : Initializing Spring TestDispatcherServlet ''
+2026-12-13T02:08:46.337Z  INFO 479715 --- [maturity_assessment] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-13T02:08:46.338Z  INFO 479715 --- [maturity_assessment] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-13T02:08:46.867Z  WARN 479715 --- [maturity_assessment] [           main] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.http.converter.HttpMessageNotReadableException: JSON parse error: Cannot deserialize value of type `java.lang.String` from Object value (token `JsonToken.START_OBJECT`)]
+[ERROR] Tests run: 4, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 9.848 s <<< FAILURE! -- in com.master_thesis.maturity_assessment.maturity_models.services.TargetProfilesPersistenceIntegrationTest
+[ERROR] com.master_thesis.maturity_assessment.maturity_models.services.TargetProfilesPersistenceIntegrationTest.controllerDraftSaveReloadAndSubmitResolveProfileOnTheServer -- Time elapsed: 1.081 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<400>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:61)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:128)
+	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$9(StatusResultMatchers.java:640)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:214)
+	at com.master_thesis.maturity_assessment.maturity_models.services.TargetProfilesPersistenceIntegrationTest.controllerDraftSaveReloadAndSubmitResolveProfileOnTheServer(TargetProfilesPersistenceIntegrationTest.java:173)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] Failures: 
+[ERROR]   TargetProfilesPersistenceIntegrationTest.controllerDraftSaveReloadAndSubmitResolveProfileOnTheServer:173 Status expected:<200> but was:<400>
+[ERROR] Tests run: 4, Failures: 1, Errors: 0, Skipped: 0
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.2:test (default-test) on project maturity_assessment: There are test failures.
+[ERROR] 
+[ERROR] See /home/renato-desktop/maturity-assessment-platform/backend/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

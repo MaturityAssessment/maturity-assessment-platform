@@ -26,6 +26,8 @@ public class CampaignResultsResponse {
     private long submittedParticipantCount;
     private long evaluatedParticipantCount;
     private Double overallAverage;
+    private Double overallNormalizedScore;
+    private Integer scoreScaleMaximum;
     private List<MaturityLevelResult> maturityLevels;
     private List<DimensionResult> dimensions;
     private List<ParticipantResult> participants;

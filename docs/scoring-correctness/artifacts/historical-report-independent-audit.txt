@@ -1,0 +1,160 @@
+{
+  "scope": "All16 completed local assessments, read-only report independent verification",
+  "status": "AGREES_FOR_14_ELIGIBLE_2_BLOCKED",
+  "reportSha256": "b0b44a2a014cc9d826b6b9e50e8bfe1fa20217712711369659e6e249a544f170",
+  "reportHash": "b799ee694ed10ed1bfecda8a2c982b398b21d0bbafaea7737a0ad4b0e81de59b",
+  "originalCaptureSha256": "1dcb5db77034a6cd1530a7a2f9703b1387ef70d2f25f82822652605731652be7",
+  "expectedSha256": "aa97a329f71ef73fb4038f2575856c2ed8ec154183e742c8910ef935e0bffed8",
+  "codeFingerprint": "75b660aa349d9156f860ecfed9775056b821001084e0cd7a6d3afa7d0bc65594",
+  "elementCount": 254,
+  "numericAssertions": 909,
+  "assessments": [
+    {
+      "assessmentId": 1,
+      "status": "AGREES",
+      "elements": 14,
+      "canonicalGlobal": "19/20",
+      "percentageProjection": 95.0,
+      "displayProjection": 4.8,
+      "level": 5
+    },
+    {
+      "assessmentId": 2,
+      "status": "AGREES",
+      "elements": 5,
+      "canonicalGlobal": "1",
+      "percentageProjection": 100.0,
+      "displayProjection": 3.0,
+      "level": 3
+    },
+    {
+      "assessmentId": 3,
+      "status": "AGREES",
+      "elements": 5,
+      "canonicalGlobal": "1",
+      "percentageProjection": 100.0,
+      "displayProjection": 3.0,
+      "level": 3
+    },
+    {
+      "assessmentId": 4,
+      "status": "AGREES",
+      "elements": 5,
+      "canonicalGlobal": "0",
+      "percentageProjection": 0.0,
+      "displayProjection": 1.0,
+      "level": 1
+    },
+    {
+      "assessmentId": 5,
+      "status": "AGREES",
+      "elements": 5,
+      "canonicalGlobal": "1",
+      "percentageProjection": 100.0,
+      "displayProjection": 3.0,
+      "level": 3
+    },
+    {
+      "assessmentId": 20,
+      "status": "AGREES",
+      "elements": 5,
+      "canonicalGlobal": "1",
+      "percentageProjection": 100.0,
+      "displayProjection": 5.0,
+      "level": 5
+    },
+    {
+      "assessmentId": 21,
+      "status": "BLOCKED",
+      "reason": "Missing original required response: question 68"
+    },
+    {
+      "assessmentId": 26,
+      "status": "BLOCKED",
+      "reason": "legacy objective manual score outside normalized units: question 18"
+    },
+    {
+      "assessmentId": 27,
+      "status": "AGREES",
+      "elements": 8,
+      "canonicalGlobal": "171/200",
+      "percentageProjection": 85.5,
+      "displayProjection": 4.4,
+      "level": 5
+    },
+    {
+      "assessmentId": 28,
+      "status": "AGREES",
+      "elements": 23,
+      "canonicalGlobal": "53/60",
+      "percentageProjection": 88.3,
+      "displayProjection": 4.5,
+      "level": 5
+    },
+    {
+      "assessmentId": 539,
+      "status": "AGREES",
+      "elements": 21,
+      "canonicalGlobal": "2269/3600",
+      "percentageProjection": 63.0,
+      "displayProjection": 3.5,
+      "level": 4
+    },
+    {
+      "assessmentId": 540,
+      "status": "AGREES",
+      "elements": 21,
+      "canonicalGlobal": "1367/2400",
+      "percentageProjection": 57.0,
+      "displayProjection": 3.3,
+      "level": 3
+    },
+    {
+      "assessmentId": 542,
+      "status": "AGREES",
+      "elements": 22,
+      "canonicalGlobal": "641/1200",
+      "percentageProjection": 53.4,
+      "displayProjection": 3.1,
+      "level": 3
+    },
+    {
+      "assessmentId": 560,
+      "status": "AGREES",
+      "elements": 40,
+      "canonicalGlobal": "13/16",
+      "percentageProjection": 81.3,
+      "displayProjection": 4.3,
+      "level": 5
+    },
+    {
+      "assessmentId": 561,
+      "status": "AGREES",
+      "elements": 40,
+      "canonicalGlobal": "35/144",
+      "percentageProjection": 24.3,
+      "displayProjection": 2.0,
+      "level": 2
+    },
+    {
+      "assessmentId": 562,
+      "status": "AGREES",
+      "elements": 40,
+      "canonicalGlobal": "37/72",
+      "percentageProjection": 51.4,
+      "displayProjection": 3.1,
+      "level": 3
+    }
+  ],
+  "campaignCanonicalMeans": {
+    "840": {
+      "exact": "641/1200",
+      "percentageExact": "641/12"
+    },
+    "864": {
+      "exact": "113/216",
+      "percentageExact": "2825/54"
+    }
+  },
+  "qualification": "No historical writes; canonical fractions, emitted numeric values and current campaign means checked strictly from original inputs. Only the two historical display-mean diagnostics permit one binary64 ULP. API percentage/display projections round half-up to one decimal."
+}

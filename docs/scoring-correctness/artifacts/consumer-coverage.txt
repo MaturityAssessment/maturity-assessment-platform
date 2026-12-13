@@ -1,0 +1,67 @@
+✔ derives ordered dimensions and the final item score distribution (2.670817ms)
+✔ compares only adjusted items with both automatic and revised scores (0.223925ms)
+✔ orders evaluator notes by their original assessment position (0.2209ms)
+✔ builds a results export with readable answers and review context (0.96791ms)
+✔ creates filesystem-safe export filenames (1.088489ms)
+✔ result exports preserve N/A labels and scores for every question type (0.597025ms)
+✔ withheld results retain completion snapshots and never become zero scores or maturity levels (0.401523ms)
+✔ reuse and unlink change only the selected reference without adding evidence or uploads (0.550666ms)
+✔ reference-only edits cannot resolve flagged content, but actual content changes can (0.25819ms)
+✔ reference arrays survive reload and are copied into payloads and autosave snapshots (0.307935ms)
+✔ late save responses do not restore removed links or overwrite links added in flight (0.304949ms)
+✔ inactivating and clearing answers preserves practice evidence and its optional references (0.523625ms)
+✔ exports distinguish direct references from general evidence and exclude links to other questions (0.35239ms)
+✔ real PDF and XLSX preserve numeric units, zeros, flags and withheld values (500.361019ms)
+✔ real campaign XLSX keeps canonical dimensions and recorded participation states (8.912406ms)
+✔ original model 894 consumer files agree with independently worked raw-input references (1847.615734ms)
+✔ normalized item distribution counts the 15 regression inputs without inferring maturity levels (0.399439ms)
+✔ authoritative question snapshots include zero/defaults and exclude hidden stale reviews (0.173028ms)
+✔ dashboard uses authoritative percentages and withholds scores without canonical values (0.108095ms)
+✔ missing backend maturity award does not become a guessed level (0.115459ms)
+✔ question review units are type-aware for every accepted response type (0.08935ms)
+✔ score distribution boundaries are exact, total and independent of maturity-level count (0.177357ms)
+✔ snapshot flags count; withheld, unanswered, unscored and invalid scores do not (0.109198ms)
+✔ dashboard prefers canonical normalized score and preserves unavailability (0.059513ms)
+✔ awarded level numbers come from model definitions, never name conventions (0.045065ms)
+✔ exported choice identities preserve duplicate scores without guessing labels (0.140627ms)
+✔ legacy fallback does not adopt a stale manual score after objective acceptance (0.069091ms)
+✔ legacy absent aggregates remain unscored rather than becoming withheld or zero (0.086615ms)
+✔ export response formatting preserves supported types, zeros and scale endpoints (0.216562ms)
+✔ an unchanged adopted adjustment counts without fabricating a score delta (0.206643ms)
+✔ informational flags retain dashboard numeric results (0.068119ms)
+✔ exact canonical ratios decide bins when binary64 projections coincide (0.119978ms)
+✔ public, target and completion presentations retain distinct units and states (59.933449ms)
+✔ sorts assessments by their latest saved time (0.202665ms)
+✔ refreshes at the next draft deadline or evidence transition (0.262208ms)
+✔ resolves model metadata and assessment fallbacks (0.216161ms)
+✔ calculates draft progress from unique saved question fields (0.144034ms)
+✔ uses authoritative score percentage without recovering it from rounded display values (0.046278ms)
+✔ derives status and openability consistently (0.062458ms)
+✔ formats relative dates against an injected clock (0.714168ms)
+✔ builds the presentation view without changing the source assessment (0.249224ms)
+✔ Portuguese fallbacks, plural dates and withheld labels preserve authored assessment data (1.566247ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2602.67563
+ℹ start of coverage report
+ℹ -------------------------------------------------------------------------------
+ℹ file                          | line % | branch % | funcs % | uncovered lines
+ℹ -------------------------------------------------------------------------------
+ℹ src                           |        |          |         | 
+ℹ  app                          |        |          |         | 
+ℹ   assessment                  |        |          |         | 
+ℹ    assessmentResults.ts       | 100.00 |    88.71 |  100.00 | 
+ℹ    assessmentResultsExport.ts |  96.92 |    86.83 |   88.00 | 129-130 220-225
+ℹ   dashboard                   |        |          |         | 
+ℹ    dashboardAssessments.ts    |  92.51 |    85.53 |   90.00 | 50-53 74 179-187
+ℹ  lib                          |        |          |         | 
+ℹ   maturityFormat.ts           |  45.95 |    87.50 |   50.00 | 16-27 30-37
+ℹ -------------------------------------------------------------------------------
+ℹ all files                     |  94.94 |    87.20 |   91.25 | 
+ℹ -------------------------------------------------------------------------------
+ℹ end of coverage report

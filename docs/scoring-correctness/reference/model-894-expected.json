@@ -1,0 +1,1582 @@
+{
+  "schemaVersion": 1,
+  "inputSha256": "ed0f27d8242893aa4ab9a76aed462f7d56987990271da3c9669f8eb517df7e3f",
+  "derivation": "Exact fractions from original authored option identity; bottom-up direct-child means. Independently checked by expanded question coefficients; production snapshots poisoned without changing results.",
+  "assessments": [
+    {
+      "assessmentId": 560,
+      "elements": [
+        {
+          "type": "question",
+          "questionId": 536,
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P1.DEMO-Q-D1-M1-P1",
+          "selectedOptionId": "Y",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P1",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 537,
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P2.DEMO-Q-D1-M1-P2",
+          "selectedOptionId": "Y",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P2",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 538,
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P3.DEMO-Q-D1-M1-P3",
+          "selectedOptionId": "3",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P3",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D1.DEMO-D1-M1",
+          "score": {
+            "exact": "11/12",
+            "value": 0.9166666666666666
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 539,
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P1.DEMO-Q-D1-M2-P1",
+          "selectedOptionId": "4",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P1",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 540,
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P2.DEMO-Q-D1-M2-P2",
+          "selectedOptionId": "2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D1.DEMO-D1-M2",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "dimension",
+          "code": "DEMO-D1",
+          "score": {
+            "exact": "5/6",
+            "value": 0.8333333333333334
+          },
+          "percentage": {
+            "exact": "250/3",
+            "value": 83.33333333333333
+          },
+          "displayExact": {
+            "exact": "13/3",
+            "value": 4.333333333333333
+          },
+          "levelNumber": 5,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 541,
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P1.DEMO-Q-D2-M1-P1",
+          "selectedOptionId": "3",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P1",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 542,
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P2.DEMO-Q-D2-M1-P2",
+          "selectedOptionId": "4",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P2",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 543,
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P3.DEMO-Q-D2-M1-P3",
+          "selectedOptionId": "2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P3",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D2.DEMO-D2-M1",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 544,
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P1.DEMO-Q-D2-M2-P1",
+          "selectedOptionId": "Y",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P1",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 545,
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P2.DEMO-Q-D2-M2-P2",
+          "selectedOptionId": "3",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P2",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 546,
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P3.DEMO-Q-D2-M2-P3",
+          "selectedOptionId": "3",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P3",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D2.DEMO-D2-M2",
+          "score": {
+            "exact": "5/6",
+            "value": 0.8333333333333334
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "dimension",
+          "code": "DEMO-D2",
+          "score": {
+            "exact": "19/24",
+            "value": 0.7916666666666666
+          },
+          "percentage": {
+            "exact": "475/6",
+            "value": 79.16666666666667
+          },
+          "displayExact": {
+            "exact": "25/6",
+            "value": 4.166666666666667
+          },
+          "levelNumber": 4,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 547,
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P1.DEMO-Q-D3-M1-P1",
+          "selectedOptionId": "3",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P1",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 548,
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P2.DEMO-Q-D3-M1-P2",
+          "selectedOptionId": "Y",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P2",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D3.DEMO-D3-M1",
+          "score": {
+            "exact": "7/8",
+            "value": 0.875
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 549,
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P1.DEMO-Q-D3-M2-P1",
+          "selectedOptionId": "4",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P1",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 550,
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P2.DEMO-Q-D3-M2-P2",
+          "selectedOptionId": "2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D3.DEMO-D3-M2",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "dimension",
+          "code": "DEMO-D3",
+          "score": {
+            "exact": "13/16",
+            "value": 0.8125
+          },
+          "percentage": {
+            "exact": "325/4",
+            "value": 81.25
+          },
+          "displayExact": {
+            "exact": "17/4",
+            "value": 4.25
+          },
+          "levelNumber": 5,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "global",
+          "code": "global",
+          "score": {
+            "exact": "13/16",
+            "value": 0.8125
+          },
+          "percentage": {
+            "exact": "325/4",
+            "value": 81.25
+          },
+          "displayExact": {
+            "exact": "17/4",
+            "value": 4.25
+          },
+          "levelNumber": 5,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        }
+      ],
+      "questionScoreCounts": {
+        "1": 7,
+        "1/2": 3,
+        "3/4": 5
+      },
+      "normalizedScoreDistribution5Bins": [
+        0,
+        0,
+        3,
+        5,
+        7
+      ],
+      "scoredQuestionCount": 15
+    },
+    {
+      "assessmentId": 561,
+      "elements": [
+        {
+          "type": "question",
+          "questionId": 536,
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P1.DEMO-Q-D1-M1-P1",
+          "selectedOptionId": "N",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P1",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 537,
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P2.DEMO-Q-D1-M1-P2",
+          "selectedOptionId": "Y",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P2",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 538,
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P3.DEMO-Q-D1-M1-P3",
+          "selectedOptionId": "1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P3",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D1.DEMO-D1-M1",
+          "score": {
+            "exact": "5/12",
+            "value": 0.4166666666666667
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 539,
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P1.DEMO-Q-D1-M2-P1",
+          "selectedOptionId": "1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 540,
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P2.DEMO-Q-D1-M2-P2",
+          "selectedOptionId": "1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P2",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D1.DEMO-D1-M2",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "dimension",
+          "code": "DEMO-D1",
+          "score": {
+            "exact": "1/3",
+            "value": 0.3333333333333333
+          },
+          "percentage": {
+            "exact": "100/3",
+            "value": 33.333333333333336
+          },
+          "displayExact": {
+            "exact": "7/3",
+            "value": 2.3333333333333335
+          },
+          "levelNumber": 2,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 541,
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P1.DEMO-Q-D2-M1-P1",
+          "selectedOptionId": "1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 542,
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P2.DEMO-Q-D2-M1-P2",
+          "selectedOptionId": "2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 543,
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P3.DEMO-Q-D2-M1-P3",
+          "selectedOptionId": "0",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P3",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D2.DEMO-D2-M1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 544,
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P1.DEMO-Q-D2-M2-P1",
+          "selectedOptionId": "N",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P1",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 545,
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P2.DEMO-Q-D2-M2-P2",
+          "selectedOptionId": "2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 546,
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P3.DEMO-Q-D2-M2-P3",
+          "selectedOptionId": "0",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P3",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D2.DEMO-D2-M2",
+          "score": {
+            "exact": "1/6",
+            "value": 0.16666666666666666
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "dimension",
+          "code": "DEMO-D2",
+          "score": {
+            "exact": "5/24",
+            "value": 0.20833333333333334
+          },
+          "percentage": {
+            "exact": "125/6",
+            "value": 20.833333333333332
+          },
+          "displayExact": {
+            "exact": "11/6",
+            "value": 1.8333333333333333
+          },
+          "levelNumber": 2,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 547,
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P1.DEMO-Q-D3-M1-P1",
+          "selectedOptionId": "1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 548,
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P2.DEMO-Q-D3-M1-P2",
+          "selectedOptionId": "N",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P2",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D3.DEMO-D3-M1",
+          "score": {
+            "exact": "1/8",
+            "value": 0.125
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 549,
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P1.DEMO-Q-D3-M2-P1",
+          "selectedOptionId": "2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P1",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 550,
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P2.DEMO-Q-D3-M2-P2",
+          "selectedOptionId": "0",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P2",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D3.DEMO-D3-M2",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "dimension",
+          "code": "DEMO-D3",
+          "score": {
+            "exact": "3/16",
+            "value": 0.1875
+          },
+          "percentage": {
+            "exact": "75/4",
+            "value": 18.75
+          },
+          "displayExact": {
+            "exact": "7/4",
+            "value": 1.75
+          },
+          "levelNumber": 1,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "global",
+          "code": "global",
+          "score": {
+            "exact": "35/144",
+            "value": 0.24305555555555555
+          },
+          "percentage": {
+            "exact": "875/36",
+            "value": 24.305555555555557
+          },
+          "displayExact": {
+            "exact": "71/36",
+            "value": 1.9722222222222223
+          },
+          "levelNumber": 2,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        }
+      ],
+      "questionScoreCounts": {
+        "0": 6,
+        "1": 1,
+        "1/2": 3,
+        "1/4": 5
+      },
+      "normalizedScoreDistribution5Bins": [
+        6,
+        5,
+        3,
+        0,
+        1
+      ],
+      "scoredQuestionCount": 15
+    },
+    {
+      "assessmentId": 562,
+      "elements": [
+        {
+          "type": "question",
+          "questionId": 536,
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P1.DEMO-Q-D1-M1-P1",
+          "selectedOptionId": "Y",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P1",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 537,
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P2.DEMO-Q-D1-M1-P2",
+          "selectedOptionId": "N",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P2",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 538,
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P3.DEMO-Q-D1-M1-P3",
+          "selectedOptionId": "2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P3",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D1.DEMO-D1-M1",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 539,
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P1.DEMO-Q-D1-M2-P1",
+          "selectedOptionId": "2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P1",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 540,
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P2.DEMO-Q-D1-M2-P2",
+          "selectedOptionId": "1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P2",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D1.DEMO-D1-M2",
+          "score": {
+            "exact": "3/8",
+            "value": 0.375
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "dimension",
+          "code": "DEMO-D1",
+          "score": {
+            "exact": "7/16",
+            "value": 0.4375
+          },
+          "percentage": {
+            "exact": "175/4",
+            "value": 43.75
+          },
+          "displayExact": {
+            "exact": "11/4",
+            "value": 2.75
+          },
+          "levelNumber": 3,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 541,
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P1.DEMO-Q-D2-M1-P1",
+          "selectedOptionId": "3",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P1",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 542,
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P2.DEMO-Q-D2-M1-P2",
+          "selectedOptionId": "2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 543,
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P3.DEMO-Q-D2-M1-P3",
+          "selectedOptionId": "3",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P3",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D2.DEMO-D2-M1",
+          "score": {
+            "exact": "2/3",
+            "value": 0.6666666666666666
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 544,
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P1.DEMO-Q-D2-M2-P1",
+          "selectedOptionId": "Y",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P1",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 545,
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P2.DEMO-Q-D2-M2-P2",
+          "selectedOptionId": "3",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P2",
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 546,
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P3.DEMO-Q-D2-M2-P3",
+          "selectedOptionId": "1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P3",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D2.DEMO-D2-M2",
+          "score": {
+            "exact": "2/3",
+            "value": 0.6666666666666666
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "dimension",
+          "code": "DEMO-D2",
+          "score": {
+            "exact": "2/3",
+            "value": 0.6666666666666666
+          },
+          "percentage": {
+            "exact": "200/3",
+            "value": 66.66666666666667
+          },
+          "displayExact": {
+            "exact": "11/3",
+            "value": 3.6666666666666665
+          },
+          "levelNumber": 4,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 547,
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P1.DEMO-Q-D3-M1-P1",
+          "selectedOptionId": "2",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P1",
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 548,
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P2.DEMO-Q-D3-M1-P2",
+          "selectedOptionId": "N",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P2",
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D3.DEMO-D3-M1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 549,
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P1.DEMO-Q-D3-M2-P1",
+          "selectedOptionId": "4",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P1",
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "question",
+          "questionId": 550,
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P2.DEMO-Q-D3-M2-P2",
+          "selectedOptionId": "1",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "practice",
+          "code": "DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P2",
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "module",
+          "code": "DEMO-D3.DEMO-D3-M2",
+          "score": {
+            "exact": "5/8",
+            "value": 0.625
+          },
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "dimension",
+          "code": "DEMO-D3",
+          "score": {
+            "exact": "7/16",
+            "value": 0.4375
+          },
+          "percentage": {
+            "exact": "175/4",
+            "value": 43.75
+          },
+          "displayExact": {
+            "exact": "11/4",
+            "value": 2.75
+          },
+          "levelNumber": 3,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        },
+        {
+          "type": "global",
+          "code": "global",
+          "score": {
+            "exact": "37/72",
+            "value": 0.5138888888888888
+          },
+          "percentage": {
+            "exact": "925/18",
+            "value": 51.388888888888886
+          },
+          "displayExact": {
+            "exact": "55/18",
+            "value": 3.0555555555555554
+          },
+          "levelNumber": 3,
+          "state": "computed",
+          "includedCount": 100,
+          "coverage": 100
+        }
+      ],
+      "questionScoreCounts": {
+        "0": 2,
+        "1": 3,
+        "1/2": 4,
+        "1/4": 3,
+        "3/4": 3
+      },
+      "normalizedScoreDistribution5Bins": [
+        2,
+        3,
+        4,
+        3,
+        3
+      ],
+      "scoredQuestionCount": 15
+    }
+  ]
+}

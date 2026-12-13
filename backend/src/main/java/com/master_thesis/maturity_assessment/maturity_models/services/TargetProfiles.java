@@ -157,10 +157,13 @@ public final class TargetProfiles {
             String name = element == null ? requirement.dimensionCode() + (requirement.moduleCode() == null ? "" : " / " + requirement.moduleCode())
                     : "module".equals(requirement.elementType()) && dimension != null ? dimension.name() + " / " + element.name() : element.name();
             boolean valid = element != null && "computed".equals(element.state()) && element.normalizedScore() != null && Double.isFinite(element.normalizedScore());
-            results.add(result(requirement.elementType(), requirement.dimensionCode(), requirement.moduleCode(),
-                    name,
-                    requirement.minimumScore(), valid ? element.normalizedScore() : null,
-                    element != null && "flagForReview".equals(element.state()) ? "REVIEW_REQUIRED" : "SCORE_UNAVAILABLE"));
+            RequirementResult comparison = result(requirement.elementType(), requirement.dimensionCode(), requirement.moduleCode(),
+                    name, requirement.minimumScore(), valid ? element.normalizedScore() : null,
+                    element != null && "flagForReview".equals(element.state()) ? "REVIEW_REQUIRED" : "SCORE_UNAVAILABLE");
+            if (valid && element.exactScore() != null) comparison = new RequirementResult(comparison.elementType(), comparison.dimensionCode(), comparison.moduleCode(),
+                    comparison.name(), comparison.target(), comparison.actual(),
+                    CanonicalScore.parse(element.exactScore()).compareTo(CanonicalScore.of(requirement.minimumScore())) >= 0 ? "MET" : "NOT_MET", null);
+            results.add(comparison);
         }
         if (profile.expectedLevel() != null) results.add(result("overall", null, null, "Overall maturity level", profile.expectedLevel(),
                 finalLevel == null ? null : finalLevel.doubleValue(), "SCORE_UNAVAILABLE"));

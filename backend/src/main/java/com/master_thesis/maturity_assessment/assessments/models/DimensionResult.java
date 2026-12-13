@@ -44,7 +44,8 @@ public class DimensionResult {
     @Column(nullable = false)
     private Integer totalQuestions;
 
-    @Column(nullable = false)
+    /** Legacy weighted diagnostic; null when mathematically outside finite binary64. */
+    @Column
     private Double totalScore;
 
     @ManyToOne(fetch = FetchType.LAZY)

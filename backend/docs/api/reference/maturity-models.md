@@ -453,7 +453,7 @@ Levels have `number`, `name`, and optional `description`; explicit scales contai
 default five-level scale. Read the returned `levels`; do not hard-code level names.
 
 Aggregation rules at model/dimension/module/practice level are `AVERAGE`,
-`WEIGHTED_AVERAGE`, `MINIMUM`, `MAXIMUM`, `SUM`, and `MEDIAN`. Weights apply according
+`WEIGHTED_AVERAGE`, `MINIMUM`, `MAXIMUM`, `SUM`, and `MEDIAN`. Each parent consumes exact normalized numeric direct-child scores before level assignment or display rounding. SUM saturates to 0–1 at each parent; other methods preserve their existing formulas. Authored decimal values and integer response ratios retain exact arithmetic through calculation. Weights apply according
 to the configured rule. Dimension `mappingRules` entries have `levelNumber` and
 `minimumScore`. Explicit mappings need one entry for every level, starting with
 level 1 at zero, then strictly increasing thresholds in 0–1. Omitted/empty rules

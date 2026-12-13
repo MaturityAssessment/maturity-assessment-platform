@@ -1,0 +1,122 @@
+M AT U R I T Y A S S E S S M E N T P L AT F O R M                                                    Assessment #7
+
+Scoring consumer reference
+
+
+        F I N A L A S S E S S M E N T R E S U LT
+
+
+
+
+        Managed
+        3 / 5 overall score
+        Normalized score: 50%
+        State: flagForReview
+
+
+
+
+Assessment details
+ASSESSMENT ID                                       COMPLETED                        MODEL VERSION
+
+7                                                   December 12, 2026                v1
+
+DOMAIN
+
+Test
+
+
+
+Target profile comparison
+
+    Target — Not met
+
+
+    Overall target: minimum level 4; actual level 3 — Not met
+
+
+    Dimension target: minimum 60%; actual 50% — Not met
+
+
+Dimension results
+
+    DIMENSION                                                   SCORE         MATURITY LEVEL               ITEMS
+
+
+
+    Computed dimension                                          3 / 5 (50%)   Managed                         4
+
+
+    Withheld dimension                                          Withheld      withheld                        1
+
+
+
+
+Completion and gating
+
+    Withheld dimension (dimension): Withheld; included count 50.0%; coverage 25.0%
+
+
+Evaluator recommendations
+
+     No final evaluator recommendations were recorded.
+M AT U R I T Y A S S E S S M E N T P L AT F O R M                                                      Assessment #7
+
+Scoring consumer reference
+
+
+Answer           summary
+Submitted responses, supporting context, scoring, and evaluator notes.
+
+
+
+    D/M/P
+
+    1. [Q1] Objective half
+     NUMERIC       Accepted                                              Final review score: 0.50 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 50%
+    ANSWER
+
+    50
+
+
+
+    D/M/P
+
+    2. [Q2] Manual midpoint
+     OPEN ANSWER         Accepted                                        Final review score: 3 · Maturity scale (1–5)
+
+
+    Score state: computed · Normalized score: 50%
+    ANSWER
+
+    Text
+
+
+
+    D/M/P
+
+    3. [Q3] Open N/A
+     OPEN ANSWER         Accepted                                        Final review score: 0.65 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 65%
+    ANSWER
+
+    N/A (Not applicable)
+
+
+
+    D/M/P
+
+    4. [Q4] Hidden default zero
+     BOOLEAN       Not Reviewed
+
+
+    Score state: computed · Normalized score: 0%
+    ANSWER
+
+    Not answered
+

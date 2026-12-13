@@ -229,9 +229,7 @@ Equivalent JSON number encodings such as `1` and `1.0` identify the same value.
 After gating, any withhold effect, failed completion minimum or absence of usable
 scores takes precedence. Otherwise only **matching** linked flag rules activate
 limits. Start with floor 0 and ceiling 1, accumulate the highest active floor and
-lowest active ceiling, then clamp the aggregate score to that interval. Limits
-are applied after ordinary score rounding, so rounding cannot cross a precise
-bound. Equal bounds are valid. A ceiling strictly below the floor withholds the
+lowest active ceiling, then clamp the aggregate score to that interval. Limits are applied to exact canonical aggregate scores. Display rounding happens only after scoring and cannot cross a precise authored bound. Equal bounds are valid. A ceiling strictly below the floor withholds the
 element: its score and maturity level are absent and parents exclude its score,
 using the existing completion treatment for withheld children. Nonmatching limits
 cannot cause a conflict, and a floor cannot create a missing score.
@@ -268,3 +266,11 @@ Participating question snapshots include `visible` and `scoreSource` (`responden
 existing model behavior and historical results remain unchanged when absent.
 See the [branching contract](../backend/docs/api/reference/maturity-models.md#question-branching-v59)
 and [migration verification](../backend/docs/migrations/question-branching.md).
+
+## Calculation precision (V75)
+
+New calculations use exact rational arithmetic for original integer response ratios and authored decimal values through every parent. No question/parent display rounding feeds aggregation, completion minima, dimension mapping, score limits or global awards. Completion minima compare exact percentages without a fixed epsilon: equality passes, any authored higher minimum withholds. Conditional comparison tolerances remain the explicit V56 contract above.
+
+Snapshots add optional `exactScore` (`numerator/denominator`) beside the binary64 `normalizedScore`; old snapshots remain readable. Exact fractions are used by target comparisons, campaign statistics and distribution boundaries when present. New assessment results also persist an explicit global level number and calculation version/model/input fingerprints. Existing historical results are not recalculated by V75.
+
+The current editor also supports a single combined `both` limit with lower `value` and `upperValue`. Both are inclusive, and `value <= upperValue` is required. Each flag rule supports at most one linked limit; use the combined form for an interval. Limits remain conditional on matching linked rules and cannot create an absent score.

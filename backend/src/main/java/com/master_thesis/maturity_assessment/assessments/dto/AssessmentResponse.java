@@ -7,6 +7,9 @@ import java.util.Map;
 
 @Data
 public class AssessmentResponse {
+    private com.master_thesis.maturity_assessment.assessments.models.ScoringCalculationIdentity scoringCalculationIdentity;
+    private Double overallNormalizedScore;
+    private Integer overallMaturityLevelNumber;
     private com.master_thesis.maturity_assessment.maturity_models.models.TargetProfileConfiguration.TargetProfile targetProfile;
     private boolean moduleAssignmentsEnabled;
     private long collaborationRevision;

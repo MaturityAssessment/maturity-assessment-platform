@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "scope": "frontend scoring transformations and presentations; backend/persistence verification is separate",
+  "clientDate": "2026-12-13",
+  "baselineGitHead": "56c944192a27359f75b2650abb8ce9cf6dba31cb",
+  "environment": {
+    "node": "26.3.0",
+    "yarn": "4.16.0",
+    "next": "14.2.5",
+    "chromium": "installed Playwright Chromium headless shell 1259; explicit PLAYWRIGHT_CHROMIUM_EXECUTABLE"
+  },
+  "checks": {
+    "normalTests": {
+      "command": "yarn test",
+      "exitCode": 0,
+      "tests": 727,
+      "failed": 0,
+      "skipped": 0
+    },
+    "normalCoverage": {
+      "command": "yarn test:coverage",
+      "exitCode": 0,
+      "linePercent": 94.76,
+      "branchPercent": 85.01,
+      "functionPercent": 94.26
+    },
+    "productionBuild": {
+      "command": "yarn build",
+      "exitCode": 0
+    },
+    "focusedConsumers": {
+      "tests": 42,
+      "failed": 0,
+      "skipped": 0,
+      "linePercent": 94.94,
+      "branchPercent": 87.2
+    },
+    "actualExportFiles": {
+      "tests": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "tests": 1,
+      "failed": 0,
+      "api": "mocked; real page rendering and downloaded PDF/XLSX"
+    },
+    "mutations": {
+      "detected": 3,
+      "restored": 3
+    },
+    "baseline": {
+      "expectedAssertionFailures": 4,
+      "workingSourcesMutated": false
+    },
+    "typecheck": {
+      "exitCode": 0
+    },
+    "messages": {
+      "exitCode": 0
+    },
+    "lint": {
+      "exitCode": 0
+    },
+    "ambiguousLabelRegression": {
+      "preFixAssertionFailures": 2,
+      "postFixAssertionFailures": 0,
+      "explicitBackendAwardPriorityPreserved": true,
+      "testDiscoveryUnchanged": 727
+    }
+  },
+  "sourceFiles": {
+    "frontend/messages/en.json": "8e68f8b05774561e91f056cd7e4123b5e3ff6367b171a9453d86f0c1396c94f9",
+    "frontend/messages/pt-PT.json": "bf140ebd63c64240f71a35c518f7a8b6dcc3c1a5555344abcc9ed4e9f85f6d74",
+    "frontend/package.json": "3b536a7003de07d6b96a9a45d73c8f1966237b28e93139c4eedeb09782247a3c",
+    "frontend/scripts/verify-scoring-consumer-baseline.py": "72273841bd21a4aedeb75f44884fecd066157046aa0514b8d387c7c094350d26",
+    "frontend/scripts/verify-scoring-consumer-mutations.py": "8de1623d195760ed60b18b7c127527e6334fbeb31eaa813ac36d1bddad7044a5",
+    "frontend/src/api/types.ts": "8fd80b77dac4b7c9d2d648b25fbd1278e420d2fb71a66c3a5a6504295582ba87",
+    "frontend/src/app/assessment/AssessmentResultsTab.tsx": "9b7ce0ec0466d25ba3b1625c93b48778b853f9a470ee6b6d3f36b3a4381b47ff",
+    "frontend/src/app/assessment/assessmentResults.ts": "bb711064b5de2ba6d29a46ae06cf707bdce3edfa9ee983632cfddc25d7844813",
+    "frontend/src/app/assessment/assessmentResultsExport.ts": "39f9669cf4f084740ea90fb73dab5fa42cdf3a0eca647ce93bfa3f1bce539ab7",
+    "frontend/src/app/assessment/assessmentResultsExportClient.tsx": "cdd3632cab3a13740319c14861965c984655991fa9bc1328ab0bcb662f55cfbd",
+    "frontend/src/app/curator/campaigns/[id]/CampaignResultsTab.tsx": "e85712540ef78f9bc4ee4054c481fb3ed6cbbbe98e410ef0463caf049c075917",
+    "frontend/src/app/curator/campaigns/[id]/campaignResultsExportClient.ts": "e6861ec5a04c52d41c7ab7c71981c8d0c2e950a7332aef6fe5d806e7a5d7ff96",
+    "frontend/src/app/dashboard/dashboardAssessments.ts": "f3f8cb58fb5d59e0605a256b89a1779ff0f25edba659b8d4e41a8ee265517083",
+    "frontend/src/components/campaigns/PublicCampaignReportView.tsx": "5671d6ddf8768c311f008e81f0041f9217b1e9e097726df011bef73819c20d4c",
+    "frontend/src/lib/maturityFormat.ts": "3dac1d28f94341b9b9f451cec7a71817342b75472eb2dff9a36a6d5a5497cec8",
+    "frontend/tests/browser/scoringConsumers.spec.ts": "dcf3fd25ab9342dd0d61355593a2b13c645f06644123c076d873ff5b099d7fa5",
+    "frontend/tests/unit/app/assessment/assessmentResults.test.mts": "4d9b9b0a13cc72e234d8e3eb754e31774e8f0a98716d08bf70183b625934afe9",
+    "frontend/tests/unit/app/assessment/scoringArtifacts.test.mts": "13a71a895d832faf65f7861cedb0ed97922a73ba0356822ace98db75288fd063",
+    "frontend/tests/unit/app/assessment/scoringConsumers.test.mts": "d916d3cdeb1e57bdc5e9b6c41043da5394e7f33e18acc4fcafdaf96e96a83df4",
+    "frontend/tests/unit/app/assessment/scoringPresentation.test.mts": "b486539f1ec26a56983b9510f7abc544e1122f21e94bdfb6aef1c8bd10c302f4",
+    "frontend/tests/unit/app/dashboard/dashboardAssessments.test.mts": "7fac017b6df14ec740f350493b3c8eaf289f0c1fef7baa7273d56b48125c5e7f",
+    "frontend/tsconfig.json": "774e7bc9eee3e259136a098a731cfe87037485b701695a37af1f73b5b212af51",
+    "frontend/yarn.lock": "66a6aebc54415c88aecf5d7b1468a0e333a2d80f288f6f8a261e9c384c17e342"
+  },
+  "referenceFiles": {
+    "docs/scoring-correctness/reference/model-894-assessments-560-562.json": "ed0f27d8242893aa4ab9a76aed462f7d56987990271da3c9669f8eb517df7e3f",
+    "docs/scoring-correctness/reference/model-894-expected.json": "b06cd89388120bf0cc1c3b3b85714a0afe7d85c1c773b7529879305cf339ebb4"
+  },
+  "artifactFiles": {
+    "docs/scoring-correctness/artifacts/campaign-reference.xlsx": "9cd1cd914bc5d7e9916eb8be4d3b5b30fe077476806fd6e49a85d47e070c9032",
+    "docs/scoring-correctness/artifacts/consumer-baseline.txt": "2790fd6e36f51e01e1397f03ee88cf2cb80769f49fea6d86224aed9ceade40a6",
+    "docs/scoring-correctness/artifacts/consumer-browser-results.txt": "6e2773eeec530177b5d5fb63e4176786e430b4bae6c2d65799266e28a815725e",
+    "docs/scoring-correctness/artifacts/consumer-coverage.txt": "92d55d1f6409140c1684e029f72b8e79172f0138b3030262f17a9d0018c72d1e",
+    "docs/scoring-correctness/artifacts/consumer-label-baseline.txt": "78e5af9d390a26663755e6bd94f0ae38098c7e6eba2258eb23d4157a836f10e4",
+    "docs/scoring-correctness/artifacts/consumer-mutations.json": "a93d0a7bfcc4fc808a83a06abfc2a2767c25d22778166f7d6e127d8754d72bc1",
+    "docs/scoring-correctness/artifacts/consumer-reference-pdf.txt": "f6db7d3dc51e773353bf9e6b621a66084ba7926d67fa62bbd25def7a6f6a22b6",
+    "docs/scoring-correctness/artifacts/consumer-reference.pdf": "44c1691fa189a99214c9b4c18f04dbb53e7765effb881434f22c5116428acf04",
+    "docs/scoring-correctness/artifacts/consumer-reference.xlsx": "3b3671252c827eec0956b1f1fd260af1b95cd8f716fcb7b67024a3dc4fecc4d6",
+    "docs/scoring-correctness/artifacts/export-renderer-coverage.txt": "b3d3780c7c162e8cca5fb53b25e6c191f79383c24c23ab02eb8e07dbe422f6e3",
+    "docs/scoring-correctness/artifacts/export-results.txt": "a57bf9526b11251382a1ec4913e17bb0ac1c9d5c9d7a9537a2f322c53197bafa",
+    "docs/scoring-correctness/artifacts/frontend-build.txt": "421fde660a911de8a1bd66a3c62c94491f3703f4b4df53417d6d11e2c387414b",
+    "docs/scoring-correctness/artifacts/frontend-lint.txt": "9f6ac1417a1fb3d8c8d6551b62726b54a8545079ed74fe6eb00db0cac12b57bc",
+    "docs/scoring-correctness/artifacts/frontend-messages.txt": "b57f695df870f28d4ed0773b33d3b53f01d38b604909f40e60ebbff1cda4209a",
+    "docs/scoring-correctness/artifacts/frontend-standard-coverage.txt": "d9961b2ca973c6ca71d92422d64aedee953006e166ec5e050233632b9cc1d3c2",
+    "docs/scoring-correctness/artifacts/frontend-standard-test-results.txt": "36db52e94f5d7e9f75a7e52e8ca6b0c421fb679f842a477d39d32a35037426dd",
+    "docs/scoring-correctness/artifacts/frontend-typecheck.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/scoring-correctness/artifacts/model894-assessment560-pdf.txt": "99883eca43058ffea2b834b6d0896fae51a3a01d5ac0bf65ef31ef66d197f803",
+    "docs/scoring-correctness/artifacts/model894-assessment560.pdf": "2e8dba3229d5ef067cbee0ed834b85dc44951caad9b7c313f0ace4db07ab11dd",
+    "docs/scoring-correctness/artifacts/model894-assessment560.xlsx": "cae75934c76f368fafaafb88542c877757a781721de6b5ad6e056c290c1da7c8",
+    "docs/scoring-correctness/artifacts/model894-assessment561-pdf.txt": "226c301027a9076f4ab764f9e464c50cece292408d4e4e38c263a33a66830b90",
+    "docs/scoring-correctness/artifacts/model894-assessment561.pdf": "d3620e1184e7a28cdd594614537f4d3d9f68db63cac7616b672fe66a869027c1",
+    "docs/scoring-correctness/artifacts/model894-assessment561.xlsx": "a0e43e9099b78ca578e07f87e6bd10f724985f862e161671703a43d57725588b",
+    "docs/scoring-correctness/artifacts/model894-assessment562-pdf.txt": "eb1ad30fd8573a983456d205c08b198e0ca0962f3e03cd1ab2f1b45b8c40068f",
+    "docs/scoring-correctness/artifacts/model894-assessment562.pdf": "fbfc1f22d167117019c786ddcaf72bc1fa3946d253302f5ce3de20927aa6148f",
+    "docs/scoring-correctness/artifacts/model894-assessment562.xlsx": "2d32d1370d0a7b8a26bb83bcdef4d4a013d50da0f3513bfcf2f04df29042e15c",
+    "docs/scoring-correctness/artifacts/normalized-score-distribution.png": "dc3359dbd8df72648a2cd5ad775bb01c781e3e9f3a1392a349e4e58014f0cb66"
+  },
+  "reportFile": {
+    "path": "docs/scoring-correctness/consumers.md",
+    "sha256": "b9d3c1e119454a509a35e72df0d17a70c791b094eee0273b43195e195f6ab5ac"
+  }
+}

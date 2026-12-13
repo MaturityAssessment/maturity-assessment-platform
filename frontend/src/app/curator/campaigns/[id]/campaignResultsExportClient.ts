@@ -10,6 +10,10 @@ export function exportCampaignResults(
   scaleMax: number,
   t?: CampaignTranslator
 ) {
+  XLSX.writeFile(createCampaignResultsWorkbook(campaign, results, scaleMax, t), `${slug(campaign.name)}-campaign-results.xlsx`, { compression: true });
+}
+
+export function createCampaignResultsWorkbook(campaign: CampaignDetail, results: CampaignResults, scaleMax: number, t?: CampaignTranslator) {
   const workbook = XLSX.utils.book_new();
   workbook.Props = {
     Title: `${campaign.name} aggregate results`,
@@ -37,8 +41,9 @@ export function exportCampaignResults(
     ["Unavailable final results", results.unavailableResultCount],
     ["Submitted responses", results.submittedParticipantCount],
     ["Evaluated responses", results.evaluatedParticipantCount],
-    ["Overall average", results.overallAverage ?? ""],
-    ["Scale maximum", scaleMax],
+    ["Overall display score (1–N)", results.overallAverage ?? "Unavailable"],
+    ["Overall normalized score (0–1)", results.overallNormalizedScore ?? "Unavailable"],
+    ["Scale maximum", results.scoreScaleMaximum ?? scaleMax],
   ]);
   summary["!cols"] = [{ wch: 28 }, { wch: 65 }];
   XLSX.utils.book_append_sheet(workbook, summary, "Summary");
@@ -56,6 +61,7 @@ export function exportCampaignResults(
       "Assignment target": participant.displayName || participant.organizationName || participant.email,
       "Assignment ID": participant.participantId,
       "Score state": participant.scoreState,
+      "Target outcome": participant.targetStatus ?? "Not evaluated",
       "Assessment ID": participant.assessmentId,
       "Maturity level": participant.overallMaturityLevel || "Not available",
       "Final score": participant.overallScore ?? (participant.scoreState === "withheld" ? "Withheld" : "Not available"),
@@ -78,7 +84,11 @@ export function exportCampaignResults(
   const dimensionSheet = XLSX.utils.json_to_sheet(
     results.dimensions.map((dimension) => ({
       Dimension: dimension.dimensionName,
-      "Average score": dimension.averageScore ?? "Not available",
+      "Average display score (1–N)": dimension.averageScore ?? "Not available",
+      "Average normalized score (0–1)": dimension.averageNormalizedScore ?? "",
+      "Minimum normalized score (0–1)": dimension.minNormalizedScore ?? "",
+      "Maximum normalized score (0–1)": dimension.maxNormalizedScore ?? "",
+      "Target normalized score (0–1)": dimension.targetNormalizedScore ?? "",
       "Withheld results": dimension.withheldResultCount,
       "Unavailable results": dimension.unavailableResultCount,
       "Scale maximum": scaleMax,
@@ -107,11 +117,7 @@ export function exportCampaignResults(
   }
   XLSX.utils.book_append_sheet(workbook, levelSheet, "Maturity levels");
 
-  XLSX.writeFile(
-    workbook,
-    `${slug(campaign.name)}-campaign-results.xlsx`,
-    { compression: true }
-  );
+  return workbook;
 }
 
 function slug(value: string) {

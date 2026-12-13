@@ -29,16 +29,17 @@ import org.springframework.test.context.TestPropertySource;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@DataJpaTest(showSql = false)
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@TestPropertySource(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false", "app.evidence.upload-dir=/tmp/issue18-evidence"})
+@org.springframework.boot.test.context.SpringBootTest(properties = {
+        "spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false", "spring.jpa.show-sql=false",
+        "jwt.secret=definition-persistence-test-secret-at-least-32-bytes", "app.mail.enabled=false",
+        "app.member-imports.worker-enabled=false", "app.evidence.upload-dir=/tmp/scoring-definitions-evidence"})
+@org.springframework.transaction.annotation.Transactional
 @EnabledIfEnvironmentVariable(named = "TARGET_PROFILES_PERSISTENCE_TEST", matches = "true")
-@Import({com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class, MaturityModelService.class, MaturityModelExcelService.class,  TargetProfilesPersistenceIntegrationTest.Json.class,
-        AssessmentService.class, AssessmentEvidenceWorkflowService.class, AssessmentAuditService.class,
-        EvidenceLifecycleService.class, EvidenceService.class, FileStorageService.class, MaturityScoringService.class})
+@Import(TargetProfilesPersistenceIntegrationTest.Json.class)
 class TargetProfilesPersistenceIntegrationTest {
     @Autowired OrganizationRepository organizations;
     @TestConfiguration static class Json { @Bean ObjectMapper objectMapper() { return new ObjectMapper().findAndRegisterModules(); } }
+    @Autowired com.master_thesis.maturity_assessment.assessments.services.SharedAssessmentService shared;
     @Autowired EntityManager entities;
     @Autowired MaturityModelService models;
     @Autowired MaturityModelExcelService excel;
@@ -65,7 +66,7 @@ class TargetProfilesPersistenceIntegrationTest {
         return created;
     }
     User respondent() {
-        User user = new User(); user.setEmail("target-profile-respondent@example.test"); user.setRole(UserRole.USER); return users.saveAndFlush(TestOrganizations.member(user, organizations));
+        User user = new User(); user.setEmail("target-profile-respondent@example.test"); user.setRole(UserRole.USER); user.setOrganizationAdministrator(true); return users.saveAndFlush(TestOrganizations.member(user, organizations));
     }
     AssessmentRequest request(MaturityModelDTO model, boolean value) {
         var dimension = model.getDimensions().getFirst(); var module = dimension.getModules().getFirst();
@@ -77,7 +78,7 @@ class TargetProfilesPersistenceIntegrationTest {
     }
     @Test void configurationAndFrozenComparisonSurvivePersistenceExcelAndNewVersions() throws Exception {
         var model = create(true); var user = respondent(); var request = request(model, true);
-        var result = workflow.submitAssessment(request, user, List.of(), List.of(), List.of(), true);
+        var result = shared.submit(DefinitionPersistenceFlows.draft(shared,assessments,model,user,request).getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true));
         assertEquals("MET", result.getTargetProfileComparison().status());
         entities.flush(); entities.clear();
         var stored = assessmentRepository.findById(result.getId()).orElseThrow();
@@ -99,7 +100,7 @@ class TargetProfilesPersistenceIntegrationTest {
         assertEquals(model.getTargetProfiles(), models.getMaturityModelById(model.getId()).getTargetProfiles());
     }
     @Test void actualV60UpgradePreservesLegacyModelsAndAssessmentsAndIsRepeatable() {
-        var model = create(true); var user = respondent(); var draft = assessments.ensureDraftForModel(model.getId(), user);
+        var model = create(true); var user = respondent(); var draft = shared.create(user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Create(model.getId(),"Migration fixture","Definition persistence"));
         entities.flush(); entities.clear();
         entities.unwrap(Session.class).doWork(connection -> {
             try (var statement = connection.createStatement()) {
@@ -116,7 +117,7 @@ class TargetProfilesPersistenceIntegrationTest {
     }
     @Test void manualReviewOnlyComparesAfterCompletionAndCampaignsRemainUnprofiled() throws Exception {
         var model = create(false); var user = respondent(); var request = request(model, true);
-        var pending = workflow.submitAssessment(request, user, List.of(), List.of(), List.of(), true);
+        var pending = shared.submit(DefinitionPersistenceFlows.draft(shared,assessments,model,user,request).getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true));
         assertEquals("PENDING_REVIEW", pending.getStatus()); assertNull(pending.getTargetProfileComparison());
         var evaluator = new User(); evaluator.setEmail("target-profile-evaluator@example.test"); evaluator.setRole(UserRole.CURATOR); evaluator = users.saveAndFlush(TestOrganizations.member(evaluator, organizations));
         var review = new ManualEvaluationRequest(); var decision = new QuestionEvaluationRequest();
@@ -132,37 +133,55 @@ class TargetProfilesPersistenceIntegrationTest {
         campaign.setName("Unprofiled campaign"); campaign.setEndsAt(java.time.Instant.now().plusSeconds(3600));
         campaign.setMaturityModel(entities.find(MaturityModel.class, model.getId())); campaign.setCreatedBy(entities.find(User.class, user.getId())); entities.persist(campaign);
         var participant = new com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipant();
-        participant.setCampaign(campaign); participant.setUser(campaign.getCreatedBy()); participant.setEmail(user.getEmail()); entities.persist(participant); entities.flush();
-        assessments.ensureCampaignAssessment(participant);
+        participant.setCampaign(campaign); participant.setUser(campaign.getCreatedBy()); participant.setEmail(user.getEmail());
+        participant.setOrganization(campaign.getCreatedBy().getOrganization());participant.setInvitationStatus(com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus.ACCEPTED);entities.persist(participant);entities.flush();
         request.setProfilingAnswers(null);
-        var campaignResult = workflow.submitCampaignAssessment(request, participant, List.of(), List.of(), List.of());
+        var campaignDraft=DefinitionPersistenceFlows.draft(shared,assessments,model,user,request);
+        var campaignAssessment=assessmentRepository.findById(campaignDraft.getId()).orElseThrow();campaignAssessment.setCampaign(campaign);campaignAssessment.setCampaignParticipant(participant);campaignAssessment.setProfiling(null);entities.flush();
+        var campaignResult=shared.submit(campaignDraft.getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true));
         assertEquals("PENDING_REVIEW", campaignResult.getStatus()); assertNull(campaignResult.getProfiling()); assertNull(campaignResult.getTargetProfileComparison());
     }
     @Test void controllerDraftSaveReloadAndSubmitResolveProfileOnTheServer() throws Exception {
         var model = create(true); var user = respondent(); var request = request(model, false);
-        var controller = new com.master_thesis.maturity_assessment.assessments.controllers.AssessmentController(assessments, evidence, workflow,
-                org.mockito.Mockito.mock(LocalAgentEvaluationService.class), mapper);
-        var http = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller).build();
+        var controller = new com.master_thesis.maturity_assessment.assessments.controllers.AssessmentController(assessments,evidence,workflow,
+                org.mockito.Mockito.mock(LocalAgentEvaluationService.class),mapper);
+        var organizationController=new com.master_thesis.maturity_assessment.assessments.controllers.SharedAssessmentController(shared,mapper);
+        var http=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller,organizationController)
+                .setCustomArgumentResolvers(new org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver())
+                .setMessageConverters(new org.springframework.http.converter.StringHttpMessageConverter(),new org.springframework.http.converter.json.MappingJackson2HttpMessageConverter(mapper)).build();
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
-                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(user, "", user.getAuthorities()));
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(user,"",user.getAuthorities()));
         try {
-            var saved = http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/assessments/drafts")
-                    .contentType("application/json").content(mapper.writeValueAsBytes(request)))
+            var created=http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/assessments/organization")
+                    .contentType("application/json").content(mapper.writeValueAsBytes(new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Create(model.getId(),"Profile integration","Current organization flow"))))
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn();
-            var savedJson = mapper.readTree(saved.getResponse().getContentAsByteArray()); long id = savedJson.get("id").asLong();
-            assertEquals("small-org", savedJson.path("profiling").path("profileId").asText());
-            entities.flush(); entities.clear();
-            var read = http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/assessments/" + id))
+            var createdJson=mapper.readTree(created.getResponse().getContentAsByteArray());long id=createdJson.path("id").asLong();
+            var saved=http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/assessments/"+id+"/details")
+                    .contentType("application/json").content(mapper.writeValueAsBytes(new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Metadata(
+                            createdJson.path("metadataRevision").asLong(),"Profile integration","Current organization flow",java.time.LocalDate.now(),request.getProfilingAnswers()))))
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn();
-            assertEquals("small-org", mapper.readTree(read.getResponse().getContentAsByteArray()).path("profiling").path("profileId").asText());
-            var submitted = http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/assessments")
-                    .file(new org.springframework.mock.web.MockMultipartFile("assessment", "", "application/json", mapper.writeValueAsBytes(request)))
-                    .param("evidenceMetadata", "[]"))
+            var savedJson=mapper.readTree(saved.getResponse().getContentAsByteArray());
+            assertEquals("small-org",savedJson.path("profiling").path("profileId").asText());
+            long practice=model.getDimensions().getFirst().getModules().getFirst().getPractices().getFirst().getId();
+            var leased=http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/assessments/"+id+"/practices/"+practice+"/lease"))
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn();
-            var json = mapper.readTree(submitted.getResponse().getContentAsByteArray());
-            assertEquals("COMPLETED", json.path("status").asText());
-            assertEquals("NOT_MET", json.path("targetProfileComparison").path("status").asText());
-            assertEquals(id, json.path("id").asLong());
-        } finally { org.springframework.security.core.context.SecurityContextHolder.clearContext(); }
+            var lease=mapper.readTree(leased.getResponse().getContentAsByteArray());
+            var write=new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.PracticeWrite(lease.path("token").asText(),lease.path("revision").asLong(),request.getQuestionResponses(),Set.of());
+            http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/assessments/"+id+"/practices/"+practice)
+                    .file(new org.springframework.mock.web.MockMultipartFile("practice","","application/json",mapper.writeValueAsBytes(write)))
+                    .param("evidenceMetadata","[]").with(r->{r.setMethod("PUT");return r;}))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+            shared.release(id,practice,user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Token(lease.path("token").asText()));
+            entities.flush();entities.clear();
+            var read=http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/assessments/"+id))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn();
+            assertEquals("small-org",mapper.readTree(read.getResponse().getContentAsByteArray()).path("profiling").path("profileId").asText());
+            var submitted=http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/assessments/"+id+"/submit")
+                    .contentType("application/json").content(mapper.writeValueAsBytes(new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true))))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn();
+            var json=mapper.readTree(submitted.getResponse().getContentAsByteArray());
+            assertEquals("COMPLETED",json.path("status").asText());assertEquals("NOT_MET",json.path("targetProfileComparison").path("status").asText());
+            assertEquals(id,json.path("id").asLong());
+        } finally {org.springframework.security.core.context.SecurityContextHolder.clearContext();}
     }
 }

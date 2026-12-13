@@ -1533,7 +1533,7 @@
     "dimensionProfileHelp": "Each dimension is compared with the final overall score.",
     "radarChart": "Dimension radar chart",
     "scoreDistribution": "Item score distribution",
-    "scoreDistributionHelp": "Shows which maturity levels are most common across evaluated items.",
+    "scoreDistributionHelp": "Included item scores on a normalized 0–100% scale. Upper bounds are exclusive, except 100%.",
     "scoreDistributionChart": "Question score distribution bar chart",
     "evaluated": "Evaluated",
     "lowerItemsHelp": "These lower-scoring items are the clearest candidates to investigate when planning the next maturity step.",
@@ -1543,7 +1543,7 @@
     "adjustmentImpactHelp": "Compares original automatic scores with revised evaluator scores. Open answers and other items without an automatic score are excluded.",
     "raised": "Raised",
     "lowered": "Lowered",
-    "netPoints": "Net points",
+    "netPoints": "Net percentage points",
     "adjustmentChart": "Original and evaluator-adjusted score comparison",
     "assessment": "Assessment",
     "questionsTour": "Show assessment questions tour",
@@ -2070,7 +2070,10 @@
     "saveTeamChanges": "Save changes",
     "assignmentsEnabled": "Module assignments enabled",
     "assignmentsDisabled": "Module assignments disabled",
-    "readingPracticeAccess": "Reading this practice. Editing is unavailable with your current access."
+    "readingPracticeAccess": "Reading this practice. Editing is unavailable with your current access.",
+    "dominantScoreItems": "{count, plural, one {# item} other {# items}} at {range}",
+    "normalizedItemScores": "Item scores are normalized; maturity levels are awarded to aggregate results.",
+    "percentagePoints": "p.p."
   },
   "evidence": {
     "closeDialog": "Close evidence dialog",
@@ -2827,7 +2830,8 @@
     "metricTiming": "Contributor metric timing",
     "metricsCurrent": "Current",
     "metricsRecorded": "Recorded at finalization or archive",
-    "retainedSettings": "Recorded campaign settings"
+    "retainedSettings": "Recorded campaign settings",
+    "resultsFlagForReview": "Flag for review"
   },
   "editor": {
     "createTitle": "Create maturity model",
@@ -4476,6 +4480,8 @@
     "firstReplyBy": "First reply by {date}",
     "replyBy": "Reply by {date}",
     "review": "Review",
-    "view": "View"
+    "view": "View",
+    "maturityScaleScores": "Scores use the model’s maturity scale.",
+    "normalizedOverallScore": "Overall normalized score: {score}"
   }
 }

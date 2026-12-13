@@ -1,0 +1,617 @@
+{
+  "schemaVersion": 1,
+  "captureDate": "2026-12-12",
+  "readOnly": true,
+  "inputSha256": "1dcb5db77034a6cd1530a7a2f9703b1387ef70d2f25f82822652605731652be7",
+  "scope": "All locally completed assessments (is_completed=true or status=COMPLETED), no writes",
+  "counts": {
+    "levels": 46,
+    "models": 10,
+    "modules": 25,
+    "practices": 51,
+    "questions": 84,
+    "responses": 132,
+    "dimensions": 15,
+    "assessments": 16,
+    "mappingRules": 71,
+    "dimensionResults": 25
+  },
+  "modelVersionGroups": [
+    {
+      "modelId": 2,
+      "version": 2,
+      "assessmentIds": [
+        1
+      ],
+      "completedCount": 1,
+      "independentReplayEligibleCount": 1
+    },
+    {
+      "modelId": 3,
+      "version": 1,
+      "assessmentIds": [
+        2
+      ],
+      "completedCount": 1,
+      "independentReplayEligibleCount": 1
+    },
+    {
+      "modelId": 4,
+      "version": 2,
+      "assessmentIds": [
+        3,
+        4,
+        5
+      ],
+      "completedCount": 3,
+      "independentReplayEligibleCount": 3
+    },
+    {
+      "modelId": 5,
+      "version": 1,
+      "assessmentIds": [
+        26
+      ],
+      "completedCount": 1,
+      "independentReplayEligibleCount": 0
+    },
+    {
+      "modelId": 6,
+      "version": 1,
+      "assessmentIds": [
+        20
+      ],
+      "completedCount": 1,
+      "independentReplayEligibleCount": 1
+    },
+    {
+      "modelId": 14,
+      "version": 6,
+      "assessmentIds": [
+        21
+      ],
+      "completedCount": 1,
+      "independentReplayEligibleCount": 0
+    },
+    {
+      "modelId": 16,
+      "version": 7,
+      "assessmentIds": [
+        27
+      ],
+      "completedCount": 1,
+      "independentReplayEligibleCount": 1
+    },
+    {
+      "modelId": 17,
+      "version": 1,
+      "assessmentIds": [
+        28
+      ],
+      "completedCount": 1,
+      "independentReplayEligibleCount": 1
+    },
+    {
+      "modelId": 893,
+      "version": 4,
+      "assessmentIds": [
+        539,
+        540,
+        542
+      ],
+      "completedCount": 3,
+      "independentReplayEligibleCount": 3
+    },
+    {
+      "modelId": 894,
+      "version": 1,
+      "assessmentIds": [
+        560,
+        561,
+        562
+      ],
+      "completedCount": 3,
+      "independentReplayEligibleCount": 3
+    }
+  ],
+  "assessments": [
+    {
+      "assessmentId": 1,
+      "modelId": 2,
+      "version": 2,
+      "campaignId": null,
+      "responseCount": 4,
+      "prior": {
+        "display": 4.6,
+        "percentage": 90,
+        "levelName": "Optimized"
+      },
+      "reference": {
+        "type": "global",
+        "id": 1,
+        "score": {
+          "exact": "19/20",
+          "value": 0.95
+        },
+        "percentage": {
+          "exact": "95",
+          "value": 95.0
+        },
+        "projected": {
+          "exact": "24/5",
+          "value": 4.8
+        },
+        "level": 5
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 2,
+      "modelId": 3,
+      "version": 1,
+      "campaignId": null,
+      "responseCount": 1,
+      "prior": {
+        "display": 3,
+        "percentage": 100,
+        "levelName": "Optimized"
+      },
+      "reference": {
+        "type": "global",
+        "id": 2,
+        "score": {
+          "exact": "1",
+          "value": 1.0
+        },
+        "percentage": {
+          "exact": "100",
+          "value": 100.0
+        },
+        "projected": {
+          "exact": "3",
+          "value": 3.0
+        },
+        "level": 3
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 3,
+      "modelId": 4,
+      "version": 2,
+      "campaignId": null,
+      "responseCount": 1,
+      "prior": {
+        "display": 3,
+        "percentage": 100,
+        "levelName": "Optimized"
+      },
+      "reference": {
+        "type": "global",
+        "id": 3,
+        "score": {
+          "exact": "1",
+          "value": 1.0
+        },
+        "percentage": {
+          "exact": "100",
+          "value": 100.0
+        },
+        "projected": {
+          "exact": "3",
+          "value": 3.0
+        },
+        "level": 3
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 4,
+      "modelId": 4,
+      "version": 2,
+      "campaignId": null,
+      "responseCount": 1,
+      "prior": {
+        "display": 1,
+        "percentage": 0,
+        "levelName": "Not Implemented"
+      },
+      "reference": {
+        "type": "global",
+        "id": 4,
+        "score": {
+          "exact": "0",
+          "value": 0.0
+        },
+        "percentage": {
+          "exact": "0",
+          "value": 0.0
+        },
+        "projected": {
+          "exact": "1",
+          "value": 1.0
+        },
+        "level": 1
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 5,
+      "modelId": 4,
+      "version": 2,
+      "campaignId": null,
+      "responseCount": 1,
+      "prior": {
+        "display": 3,
+        "percentage": 100,
+        "levelName": "Optimized"
+      },
+      "reference": {
+        "type": "global",
+        "id": 5,
+        "score": {
+          "exact": "1",
+          "value": 1.0
+        },
+        "percentage": {
+          "exact": "100",
+          "value": 100.0
+        },
+        "projected": {
+          "exact": "3",
+          "value": 3.0
+        },
+        "level": 3
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 20,
+      "modelId": 6,
+      "version": 1,
+      "campaignId": null,
+      "responseCount": 1,
+      "prior": {
+        "display": 5,
+        "percentage": 100,
+        "levelName": "Optimised"
+      },
+      "reference": {
+        "type": "global",
+        "id": 20,
+        "score": {
+          "exact": "1",
+          "value": 1.0
+        },
+        "percentage": {
+          "exact": "100",
+          "value": 100.0
+        },
+        "projected": {
+          "exact": "5",
+          "value": 5.0
+        },
+        "level": 5
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 21,
+      "modelId": 14,
+      "version": 6,
+      "campaignId": null,
+      "responseCount": 1,
+      "prior": {
+        "display": 3,
+        "percentage": 50,
+        "levelName": "Managed"
+      },
+      "reference": null,
+      "inputSufficient": false,
+      "blocker": "Missing original required response: question 68",
+      "numericalInputsSufficient": true,
+      "partialKnownInputCandidate": {
+        "type": "global",
+        "id": 21,
+        "score": {
+          "exact": "1/2",
+          "value": 0.5
+        },
+        "percentage": {
+          "exact": "50",
+          "value": 50.0
+        },
+        "projected": {
+          "exact": "3",
+          "value": 3.0
+        },
+        "level": 3
+      }
+    },
+    {
+      "assessmentId": 26,
+      "modelId": 5,
+      "version": 1,
+      "campaignId": null,
+      "responseCount": 19,
+      "prior": {
+        "display": 4.1,
+        "percentage": 77.5,
+        "levelName": "Defined"
+      },
+      "reference": null,
+      "inputSufficient": false,
+      "blocker": "legacy objective manual score outside normalized units: question 18",
+      "numericalInputsSufficient": false
+    },
+    {
+      "assessmentId": 27,
+      "modelId": 16,
+      "version": 7,
+      "campaignId": null,
+      "responseCount": 4,
+      "prior": {
+        "display": 4.5,
+        "percentage": 87.5,
+        "levelName": "Optimised"
+      },
+      "reference": {
+        "type": "global",
+        "id": 27,
+        "score": {
+          "exact": "171/200",
+          "value": 0.855
+        },
+        "percentage": {
+          "exact": "171/2",
+          "value": 85.5
+        },
+        "projected": {
+          "exact": "221/50",
+          "value": 4.42
+        },
+        "level": 5
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 28,
+      "modelId": 17,
+      "version": 1,
+      "campaignId": null,
+      "responseCount": 15,
+      "prior": {
+        "display": 4.3,
+        "percentage": 82.5,
+        "levelName": "Optimised"
+      },
+      "reference": {
+        "type": "global",
+        "id": 28,
+        "score": {
+          "exact": "53/60",
+          "value": 0.8833333333333333
+        },
+        "percentage": {
+          "exact": "265/3",
+          "value": 88.33333333333333
+        },
+        "projected": {
+          "exact": "68/15",
+          "value": 4.533333333333333
+        },
+        "level": 5
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 539,
+      "modelId": 893,
+      "version": 4,
+      "campaignId": null,
+      "responseCount": 12,
+      "prior": {
+        "display": 4,
+        "percentage": 75,
+        "levelName": "Defined"
+      },
+      "reference": {
+        "type": "global",
+        "id": 539,
+        "score": {
+          "exact": "2269/3600",
+          "value": 0.6302777777777778
+        },
+        "percentage": {
+          "exact": "2269/36",
+          "value": 63.02777777777778
+        },
+        "projected": {
+          "exact": "3169/900",
+          "value": 3.5211111111111113
+        },
+        "level": 4
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 540,
+      "modelId": 893,
+      "version": 4,
+      "campaignId": null,
+      "responseCount": 13,
+      "prior": {
+        "display": 3,
+        "percentage": 50,
+        "levelName": "Managed"
+      },
+      "reference": {
+        "type": "global",
+        "id": 540,
+        "score": {
+          "exact": "1367/2400",
+          "value": 0.5695833333333333
+        },
+        "percentage": {
+          "exact": "1367/24",
+          "value": 56.958333333333336
+        },
+        "projected": {
+          "exact": "1967/600",
+          "value": 3.2783333333333333
+        },
+        "level": 3
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 542,
+      "modelId": 893,
+      "version": 4,
+      "campaignId": 840,
+      "responseCount": 14,
+      "prior": {
+        "display": 3,
+        "percentage": 50,
+        "levelName": "Managed"
+      },
+      "reference": {
+        "type": "global",
+        "id": 542,
+        "score": {
+          "exact": "641/1200",
+          "value": 0.5341666666666667
+        },
+        "percentage": {
+          "exact": "641/12",
+          "value": 53.416666666666664
+        },
+        "projected": {
+          "exact": "941/300",
+          "value": 3.1366666666666667
+        },
+        "level": 3
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 560,
+      "modelId": 894,
+      "version": 1,
+      "campaignId": 864,
+      "responseCount": 15,
+      "prior": {
+        "display": 4.7,
+        "percentage": 92.5,
+        "levelName": "Optimised"
+      },
+      "reference": {
+        "type": "global",
+        "id": 560,
+        "score": {
+          "exact": "13/16",
+          "value": 0.8125
+        },
+        "percentage": {
+          "exact": "325/4",
+          "value": 81.25
+        },
+        "projected": {
+          "exact": "17/4",
+          "value": 4.25
+        },
+        "level": 5
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 561,
+      "modelId": 894,
+      "version": 1,
+      "campaignId": 864,
+      "responseCount": 15,
+      "prior": {
+        "display": 1.7,
+        "percentage": 17.5,
+        "levelName": "Initial"
+      },
+      "reference": {
+        "type": "global",
+        "id": 561,
+        "score": {
+          "exact": "35/144",
+          "value": 0.24305555555555555
+        },
+        "percentage": {
+          "exact": "875/36",
+          "value": 24.305555555555557
+        },
+        "projected": {
+          "exact": "71/36",
+          "value": 1.9722222222222223
+        },
+        "level": 2
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    },
+    {
+      "assessmentId": 562,
+      "modelId": 894,
+      "version": 1,
+      "campaignId": 864,
+      "responseCount": 15,
+      "prior": {
+        "display": 3.3,
+        "percentage": 57.5,
+        "levelName": "Defined"
+      },
+      "reference": {
+        "type": "global",
+        "id": 562,
+        "score": {
+          "exact": "37/72",
+          "value": 0.5138888888888888
+        },
+        "percentage": {
+          "exact": "925/18",
+          "value": 51.388888888888886
+        },
+        "projected": {
+          "exact": "55/18",
+          "value": 3.0555555555555554
+        },
+        "level": 3
+      },
+      "inputSufficient": true,
+      "blocker": null,
+      "numericalInputsSufficient": true
+    }
+  ],
+  "qualification": "reference is independent exact expectation, not a repaired database claim. 14 reviewable; assessment21 lacks original visible required question68 and its partial candidate is not eligible;26 has unproven legacy objective manual-score units."
+}

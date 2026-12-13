@@ -314,6 +314,9 @@ export interface AssessmentResponse {
   historicalEvidenceValidity?: EvidenceFreshnessSummary;
   currentEvidenceFreshness?: EvidenceFreshnessSummary;
   overallAverage: number | null;
+  overallNormalizedScore?: number | null;
+  overallMaturityLevelNumber?: number | null;
+  scoringCalculationIdentity?: { version: string; modelFingerprint: string; inputFingerprint: string } | null;
   overallPercentageScore?: number;
   overallMaturityLevel: string | null;
   isCompleted: boolean;
@@ -347,6 +350,7 @@ export interface DimensionResultResponse {
   dimensionName: string;
   dimensionDescription?: string | null;
   averageScore: number | null;
+  normalizedScore?: number | null;
   percentageScore?: number | null;
   maturityLevel: string | null;
   maturityLevelNumber?: number | null;
@@ -616,7 +620,7 @@ export interface CampaignParticipantResult {
   displayName?: string;
   organizationId?: number | null;
   organizationName?: string | null;
-  scoreState: "computed" | "withheld" | "unavailable";
+  scoreState: "computed" | "flagForReview" | "withheld" | "unavailable";
   participantId?: number | null;
   email: string | null;
   assessmentId: number;
@@ -628,6 +632,8 @@ export interface CampaignParticipantResult {
 }
 
 export interface CampaignResults {
+  overallNormalizedScore?: number | null;
+  scoreScaleMaximum?: number | null;
   frozenMetrics?: boolean;
   historicalContributorCount?: number;
   requestedAssignmentCount: number;
@@ -914,6 +920,8 @@ export interface AssessmentElementResult {
   name: string;
   state: "computed" | "withheld" | "flagForReview" | "unanswered" | "unscored";
   normalizedScore: number | null;
+  /** Optional exact canonical numerator/denominator for precision-sensitive consumers. */
+  exactScore?: string | null;
   includedCount: number;
   coverage: number;
 }

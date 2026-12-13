@@ -30,11 +30,19 @@ export async function exportAssessmentResults(
 }
 
 async function exportPdf(data: AssessmentResultsExportData) {
-  const blob = await pdf(<AssessmentResultsDocument data={data} />).toBlob();
+  const blob = await createAssessmentResultsPdf(data);
   downloadBlob(blob, getAssessmentExportFileName(data, "pdf"));
 }
 
 function exportWorkbook(data: AssessmentResultsExportData) {
+  XLSX.writeFile(createAssessmentResultsWorkbook(data), getAssessmentExportFileName(data, "xlsx"), { compression: true });
+}
+
+export async function createAssessmentResultsPdf(data: AssessmentResultsExportData) {
+  return pdf(<AssessmentResultsDocument data={data} />).toBlob();
+}
+
+export function createAssessmentResultsWorkbook(data: AssessmentResultsExportData) {
   const workbook = XLSX.utils.book_new();
   workbook.Props = {
     Title: `${data.modelName} assessment results`,
@@ -51,7 +59,9 @@ function exportWorkbook(data: AssessmentResultsExportData) {
     ["Created by", data.creator || ""],
     ["Completed", formatDate(data.completedAt)],
     ["Overall maturity level", data.overallMaturityLevel],
-    ["Overall score", data.overallScore ?? "Withheld"],
+    ["Overall display score (1–N)", data.overallScore ?? unavailableScore(data.scoreState)],
+    ["Overall normalized score (0–1)", data.overallNormalizedScore ?? "Unavailable"],
+    ["Score state", data.scoreState],
     ["Scale maximum", data.scaleMax],
     ["Evaluator recommendations", data.evaluatorInsight],
   ];
@@ -80,7 +90,9 @@ function exportWorkbook(data: AssessmentResultsExportData) {
   const dimensionSheet = XLSX.utils.json_to_sheet(
     data.dimensions.map((dimension) => ({
       Dimension: dimension.name,
-      Score: dimension.score,
+      "Display score (1–N)": dimension.score ?? "Unavailable",
+      "Normalized score (0–1)": dimension.normalizedScore ?? "",
+      "Score state": dimension.scoreState,
       "Scale maximum": data.scaleMax,
       "Maturity level": dimension.maturityLevel,
       "Visible questions": dimension.questionCount,
@@ -102,7 +114,7 @@ function exportWorkbook(data: AssessmentResultsExportData) {
     const completionSheet = XLSX.utils.json_to_sheet(data.elementResults.map(element => ({
       Type: element.elementType, Dimension: element.dimensionId ?? "", Module: element.moduleCode ?? "",
       Practice: element.practiceCode ?? "", Question: element.questionCode ?? "", Name: element.name,
-      State: element.state, "Normalized score": element.normalizedScore ?? "",
+      State: element.state, "Normalized score": element.normalizedScore ?? "", "Exact normalized score": element.exactScore ?? "",
       "Included count (%)": element.includedCount, "Coverage (%)": element.coverage,
     })));
     completionSheet["!cols"] = Array.from({ length: 10 }, () => ({ wch: 24 }));
@@ -121,8 +133,12 @@ function exportWorkbook(data: AssessmentResultsExportData) {
       Answer: answer.answer,
       "Respondent justification": answer.respondentJustification,
       "Evidence context": answer.evidence,
-      "Initial score": answer.initialScore ?? "",
-      "Final score": answer.finalScore ?? "",
+      "Initial review score": answer.initialScore ?? "",
+      "Final review score": answer.finalScore ?? "",
+      "Review score units": answer.scoreUnits,
+      "Initial normalized score (0–1)": answer.initialNormalizedScore ?? "",
+      "Final normalized score (0–1)": answer.finalNormalizedScore ?? "",
+      "Score state": answer.scoreState,
       "Review status": answer.reviewStatus,
       "Evaluator note": answer.evaluatorNote,
     }))
@@ -147,8 +163,9 @@ function exportWorkbook(data: AssessmentResultsExportData) {
 
   const distributionSheet = XLSX.utils.json_to_sheet(
     data.scoreDistribution.map((item) => ({
-      Level: item.level,
-      Name: item.name,
+      "Normalized score range": item.name,
+      "Lower bound (inclusive)": item.lowerBound,
+      "Upper bound (exclusive except 1)": item.upperBound,
       "Scored items": item.count,
       Percentage: item.percentage / 100,
     }))
@@ -160,15 +177,13 @@ function exportWorkbook(data: AssessmentResultsExportData) {
     { wch: 16 },
   ];
   for (let row = 2; row <= data.scoreDistribution.length + 1; row += 1) {
-    const cell = distributionSheet[`D${row}`];
+    const cell = distributionSheet[`E${row}`];
     if (cell) cell.z = "0.0%";
   }
   addAutoFilter(distributionSheet);
   XLSX.utils.book_append_sheet(workbook, distributionSheet, "Score distribution");
 
-  XLSX.writeFile(workbook, getAssessmentExportFileName(data, "xlsx"), {
-    compression: true,
-  });
+  return workbook;
 }
 
 function AssessmentResultsDocument({
@@ -190,9 +205,11 @@ function AssessmentResultsDocument({
           <Text style={styles.resultLevel}>{data.overallMaturityLevel}</Text>
           <View style={styles.resultScoreRow}>
             <Text style={styles.resultScore}>
-              {data.overallScore == null ? "Withheld" : `${formatScore(data.overallScore)} / ${data.scaleMax} overall score`}
+              {data.overallScore == null ? unavailableScore(data.scoreState) : `${formatScore(data.overallScore)} / ${data.scaleMax} overall score`}
             </Text>
           </View>
+          {data.overallNormalizedScore != null && <Text style={styles.resultScore}>Normalized score: {formatPercent(data.overallNormalizedScore)}</Text>}
+          <Text style={styles.resultScore}>State: {data.scoreState}</Text>
         </View>
 
         <SectionTitle>Assessment details</SectionTitle>
@@ -202,9 +219,9 @@ function AssessmentResultsDocument({
           {data.modelVersion != null && (
             <Detail label="Model version" value={`v${data.modelVersion}`} />
           )}
-          {data.domainName && <Detail label="Domain" value={data.domainName} />}
-          {data.respondent && (
-            <><Detail label="Organization" value={data.respondent} />{data.creator && <Detail label="Created by" value={data.creator} />}</>
+          {Boolean(data.domainName) && <Detail label="Domain" value={data.domainName} />}
+          {Boolean(data.respondent) && (
+            <><Detail label="Organization" value={data.respondent} />{Boolean(data.creator) && <Detail label="Created by" value={data.creator || ""} />}</>
           )}
         </View>
 
@@ -234,10 +251,11 @@ function AssessmentResultsDocument({
                 {dimension.name}
               </Text>
               <Text style={[styles.tableCell, styles.scoreColumn]}>
-                {formatScore(dimension.score)} / {data.scaleMax}
+                {dimension.score == null ? unavailableScore(dimension.scoreState) : `${formatScore(dimension.score)} / ${data.scaleMax}`}
+                {dimension.normalizedScore != null ? ` (${formatPercent(dimension.normalizedScore)})` : ""}
               </Text>
               <Text style={[styles.tableCell, styles.levelColumn]}>
-                {dimension.maturityLevel}
+                {dimension.maturityLevel || dimension.scoreState}
               </Text>
               <Text style={[styles.tableCell, styles.itemsColumn]}>
                 {dimension.questionCount}
@@ -276,7 +294,6 @@ function AssessmentResultsDocument({
           <AnswerBlock
             answer={answer}
             index={index}
-            scaleMax={data.scaleMax}
             key={answer.responseKey}
           />
         ))}
@@ -333,11 +350,9 @@ function Detail({ label, value }: { label: string; value: string }) {
 function AnswerBlock({
   answer,
   index,
-  scaleMax,
 }: {
   answer: AssessmentExportAnswer;
   index: number;
-  scaleMax: number;
 }) {
   return (
     <View style={styles.answerBlock} wrap={false}>
@@ -353,20 +368,21 @@ function AnswerBlock({
         <Text style={styles.reviewText}>{answer.reviewStatus}</Text>
         {answer.finalScore != null && (
           <Text style={styles.scoreText}>
-            Final score: {formatScore(answer.finalScore)} / {scaleMax}
+            Final review score: {formatScore(answer.finalScore)} · {answer.scoreUnits}
           </Text>
         )}
       </View>
+      <Text style={styles.secondaryText}>Score state: {answer.scoreState}{answer.finalNormalizedScore == null ? "" : ` · Normalized score: ${formatPercent(answer.finalNormalizedScore)}`}</Text>
       <Text style={styles.fieldLabel}>ANSWER</Text>
       <Text style={styles.answerText}>{answer.answer}</Text>
-      {answer.respondentJustification && (
+      {Boolean(answer.respondentJustification) && (
         <LabeledText
           label="RESPONDENT JUSTIFICATION"
           value={answer.respondentJustification}
         />
       )}
-      {answer.evidence && <LabeledText label="EVIDENCE CONTEXT" value={answer.evidence} />}
-      {answer.evaluatorNote && (
+      {Boolean(answer.evidence) && <LabeledText label="EVIDENCE CONTEXT" value={answer.evidence} />}
+      {Boolean(answer.evaluatorNote) && (
         <View style={styles.evaluatorNote}>
           <Text style={styles.fieldLabel}>EVALUATOR NOTE</Text>
           <Text style={styles.noteText}>{answer.evaluatorNote}</Text>
@@ -411,8 +427,16 @@ function formatDate(value: string) {
       }).format(date);
 }
 
+function unavailableScore(state: string) {
+  return state === "withheld" ? "Withheld" : "Unavailable";
+}
+
+function formatPercent(value: number) {
+  return `${Number((value * 100).toFixed(4))}%`;
+}
+
 function formatScore(value: number | null) {
-  if (value == null) return "Withheld";
+  if (value == null) return "Unavailable";
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 

@@ -46,6 +46,7 @@ import com.master_thesis.maturity_assessment.maturity_models.models.Question;
 import com.master_thesis.maturity_assessment.maturity_models.models.AggregationRule;
 import com.master_thesis.maturity_assessment.assessments.models.AssessmentElementResult;
 import com.master_thesis.maturity_assessment.maturity_models.services.MaturityScoringService;
+import com.master_thesis.maturity_assessment.maturity_models.services.CanonicalScore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -333,6 +334,10 @@ public class AssessmentService {
      * Open answer: null (the evaluator supplies its maturity-scale score later)
      */
     private Double convertResponseToScore(Object responseValue, QuestionInfo questionInfo) {
+        return convertResponseToScore(responseValue, questionInfo, null);
+    }
+
+    private Double convertResponseToScore(Object responseValue, QuestionInfo questionInfo, Integer choiceIndex) {
         String questionType = questionInfo.getType();
         int scalePointCount = questionInfo.getScalePointCount();
         if (responseValue == null) {
@@ -384,12 +389,7 @@ public class AssessmentService {
             if (!Double.isFinite(score) || score < 0.0 || score > 1.0) {
                 return null;
             }
-            Set<Double> allowed = questionInfo.getMultipleChoiceAllowedScores();
-            if (allowed != null && !allowed.isEmpty()
-                    && allowed.stream().noneMatch(configured -> Math.abs(configured - score) <= 1e-9)) {
-                return null;
-            }
-            return score;
+            return canonicalChoiceScore(score, questionInfo, choiceIndex);
         }
 
         if ("numeric".equals(questionType) || "percentage".equals(questionType)) {
@@ -409,7 +409,7 @@ public class AssessmentService {
                     || rangeMin >= rangeMax || numericValue < rangeMin || numericValue > rangeMax) {
                 return null;
             }
-            double normalized = (numericValue - rangeMin) / (rangeMax - rangeMin);
+            double normalized = (numericValue - rangeMin) / ((double) rangeMax - rangeMin);
             return questionInfo.isRangeHighValueMaximum() ? normalized : 1.0 - normalized;
         }
 
@@ -422,6 +422,25 @@ public class AssessmentService {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private Integer responseChoiceIndex(Map<String, Object> responses, QuestionInfo info) {
+        if (responses instanceof ResponseValues values && values.answers.get(info.getQuestionId()) != null)
+            return values.answers.get(info.getQuestionId()).choiceIndex();
+        return null;
+    }
+
+    private Double canonicalChoiceScore(double score, QuestionInfo info, Integer index) {
+        if (index != null && info.choiceOptions != null) {
+            if (index < 0 || index >= info.choiceOptions.size()) return null;
+            Double configured = info.choiceOptions.get(index).getScore();
+            return configured != null && Math.abs(configured - score) <= 1e-9 ? configured : null;
+        }
+        Set<Double> allowed = info.getMultipleChoiceAllowedScores();
+        if (allowed == null || allowed.isEmpty()) return score;
+        if (allowed.contains(score)) return score;
+        List<Double> matches = allowed.stream().filter(configured -> Math.abs(configured - score) <= 1e-9).toList();
+        return matches.size() == 1 ? matches.getFirst() : null;
     }
 
     private Integer parseIntegerResponse(Object responseValue) {
@@ -510,36 +529,17 @@ public class AssessmentService {
 
         List<DimensionResult> dimensionResults = calculation.dimensions();
 
-        // Load model for scoring
-        MaturityModel model = request.getMaturityModelId() != null
-                ? maturityModelRepository.findById(request.getMaturityModelId()).orElse(null)
-                : null;
-
-        int maxLevelNumber = model != null
-                ? maturityScoringService.resolveMaxLevelNumber(model.getLevels())
-                : maturityScoringService.getMaxLevelNumber();
-        List<MaturityLevel> modelLevels = model != null ? model.getLevels() : null;
-
-        double overallAverage = calculateOverallScore(dimensionResults, model);
-
-        // Normalize to percentage and determine maturity level via mapping
-        double overallPercentage = maturityScoringService.normalizeToPercentage(overallAverage, maxLevelNumber);
-        int overallLevelNumber = maturityScoringService.mapScoreToLevel(overallPercentage, maxLevelNumber);
-        String overallMaturityLevelName = maturityScoringService.getLevelName(overallLevelNumber, modelLevels);
-
+        MaturityModel model = submissionModel;
         Assessment assessment = Objects.requireNonNull(targetDraft, "An exact assessment is required");
         var auditBefore = auditService.state(assessment);
         applyProfiling(assessment, request, model, true);
-        assessment.setOverallAverage(overallAverage);
-        assessment.setOverallPercentageScore(overallPercentage);
-        assessment.setOverallMaturityLevel(overallMaturityLevelName);
-        applyScoringSnapshot(assessment, calculation);
+        applyScoringSnapshot(assessment, calculation, model);
         transitionTo(
                 assessment,
                 isAutoEvaluated ? AssessmentStatus.COMPLETED : AssessmentStatus.PENDING_REVIEW
         );
         updateReferenceDate(assessment, request);
-        if (isAutoEvaluated) snapshotTargetComparison(assessment, model, overallLevelNumber);
+        if (isAutoEvaluated) snapshotTargetComparison(assessment, model, assessment.getOverallMaturityLevelNumber() == null ? 1 : assessment.getOverallMaturityLevelNumber());
 
         Assessment savedAssessment = assessmentRepository.save(assessment);
         User submittingActor = user;
@@ -661,11 +661,11 @@ public class AssessmentService {
                 if (!NotApplicableAnswers.isAnswer(submitted.getResponse()) || submitted.getChoiceIndex() != null) {
                     throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "ASSESSMENT_RESPONSE_INVALID", "Invalid N/A answer: " + responseKey);
                 }
-                convertResponseToScore(submitted.getResponse(), question);
+                convertResponseToScore(submitted.getResponse(), question, submitted.getChoiceIndex());
             }
             if (submitted.getChoiceIndex() != null) {
                 int index = submitted.getChoiceIndex();
-                Double score = convertResponseToScore(submitted.getResponse(), question);
+                Double score = convertResponseToScore(submitted.getResponse(), question, submitted.getChoiceIndex());
                 if (!"multiple_choice".equals(question.getType()) || question.choiceOptions == null
                         || index < 0 || index >= question.choiceOptions.size()
                         || score == null || question.choiceOptions.get(index).getScore() == null
@@ -674,7 +674,7 @@ public class AssessmentService {
                 }
             }
             if ("multiple_selection".equals(question.getType())) {
-                convertResponseToScore(submitted.getResponse(), question);
+                convertResponseToScore(submitted.getResponse(), question, submitted.getChoiceIndex());
             }
             if (submitted.getResponse() instanceof String text && text.length() > TextLimits.OPEN_ANSWER) {
                 throw new CodedResponseStatusException(
@@ -709,12 +709,15 @@ public class AssessmentService {
         if (rows == null) {
             return responses;
         }
+        Map<Long, String> canonicalKeys = loadQuestionMetadata(modelId).entrySet().stream()
+                .collect(Collectors.toMap(entry -> entry.getValue().getQuestionId(), Map.Entry::getKey, (left,right) -> right));
         for (QuestionEvaluation row : rows) {
-            if (row.getResponseKey() != null && row.getResponse() != null) {
+            String key = canonicalKeys.get(row.getQuestionId());
+            if (key != null && row.getResponse() != null) {
                 responses.answers.put(row.getQuestionId(), new QuestionDependencies.Answer(
                         objectMapper.convertValue(row.getResponse(), Object.class), row.getChoiceIndex()));
                 responses.put(
-                        row.getResponseKey(),
+                        key,
                         objectMapper.convertValue(row.getResponse(), Object.class)
                 );
             }
@@ -794,7 +797,7 @@ public class AssessmentService {
             ));
             if (calculateInitialScores) {
                 row.setInitialScore(
-                        convertResponseToScore(submittedResponse.getResponse(), question)
+                        convertResponseToScore(submittedResponse.getResponse(), question, submittedResponse.getChoiceIndex())
                 );
             } else if (row.getId() == null) {
                 row.setInitialScore(null);
@@ -1312,10 +1315,24 @@ public class AssessmentService {
                     persistedResponses
             );
             if (!requiredReviewKeys.isEmpty()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "All answered questions must be classified before finishing the assessment."
-                );
+                Map<Long, QuestionEvaluation> byQuestion = persistedRows.stream().collect(Collectors.toMap(
+                        QuestionEvaluation::getQuestionId, row -> row, (left,right) -> right));
+                Map<String, QuestionEvaluationRequest> reviews = new LinkedHashMap<>();
+                for (String key : requiredReviewKeys) {
+                    QuestionInfo info = questionMetadata.get(key);
+                    QuestionEvaluation row = byQuestion.get(info.getQuestionId());
+                    if (row == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "All answered questions must be classified before finishing the assessment.");
+                    var review = new QuestionEvaluationRequest();
+                    review.setQuestionId(row.getQuestionId());
+                    review.setValidationStatus(row.getValidationStatus() == null ? null : row.getValidationStatus().name());
+                    review.setManualScore(row.getManualScore()); review.setReviewerNote(row.getReviewerNote());
+                    reviews.put(key, review);
+                }
+                ManualEvaluationRequest completion = new ManualEvaluationRequest();
+                completion.setQuestionEvaluations(reviews);
+                completion.setEvaluatorInsight(request == null ? null : request.getEvaluatorInsight());
+                return evaluateAssessment(id, completion, user);
             }
         }
 
@@ -1324,11 +1341,17 @@ public class AssessmentService {
         assessment.setEvaluatorInsight(normalizeEvaluatorInsight(
                 request != null ? request.getEvaluatorInsight() : null
         ));
+        MaturityModel completionModel = maturityModelRepository.findById(assessment.getMaturityModelId()).orElseThrow();
+        AdoptedScores adopted = adoptedScores(assessment.getMaturityModelId(), persistedResponses, persistedRows);
+        EvaluationCalculation calculation = calculateScoringFromScores(adopted.values(),
+                assessment.getMaturityModelId(), persistedResponses, adopted.overrides());
+        applyScoringSnapshot(assessment, calculation, completionModel);
         transitionTo(assessment, AssessmentStatus.COMPLETED);
-        MaturityModel completionModel = maturityModelRepository.findById(assessment.getMaturityModelId()).orElse(null);
-        snapshotTargetComparison(assessment, completionModel, maturityScoringService.mapScoreToLevel(
-                assessment.getOverallPercentageScore() == null ? 0 : assessment.getOverallPercentageScore(),
-                completionModel == null ? 5 : maturityScoringService.resolveMaxLevelNumber(completionModel.getLevels())));
+        snapshotTargetComparison(assessment, completionModel,
+                assessment.getOverallMaturityLevelNumber() == null ? 1 : assessment.getOverallMaturityLevelNumber());
+        dimensionResultRepository.deleteByAssessmentId(assessment.getId());
+        calculation.dimensions().forEach(result -> result.setAssessment(assessment));
+        dimensionResultRepository.saveAll(calculation.dimensions());
         Assessment savedAssessment = assessmentRepository.save(assessment);
 
         auditService.evaluationChanged(savedAssessment, user, auditBefore,
@@ -1396,38 +1419,17 @@ public class AssessmentService {
                         manualMaxLevel
                 );
 
-        Map<String, Double> effectiveScores = persistedQuestionRows.stream()
-                .filter(row -> row.getInitialScore() != null)
-                .collect(Collectors.toMap(
-                        QuestionEvaluation::getResponseKey,
-                        QuestionEvaluation::getInitialScore,
-                        (left, right) -> right,
-                        LinkedHashMap::new
-                ));
+        AdoptedScores adopted = adoptedScores(maturityModelId, responses, persistedQuestionRows);
+        Map<String, Double> effectiveScores = new LinkedHashMap<>(adopted.values());
         effectiveScores.putAll(evaluationSubmission.scoreOverrides);
-
-        EvaluationCalculation calculation = calculateScoringFromScores(effectiveScores, maturityModelId, responses);
+        Set<String> overrides = new HashSet<>(adopted.overrides()); overrides.addAll(evaluationSubmission.scoreOverrides.keySet());
+        EvaluationCalculation calculation = calculateScoringFromScores(effectiveScores, maturityModelId, responses, overrides);
         List<DimensionResult> recalculatedDimensionResults = calculation.dimensions();
-
-        MaturityModel evalModel = maturityModelRepository.findById(maturityModelId).orElse(null);
-        int maxLevelNumber = evalModel != null
-                ? maturityScoringService.resolveMaxLevelNumber(evalModel.getLevels())
-                : maturityScoringService.getMaxLevelNumber();
-        List<MaturityLevel> evalModelLevels = evalModel != null ? evalModel.getLevels() : null;
-
-        double overallAverage = calculateOverallScore(recalculatedDimensionResults, evalModel);
-
-        double overallPercentage = maturityScoringService.normalizeToPercentage(overallAverage, maxLevelNumber);
-        int overallLevelNumber = maturityScoringService.mapScoreToLevel(overallPercentage, maxLevelNumber);
-        String overallMaturityLevelName = maturityScoringService.getLevelName(overallLevelNumber, evalModelLevels);
-
-        assessment.setOverallAverage(overallAverage);
-        assessment.setOverallPercentageScore(overallPercentage);
-        assessment.setOverallMaturityLevel(overallMaturityLevelName);
-        applyScoringSnapshot(assessment, calculation);
+        MaturityModel evalModel = maturityModelRepository.findById(maturityModelId).orElseThrow();
+        applyScoringSnapshot(assessment, calculation, evalModel);
         transitionTo(assessment, AssessmentStatus.COMPLETED);
         assessment.setEvaluatorInsight(evaluatorInsight);
-        snapshotTargetComparison(assessment, evalModel, overallLevelNumber);
+        snapshotTargetComparison(assessment, evalModel, assessment.getOverallMaturityLevelNumber() == null ? 1 : assessment.getOverallMaturityLevelNumber());
 
         Assessment savedAssessment = assessmentRepository.save(assessment);
 
@@ -1810,7 +1812,9 @@ public class AssessmentService {
             evaluation.setReviewerNote(reviewerNote);
             evaluations.add(evaluation);
 
-            if (manualScore != null) {
+            if (manualScore != null && (status == QuestionEvaluationStatus.ADJUSTED
+                    || "open_answer".equalsIgnoreCase(questionInfo.getType())
+                    && !NotApplicableAnswers.isAnswer(responses.get(responseKey)))) {
                 scoreOverrides.put(responseKey, manualScore);
             }
         }
@@ -1984,12 +1988,12 @@ public class AssessmentService {
             if (questionInfo == null) {
                 continue;
             }
-            Double score = convertResponseToScore(entry.getValue(), questionInfo);
+            Double score = convertResponseToScore(entry.getValue(), questionInfo, responseChoiceIndex(responses, questionInfo));
             if (score != null) {
                 scoredResponses.put(responseKey, score);
             }
         }
-        return aggregateEvaluation(scoredResponses, questionMetadata, maturityModelId, responses);
+        return aggregateEvaluation(scoredResponses, questionMetadata, maturityModelId, responses, Set.of());
     }
 
     @Transactional(readOnly = true)
@@ -1998,6 +2002,11 @@ public class AssessmentService {
             Long maturityModelId,
             Map<String, Object> responses
     ) {
+        return calculateScoringFromScores(scores, maturityModelId, responses, scores == null ? Set.of() : scores.keySet());
+    }
+
+    private EvaluationCalculation calculateScoringFromScores(Map<String, Double> scores, Long maturityModelId,
+                                                            Map<String, Object> responses, Set<String> overrides) {
         Map<String, QuestionInfo> questionMetadata = loadQuestionMetadata(maturityModelId);
         Map<String, Double> validScores = new LinkedHashMap<>();
         Optional.ofNullable(scores).orElse(Map.of()).forEach((responseKey, score) -> {
@@ -2006,18 +2015,19 @@ public class AssessmentService {
                 validScores.put(responseKey, score);
             }
         });
-        return aggregateEvaluation(validScores, questionMetadata, maturityModelId, responses);
+        return aggregateEvaluation(validScores, questionMetadata, maturityModelId, responses, overrides);
     }
 
-    private record EvaluationCalculation(List<DimensionResult> dimensions, List<AssessmentElementResult> elements) {}
+    private record EvaluationCalculation(List<DimensionResult> dimensions, List<AssessmentElementResult> elements,
+                                         com.master_thesis.maturity_assessment.assessments.models.ScoringCalculationIdentity identity, CanonicalScore globalScore) {}
 
     private EvaluationCalculation aggregateEvaluation(
             Map<String, Double> scoredResponses,
             Map<String, QuestionInfo> metadata,
             Long maturityModelId,
-            Map<String, Object> responses) {
+            Map<String, Object> responses, Set<String> overrides) {
         MaturityModel model = maturityModelId == null ? null : maturityModelRepository.findById(maturityModelId).orElse(null);
-        if (model == null || model.getDimensions() == null) return new EvaluationCalculation(List.of(), List.of());
+        if (model == null || model.getDimensions() == null) return new EvaluationCalculation(List.of(), List.of(), null, null);
         Map<String, Object> answers = responses == null ? Map.of() : responses;
         int maxLevel = maturityScoringService.resolveMaxLevelNumber(model.getLevels());
         List<AssessmentElementResult> elements = new ArrayList<>();
@@ -2040,14 +2050,13 @@ public class AssessmentService {
                         boolean answered = visible && isAnswered(answers.get(key));
                         Double score = defaulted ? question.getHiddenScore() : answered ? scoredResponses.get(key) : null;
                         QuestionInfo info = metadata.get(key);
-                        if (score != null && Double.isFinite(score) && info != null) {
-                            boolean normalized = defaulted || NotApplicableAnswers.isAnswer(answers.get(key)) || !"open_answer".equalsIgnoreCase(info.getType());
-                            score = maturityScoringService.roundAndClampNormalized(normalized ? score : maturityScaleScoreToNormalized(score, maxLevel));
-                        } else score = null;
-                        ScoreNode node = new ScoreNode(score, childWeight(question.getWeight()), 1,
-                                score == null ? 0 : score * childWeight(question.getWeight()) * childWeight(practice.getWeight()),
-                                answered || defaulted ? 100 : 0, answered || defaulted ? 100 : 0,
-                                !answered && !defaulted ? "unanswered" : score == null ? "unscored" : "computed");
+                        CanonicalScore exactScore = score != null && Double.isFinite(score) && info != null
+                                ? exactQuestionScore(score, answers.get(key), info, maxLevel, defaulted, overrides.contains(key)) : null;
+                        ScoreNode node = new ScoreNode(exactScore, childWeight(question.getWeight()), 1,
+                                exactScore == null ? Double.valueOf(0) : finiteDiagnostic(exactScore.value() * childWeight(question.getWeight()) * childWeight(practice.getWeight())),
+                                answered || defaulted ? CanonicalScore.HUNDRED : CanonicalScore.ZERO,
+                                answered || defaulted ? CanonicalScore.HUNDRED : CanonicalScore.ZERO,
+                                !answered && !defaulted ? "unanswered" : exactScore == null ? "unscored" : "computed");
                         Integer choiceIndex = answers instanceof ResponseValues values && values.answers.get(question.getId()) != null
                                 ? values.answers.get(question.getId()).choiceIndex() : null;
                         List<QuestionChoiceDTO> choices = "multiple_choice".equals(question.getType()) ? info == null ? null : info.choiceOptions
@@ -2082,12 +2091,9 @@ public class AssessmentService {
             dimensions.add(toDimensionResult(dimension, node, maxLevel, model.getLevels()));
         }
         ScoreNode global = aggregateNodes(dimensionNodes, model.getAggregationRule(), 1.0, 0.0, 0.0);
-        // The existing global mapping aggregates awarded dimension levels rather than normalized child scores.
-        Double globalScore = "withheld".equals(global.state()) ? null
-                : maturityScaleScoreToNormalized(calculateOverallScore(dimensions, model), maxLevel);
-        elements.add(elementResult("global", null, null, null, null, null, model.getName(),
-                new ScoreNode(globalScore, 1, global.totalQuestions(), global.totalScore(), global.includedCount(), global.coverage(), global.state())));
-        return new EvaluationCalculation(dimensions, elements);
+        elements.add(elementResult("global", null, null, null, null, null, model.getName(), global));
+        return new EvaluationCalculation(dimensions, elements, ScoringIdentity.identify(objectMapper, model, answers,
+                scoredResponses, answers instanceof ResponseValues values ? values.answers : Map.of(), overrides), global.exactScore());
     }
 
     private ScoreNode aggregateNodes(List<ScoreNode> children, AggregationRule rule, Double weight,
@@ -2100,15 +2106,16 @@ public class AssessmentService {
                                      List<ChildStateGatingRule> stateRules, List<ConditionalGatingRule> conditionalRules, List<ScoreLimit> scoreLimits,
                                      List<ConditionalGating.Child> gatingChildren) {
         List<ScoreNode> included = children.stream().filter(child -> child.score() != null && ("computed".equals(child.state()) || "flagForReview".equals(child.state()))).toList();
-        double includedCount = children.stream().mapToDouble(child -> "withheld".equals(child.state()) ? 0 : child.includedCount()).average().orElse(0);
+        List<CanonicalScore> childCompletion = children.stream().map(child -> "withheld".equals(child.state()) ? CanonicalScore.ZERO : child.exactIncludedCount()).toList();
+        CanonicalScore includedCount = CanonicalScore.aggregate(childCompletion, List.of(), AggregationRule.AVERAGE);
         boolean weightedMean = rule == null || rule == AggregationRule.WEIGHTED_AVERAGE;
-        double totalWeight = children.stream().mapToDouble(ScoreNode::weight).sum();
-        double coverage = weightedMean && totalWeight > 0
-                ? children.stream().mapToDouble(child -> child.weight() * ("withheld".equals(child.state()) ? 0 : child.includedCount())).sum() / totalWeight
+        boolean positiveWeights = children.stream().anyMatch(child -> child.weight() > 0);
+        CanonicalScore coverage = weightedMean && positiveWeights
+                ? CanonicalScore.aggregate(childCompletion, children.stream().map(ScoreNode::weight).toList(), AggregationRule.WEIGHTED_AVERAGE)
                 : includedCount;
         boolean withheld = included.isEmpty()
-                || includedCount + 1e-7 < threshold(minimumIncludedCount)
-                || (weightedMean && coverage + 1e-7 < threshold(minimumCoverage));
+                || includedCount.compareTo(CanonicalScore.of(threshold(minimumIncludedCount))) < 0
+                || (weightedMean && coverage.compareTo(CanonicalScore.of(threshold(minimumCoverage))) < 0);
         boolean flagged = false;
         Set<ChildStateGatingRule> matchingStateRules = new HashSet<>();
         for (var stateRule : stateRules == null ? List.<ChildStateGatingRule>of() : stateRules) {
@@ -2134,13 +2141,12 @@ public class AssessmentService {
                 : ScoreLimits.evaluate(scoreLimits, stateRules, conditionalRules, matchingStateRules::contains,
                     condition -> ConditionalGating.evaluate(List.of(condition), gatingChildren).flagged());
         withheld |= bounds.invalid();
-        Double score = withheld ? null : maturityScoringService.aggregate(
-                included.stream().map(ScoreNode::score).toList(), included.stream().map(ScoreNode::weight).toList(), rule);
-        // Apply bounds last so normal score rounding cannot cross a precise floor or ceiling.
-        score = bounds.apply(score == null ? null : maturityScoringService.roundAndClampNormalized(score));
+        CanonicalScore score = withheld ? null : CanonicalScore.aggregate(
+                included.stream().map(ScoreNode::exactScore).toList(), included.stream().map(ScoreNode::weight).toList(), rule)
+                .clamp(CanonicalScore.of(bounds.floor()), CanonicalScore.of(bounds.ceiling()));
         return new ScoreNode(score, childWeight(weight),
                 children.stream().mapToInt(ScoreNode::totalQuestions).sum(),
-                children.stream().mapToDouble(ScoreNode::totalScore).sum(),
+                sumDiagnostics(children),
                 includedCount, coverage, withheld ? "withheld" : flagged ? "flagForReview" : "computed");
     }
 
@@ -2155,13 +2161,15 @@ public class AssessmentService {
     private AssessmentElementResult elementResult(String type, String dimensionId, String moduleCode,
             String practiceCode, String questionCode, String responseKey, String name, ScoreNode node) {
         return new AssessmentElementResult(type, dimensionId, moduleCode, practiceCode, questionCode, responseKey,
-                name, node.state(), node.score(), node.includedCount(), node.coverage());
+                name, node.state(), node.score(), node.includedCount(), node.coverage(), null, null,
+                node.exactScore() == null ? null : node.exactScore().exact());
     }
 
     private AssessmentElementResult elementResult(String type, String dimensionId, String moduleCode, String practiceCode,
             String questionCode, String responseKey, String name, ScoreNode node, boolean visible, String source) {
         return new AssessmentElementResult(type, dimensionId, moduleCode, practiceCode, questionCode, responseKey,
-                name, node.state(), node.score(), node.includedCount(), node.coverage(), visible, source);
+                name, node.state(), node.score(), node.includedCount(), node.coverage(), visible, source,
+                node.exactScore() == null ? null : node.exactScore().exact());
     }
 
     private DimensionResult toDimensionResult(Dimension dimension, ScoreNode node, int maxLevel, List<MaturityLevel> levels) {
@@ -2173,9 +2181,9 @@ public class AssessmentService {
         result.setCoverage(node.coverage());
         result.setScoreState(node.state());
         if (node.score() != null) {
-            result.setAverageScore(projectNormalizedScoreToMaturityScale(node.score(), maxLevel));
-            result.setPercentageScore(normalizedScoreToPercentage(node.score()));
-            int level = maturityScoringService.mapNormalizedScoreToLevel(node.score(), dimension.getMappingRules(), maxLevel);
+            result.setAverageScore(node.exactScore().multiply(CanonicalScore.of(maxLevel - 1)).add(CanonicalScore.ONE).rounded(1));
+            result.setPercentageScore(node.exactScore().multiply(CanonicalScore.HUNDRED).rounded(1));
+            int level = node.exactScore().level(dimension.getMappingRules(), maxLevel);
             result.setMaturityLevelNumber(level);
             result.setMaturityLevel(maturityScoringService.getLevelName(level, levels));
         }
@@ -2184,44 +2192,74 @@ public class AssessmentService {
         return result;
     }
 
-    private void applyScoringSnapshot(Assessment assessment, EvaluationCalculation calculation) {
+    private void applyScoringSnapshot(Assessment assessment, EvaluationCalculation calculation, MaturityModel model) {
         assessment.setElementResults(calculation.elements());
+        var identity = calculation.identity();
+        if (identity != null) {
+            var inputs = objectMapper.createObjectNode();
+            inputs.put("scoringInputFingerprint", identity.inputFingerprint());
+            inputs.set("profiling", objectMapper.valueToTree(assessment.getProfiling()));
+            inputs.set("targetProfile", objectMapper.valueToTree(assessment.getTargetProfile()));
+            identity = new com.master_thesis.maturity_assessment.assessments.models.ScoringCalculationIdentity(
+                    identity.version(), identity.modelFingerprint(), ScoringIdentity.hash(inputs));
+        }
+        assessment.setScoringCalculationIdentity(identity);
         AssessmentElementResult global = calculation.elements().stream().filter(element -> "global".equals(element.elementType())).findFirst().orElse(null);
         assessment.setCoverage(global == null ? 0 : global.coverage());
         assessment.setIncludedCount(global == null ? 0 : global.includedCount());
         assessment.setScoreState(global == null ? "withheld" : global.state());
-        if (global == null || "withheld".equals(global.state())) {
-            assessment.setOverallAverage(null);
-            assessment.setOverallPercentageScore(null);
-            assessment.setOverallMaturityLevel(null);
-        }
+        CanonicalScore score = calculation.globalScore();
+        int maxLevel = maturityScoringService.resolveMaxLevelNumber(model.getLevels());
+        Integer level = score == null ? null : score.level(List.of(), maxLevel);
+        assessment.setOverallAverage(score == null ? null : score.multiply(CanonicalScore.of(maxLevel - 1)).add(CanonicalScore.ONE).rounded(1));
+        assessment.setOverallPercentageScore(score == null ? null : score.multiply(CanonicalScore.HUNDRED).rounded(1));
+        assessment.setOverallMaturityLevelNumber(level);
+        assessment.setOverallMaturityLevel(level == null ? null : maturityScoringService.getLevelName(level, model.getLevels()));
     }
 
-    private double calculateOverallScore(List<DimensionResult> dimensionResults, MaturityModel model) {
-        if (dimensionResults == null || dimensionResults.isEmpty()) {
-            return 0.0;
+    /** Re-derive objective scores from original responses; only adopted reviewer scores override them. */
+    private record AdoptedScores(Map<String, Double> values, Set<String> overrides) {}
+    private AdoptedScores adoptedScores(Long modelId, Map<String, Object> responses, List<QuestionEvaluation> rows) {
+        Map<String, QuestionInfo> metadata = loadQuestionMetadata(modelId);
+        Map<String, Double> scores = new LinkedHashMap<>();
+        Set<String> overrides = new HashSet<>();
+        metadata.forEach((key, info) -> {
+            Double score = convertResponseToScore(responses.get(key), info, responseChoiceIndex(responses, info));
+            if (score != null) scores.put(key, score);
+        });
+        Map<Long, String> canonicalKeys = metadata.entrySet().stream().collect(Collectors.toMap(
+                entry -> entry.getValue().getQuestionId(), Map.Entry::getKey, (left,right) -> right));
+        for (var row : rows) {
+            String key = canonicalKeys.get(row.getQuestionId());
+            if (key == null) continue;
+            if (row.getManualScore() != null && (row.getValidationStatus() == QuestionEvaluationStatus.ADJUSTED
+                    || row.getValidationStatus() == QuestionEvaluationStatus.ACCEPTED
+                    && metadata.containsKey(key)
+                    && "open_answer".equalsIgnoreCase(metadata.get(key).getType())
+                    && !NotApplicableAnswers.isAnswer(responses.get(key)))) {
+                validateManualScoreKeyAndRange(key, row.getManualScore(), metadata.get(key).getMaxLevelNumber(), metadata.get(key), responses.get(key));
+                scores.put(key, row.getManualScore()); overrides.add(key);
+            }
         }
-        dimensionResults = dimensionResults.stream()
-                .filter(result -> !"withheld".equals(result.getScoreState()) && result.getAverageScore() != null).toList();
-        Map<String, Double> weightsByDimension = model == null || model.getDimensions() == null
-                ? Map.of()
-                : model.getDimensions().stream().collect(Collectors.toMap(
-                        Dimension::getDimensionId,
-                        dimension -> positiveWeight(dimension.getWeight()),
-                        (left, right) -> right
-                ));
-        double overallScore = maturityScoringService.aggregate(
-                dimensionResults.stream()
-                        .map(result -> result.getMaturityLevelNumber() != null
-                                ? result.getMaturityLevelNumber().doubleValue()
-                                : result.getAverageScore())
-                        .toList(),
-                dimensionResults.stream()
-                        .map(result -> weightsByDimension.getOrDefault(result.getDimensionId(), 1.0))
-                        .toList(),
-                model != null ? model.getAggregationRule() : null
-        );
-        return roundScore(overallScore);
+        return new AdoptedScores(scores, overrides);
+    }
+
+    /** Pure replay shared by the read-only historical tool and final evaluation. Does not persist anything. */
+    public record ScoringReplay(Assessment result, List<DimensionResult> dimensions) {}
+    @Transactional(readOnly = true)
+    public ScoringReplay replayScoring(Assessment original, List<QuestionEvaluation> rows) {
+        MaturityModel model = maturityModelRepository.findById(original.getMaturityModelId()).orElseThrow();
+        Map<String, Object> answers = responseValues(rows, original.getMaturityModelId());
+        AdoptedScores adopted = adoptedScores(model.getId(), answers, rows);
+        var calculation = calculateScoringFromScores(adopted.values(), model.getId(), answers, adopted.overrides());
+        Assessment result = new Assessment();
+        result.setMaturityModelId(original.getMaturityModelId());
+        result.setCampaign(original.getCampaign());
+        result.setTargetProfile(original.getTargetProfile());
+        result.setProfiling(original.getProfiling());
+        applyScoringSnapshot(result, calculation, model);
+        snapshotTargetComparison(result, model, result.getOverallMaturityLevelNumber() == null ? 1 : result.getOverallMaturityLevelNumber());
+        return new ScoringReplay(result, calculation.dimensions());
     }
 
     private double maturityScaleScoreToNormalized(double score, int maxLevelNumber) {
@@ -2246,16 +2284,52 @@ public class AssessmentService {
         return Math.max(0.0, Math.min(1.0, score));
     }
 
-    private double positiveWeight(Double weight) {
-        return weight != null && Double.isFinite(weight) && weight > 0.0 ? weight : 1.0;
-    }
-
     private double roundScore(double score) {
         return Math.round(score * 10.0) / 10.0;
     }
 
-    private record ScoreNode(Double score, double weight, int totalQuestions, double totalScore,
-                             double includedCount, double coverage, String state) {}
+    private static Double finiteDiagnostic(double value) { return Double.isFinite(value) ? value : null; }
+    private static Double sumDiagnostics(List<ScoreNode> children) {
+        return children.stream().anyMatch(child -> child.totalScore() == null) ? null
+                : finiteDiagnostic(children.stream().mapToDouble(ScoreNode::totalScore).sum());
+    }
+
+    private record ScoreNode(CanonicalScore exactScore, double weight, int totalQuestions, Double totalScore,
+                             CanonicalScore exactIncludedCount, CanonicalScore exactCoverage, String state) {
+        Double score() { return exactScore == null ? null : exactScore.value(); }
+        double includedCount() { return exactIncludedCount.value(); }
+        double coverage() { return exactCoverage.value(); }
+    }
+
+    private CanonicalScore exactQuestionScore(double supplied, Object answer, QuestionInfo info, int maxLevel,
+                                              boolean defaulted, boolean override) {
+        CanonicalScore score = CanonicalScore.of(supplied);
+        if (defaulted || NotApplicableAnswers.isAnswer(answer)) return score.clamp(CanonicalScore.ZERO, CanonicalScore.ONE);
+        if ("open_answer".equalsIgnoreCase(info.getType())) return maxLevel <= 1 ? CanonicalScore.ZERO
+                : score.subtract(CanonicalScore.ONE).divide(CanonicalScore.of(maxLevel - 1)).clamp(CanonicalScore.ZERO, CanonicalScore.ONE);
+        if (override && "multiple_choice".equals(info.getType())) {
+            Double configured = canonicalChoiceScore(supplied, info, null);
+            if (configured == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reviewer score does not identify a configured option score.");
+            return CanonicalScore.of(configured);
+        }
+        if (override) return score.clamp(CanonicalScore.ZERO, CanonicalScore.ONE);
+        if ("likert".equals(info.getType())) {
+            score = CanonicalScore.ratio(parseIntegerResponse(answer) - 1, info.getScalePointCount() - 1);
+            return info.isScaleHighPointMaximum() ? score : CanonicalScore.ONE.subtract(score);
+        }
+        if ("numeric".equals(info.getType()) || "percentage".equals(info.getType())) {
+            long value = answer instanceof Number number ? number.longValue() : new BigDecimal(answer.toString()).longValueExact();
+            score = CanonicalScore.ratio(value - info.getRangeMin(), (long) info.getRangeMax() - info.getRangeMin());
+            return info.isRangeHighValueMaximum() ? score : CanonicalScore.ONE.subtract(score);
+        }
+        if ("multiple_selection".equals(info.getType())) {
+            CanonicalScore selected = CanonicalScore.ZERO, total = CanonicalScore.ZERO;
+            for (var option : info.selectionOptions) total = total.add(CanonicalScore.of(option.getRawValue()));
+            for (var index : (List<?>) answer) selected = selected.add(CanonicalScore.of(info.selectionOptions.get(((Number) index).intValue()).getRawValue()));
+            return selected.divide(total);
+        }
+        return score.clamp(CanonicalScore.ZERO, CanonicalScore.ONE);
+    }
 
     private boolean isEligibleForManualEvaluation(QuestionInfo questionInfo, Object responseValue) {
         if (questionInfo == null) {
@@ -2366,6 +2440,11 @@ public class AssessmentService {
         response.setProfiling(assessment.getProfiling());
         response.setTargetProfileComparison(assessment.getProfiling() != null && assessment.getProfiling().complete() && assessment.getProfiling().profileId() != null ? assessment.getTargetProfileComparison() : null);
         response.setOverallAverage(assessment.getOverallAverage());
+        response.setOverallMaturityLevelNumber(assessment.getOverallMaturityLevelNumber());
+        response.setScoringCalculationIdentity(assessment.getScoringCalculationIdentity());
+        response.setOverallNormalizedScore(assessment.getElementResults() == null ? null : assessment.getElementResults().stream()
+                .filter(element -> "global".equals(element.elementType())).map(AssessmentElementResult::normalizedScore)
+                .filter(Objects::nonNull).findFirst().orElse(null));
         response.setCoverage(assessment.getCoverage());
         response.setIncludedCount(assessment.getIncludedCount());
         response.setScoreState(assessment.getScoreState());
@@ -2387,6 +2466,11 @@ public class AssessmentService {
         List<DimensionResultResponse> dimensionResponses = dimensionResults.stream()
                 .map(this::convertToDimensionResponse)
                 .collect(Collectors.toList());
+        for (var dimensionResponse : dimensionResponses) {
+            if (assessment.getElementResults() != null) dimensionResponse.setNormalizedScore(assessment.getElementResults().stream()
+                    .filter(element -> "dimension".equals(element.elementType()) && Objects.equals(element.dimensionId(), dimensionResponse.getDimensionId()))
+                    .map(AssessmentElementResult::normalizedScore).filter(Objects::nonNull).findFirst().orElse(null));
+        }
         response.setDimensionResults(dimensionResponses);
 
         return response;

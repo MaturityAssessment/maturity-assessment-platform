@@ -4,6 +4,7 @@ import lombok.Data;
 
 @Data
 public class DimensionResultResponse {
+    private Double normalizedScore;
     private Double includedCount;
     private Double coverage;
     private String scoreState;

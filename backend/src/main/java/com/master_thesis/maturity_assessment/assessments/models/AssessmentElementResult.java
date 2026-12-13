@@ -14,11 +14,18 @@ public record AssessmentElementResult(
         double includedCount,
         double coverage,
         Boolean visible,
-        String scoreSource) {
+        String scoreSource,
+        String exactScore) {
+    public AssessmentElementResult(String elementType, String dimensionId, String moduleCode, String practiceCode,
+            String questionCode, String responseKey, String name, String state, Double normalizedScore,
+            double includedCount, double coverage, Boolean visible, String scoreSource) {
+        this(elementType, dimensionId, moduleCode, practiceCode, questionCode, responseKey, name, state, normalizedScore,
+                includedCount, coverage, visible, scoreSource, null);
+    }
     public AssessmentElementResult(String elementType, String dimensionId, String moduleCode, String practiceCode,
             String questionCode, String responseKey, String name, String state, Double normalizedScore,
             double includedCount, double coverage) {
         this(elementType, dimensionId, moduleCode, practiceCode, questionCode, responseKey, name, state, normalizedScore,
-                includedCount, coverage, null, null);
+                includedCount, coverage, null, null, null);
     }
 }

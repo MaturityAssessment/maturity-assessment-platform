@@ -1,0 +1,620 @@
+{
+  "suffix": "full-final",
+  "totals": {
+    "tests": 2092,
+    "failures": 0,
+    "errors": 11,
+    "skipped": 234
+  },
+  "classes": [
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.PracticeEvidenceMigrationTest(full-final)",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.SharedAssessmentsMigrationTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.AccountDeletionIntegrationTest(full-final)",
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 18
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.AssessmentAuditServiceTest(full-final)",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.EvidenceQuestionReferencesIntegrationTest(full-final)",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.LocalAgentEvaluationServiceTest(full-final)",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.organizations.OrganizationCampaignMigrationTest(full-final)",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.organizations.OwnershipFoundationMigrationTest(full-final)",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.GatingPersistenceIntegrationTest(full-final)",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.AssessmentWorkflowErrorContractTest(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest(full-final)",
+      "tests": 18,
+      "failures": 0,
+      "errors": 11,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.config.JwtAuthFilterTest(full-final)",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.organizations.OrganizationIntegrationTest(full-final)",
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 25
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.config.PasswordTokenSecurityTest(full-final)",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.controllers.CampaignRespondentSecurityTest(full-final)",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.MaturityScoringServiceTest(full-final)",
+      "tests": 32,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.auth.services.PasswordPersistenceIntegrationTest(full-final)",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 12
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.ScoringOriginalRegressionTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.auth.controllers.AdminUserControllerSecurityTest(full-final)",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.CampaignAssignmentsMigrationTest(full-final)",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.EvidenceLifecycleMigrationTest(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.EvidenceServiceTest(full-final)",
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.auth.controllers.AuthenticationControllerPasswordTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.auth.services.AccountProvisioningServiceTest(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.memberimports.MemberImportControllerTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.ScoringIdentityMigrationTest(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.services.ScoringCampaignContractTest(full-final)",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.auth.services.PasswordEmailServiceTest(full-final)",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.MaturityAssessmentApplicationTests(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.services.OrganizationCampaignServiceTest(full-final)",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.AssessmentServiceLifecycleTest(full-final)",
+      "tests": 136,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.services.CampaignPublicationServiceTest(full-final)",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.organizations.MemberImportMigrationTest(full-final)",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.WorkbookIdentityTest(full-final)",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.NamedEvidenceRequirementsMigrationTest(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.OwnershipAccessContractTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.EvidenceLifecycleServiceTest(full-final)",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.organizations.ModuleCollaborationMigrationTest(full-final)",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.ScoringContractTest(full-final)",
+      "tests": 1228,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.organizations.OrganizationEntryErrorContractTest(full-final)",
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.auth.controllers.PasswordControllerSecurityTest(full-final)",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.memberimports.MemberImportIntegrationTest(full-final)",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 21
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.BranchingPersistenceIntegrationTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.email.CampaignInvitationEmailServiceTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.QuestionDependenciesTest(full-final)",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.AssessmentAuditIntegrationTest(full-final)",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 9
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.auth.controllers.UserControllerTest(full-final)",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.services.CampaignRespondentServiceTest(full-final)",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.memberimports.DeliveryCipherTest(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.SharedAssessmentIntegrationTest(full-final)",
+      "tests": 69,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 69
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.organizations.OrganizationMigrationTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.auth.services.AdminUserServiceTest(full-final)",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.TargetProfilesTest(full-final)",
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.MaturityModelExcelWorkflowTest(full-final)",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.EvidenceTextExtractionServiceTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.auth.services.PasswordServiceTest(full-final)",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.LocalAgentClientTest(full-final)",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.ConditionalGatingTest(full-final)",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.services.CampaignProfileServiceTest(full-final)",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.organizations.AssessmentWorkflowMigrationTest(full-final)",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.CampaignAccountMigrationTest(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.EvidenceQuestionReferencesMigrationTest(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.OrganizationCampaignIntegrationTest(full-final)",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 15
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.TargetProfilesPersistenceIntegrationTest(full-final)",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 4
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.QuestionBranchingTest(full-final)",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.organizations.AccountDeletionMigrationTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.services.CampaignProgressReaderTest(full-final)",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.memberimports.MemberWorkbookParserTest(full-final)",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.controllers.CampaignParticipationSecurityTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.repository.MaturityModelExcelPersistenceIntegrationTest(full-final)",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.AssessmentEvidenceWorkflowServiceTest(full-final)",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.ScoringPersistenceIntegrationTest(full-final)",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 8
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.MaturityModelWorkbookImportTest(full-final)",
+      "tests": 26,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.ScoreLimitsTest(full-final)",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.organizations.OrganizationPlatformReleaseTest(full-final)",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.ElementIdentityMigrationTest(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.memberimports.MemberImportBrowserServerTest(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.ModuleRelationshipsTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.DomainServiceTest(full-final)",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.campaigns.services.CampaignServiceTest(full-final)",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.MultipleSelectionScoringTest(full-final)",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.MaturityModelServiceTest(full-final)",
+      "tests": 40,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.services.MaturityModelExcelServiceTest(full-final)",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.AssessmentLanguageErrorContractTest(full-final)",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.auth.services.UserHelpTourServiceTest(full-final)",
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.organizations.CampaignPublicationMigrationTest(full-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.maturity_models.repository.MaturityModelActivationPersistenceIntegrationTest(full-final)",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ]
+}

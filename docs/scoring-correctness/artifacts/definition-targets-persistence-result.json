@@ -1,0 +1,17 @@
+{
+  "class": "com.master_thesis.maturity_assessment.maturity_models.services.TargetProfilesPersistenceIntegrationTest",
+  "tests": "4",
+  "failures": "0",
+  "errors": "0",
+  "skipped": "0",
+  "time": "9.365",
+  "testNames": [
+    "controllerDraftSaveReloadAndSubmitResolveProfileOnTheServer",
+    "configurationAndFrozenComparisonSurvivePersistenceExcelAndNewVersions",
+    "actualV60UpgradePreservesLegacyModelsAndAssessmentsAndIsRepeatable",
+    "manualReviewOnlyComparesAfterCompletionAndCampaignsRemainUnprofiled"
+  ],
+  "database": "scoring_definitions@127.0.0.1:55439",
+  "log": "definition-targets-persistence-rerun.log",
+  "earlierRun": "3passed,1HTTPmultipartfixturefailure because standalone MockMvc used only Jackson converter for an application String request-part. Restored standard StringHttpMessageConverter alongside Jackson, preserving every assertion."
+}

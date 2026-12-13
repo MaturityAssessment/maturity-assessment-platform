@@ -172,7 +172,7 @@ export default function CampaignResultsTab({ campaign, results, model, scaleMax,
                 return (
                   <tr key={participant.assessmentId}>
                     <th scope="row" className="px-3 py-2 text-left font-semibold text-slate-900">{participant.displayName || participant.organizationName || participant.email}{campaign.kind === "LEGACY_ARCHIVE" && <span className="mt-1 block text-xs font-normal text-slate-500">{t("historicalEntry", { id: participant.participantId ?? participant.assessmentId })}</span>}{participant.organizationClosed && <span className="mt-1 block text-xs font-normal text-slate-500">{t("organizationClosed")}</span>}</th>
-                    <td className="px-3 py-2 text-slate-700">{participant.overallMaturityLevel || t("resultsUnavailable")}</td>
+                    <td className="px-3 py-2 text-slate-700">{participant.overallMaturityLevel || t("resultsUnavailable")}{participant.scoreState === "flagForReview" && <span className="mt-1 block text-xs text-amber-700">{t("resultsFlagForReview")}</span>}</td>
                     <td className={cn("rounded-md px-3 py-2 text-center font-semibold", participant.targetStatus === "NOT_MET" ? "bg-orange-100 text-orange-900" : "bg-teal-50 text-teal-950")}>
                       {participant.overallScore == null ? (participant.scoreState === "withheld" ? t("resultsWithheld") : "–") : score(participant.overallScore)}
                     </td>

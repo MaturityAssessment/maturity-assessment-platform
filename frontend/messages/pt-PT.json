@@ -1533,7 +1533,7 @@
     "dimensionProfileHelp": "Cada dimensão é comparada com a pontuação global final.",
     "radarChart": "Gráfico radar das dimensões",
     "scoreDistribution": "Distribuição das pontuações dos itens",
-    "scoreDistributionHelp": "Mostra os níveis de maturidade mais frequentes entre os itens revistos.",
+    "scoreDistributionHelp": "Distribuição das pontuações normalizadas dos itens incluídos (0–100%). O limite superior é exclusivo, exceto 100%.",
     "scoreDistributionChart": "Gráfico de barras da distribuição das pontuações das perguntas",
     "evaluated": "Revistos",
     "lowerItemsHelp": "Estes itens com pontuações mais baixas são os principais candidatos a analisar ao planear o próximo passo de maturidade.",
@@ -1543,7 +1543,7 @@
     "adjustmentImpactHelp": "Compara as pontuações automáticas originais com as pontuações revistas pelo revisor. As respostas abertas e outros itens sem pontuação automática são excluídos.",
     "raised": "Aumentados",
     "lowered": "Reduzidos",
-    "netPoints": "Saldo de pontos",
+    "netPoints": "Pontos percentuais líquidos",
     "adjustmentChart": "Comparação entre as pontuações originais e as ajustadas pelo revisor",
     "assessment": "Avaliação",
     "questionsTour": "Mostrar visita guiada às perguntas da avaliação",
@@ -2070,7 +2070,10 @@
     "saveTeamChanges": "Guardar alterações",
     "assignmentsEnabled": "Atribuições de módulos ativadas",
     "assignmentsDisabled": "Atribuições de módulos desativadas",
-    "readingPracticeAccess": "Está a ler esta prática. A edição não está disponível com o seu acesso atual."
+    "readingPracticeAccess": "Está a ler esta prática. A edição não está disponível com o seu acesso atual.",
+    "dominantScoreItems": "{count, plural, one {# item} other {# itens}} em {range}",
+    "normalizedItemScores": "As pontuações dos itens são normalizadas; os níveis de maturidade são atribuídos apenas aos resultados agregados.",
+    "percentagePoints": "p.p."
   },
   "evidence": {
     "closeDialog": "Fechar diálogo de evidências",
@@ -2827,7 +2830,8 @@
     "metricTiming": "Momento das métricas de colaboradores",
     "metricsCurrent": "Atual",
     "metricsRecorded": "Registado na finalização ou arquivo",
-    "retainedSettings": "Definições registadas da campanha"
+    "retainedSettings": "Definições registadas da campanha",
+    "resultsFlagForReview": "Assinalado para revisão"
   },
   "editor": {
     "createTitle": "Criar modelo de maturidade",
@@ -4476,6 +4480,8 @@
     "firstReplyBy": "Primeira resposta até {date}",
     "replyBy": "Responder até {date}",
     "review": "Rever",
-    "view": "Ver"
+    "view": "Ver",
+    "maturityScaleScores": "As pontuações usam a escala de maturidade do modelo.",
+    "normalizedOverallScore": "Pontuação global normalizada: {score}"
   }
 }

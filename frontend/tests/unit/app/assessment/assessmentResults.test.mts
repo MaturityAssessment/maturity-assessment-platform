@@ -114,15 +114,15 @@ const assessment: AssessmentResponse = {
       responseKey: "D2_M201_201_201",
       questionId: 201,
       validationStatus: "ADJUSTED",
-      initialScore: 4,
-      manualScore: 3,
+      initialScore: 0.75,
+      manualScore: 0.5,
       reviewerNote: "Operational evidence supports a lower score.",
     },
     D1_M101_101_101: {
       responseKey: "D1_M101_101_101",
       questionId: 101,
       validationStatus: "ACCEPTED",
-      initialScore: 2,
+      initialScore: 0.25,
     },
     D3_M301_301_301: {
       responseKey: "D3_M301_301_301",
@@ -135,8 +135,8 @@ const assessment: AssessmentResponse = {
       responseKey: "D1_M102_102_102",
       questionId: 102,
       validationStatus: "ADJUSTED",
-      initialScore: 2,
-      manualScore: 4,
+      initialScore: 0.25,
+      manualScore: 0.75,
       reviewerNote: "The submitted evidence supports a higher score.",
     },
   },
@@ -155,7 +155,7 @@ test("derives ordered dimensions and the final item score distribution", () => {
     [0, 1, 1, 1, 1]
   );
   assert.equal(metrics.scoredQuestionCount, 4);
-  assert.equal(metrics.belowFinalLevelCount, 1);
+  assert.equal(metrics.dominantBucket?.name, "20–<40%");
 });
 
 test("compares only adjusted items with both automatic and revised scores", () => {
@@ -164,15 +164,15 @@ test("compares only adjusted items with both automatic and revised scores", () =
   assert.equal(metrics.adjustedItemCount, 2);
   assert.equal(metrics.raisedItemCount, 1);
   assert.equal(metrics.loweredItemCount, 1);
-  assert.equal(metrics.totalAdjustmentDelta, 1);
+  assert.equal(metrics.totalAdjustmentDelta, 0.25);
   assert.deepEqual(
     metrics.adjustments.map(({ dimensionId, delta }) => [
       dimensionId,
       delta,
     ]),
     [
-      ["D1", 2],
-      ["D2", -1],
+      ["D1", 0.5],
+      ["D2", -0.25],
     ]
   );
 });
@@ -233,7 +233,7 @@ test("builds a results export with readable answers and review context", () => {
     answer: "Point 1 of 5",
       justification: "The control is in place.",
       evidence: "General practice evidence: policy.pdf — Control policy",
-      finalScore: 2,
+      finalScore: 0.25,
       status: "accepted",
     }
   );

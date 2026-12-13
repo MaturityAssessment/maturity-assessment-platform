@@ -1,0 +1,4989 @@
+{
+  "schemaVersion": 1,
+  "inputSha256": "1dcb5db77034a6cd1530a7a2f9703b1387ef70d2f25f82822652605731652be7",
+  "boundedOracle": "No gates/limits; only encountered AVERAGE/WEIGHTED_AVERAGE and boolean branch conditions. Legacy out-of-unit objective reviewer scores and absent visible required responses block repair. Partial known-input scores are retained only as candidate explanations. Prior aggregate/initial-score poison audit passed.",
+  "assessments": [
+    {
+      "assessmentId": 1,
+      "modelId": 2,
+      "version": 2,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 8,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 9,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 10,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 11,
+          "score": null,
+          "state": "unanswered",
+          "includedCount": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "coverage": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "visible": true,
+          "scoreSource": null
+        },
+        {
+          "type": "practice",
+          "id": 4,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "75",
+            "value": 75.0
+          },
+          "coverage": {
+            "exact": "75",
+            "value": 75.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 12,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 13,
+          "score": null,
+          "state": "unanswered",
+          "includedCount": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "coverage": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "visible": true,
+          "scoreSource": null
+        },
+        {
+          "type": "practice",
+          "id": 5,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "50",
+            "value": 50.0
+          },
+          "coverage": {
+            "exact": "50",
+            "value": 50.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 3,
+          "score": {
+            "exact": "19/20",
+            "value": 0.95
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "125/2",
+            "value": 62.5
+          },
+          "coverage": {
+            "exact": "55",
+            "value": 55.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 14,
+          "score": null,
+          "state": "unanswered",
+          "includedCount": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "coverage": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "visible": true,
+          "scoreSource": null
+        },
+        {
+          "type": "practice",
+          "id": 6,
+          "score": null,
+          "state": "withheld",
+          "includedCount": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "coverage": {
+            "exact": "0",
+            "value": 0.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 4,
+          "score": null,
+          "state": "withheld",
+          "includedCount": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "coverage": {
+            "exact": "0",
+            "value": 0.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 2,
+          "score": {
+            "exact": "19/20",
+            "value": 0.95
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "125/4",
+            "value": 31.25
+          },
+          "coverage": {
+            "exact": "125/4",
+            "value": 31.25
+          },
+          "level": 5
+        },
+        {
+          "type": "global",
+          "id": 1,
+          "score": {
+            "exact": "19/20",
+            "value": 0.95
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "125/4",
+            "value": 31.25
+          },
+          "coverage": {
+            "exact": "125/4",
+            "value": 31.25
+          },
+          "percentage": {
+            "exact": "95",
+            "value": 95.0
+          },
+          "projected": {
+            "exact": "24/5",
+            "value": 4.8
+          },
+          "level": 5
+        }
+      ]
+    },
+    {
+      "assessmentId": 2,
+      "modelId": 3,
+      "version": 1,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 16,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 7,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 5,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 3,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 3
+        },
+        {
+          "type": "global",
+          "id": 2,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "projected": {
+            "exact": "3",
+            "value": 3.0
+          },
+          "level": 3
+        }
+      ]
+    },
+    {
+      "assessmentId": 3,
+      "modelId": 4,
+      "version": 2,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 17,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 8,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 6,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 4,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 3
+        },
+        {
+          "type": "global",
+          "id": 3,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "projected": {
+            "exact": "3",
+            "value": 3.0
+          },
+          "level": 3
+        }
+      ]
+    },
+    {
+      "assessmentId": 4,
+      "modelId": 4,
+      "version": 2,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 17,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 8,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 6,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 4,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 1
+        },
+        {
+          "type": "global",
+          "id": 4,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "projected": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "level": 1
+        }
+      ]
+    },
+    {
+      "assessmentId": 5,
+      "modelId": 4,
+      "version": 2,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 17,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 8,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 6,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 4,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 3
+        },
+        {
+          "type": "global",
+          "id": 5,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "projected": {
+            "exact": "3",
+            "value": 3.0
+          },
+          "level": 3
+        }
+      ]
+    },
+    {
+      "assessmentId": 20,
+      "modelId": 6,
+      "version": 1,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 38,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 29,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 15,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 9,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 5
+        },
+        {
+          "type": "global",
+          "id": 20,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "projected": {
+            "exact": "5",
+            "value": 5.0
+          },
+          "level": 5
+        }
+      ]
+    },
+    {
+      "assessmentId": 21,
+      "modelId": 14,
+      "version": 6,
+      "inputSufficient": false,
+      "numericalInputsSufficient": true,
+      "reason": "Missing original required response: question 68",
+      "missingRequiredQuestionIds": [
+        68
+      ],
+      "elements": [
+        {
+          "type": "question",
+          "id": 65,
+          "score": null,
+          "state": "unanswered",
+          "includedCount": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "coverage": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "visible": true,
+          "scoreSource": null
+        },
+        {
+          "type": "question",
+          "id": 67,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 68,
+          "score": null,
+          "state": "unanswered",
+          "includedCount": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "coverage": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "visible": true,
+          "scoreSource": null
+        },
+        {
+          "type": "practice",
+          "id": 39,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100/3",
+            "value": 33.333333333333336
+          },
+          "coverage": {
+            "exact": "100/3",
+            "value": 33.333333333333336
+          }
+        },
+        {
+          "type": "module",
+          "id": 24,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100/3",
+            "value": 33.333333333333336
+          },
+          "coverage": {
+            "exact": "100/3",
+            "value": 33.333333333333336
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 17,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100/3",
+            "value": 33.333333333333336
+          },
+          "coverage": {
+            "exact": "100/3",
+            "value": 33.333333333333336
+          },
+          "level": 3
+        },
+        {
+          "type": "global",
+          "id": 21,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100/3",
+            "value": 33.333333333333336
+          },
+          "coverage": {
+            "exact": "100/3",
+            "value": 33.333333333333336
+          },
+          "percentage": {
+            "exact": "50",
+            "value": 50.0
+          },
+          "projected": {
+            "exact": "3",
+            "value": 3.0
+          },
+          "level": 3
+        }
+      ]
+    },
+    {
+      "assessmentId": 26,
+      "modelId": 5,
+      "version": 1,
+      "inputSufficient": false,
+      "numericalInputsSufficient": false,
+      "reason": "legacy objective manual score outside normalized units: question 18"
+    },
+    {
+      "assessmentId": 27,
+      "modelId": 16,
+      "version": 7,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 73,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 74,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 75,
+          "score": {
+            "exact": "67/100",
+            "value": 0.67
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 76,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 41,
+          "score": {
+            "exact": "171/200",
+            "value": 0.855
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 26,
+          "score": {
+            "exact": "171/200",
+            "value": 0.855
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 19,
+          "score": {
+            "exact": "171/200",
+            "value": 0.855
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 5
+        },
+        {
+          "type": "global",
+          "id": 27,
+          "score": {
+            "exact": "171/200",
+            "value": 0.855
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "171/2",
+            "value": 85.5
+          },
+          "projected": {
+            "exact": "221/50",
+            "value": 4.42
+          },
+          "level": 5
+        }
+      ]
+    },
+    {
+      "assessmentId": 28,
+      "modelId": 17,
+      "version": 1,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 77,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 78,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 79,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 80,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 42,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 81,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 82,
+          "score": {
+            "exact": "3/5",
+            "value": 0.6
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 83,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 84,
+          "score": {
+            "exact": "3/5",
+            "value": 0.6
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 43,
+          "score": {
+            "exact": "4/5",
+            "value": 0.8
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 85,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 86,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 87,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 88,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 89,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 44,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 27,
+          "score": {
+            "exact": "23/30",
+            "value": 0.7666666666666667
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 90,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 91,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 45,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 28,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 20,
+          "score": {
+            "exact": "53/60",
+            "value": 0.8833333333333333
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 5
+        },
+        {
+          "type": "global",
+          "id": 28,
+          "score": {
+            "exact": "53/60",
+            "value": 0.8833333333333333
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "265/3",
+            "value": 88.33333333333333
+          },
+          "projected": {
+            "exact": "68/15",
+            "value": 4.533333333333333
+          },
+          "level": 5
+        }
+      ]
+    },
+    {
+      "assessmentId": 539,
+      "modelId": 893,
+      "version": 4,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 521,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 522,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 523,
+          "score": null,
+          "state": "unanswered",
+          "includedCount": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "coverage": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "visible": true,
+          "scoreSource": null
+        },
+        {
+          "type": "question",
+          "id": 524,
+          "score": {
+            "exact": "18/25",
+            "value": 0.72
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 174,
+          "score": {
+            "exact": "68/75",
+            "value": 0.9066666666666666
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "75",
+            "value": 75.0
+          },
+          "coverage": {
+            "exact": "75",
+            "value": 75.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 525,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 526,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 175,
+          "score": {
+            "exact": "3/8",
+            "value": 0.375
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 529,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 530,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 531,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 532,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 533,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 176,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 76,
+          "score": {
+            "exact": "1369/1800",
+            "value": 0.7605555555555555
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "275/3",
+            "value": 91.66666666666667
+          },
+          "coverage": {
+            "exact": "275/3",
+            "value": 91.66666666666667
+          }
+        },
+        {
+          "type": "question",
+          "id": 534,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 535,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 177,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 77,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 45,
+          "score": {
+            "exact": "2269/3600",
+            "value": 0.6302777777777778
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "575/6",
+            "value": 95.83333333333333
+          },
+          "coverage": {
+            "exact": "575/6",
+            "value": 95.83333333333333
+          },
+          "level": 4
+        },
+        {
+          "type": "global",
+          "id": 539,
+          "score": {
+            "exact": "2269/3600",
+            "value": 0.6302777777777778
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "575/6",
+            "value": 95.83333333333333
+          },
+          "coverage": {
+            "exact": "575/6",
+            "value": 95.83333333333333
+          },
+          "percentage": {
+            "exact": "2269/36",
+            "value": 63.02777777777778
+          },
+          "projected": {
+            "exact": "3169/900",
+            "value": 3.5211111111111113
+          },
+          "level": 4
+        }
+      ]
+    },
+    {
+      "assessmentId": 540,
+      "modelId": 893,
+      "version": 4,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 521,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 522,
+          "score": {
+            "exact": "1/5",
+            "value": 0.2
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 523,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 524,
+          "score": {
+            "exact": "77/100",
+            "value": 0.77
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 174,
+          "score": {
+            "exact": "297/400",
+            "value": 0.7425
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 525,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 526,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 175,
+          "score": {
+            "exact": "3/8",
+            "value": 0.375
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 529,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 530,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 531,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 532,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 533,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 176,
+          "score": {
+            "exact": "4/5",
+            "value": 0.8
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 76,
+          "score": {
+            "exact": "767/1200",
+            "value": 0.6391666666666667
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 534,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 535,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 177,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 77,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 45,
+          "score": {
+            "exact": "1367/2400",
+            "value": 0.5695833333333333
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 3
+        },
+        {
+          "type": "global",
+          "id": 540,
+          "score": {
+            "exact": "1367/2400",
+            "value": 0.5695833333333333
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "1367/24",
+            "value": 56.958333333333336
+          },
+          "projected": {
+            "exact": "1967/600",
+            "value": 3.2783333333333333
+          },
+          "level": 3
+        }
+      ]
+    },
+    {
+      "assessmentId": 542,
+      "modelId": 893,
+      "version": 4,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 521,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 522,
+          "score": {
+            "exact": "3/5",
+            "value": 0.6
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 523,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 524,
+          "score": {
+            "exact": "31/50",
+            "value": 0.62
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 174,
+          "score": {
+            "exact": "161/200",
+            "value": 0.805
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 525,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 527,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 528,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 175,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 529,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 530,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 531,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 532,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 533,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 176,
+          "score": {
+            "exact": "2/5",
+            "value": 0.4
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 76,
+          "score": {
+            "exact": "341/600",
+            "value": 0.5683333333333334
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 534,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "question",
+          "id": 535,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 177,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 77,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 45,
+          "score": {
+            "exact": "641/1200",
+            "value": 0.5341666666666667
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 3
+        },
+        {
+          "type": "global",
+          "id": 542,
+          "score": {
+            "exact": "641/1200",
+            "value": 0.5341666666666667
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "641/12",
+            "value": 53.416666666666664
+          },
+          "projected": {
+            "exact": "941/300",
+            "value": 3.1366666666666667
+          },
+          "level": 3
+        }
+      ]
+    },
+    {
+      "assessmentId": 560,
+      "modelId": 894,
+      "version": 1,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 536,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 178,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 537,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 179,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 538,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 180,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 78,
+          "score": {
+            "exact": "11/12",
+            "value": 0.9166666666666666
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 539,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 181,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 540,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 182,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 79,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 46,
+          "score": {
+            "exact": "5/6",
+            "value": 0.8333333333333334
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 5
+        },
+        {
+          "type": "question",
+          "id": 541,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 183,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 542,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 184,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 543,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 185,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 80,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 544,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 186,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 545,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 187,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 546,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 188,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 81,
+          "score": {
+            "exact": "5/6",
+            "value": 0.8333333333333334
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 47,
+          "score": {
+            "exact": "19/24",
+            "value": 0.7916666666666666
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 4
+        },
+        {
+          "type": "question",
+          "id": 547,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 189,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 548,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 190,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 82,
+          "score": {
+            "exact": "7/8",
+            "value": 0.875
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 549,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 191,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 550,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 192,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 83,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 48,
+          "score": {
+            "exact": "13/16",
+            "value": 0.8125
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 5
+        },
+        {
+          "type": "global",
+          "id": 560,
+          "score": {
+            "exact": "13/16",
+            "value": 0.8125
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "325/4",
+            "value": 81.25
+          },
+          "projected": {
+            "exact": "17/4",
+            "value": 4.25
+          },
+          "level": 5
+        }
+      ]
+    },
+    {
+      "assessmentId": 561,
+      "modelId": 894,
+      "version": 1,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 536,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 178,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 537,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 179,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 538,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 180,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 78,
+          "score": {
+            "exact": "5/12",
+            "value": 0.4166666666666667
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 539,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 181,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 540,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 182,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 79,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 46,
+          "score": {
+            "exact": "1/3",
+            "value": 0.3333333333333333
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 2
+        },
+        {
+          "type": "question",
+          "id": 541,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 183,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 542,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 184,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 543,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 185,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 80,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 544,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 186,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 545,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 187,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 546,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 188,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 81,
+          "score": {
+            "exact": "1/6",
+            "value": 0.16666666666666666
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 47,
+          "score": {
+            "exact": "5/24",
+            "value": 0.20833333333333334
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 2
+        },
+        {
+          "type": "question",
+          "id": 547,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 189,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 548,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 190,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 82,
+          "score": {
+            "exact": "1/8",
+            "value": 0.125
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 549,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 191,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 550,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 192,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 83,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 48,
+          "score": {
+            "exact": "3/16",
+            "value": 0.1875
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 1
+        },
+        {
+          "type": "global",
+          "id": 561,
+          "score": {
+            "exact": "35/144",
+            "value": 0.24305555555555555
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "875/36",
+            "value": 24.305555555555557
+          },
+          "projected": {
+            "exact": "71/36",
+            "value": 1.9722222222222223
+          },
+          "level": 2
+        }
+      ]
+    },
+    {
+      "assessmentId": 562,
+      "modelId": 894,
+      "version": 1,
+      "inputSufficient": true,
+      "numericalInputsSufficient": true,
+      "reason": null,
+      "missingRequiredQuestionIds": [],
+      "elements": [
+        {
+          "type": "question",
+          "id": 536,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 178,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 537,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 179,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 538,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 180,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 78,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 539,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 181,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 540,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 182,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 79,
+          "score": {
+            "exact": "3/8",
+            "value": 0.375
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 46,
+          "score": {
+            "exact": "7/16",
+            "value": 0.4375
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 3
+        },
+        {
+          "type": "question",
+          "id": 541,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 183,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 542,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 184,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 543,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 185,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 80,
+          "score": {
+            "exact": "2/3",
+            "value": 0.6666666666666666
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 544,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 186,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 545,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 187,
+          "score": {
+            "exact": "3/4",
+            "value": 0.75
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 546,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 188,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 81,
+          "score": {
+            "exact": "2/3",
+            "value": 0.6666666666666666
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 47,
+          "score": {
+            "exact": "2/3",
+            "value": 0.6666666666666666
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 4
+        },
+        {
+          "type": "question",
+          "id": 547,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 189,
+          "score": {
+            "exact": "1/2",
+            "value": 0.5
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 548,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 190,
+          "score": {
+            "exact": "0",
+            "value": 0.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 82,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 549,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 191,
+          "score": {
+            "exact": "1",
+            "value": 1.0
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "question",
+          "id": 550,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "visible": true,
+          "scoreSource": "respondent"
+        },
+        {
+          "type": "practice",
+          "id": 192,
+          "score": {
+            "exact": "1/4",
+            "value": 0.25
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "module",
+          "id": 83,
+          "score": {
+            "exact": "5/8",
+            "value": 0.625
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          }
+        },
+        {
+          "type": "dimension",
+          "id": 48,
+          "score": {
+            "exact": "7/16",
+            "value": 0.4375
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "level": 3
+        },
+        {
+          "type": "global",
+          "id": 562,
+          "score": {
+            "exact": "37/72",
+            "value": 0.5138888888888888
+          },
+          "state": "computed",
+          "includedCount": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "coverage": {
+            "exact": "100",
+            "value": 100.0
+          },
+          "percentage": {
+            "exact": "925/18",
+            "value": 51.388888888888886
+          },
+          "projected": {
+            "exact": "55/18",
+            "value": 3.0555555555555554
+          },
+          "level": 3
+        }
+      ]
+    }
+  ]
+}

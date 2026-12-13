@@ -1,0 +1,25 @@
+{
+  "suffix": "integration-final",
+  "totals": {
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "classes": [
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.ScoringIdentityMigrationTest(integration-final)",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.master_thesis.maturity_assessment.assessments.services.ScoringPersistenceIntegrationTest(integration-final)",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ]
+}

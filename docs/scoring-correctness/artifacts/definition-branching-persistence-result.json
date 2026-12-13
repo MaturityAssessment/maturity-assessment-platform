@@ -1,0 +1,16 @@
+{
+  "class": "com.master_thesis.maturity_assessment.maturity_models.services.BranchingPersistenceIntegrationTest",
+  "tests": "3",
+  "failures": "0",
+  "errors": "0",
+  "skipped": "0",
+  "time": "8.516",
+  "testNames": [
+    "apiDraftSubmissionAndCampaignAgreeOnDefaultsEvidenceAndStoredResults",
+    "branchingAndGroupsSurvivePersistReloadExcelAndNewVersion",
+    "actualV59MigrationPreservesLegacyRowsAndDoesNotInventDefaults"
+  ],
+  "database": "scoring_definitions@127.0.0.1:55439",
+  "log": "definition-branching-persistence-final.log",
+  "earlierRuns": "Initial three setup errors: stale DataJpa imports omitted new real dependencies. A subsequent HTTP410 failure identified a retired standalone route. Migrated test transport to current organization routes and preserved configuration/default/evidence assertions; final three cases passed."
+}

@@ -13,6 +13,7 @@ import { assessmentExportFileName } from "./assessmentExportFileName.ts";
 import {
   buildAssessmentResultMetrics,
   getEffectiveQuestionScore,
+  normalizeQuestionScore,
 } from "./assessmentResults.ts";
 
 export type AssessmentExportAnswer = {
@@ -28,6 +29,10 @@ export type AssessmentExportAnswer = {
   evidence: string;
   initialScore: number | null;
   finalScore: number | null;
+  initialNormalizedScore: number | null;
+  finalNormalizedScore: number | null;
+  scoreUnits: string;
+  scoreState: string;
   reviewStatus: string;
   evaluatorNote: string;
 };
@@ -46,9 +51,11 @@ export type AssessmentResultsExportData = {
   creator?: string;
   overallMaturityLevel: string;
   overallScore: number | null;
+  overallNormalizedScore: number | null;
+  scoreState: string;
   scaleMax: number;
   evaluatorInsight: string;
-  dimensions: ReturnType<typeof buildAssessmentResultMetrics>["dimensions"];
+  dimensions: Array<{ dimensionId: string; name: string; score: number | null; normalizedScore: number | null; maturityLevel: string; scoreState: string; questionCount: number; differenceFromOverall: number | null }>;
   scoreDistribution: ReturnType<
     typeof buildAssessmentResultMetrics
   >["scoreDistribution"];
@@ -88,6 +95,9 @@ export function buildAssessmentResultsExportData(
       const evidence =
         question.id == null ? [] : evidenceByPracticeId.get(step.practice.id!) || [];
 
+      const snapshot = assessment.elementResults?.find(element => element.elementType === "question" && element.responseKey === responseKey);
+      const usesMaturityScale = question.type === "open_answer" && !isNotApplicableAnswer(evaluation?.response);
+      const finalScore = evaluation ? getEffectiveQuestionScore(evaluation, question) : null;
       return {
         responseKey,
         dimension: step.dimension.name,
@@ -101,9 +111,11 @@ export function buildAssessmentResultsExportData(
           evaluation?.respondentJustification?.trim() || "",
         evidence: formatEvidenceContext(evidence, question.id),
         initialScore: finiteNumber(evaluation?.initialScore),
-        finalScore: evaluation
-          ? finiteNumber(getEffectiveQuestionScore(evaluation))
-          : null,
+        finalScore,
+        initialNormalizedScore: normalizeQuestionScore(evaluation?.initialScore, question, evaluation?.response, scaleMax),
+        finalNormalizedScore: snapshot ? snapshot.normalizedScore : assessment.elementResults != null ? null : normalizeQuestionScore(finalScore, question, evaluation?.response, scaleMax),
+        scoreUnits: usesMaturityScale ? `Maturity scale (1–${scaleMax})` : "Normalized (0–1)",
+        scoreState: snapshot?.state ?? (assessment.elementResults != null ? "excluded" : finalScore == null ? "unscored" : "computed"),
         reviewStatus: formatReviewStatus(evaluation),
         evaluatorNote: evaluation?.reviewerNote?.trim() || "",
       };
@@ -128,9 +140,16 @@ export function buildAssessmentResultsExportData(
     overallMaturityLevel:
       assessment.scoreState === "withheld" ? "Withheld" : assessment.overallMaturityLevel?.trim() || "Not available",
     overallScore: metrics.overallScore,
+    overallNormalizedScore: assessment.scoreState === "withheld" ? null : finiteNumber(assessment.overallNormalizedScore) ?? assessment.elementResults?.find(element => element.elementType === "global")?.normalizedScore ?? (assessment.overallPercentageScore == null ? null : assessment.overallPercentageScore / 100),
+    scoreState: assessment.scoreState ?? (metrics.overallScore == null ? "unscored" : "computed"),
     scaleMax,
     evaluatorInsight: assessment.evaluatorInsight?.trim() || "",
-    dimensions: metrics.dimensions,
+    dimensions: (assessment.dimensionResults ?? []).map(result => ({
+      dimensionId: result.dimensionId, name: result.dimensionName, score: result.scoreState === "withheld" ? null : result.averageScore,
+      normalizedScore: result.scoreState === "withheld" ? null : result.normalizedScore ?? assessment.elementResults?.find(element => element.elementType === "dimension" && element.dimensionId === result.dimensionId)?.normalizedScore ?? (result.percentageScore == null ? null : result.percentageScore / 100),
+      maturityLevel: result.maturityLevel ?? "", scoreState: result.scoreState ?? (result.averageScore == null ? "unscored" : "computed"), questionCount: result.totalQuestions,
+      differenceFromOverall: metrics.overallScore == null || result.averageScore == null ? null : result.averageScore - metrics.overallScore,
+    })),
     scoreDistribution: metrics.scoreDistribution,
     answers,
     elementResults: assessment.elementResults ?? [],
@@ -177,8 +196,11 @@ export function formatAssessmentExportAnswer(
     const numericValue = Number(value);
     const choice = evaluation?.choiceIndex != null
       ? question.choices?.[evaluation.choiceIndex]
-      : question.choices?.find((candidate) => Math.abs(candidate.score - numericValue) <= 1e-9);
-    return choice ? choice.label : "Configured option";
+      : (() => {
+          const matching = question.choices?.filter(candidate => Math.abs(candidate.score - numericValue) <= 1e-9) ?? [];
+          return matching.length === 1 ? matching[0] : undefined;
+        })();
+    return choice ? choice.label : "Unavailable option identity";
   }
   if (question.type === "likert") {
     const point = Number(value);

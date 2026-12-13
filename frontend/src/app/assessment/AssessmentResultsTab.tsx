@@ -293,13 +293,13 @@ export default function AssessmentResultsTab({
           icon={BarChart3}
           eyebrow={ta("itemPattern")}
           title={
-            metrics.dominantLevel
-              ? ta("dominantItems", { count: metrics.dominantLevel.count, level: metrics.dominantLevel.level })
+            metrics.dominantBucket
+              ? ta("dominantScoreItems", { count: metrics.dominantBucket.count, range: metrics.dominantBucket.name })
               : ta("noScoredItems")
           }
           detail={
-            metrics.dominantLevel
-              ? ta("dominantLevel", { name: metrics.dominantLevel.name })
+            metrics.dominantBucket
+              ? ta("normalizedItemScores")
               : ta("noItemScores")
           }
           tone="cyan"
@@ -324,8 +324,6 @@ export default function AssessmentResultsTab({
           <ScoreDistribution
             data={metrics.scoreDistribution}
             scoredQuestionCount={metrics.scoredQuestionCount}
-            finalLevelNumber={metrics.finalLevelNumber}
-            belowFinalLevelCount={metrics.belowFinalLevelCount}
           />
         </div>
       </section>
@@ -340,7 +338,6 @@ export default function AssessmentResultsTab({
           loweredItemCount={metrics.loweredItemCount}
           unchangedItemCount={metrics.unchangedAdjustedItemCount}
           totalDelta={metrics.totalAdjustmentDelta}
-          scaleMax={scaleMax}
         />
       )}
 
@@ -575,7 +572,7 @@ function DimensionProfile({
               />
               <Tooltip
                 formatter={(value: number, name: string) => [
-                  ta("score", { score: format.number(Number(value), { minimumFractionDigits: 1, maximumFractionDigits: 1 }), total: scaleMax }),
+                  format.number(Number(value), { style: "percent", maximumFractionDigits: 1 }),
                   name,
                 ]}
                 contentStyle={chartTooltipStyle}
@@ -663,15 +660,11 @@ function DimensionScoreRow({
 function ScoreDistribution({
   data,
   scoredQuestionCount,
-  finalLevelNumber,
-  belowFinalLevelCount,
 }: {
   data: ReturnType<
     typeof buildAssessmentResultMetrics
   >["scoreDistribution"];
   scoredQuestionCount: number;
-  finalLevelNumber: number | null;
-  belowFinalLevelCount: number;
 }) {
   const ta = useTranslations("assessment");
   return (
@@ -696,9 +689,9 @@ function ScoreDistribution({
               >
                 <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
                 <XAxis
-                  dataKey="level"
+                  dataKey="name"
                   tick={{ fill: "#64748b", fontSize: 11 }}
-                  tickFormatter={(level: number) => ta("level", { level: Number(level) })}
+
                   axisLine={false}
                   tickLine={false}
                 />
@@ -713,12 +706,6 @@ function ScoreDistribution({
                     ta("itemCount", { count: Number(value) }),
                     ta("evaluated"),
                   ]}
-                  labelFormatter={(level) => {
-                    const item = data.find(
-                      (candidate) => candidate.level === Number(level)
-                    );
-                    return ta("levelName", { level: Number(level), name: item ? ` · ${item.name}` : "" });
-                  }}
                   contentStyle={chartTooltipStyle}
                 />
                 <Bar
@@ -732,14 +719,7 @@ function ScoreDistribution({
             </ResponsiveContainer>
           </div>
           <div className="rounded-xl bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-600">
-            {finalLevelNumber != null && belowFinalLevelCount > 0 ? (
-              <>
-                <span className="font-bold text-slate-800">
-                  {ta("belowFinal", { count: belowFinalLevelCount, level: finalLevelNumber! })}
-                </span>{" "} {ta("lowerItemsHelp")} </>
-            ) : (
-              <> {ta("noLowerItems")} </>
-            )}
+            {ta("normalizedItemScores")}
           </div>
         </>
       ) : (
@@ -756,7 +736,6 @@ function AdjustmentComparison({
   loweredItemCount,
   unchangedItemCount,
   totalDelta,
-  scaleMax,
 }: {
   adjustments: AssessmentAdjustmentMetric[];
   adjustedItemCount: number;
@@ -764,7 +743,6 @@ function AdjustmentComparison({
   loweredItemCount: number;
   unchangedItemCount: number;
   totalDelta: number;
-  scaleMax: number;
 }) {
   const format = useFormatter();
   const ta = useTranslations("assessment");
@@ -800,7 +778,7 @@ function AdjustmentComparison({
           />
           <AdjustmentStat
             label={ta("netPoints")}
-            value={format.number(totalDelta, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" })}
+            value={format.number(totalDelta * 100, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" })}
             icon={totalDelta > 0 ? ArrowUp : totalDelta < 0 ? ArrowDown : Minus}
             tone={totalDelta > 0 ? "emerald" : totalDelta < 0 ? "orange" : "slate"}
           />
@@ -821,8 +799,9 @@ function AdjustmentComparison({
                   <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" horizontal={false} />
                   <XAxis
                     type="number"
-                    domain={[0, scaleMax]}
-                    tickCount={scaleMax + 1}
+                    domain={[0, 1]}
+                    tickCount={6}
+                    tickFormatter={(value: number) => format.number(value, { style: "percent" })}
                     tick={{ fill: "#94a3b8", fontSize: 10 }}
                     axisLine={false}
                     tickLine={false}
@@ -840,7 +819,7 @@ function AdjustmentComparison({
                   />
                   <Tooltip
                     formatter={(value: number, name: string) => [
-                      ta("score", { score: format.number(Number(value), { minimumFractionDigits: 1, maximumFractionDigits: 1 }), total: scaleMax }),
+                      format.number(Number(value), { style: "percent", maximumFractionDigits: 1 }),
                       name,
                     ]}
                     contentStyle={chartTooltipStyle}
@@ -878,7 +857,7 @@ function AdjustmentComparison({
                       {ta("adjustmentSummary", { adjusted: adjustment.itemCount, raised: adjustment.raisedCount, lowered: adjustment.loweredCount })}
                     </p>
                   </div>
-                  <DeltaBadge value={adjustment.delta} suffix={` ${ta("averageSuffix")}`} />
+                  <DeltaBadge value={adjustment.delta * 100} suffix={` ${ta("percentagePoints")}`} />
                 </div>
               ))}
             </div>

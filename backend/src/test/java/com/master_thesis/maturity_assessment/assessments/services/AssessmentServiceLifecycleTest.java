@@ -575,9 +575,11 @@ class AssessmentServiceLifecycleTest {
         )), user);
 
         assertEquals(3.5, response.getDimensionResults().getFirst().getAverageScore());
-        assertEquals(63.0, response.getDimensionResults().getFirst().getPercentageScore());
+        // (1/2 + 3/4)/2 = 5/8; display rounding must not feed aggregation.
+        assertEquals(62.5, response.getDimensionResults().getFirst().getPercentageScore());
         assertEquals(4, response.getDimensionResults().getFirst().getMaturityLevelNumber());
-        assertEquals(4.0, response.getOverallAverage());
+        assertEquals(3.5, response.getOverallAverage());
+        assertEquals(0.625, response.getOverallNormalizedScore());
         verify(questionEvaluationRepository).saveAll(argThat(items -> {
             Set<Double> scores = new java.util.HashSet<>();
             items.forEach(item -> scores.add(item.getInitialScore()));
@@ -1463,6 +1465,7 @@ class AssessmentServiceLifecycleTest {
         ManualEvaluationRequest request = new ManualEvaluationRequest();
         request.setEvaluatorInsight("No manual scoring was required.");
 
+        when(maturityModelRepository.findById(MODEL_ID)).thenReturn(Optional.of(booleanScoringModel()));
         when(assessmentRepository.findById(ASSESSMENT_ID)).thenReturn(Optional.of(assessment));
         when(dimensionResultRepository.findByAssessmentId(ASSESSMENT_ID)).thenReturn(List.of());
 
@@ -1608,7 +1611,9 @@ class AssessmentServiceLifecycleTest {
                 request(Map.of(responseKey, 75)),
                 user);
 
-        assertEquals(3.0, response.getOverallAverage());
+        // Canonical 3/4 on the authored 1..3 scale projects to 1 + (3/4)*2 = 2.5.
+        assertEquals(2.5, response.getOverallAverage());
+        assertEquals(0.75, response.getOverallNormalizedScore());
         verify(questionEvaluationRepository).saveAll(argThat(items -> {
             var iterator = items.iterator();
             if (!iterator.hasNext()) return false;
@@ -1632,7 +1637,9 @@ class AssessmentServiceLifecycleTest {
         AssessmentResponse response = submitContent(
                 request(Map.of(responseKey, 25)), user);
 
-        assertEquals(3.0, response.getOverallAverage());
+        // Canonical 3/4 on the authored 1..3 scale projects to 1 + (3/4)*2 = 2.5.
+        assertEquals(2.5, response.getOverallAverage());
+        assertEquals(0.75, response.getOverallNormalizedScore());
     }
 
     @Test

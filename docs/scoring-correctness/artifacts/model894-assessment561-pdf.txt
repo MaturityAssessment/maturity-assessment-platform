@@ -1,0 +1,347 @@
+M AT U R I T Y A S S E S S M E N T P L AT F O R M                                                               Assessment #561
+
+Model 894 v1
+
+
+       F I N A L A S S E S S M E N T R E S U LT
+
+
+
+
+       Basic
+       2 / 5 overall score
+       Normalized score: 24.3056%
+       State: computed
+
+
+
+
+Assessment details
+ASSESSMENT ID                                       COMPLETED                                   MODEL VERSION
+
+561                                                 December 12, 2026                           v1
+
+
+
+Dimension results
+
+  DIMENSION                                                     SCORE                 MATURITY LEVEL                    ITEMS
+
+
+
+  DEMO-D1                                                       2.30 / 5 (33.3333%)   Basic                                5
+
+
+  DEMO-D2                                                       1.80 / 5 (20.8333%)   Basic                                5
+
+
+  DEMO-D3                                                       1.80 / 5 (18.75%)     Initial                              5
+
+
+
+
+Completion and gating
+
+  DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P1 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P2 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D1.DEMO-D1-M1.DEMO-D1-M1-P3 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D1.DEMO-D1-M1 (module): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P1 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D1.DEMO-D1-M2.DEMO-D1-M2-P2 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D1.DEMO-D1-M2 (module): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D1 (dimension): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P1 (practice): Computed; included count 100.0%; coverage 100.0%
+M AT U R I T Y A S S E S S M E N T P L AT F O R M                                                 Assessment #561
+
+Model 894 v1
+
+  DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P2 (practice): Computed; included count 100.0%; coverage 100.0%
+
+  DEMO-D2.DEMO-D2-M1.DEMO-D2-M1-P3 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D2.DEMO-D2-M1 (module): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P1 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P2 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D2.DEMO-D2-M2.DEMO-D2-M2-P3 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D2.DEMO-D2-M2 (module): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D2 (dimension): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P1 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D3.DEMO-D3-M1.DEMO-D3-M1-P2 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D3.DEMO-D3-M1 (module): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P1 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D3.DEMO-D3-M2.DEMO-D3-M2-P2 (practice): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D3.DEMO-D3-M2 (module): Computed; included count 100.0%; coverage 100.0%
+
+
+  DEMO-D3 (dimension): Computed; included count 100.0%; coverage 100.0%
+
+
+  global (global): Computed; included count 100.0%; coverage 100.0%
+
+
+Evaluator recommendations
+
+    No final evaluator recommendations were recorded.
+M AT U R I T Y A S S E S S M E N T P L AT F O R M                                                                                 Assessment #561
+
+Model 894 v1
+
+
+Answer           summary
+Submitted responses, supporting context, scoring, and evaluator notes.
+
+
+
+    Governance and risk / Leadership and oversight / Approval of the measures by the management body
+
+    1. [DEMO-Q-D1-M1-P1] Has the management body formally approved the municipality's cybersecurity
+    risk-management measures?
+     MULTIPLE CHOICE        Not Reviewed                                                                 Final review score: 0 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 0%
+    ANSWER
+
+    No
+
+
+
+    Governance and risk / Leadership and oversight / Cybersecurity training of the management body
+
+    2. [DEMO-Q-D1-M1-P2] Do the members of the management body follow cybersecurity training regu-
+    larly?
+     MULTIPLE CHOICE        Not Reviewed                                                                 Final review score: 1 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 100%
+    ANSWER
+
+    Yes
+
+
+
+    Governance and risk / Leadership and oversight / Assessment of the effectiveness of the measures
+
+    3. [DEMO-Q-D1-M1-P3] To what extent is the effectiveness of the cybersecurity measures assessed
+    periodically, with the results reported to the management body?
+     MULTIPLE CHOICE        Not Reviewed                                                               Final review score: 0.25 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 25%
+    ANSWER
+
+    1 – Initial
+
+
+
+    Governance and risk / Risk and suppliers / Risk analysis and treatment
+
+    4. [DEMO-Q-D1-M2-P1] To what extent are cybersecurity risks to the municipality's systems and
+    services identified, assessed and treated on a regular basis?
+     MULTIPLE CHOICE        Not Reviewed                                                               Final review score: 0.25 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 25%
+    ANSWER
+
+    1 – Initial
+M AT U R I T Y A S S E S S M E N T P L AT F O R M                                                     Assessment #561
+
+Model 894 v1
+
+
+    Governance and risk / Risk and suppliers / Supplier security
+
+    5. [DEMO-Q-D1-M2-P2] To what extent do contracts with ICT suppliers and service providers include
+    cybersecurity requirements whose fulfilment is monitored?
+     MULTIPLE CHOICE        Not Reviewed                                   Final review score: 0.25 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 25%
+    ANSWER
+
+    1 – Initial
+
+
+
+    Protection / People and access / Cyber hygiene and staff training
+
+    6. [DEMO-Q-D2-M1-P1] To what extent do staff receive guidance on basic cyber hygiene and cyberse-
+    curity training suited to their roles?
+     MULTIPLE CHOICE        Not Reviewed                                   Final review score: 0.25 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 25%
+    ANSWER
+
+    1 – Initial
+
+
+
+    Protection / People and access / Management of access rights
+
+    7. [DEMO-Q-D2-M1-P2] To what extent are access rights reviewed periodically and removed promptly
+    when no longer needed?
+     MULTIPLE CHOICE        Not Reviewed                                   Final review score: 0.50 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 50%
+    ANSWER
+
+    2 – Partially implemented
+
+
+
+    Protection / People and access / Multi-factor authentication
+
+    8. [DEMO-Q-D2-M1-P3] To what extent is multi-factor authentication used for remote access, e-mail and
+    administrator accounts?
+     MULTIPLE CHOICE        Not Reviewed                                     Final review score: 0 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 0%
+    ANSWER
+
+    0 – Not implemented
+M AT U R I T Y A S S E S S M E N T P L AT F O R M                                                        Assessment #561
+
+Model 894 v1
+
+
+    Protection / Systems and data / Asset inventory
+
+    9. [DEMO-Q-D2-M2-P1] Has the inventory of hardware, software and information assets been updated
+    in the last twelve months?
+     MULTIPLE CHOICE        Not Reviewed                                        Final review score: 0 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 0%
+    ANSWER
+
+    No
+
+
+
+    Protection / Systems and data / Security updates
+
+    10. [DEMO-Q-D2-M2-P2] To what extent are security updates applied to systems and applications within
+    defined timeframes?
+     MULTIPLE CHOICE        Not Reviewed                                      Final review score: 0.50 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 50%
+    ANSWER
+
+    2 – Partially implemented
+
+
+
+    Protection / Systems and data / Encryption
+
+    11. [DEMO-Q-D2-M2-P3] To what extent are laptops, removable media and data sent over public
+    networks protected by encryption?
+     MULTIPLE CHOICE        Not Reviewed                                        Final review score: 0 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 0%
+    ANSWER
+
+    0 – Not implemented
+
+
+
+    Response and recovery / Incident handling / Incident response procedure
+
+    12. [DEMO-Q-D3-M1-P1] To what extent is there a documented incident response procedure, with
+    defined roles, that is followed in practice?
+     MULTIPLE CHOICE        Not Reviewed                                      Final review score: 0.25 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 25%
+    ANSWER
+
+    1 – Initial
+M AT U R I T Y A S S E S S M E N T P L AT F O R M                                                                  Assessment #561
+
+Model 894 v1
+
+
+    Response and recovery / Incident handling / Notification of significant incidents
+
+    13. [DEMO-Q-D3-M1-P2] Is there a defined procedure for notifying significant incidents to the CNCS
+    within the legal deadlines?
+     MULTIPLE CHOICE        Not Reviewed                                                  Final review score: 0 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 0%
+    ANSWER
+
+    No
+
+
+
+    Response and recovery / Continuity and recovery / Backups
+
+    14. [DEMO-Q-D3-M2-P1] To what extent are backups of essential systems and data made regularly,
+    protected against tampering and tested by restoring them?
+     MULTIPLE CHOICE        Not Reviewed                                                Final review score: 0.50 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 50%
+    ANSWER
+
+    2 – Partially implemented
+
+
+
+    Response and recovery / Continuity and recovery / Continuity and recovery plans
+
+    15. [DEMO-Q-D3-M2-P2] To what extent are there continuity and disaster recovery plans for essential
+    municipal services that are tested periodically?
+     MULTIPLE CHOICE        Not Reviewed                                                  Final review score: 0 · Normalized (0–1)
+
+
+    Score state: computed · Normalized score: 0%
+    ANSWER
+
+    0 – Not implemented
+

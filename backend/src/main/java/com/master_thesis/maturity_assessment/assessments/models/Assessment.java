@@ -12,6 +12,13 @@ import com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipan
 @Entity
 @Table(name = "assessments")
 public class Assessment {
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "scoring_calculation_identity", columnDefinition = "jsonb")
+    private ScoringCalculationIdentity scoringCalculationIdentity;
+
+    @Column(name = "overall_maturity_level_number")
+    private Integer overallMaturityLevelNumber;
+
     @Column(nullable = false)
     private boolean moduleAssignmentsEnabled;
     @Column(nullable = false)

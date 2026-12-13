@@ -28,6 +28,8 @@ import com.master_thesis.maturity_assessment.campaigns.repository.CampaignReposi
 import com.master_thesis.maturity_assessment.config.IllegalOperationException;
 import com.master_thesis.maturity_assessment.config.ResourceNotFoundException;
 import com.master_thesis.maturity_assessment.maturity_models.models.MaturityModel;
+import com.master_thesis.maturity_assessment.maturity_models.services.CanonicalScore;
+import com.master_thesis.maturity_assessment.maturity_models.models.AggregationRule;
 import com.master_thesis.maturity_assessment.maturity_models.repository.MaturityModelRepository;
 import com.master_thesis.maturity_assessment.organizations.OrganizationAuthorization;
 import java.time.Instant;
@@ -138,14 +140,16 @@ public class CampaignService {
         }
         response.setInvitedPeopleCount(invited.size()); response.setActiveCollaboratorCount(active.size());
         response.setHistoricalContributorCount(historical.size());
-        java.util.OptionalDouble overallAverage = included.stream()
-                .map(Assessment::getOverallAverage)
-                .filter(java.util.Objects::nonNull)
-                .mapToDouble(Double::doubleValue)
-                .average();
-        response.setOverallAverage(
-                overallAverage.isPresent() ? overallAverage.getAsDouble() : null
-        );
+        int scaleMaximum = new com.master_thesis.maturity_assessment.maturity_models.services.MaturityScoringService().resolveMaxLevelNumber(campaign.getMaturityModel().getLevels());
+        response.setScoreScaleMaximum(scaleMaximum);
+        List<CanonicalScore> canonical = included.stream().map(CampaignService::canonicalOverallScore).filter(java.util.Objects::nonNull).toList();
+        if (!canonical.isEmpty() && canonical.size() == included.size()) {
+            CanonicalScore mean = CanonicalScore.aggregate(canonical, List.of(), AggregationRule.AVERAGE);
+            response.setOverallNormalizedScore(mean.value());
+            response.setOverallAverage(mean.multiply(CanonicalScore.of(scaleMaximum - 1)).add(CanonicalScore.ONE).value());
+        } else {
+            response.setOverallAverage(included.stream().map(Assessment::getOverallAverage).mapToDouble(Double::doubleValue).average().stream().boxed().findFirst().orElse(null));
+        }
         response.setMaturityLevels(buildMaturityLevelResults(evaluatedAssessments));
         List<DimensionResult> completedDimensions = dimensionResultRepository.findByCampaignIdAndAssessmentStatus(
                 campaignId,
@@ -154,7 +158,7 @@ public class CampaignService {
         Set<Long> scopedIds=evaluatedAssessments.stream().map(Assessment::getId).collect(java.util.stream.Collectors.toSet());
         completedDimensions=completedDimensions.stream().filter(d->d.getAssessment()!=null && scopedIds.contains(d.getAssessment().getId())).toList();
         Map<String, Double> dimensionTargets = dimensionTargets(campaign);
-        response.setDimensions(buildDimensionResults(completedDimensions, dimensionTargets));
+        response.setDimensions(buildDimensionResults(completedDimensions, dimensionTargets, scaleMaximum));
         Map<Long, List<DimensionResult>> dimensionsByAssessment = new java.util.HashMap<>();
         completedDimensions.stream().filter(result -> result.getAssessment() != null).forEach(result ->
                 dimensionsByAssessment.computeIfAbsent(result.getAssessment().getId(), ignored -> new ArrayList<>()).add(result));
@@ -454,30 +458,44 @@ public class CampaignService {
         return java.util.Objects.toString(code, "").toLowerCase(Locale.ROOT);
     }
 
-    /** Prefer the precise snapshot; pre-snapshot assessments retain their normalized percentage. */
-    private static Double normalizedDimensionScore(DimensionResult result) {
+    private static CanonicalScore canonicalOverallScore(Assessment assessment) {
+        if (assessment.getElementResults() != null) {
+            var global = assessment.getElementResults().stream().filter(element -> "global".equals(element.elementType())).findFirst();
+            if (global.isPresent()) {
+                var element = global.get();
+                if (!usable(element.state(), element.normalizedScore())) return null;
+                return element.exactScore() == null ? CanonicalScore.of(element.normalizedScore()) : CanonicalScore.parse(element.exactScore());
+            }
+        }
+        Double percentage = assessment.getOverallPercentageScore();
+        return percentage == null || !Double.isFinite(percentage) ? null : CanonicalScore.of(percentage).divide(CanonicalScore.HUNDRED);
+    }
+
+    /** Prefer the exact snapshot; pre-snapshot assessments retain their authoritative percentage. */
+    private static CanonicalScore canonicalDimensionScore(DimensionResult result) {
         if (!usable(result.getScoreState(), result.getAverageScore())) return null;
         Assessment assessment = result.getAssessment();
         if (assessment != null && assessment.getElementResults() != null) {
             var snapshot = assessment.getElementResults().stream()
                     .filter(element -> "dimension".equals(element.elementType())
-                            && dimensionKey(element.dimensionId()).equals(dimensionKey(result.getDimensionId())))
-                    .findFirst();
+                            && dimensionKey(element.dimensionId()).equals(dimensionKey(result.getDimensionId()))).findFirst();
             if (snapshot.isPresent()) {
-                var element = snapshot.get();
-                Double score = element.normalizedScore();
-                return "computed".equals(element.state()) && score != null && Double.isFinite(score)
-                        && score >= 0 && score <= 1 ? score : null;
+                var element = snapshot.get(); Double score = element.normalizedScore();
+                return usable(element.state(), score) && score >= 0 && score <= 1
+                        ? element.exactScore() == null ? CanonicalScore.of(score) : CanonicalScore.parse(element.exactScore()) : null;
             }
         }
         Double percentage = result.getPercentageScore();
         return percentage != null && Double.isFinite(percentage) && percentage >= 0 && percentage <= 100
-                ? percentage / 100 : null;
+                ? CanonicalScore.of(percentage).divide(CanonicalScore.HUNDRED) : null;
+    }
+    private static Double normalizedDimensionScore(DimensionResult result) {
+        CanonicalScore score = canonicalDimensionScore(result); return score == null ? null : score.value();
     }
 
     private List<CampaignResultsResponse.DimensionResult> buildDimensionResults(
             List<DimensionResult> dimensionResults,
-            Map<String, Double> targets
+            Map<String, Double> targets, int scaleMaximum
     ) {
         Map<String, DimensionAccumulator> dimensions = new LinkedHashMap<>();
         for (DimensionResult result : dimensionResults) {
@@ -488,11 +506,14 @@ public class CampaignService {
             if ("withheld".equals(result.getScoreState())) accumulator.withheldCount++;
             else if (!usable(result.getScoreState(), result.getAverageScore())) accumulator.unavailableCount++;
             if (usable(result.getScoreState(), result.getAverageScore())) {
-                accumulator.totalScore += result.getAverageScore();
+                CanonicalScore exact = canonicalDimensionScore(result);
+                Double normalized = exact == null ? null : exact.value();
+                double display = exact != null ? exact.multiply(CanonicalScore.of(scaleMaximum - 1)).add(CanonicalScore.ONE).value() : result.getAverageScore();
+                if (exact != null) accumulator.canonical.add(exact);
+                accumulator.totalScore += display;
                 accumulator.responseCount += 1;
-                accumulator.minScore = Math.min(accumulator.minScore, result.getAverageScore());
-                accumulator.maxScore = Math.max(accumulator.maxScore, result.getAverageScore());
-                Double normalized = normalizedDimensionScore(result);
+                accumulator.minScore = Math.min(accumulator.minScore, display);
+                accumulator.maxScore = Math.max(accumulator.maxScore, display);
                 if (normalized != null) accumulator.normalized.accept(normalized);
             }
         }
@@ -515,7 +536,9 @@ public class CampaignService {
                     java.util.DoubleSummaryStatistics stats = entry.getValue().normalized;
                     // A partial cohort would make the marker and range disagree with the displayed average.
                     if (stats.getCount() > 0 && stats.getCount() == entry.getValue().responseCount) {
-                        result.setAverageNormalizedScore(stats.getAverage());
+                        CanonicalScore mean = CanonicalScore.aggregate(entry.getValue().canonical, List.of(), AggregationRule.AVERAGE);
+                        result.setAverageNormalizedScore(mean.value());
+                        result.setAverageScore(mean.multiply(CanonicalScore.of(scaleMaximum - 1)).add(CanonicalScore.ONE).value());
                         result.setMinNormalizedScore(stats.getMin());
                         result.setMaxNormalizedScore(stats.getMax());
                     }
@@ -539,7 +562,7 @@ public class CampaignService {
             result.setOrganizationId(participant.getOrganization().getId()); result.setOrganizationName(participant.getOrganization().getName());
             result.setOrganizationClosed(participant.getOrganization().isClosed());
         }
-        result.setScoreState("withheld".equals(assessment.getScoreState()) ? "withheld" : usable(assessment.getScoreState(), assessment.getOverallAverage()) ? "computed" : "unavailable");
+        result.setScoreState("withheld".equals(assessment.getScoreState()) ? "withheld" : usable(assessment.getScoreState(), assessment.getOverallAverage()) ? "flagForReview".equals(assessment.getScoreState()) ? "flagForReview" : "computed" : "unavailable");
         result.setOverallScore(usable(assessment.getScoreState(), assessment.getOverallAverage()) ? assessment.getOverallAverage() : null);
         result.setOverallMaturityLevel("withheld".equals(assessment.getScoreState()) ? "Withheld" : usable(assessment.getScoreState(), assessment.getOverallAverage()) ? assessment.getOverallMaturityLevel() : "Not available");
         result.setEvaluatedAt(assessment.getUpdatedAt());
@@ -573,6 +596,7 @@ public class CampaignService {
         private double minScore = Double.POSITIVE_INFINITY;
         private double maxScore = Double.NEGATIVE_INFINITY;
         private final java.util.DoubleSummaryStatistics normalized = new java.util.DoubleSummaryStatistics();
+        private final List<CanonicalScore> canonical = new ArrayList<>();
 
         private DimensionAccumulator(String name) {
             this.name = name;
@@ -593,7 +617,7 @@ public class CampaignService {
         return result;
     }
     private static boolean usable(String state, Double score) {
-        return score != null && Double.isFinite(score) && (state == null || "computed".equals(state));
+        return score != null && Double.isFinite(score) && (state == null || "computed".equals(state) || "flagForReview".equals(state));
     }
 
     private void requirePersistedUser(User user) {

@@ -58,35 +58,7 @@ public class MaturityScoringService {
             return 0.0;
         }
 
-        AggregationRule resolvedRule = rule != null ? rule : AggregationRule.WEIGHTED_AVERAGE;
-        return switch (resolvedRule) {
-            case AVERAGE -> finiteScores.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
-            case WEIGHTED_AVERAGE -> weightedAverage(finiteScores, alignedWeights);
-            case MINIMUM -> finiteScores.stream().mapToDouble(Double::doubleValue).min().orElse(0.0);
-            case MAXIMUM -> finiteScores.stream().mapToDouble(Double::doubleValue).max().orElse(0.0);
-            case SUM -> finiteScores.stream().mapToDouble(Double::doubleValue).sum();
-            case MEDIAN -> median(finiteScores);
-        };
-    }
-
-    private double weightedAverage(List<Double> scores, List<Double> weights) {
-        double weightedTotal = 0.0;
-        double totalWeight = 0.0;
-        for (int index = 0; index < scores.size(); index++) {
-            double weight = weights.get(index);
-            weightedTotal += scores.get(index) * weight;
-            totalWeight += weight;
-        }
-        return totalWeight > 0.0 ? weightedTotal / totalWeight : 0.0;
-    }
-
-    private double median(List<Double> scores) {
-        List<Double> sorted = scores.stream().sorted().toList();
-        int middle = sorted.size() / 2;
-        if (sorted.size() % 2 == 1) {
-            return sorted.get(middle);
-        }
-        return (sorted.get(middle - 1) + sorted.get(middle)) / 2.0;
+        return CanonicalScore.aggregate(finiteScores.stream().map(CanonicalScore::of).toList(), alignedWeights, rule).value();
     }
 
     /**
@@ -152,18 +124,7 @@ public class MaturityScoringService {
             double normalizedScore,
             List<DimensionMappingRule> mappingRules,
             int levelCount) {
-        if (mappingRules == null || mappingRules.isEmpty()) {
-            return mapScoreToLevel(Math.max(0.0, Math.min(1.0, normalizedScore)) * 100.0, levelCount);
-        }
-        double clamped = Math.max(0.0, Math.min(1.0, normalizedScore));
-        return mappingRules.stream()
-                .filter(rule -> rule.getLevelNumber() != null
-                        && rule.getMinimumScore() != null
-                        && Double.isFinite(rule.getMinimumScore())
-                        && rule.getMinimumScore() <= clamped)
-                .max(Comparator.comparingDouble(DimensionMappingRule::getMinimumScore))
-                .map(DimensionMappingRule::getLevelNumber)
-                .orElse(1);
+        return CanonicalScore.of(normalizedScore).level(mappingRules, levelCount);
     }
 
     /**

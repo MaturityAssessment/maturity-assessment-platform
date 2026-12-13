@@ -190,8 +190,9 @@ class CampaignServiceTest {
                 "dimension", "people", null, null, null, null, "People", "computed", 0.8, 1, 100)));
         low.setTargetProfileComparison(new com.master_thesis.maturity_assessment.assessments.models.TargetProfileComparison("NOT_MET", null, "sme", "SME baseline",
                 List.of(new com.master_thesis.maturity_assessment.assessments.models.TargetProfileComparison.RequirementResult("dimension", "people", null, "People", 0.5, 0.4, "NOT_MET", null))));
-        DimensionResult lowPeople = dimensionResult("people", "People", 2.0); lowPeople.setAssessment(low);
-        DimensionResult highPeople = dimensionResult("people", "People", 4.0); highPeople.setAssessment(high);
+        // Normalized.4/.8 project to2.6/4.2 on1..5, before cohort means/ranges.
+        DimensionResult lowPeople = dimensionResult("people", "People", 2.6); lowPeople.setAssessment(low);
+        DimensionResult highPeople = dimensionResult("people", "People", 4.2); highPeople.setAssessment(high);
         when(campaignRepository.findByIdAndCreatedById(11L, 7L)).thenReturn(Optional.of(campaign));
         when(assessmentRepository.findByCampaignIdOrderByCreatedAtDescIdDesc(11L)).thenReturn(List.of(low, high));
         when(participantRepository.findWithAssessmentByCampaignId(11L)).thenReturn(List.of(low.getCampaignParticipant(),high.getCampaignParticipant()));
@@ -201,8 +202,8 @@ class CampaignServiceTest {
         CampaignResultsResponse results = service.getCampaignResults(11L, creator);
 
         CampaignResultsResponse.DimensionResult people = results.getDimensions().getFirst();
-        assertEquals(2.0, people.getMinScore());
-        assertEquals(4.0, people.getMaxScore());
+        assertEquals(2.6, people.getMinScore());
+        assertEquals(4.2, people.getMaxScore());
         assertEquals(0.6, people.getAverageNormalizedScore(), 1e-9);
         assertEquals(0.4, people.getMinNormalizedScore());
         assertEquals(0.8, people.getMaxNormalizedScore());
@@ -210,7 +211,7 @@ class CampaignServiceTest {
         CampaignResultsResponse.ParticipantResult first = results.getParticipants().getFirst();
         assertEquals("NOT_MET", first.getTargetStatus());
         assertEquals(1, first.getDimensions().size());
-        assertEquals(2.0, first.getDimensions().getFirst().getScore());
+        assertEquals(2.6, first.getDimensions().getFirst().getScore());
         assertEquals(0.4, first.getDimensions().getFirst().getNormalizedScore());
         assertEquals("NOT_MET", first.getDimensions().getFirst().getTargetStatus());
         assertEquals("NOT_EVALUATED", results.getParticipants().get(1).getDimensions().getFirst().getTargetStatus());
@@ -299,7 +300,8 @@ class CampaignServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"withheld", "unavailable", "flagForReview"})
+    // Flags retain numerical participation; see ScoringCampaignContractTest.
+    @ValueSource(strings = {"withheld", "unavailable"})
     void nonComputedDimensionsNeverExposeStaleNormalizedSnapshotsOrPercentages(String state) {
         Assessment assessment = evaluatedAssessment(31L, 21L, "person@example.com", 3, "Managed");
         assessment.setElementResults(List.of(new AssessmentElementResult(

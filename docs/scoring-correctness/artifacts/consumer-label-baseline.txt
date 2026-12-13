@@ -1,0 +1,68 @@
+✔ normalized item distribution counts the 15 regression inputs without inferring maturity levels (1.670184ms)
+✔ authoritative question snapshots include zero/defaults and exclude hidden stale reviews (0.172989ms)
+✔ dashboard uses authoritative percentages and withholds scores without canonical values (0.153592ms)
+✖ missing backend maturity award does not become a guessed level (0.698508ms)
+✔ question review units are type-aware for every accepted response type (0.190402ms)
+✔ score distribution boundaries are exact, total and independent of maturity-level count (0.483098ms)
+✔ snapshot flags count; withheld, unanswered, unscored and invalid scores do not (0.196694ms)
+✔ dashboard prefers canonical normalized score and preserves unavailability (0.157519ms)
+✖ awarded level numbers come from model definitions, never name conventions (0.463371ms)
+✔ exported choice identities preserve duplicate scores without guessing labels (0.404469ms)
+✔ legacy fallback does not adopt a stale manual score after objective acceptance (0.290792ms)
+✔ legacy absent aggregates remain unscored rather than becoming withheld or zero (0.476336ms)
+✔ export response formatting preserves supported types, zeros and scale endpoints (0.362178ms)
+✔ an unchanged adopted adjustment counts without fabricating a score delta (0.467599ms)
+✔ informational flags retain dashboard numeric results (0.091454ms)
+✔ exact canonical ratios decide bins when binary64 projections coincide (0.276936ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 14
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60.075589
+
+✖ failing tests:
+
+test at tests/unit/app/assessment/scoringConsumers.test.mts:39:1
+✖ missing backend maturity award does not become a guessed level (0.698508ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== null
+  
+      at TestContext.<anonymous> (file:///home/renato-desktop/maturity-assessment-platform/frontend/tests/unit/app/assessment/scoringConsumers.test.mts:45:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/unit/app/assessment/scoringConsumers.test.mts:97:1
+✖ awarded level numbers come from model definitions, never name conventions (0.463371ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== null
+  
+      at TestContext.<anonymous> (file:///home/renato-desktop/maturity-assessment-platform/frontend/tests/unit/app/assessment/scoringConsumers.test.mts:103:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

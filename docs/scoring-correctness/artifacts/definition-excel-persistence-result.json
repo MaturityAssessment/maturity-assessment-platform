@@ -1,0 +1,16 @@
+{
+  "class": "com.master_thesis.maturity_assessment.maturity_models.repository.MaturityModelExcelPersistenceIntegrationTest",
+  "tests": "2",
+  "failures": "0",
+  "errors": "0",
+  "skipped": "0",
+  "time": "8.192",
+  "testNames": [
+    "persistedModel_canBeExportedEditedAndImportedAsANewVersion",
+    "workbookCodeRenamesPreserveIdentityAcrossPersistedVersionsAndCreationClonesGetNewIdentity"
+  ],
+  "database": "scoring_definitions@127.0.0.1:55439",
+  "log": "definition-excel-persistence-current-wiring.log",
+  "schemaMode": "validate after isolated schema bootstrap using application naming strategies",
+  "earlierRuns": "First2setup errors from incorrect manual bootstrap naming strategy, correctedisolatedschema; second2setup errors from stale JPA slice missing actualAccountIdentityLock; added realbean and kept assertions unchanged."
+}

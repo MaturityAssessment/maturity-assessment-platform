@@ -1,0 +1,94 @@
+{
+  "executedDate": "2026-12-13 Europe/Lisbon",
+  "status": "PASS",
+  "database": "Task-owned scoring_definitions only; temporary PostgreSQL 18.7 at 127.0.0.1:55439. Application database untouched.",
+  "testCount": 11,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "records": [
+    {
+      "class": "com.master_thesis.maturity_assessment.assessments.services.GatingPersistenceIntegrationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time": "5.567",
+      "testNames": [
+        "combinedLimitsAndZeroNotApplicableConfigurationSurviveReloadAtEveryScope",
+        "completionThresholdsAndWithheldSnapshotSurviveReload"
+      ],
+      "database": "scoring_definitions@127.0.0.1:55439",
+      "log": "definition-gating-persistence-final.log",
+      "earlierRun": "Original single case passed. Added a targeted combined both/upperValue case at all scopes and configured N/A zero/optional zero-weight reload assertions; both final cases passed.",
+      "command": "DB_URL=jdbc:postgresql://127.0.0.1:55439/scoring_definitions DB_USERNAME=renato-desktop DB_PASSWORD= GATING_PERSISTENCE_TEST=true ./mvnw -q -Dtest=GatingPersistenceIntegrationTest -Dspring.datasource.url=jdbc:postgresql://127.0.0.1:55439/scoring_definitions -Dspring.datasource.username=renato-desktop -Dspring.datasource.password= test",
+      "cwd": "backend",
+      "sourceSha256": "f83e6110bbce038801fa075713370fed7a91ad55b7de6bb3d39874362bf94fa1",
+      "source": "backend/src/test/java/com/master_thesis/maturity_assessment/assessments/services/GatingPersistenceIntegrationTest.java"
+    },
+    {
+      "class": "com.master_thesis.maturity_assessment.maturity_models.services.BranchingPersistenceIntegrationTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time": "11.034",
+      "testNames": [
+        "apiDraftSubmissionAndCampaignAgreeOnDefaultsEvidenceAndStoredResults",
+        "branchingAndGroupsSurvivePersistReloadExcelAndNewVersion",
+        "actualV59MigrationPreservesLegacyRowsAndDoesNotInventDefaults"
+      ],
+      "database": "scoring_definitions@127.0.0.1:55439",
+      "log": "definition-branching-persistence-final.log",
+      "earlierRuns": "Initial three setup errors: stale DataJpa imports omitted new real dependencies. A subsequent HTTP410 failure identified a retired standalone route. Migrated test transport to current organization routes and preserved configuration/default/evidence assertions; final three cases passed.",
+      "command": "DB_URL=jdbc:postgresql://127.0.0.1:55439/scoring_definitions DB_USERNAME=renato-desktop DB_PASSWORD= BRANCHING_PERSISTENCE_TEST=true ./mvnw -q -Dtest=BranchingPersistenceIntegrationTest -Dspring.datasource.url=jdbc:postgresql://127.0.0.1:55439/scoring_definitions -Dspring.datasource.username=renato-desktop -Dspring.datasource.password= test",
+      "cwd": "backend",
+      "sourceSha256": "b9cf6725573bab059e9cfd9037f361d715c88908adab96fb4839a1c41dac3be5",
+      "source": "backend/src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/BranchingPersistenceIntegrationTest.java"
+    },
+    {
+      "class": "com.master_thesis.maturity_assessment.maturity_models.services.TargetProfilesPersistenceIntegrationTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time": "9.365",
+      "testNames": [
+        "controllerDraftSaveReloadAndSubmitResolveProfileOnTheServer",
+        "configurationAndFrozenComparisonSurvivePersistenceExcelAndNewVersions",
+        "actualV60UpgradePreservesLegacyModelsAndAssessmentsAndIsRepeatable",
+        "manualReviewOnlyComparesAfterCompletionAndCampaignsRemainUnprofiled"
+      ],
+      "database": "scoring_definitions@127.0.0.1:55439",
+      "log": "definition-targets-persistence-rerun.log",
+      "earlierRun": "3passed,1HTTPmultipartfixturefailure because standalone MockMvc used only Jackson converter for an application String request-part. Restored standard StringHttpMessageConverter alongside Jackson, preserving every assertion.",
+      "command": "DB_URL=jdbc:postgresql://127.0.0.1:55439/scoring_definitions DB_USERNAME=renato-desktop DB_PASSWORD= TARGET_PROFILES_PERSISTENCE_TEST=true ./mvnw -q -Dtest=TargetProfilesPersistenceIntegrationTest -Dspring.datasource.url=jdbc:postgresql://127.0.0.1:55439/scoring_definitions -Dspring.datasource.username=renato-desktop -Dspring.datasource.password= test",
+      "cwd": "backend",
+      "sourceSha256": "62f3fe43f36ff50c3326ba639641dfbd5b3a9a2ed4e696fcf8ff243d40488932",
+      "source": "backend/src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/TargetProfilesPersistenceIntegrationTest.java"
+    },
+    {
+      "class": "com.master_thesis.maturity_assessment.maturity_models.repository.MaturityModelExcelPersistenceIntegrationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time": "8.192",
+      "testNames": [
+        "persistedModel_canBeExportedEditedAndImportedAsANewVersion",
+        "workbookCodeRenamesPreserveIdentityAcrossPersistedVersionsAndCreationClonesGetNewIdentity"
+      ],
+      "database": "scoring_definitions@127.0.0.1:55439",
+      "log": "definition-excel-persistence-current-wiring.log",
+      "schemaMode": "validate after isolated schema bootstrap using application naming strategies",
+      "earlierRuns": "First two setup errors: incorrect manual schema naming strategy; reset only the disposable schema and recreated it correctly. Next two setup errors: stale JPA slice omitted AccountIdentityLock; imported the real bean and preserved all assertions.",
+      "command": "DB_URL=jdbc:postgresql://127.0.0.1:55439/scoring_definitions DB_USERNAME=renato-desktop DB_PASSWORD= MODEL_EXCEL_INTEGRATION_TEST=true ./mvnw -q -Dtest=MaturityModelExcelPersistenceIntegrationTest -Dspring.datasource.url=jdbc:postgresql://127.0.0.1:55439/scoring_definitions -Dspring.datasource.username=renato-desktop -Dspring.datasource.password= test",
+      "cwd": "backend",
+      "sourceSha256": "6df2f4d087e0cfb5f42feb7f10095182793eb61ed2f7ae837af072f8693e2b5e",
+      "source": "backend/src/test/java/com/master_thesis/maturity_assessment/maturity_models/repository/MaturityModelExcelPersistenceIntegrationTest.java"
+    }
+  ],
+  "schemaBootstrap": "reference/ScoringDefinitionBootstrap.java ran before the Excel validate suite. The first bootstrap omitted the Spring naming strategy and was corrected only in the disposable schema. The final bootstrap halts on DDL error and applies the application physical/implicit naming strategies; it runs no application initializers.",
+  "bootstrapLog": "definition-excel-schema-bootstrap-rerun.log",
+  "qualification": "Configuration persistence/editor/workbook/version proof, plus current HTTP/service lifecycle assertions. Existing broader campaign legacy fixture failures are separate. No historical writes/deployment."
+}

@@ -1,0 +1,37 @@
+NOTICE:  drop cascades to 34 other objects
+DETAIL:  drop cascades to table assessment_collaboration_grants
+drop cascades to table assessment_logs
+drop cascades to table assessment_module_assignments
+drop cascades to table assessment_module_contribution_gaps
+drop cascades to table assessment_module_contributors
+drop cascades to table assessment_practice_sessions
+drop cascades to table assessments
+drop cascades to table campaign_invitation_recipients
+drop cascades to table campaign_participants
+drop cascades to table campaign_publications
+drop cascades to table campaigns
+drop cascades to table dimension_mapping_rules
+drop cascades to table dimension_results
+drop cascades to table dimensions
+drop cascades to table domains
+drop cascades to table evidence
+drop cascades to table evidence_question_references
+drop cascades to table maturity_levels
+drop cascades to table maturity_models
+drop cascades to table module_corequisites
+drop cascades to table module_mutex
+drop cascades to table module_prerequisites
+drop cascades to table module_reinforcement_badges
+drop cascades to table module_substitution_badges
+drop cascades to table modules
+drop cascades to table organization_invitations
+drop cascades to table organizations
+drop cascades to table platform_operation_records
+drop cascades to table practice_evidence_requirements
+drop cascades to table practices
+drop cascades to table question_evaluations
+drop cascades to table questions
+drop cascades to table refresh_tokens
+drop cascades to table users
+DROP SCHEMA
+CREATE SCHEMA

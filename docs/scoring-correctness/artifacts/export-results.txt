@@ -1,0 +1,11 @@
+✔ real PDF and XLSX preserve numeric units, zeros, flags and withheld values (400.162203ms)
+✔ real campaign XLSX keeps canonical dimensions and recorded participation states (7.800809ms)
+✔ original model 894 consumer files agree with independently worked raw-input references (1514.162545ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2030.84722

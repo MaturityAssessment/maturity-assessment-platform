@@ -120,7 +120,7 @@ test("calculates draft progress from unique saved question fields", () => {
   );
 });
 
-test("uses authoritative score percentage before the level fallback", () => {
+test("uses authoritative score percentage without recovering it from rounded display values", () => {
   assert.equal(
     getAssessmentScorePercentage(
       assessment({ overallAverage: 2.5, overallPercentageScore: 72.4 }),
@@ -130,7 +130,7 @@ test("uses authoritative score percentage before the level fallback", () => {
   );
   assert.equal(
     getAssessmentScorePercentage(assessment({ overallAverage: 4 }), models),
-    80
+    null
   );
 });
 

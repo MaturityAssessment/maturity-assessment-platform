@@ -1,0 +1,1229 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+02:19:00.074 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.master_thesis.maturity_assessment.maturity_models.repository.MaturityModelActivationPersistenceIntegrationTest]: MaturityModelActivationPersistenceIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+02:19:00.182 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.master_thesis.maturity_assessment.MaturityAssessmentApplication for test class com.master_thesis.maturity_assessment.maturity_models.repository.MaturityModelActivationPersistenceIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.4.4)
+
+2026-12-13T02:19:01.154Z  WARN 488972 --- [maturity_assessment] [           main] o.f.c.internal.database.base.Database    : Flyway upgrade recommended: PostgreSQL 18.7 is newer than this version of Flyway and support has not been tested. The latest supported version of PostgreSQL is 17.
+2026-12-13T02:19:01.450Z  WARN 488972 --- [maturity_assessment] [           main] org.hibernate.orm.deprecation            : HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+Hibernate: insert into domains (color_key,created_at,description,icon_key,name,updated_at) values (?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: update maturity_models set aggregation_rule=?,auto_evaluated=?,base_model_id=?,changelog_markdown=?,created_by_user_id=?,description=?,domain_id=?,is_active=?,name=?,target_profiles=?,updated_at=?,version=? where id=?
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: update maturity_models set aggregation_rule=?,auto_evaluated=?,base_model_id=?,changelog_markdown=?,created_by_user_id=?,description=?,domain_id=?,is_active=?,name=?,target_profiles=?,updated_at=?,version=? where id=?
+Hibernate: insert into domains (color_key,created_at,description,icon_key,name,updated_at) values (?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: update maturity_models set aggregation_rule=?,auto_evaluated=?,base_model_id=?,changelog_markdown=?,created_by_user_id=?,description=?,domain_id=?,is_active=?,name=?,target_profiles=?,updated_at=?,version=? where id=?
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:06.706Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23505
+2026-12-13T02:19:06.706Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: duplicate key value violates unique constraint "ux_maturity_models_one_active_version_per_lineage"
+  Detail: Key (COALESCE(base_model_id, id))=(39) already exists.
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.4.4)
+
+2026-12-13T02:19:08.067Z  WARN 488972 --- [maturity_assessment] [           main] o.f.c.internal.database.base.Database    : Flyway upgrade recommended: PostgreSQL 18.7 is newer than this version of Flyway and support has not been tested. The latest supported version of PostgreSQL is 17.
+2026-12-13T02:19:08.209Z  WARN 488972 --- [maturity_assessment] [           main] org.hibernate.orm.deprecation            : HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-12-13T02:19:09.506Z  WARN 488972 --- [maturity_assessment] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+2026-12-13T02:19:09.658Z  WARN 488972 --- [maturity_assessment] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-12-13T02:19:10.167Z  WARN 488972 --- [maturity_assessment] [           main] c.m.m.config.JwtAuthFilter               : Invalid JWT token for request GET /api/v1/user/me: Malformed JWT token
+2026-12-13T02:19:10.167Z  WARN 488972 --- [maturity_assessment] [           main] c.m.m.config.JwtAuthFilter               : JWT token expired for request GET /api/v1/user/me
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.4.4)
+
+2026-12-13T02:19:10.404Z  WARN 488972 --- [maturity_assessment] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.4.4)
+
+2026-12-13T02:19:10.957Z  WARN 488972 --- [maturity_assessment] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+2026-12-13T02:19:12.524Z ERROR 488972 --- [maturity_assessment] [           main] c.m.m.c.e.CampaignInvitationEmailService : Campaign invitation email is enabled, but MAIL_FROM/MAIL_USERNAME is empty
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select u1_0.id,u1_0.approval_status,u1_0.completed_help_tours,u1_0.dismissed_help_tour_prompts,u1_0.email,u1_0.help_balloons_enabled,u1_0.import_administrator_requested,u1_0.informative_role,u1_0.initial_credentials_pending,u1_0.member_import_batch_id,u1_0.name,u1_0.normalized_email,u1_0.organization_id,u1_0.organization_access,u1_0.organization_administrator,u1_0.organization_founder,u1_0.organization_name,u1_0.password,u1_0.password_change_required,u1_0.password_version,u1_0.profile_completion_required,u1_0.rejected_at,u1_0.rejected_by_user_id,u1_0.role,u1_0.temporary_password_expires_at from users u1_0 where lower(trim(BOTH from u1_0.email))=lower(trim(BOTH from ?))
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:12.606Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23514
+2026-12-13T02:19:12.607Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select u1_0.id,u1_0.approval_status,u1_0.completed_help_tours,u1_0.dismissed_help_tour_prompts,u1_0.email,u1_0.help_balloons_enabled,u1_0.import_administrator_requested,u1_0.informative_role,u1_0.initial_credentials_pending,u1_0.member_import_batch_id,u1_0.name,u1_0.normalized_email,u1_0.organization_id,u1_0.organization_access,u1_0.organization_administrator,u1_0.organization_founder,u1_0.organization_name,u1_0.password,u1_0.password_change_required,u1_0.password_version,u1_0.profile_completion_required,u1_0.rejected_at,u1_0.rejected_by_user_id,u1_0.role,u1_0.temporary_password_expires_at from users u1_0 where lower(trim(BOTH from u1_0.email))=lower(trim(BOTH from ?))
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:12.638Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23514
+2026-12-13T02:19:12.638Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select u1_0.id,u1_0.approval_status,u1_0.completed_help_tours,u1_0.dismissed_help_tour_prompts,u1_0.email,u1_0.help_balloons_enabled,u1_0.import_administrator_requested,u1_0.informative_role,u1_0.initial_credentials_pending,u1_0.member_import_batch_id,u1_0.name,u1_0.normalized_email,u1_0.organization_id,u1_0.organization_access,u1_0.organization_administrator,u1_0.organization_founder,u1_0.organization_name,u1_0.password,u1_0.password_change_required,u1_0.password_version,u1_0.profile_completion_required,u1_0.rejected_at,u1_0.rejected_by_user_id,u1_0.role,u1_0.temporary_password_expires_at from users u1_0 where lower(trim(BOTH from u1_0.email))=lower(trim(BOTH from ?))
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:12.654Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23514
+2026-12-13T02:19:12.654Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select u1_0.id,u1_0.approval_status,u1_0.completed_help_tours,u1_0.dismissed_help_tour_prompts,u1_0.email,u1_0.help_balloons_enabled,u1_0.import_administrator_requested,u1_0.informative_role,u1_0.initial_credentials_pending,u1_0.member_import_batch_id,u1_0.name,u1_0.normalized_email,u1_0.organization_id,u1_0.organization_access,u1_0.organization_administrator,u1_0.organization_founder,u1_0.organization_name,u1_0.password,u1_0.password_change_required,u1_0.password_version,u1_0.profile_completion_required,u1_0.rejected_at,u1_0.rejected_by_user_id,u1_0.role,u1_0.temporary_password_expires_at from users u1_0 where lower(trim(BOTH from u1_0.email))=lower(trim(BOTH from ?))
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:12.671Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23514
+2026-12-13T02:19:12.672Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select u1_0.id,u1_0.approval_status,u1_0.completed_help_tours,u1_0.dismissed_help_tour_prompts,u1_0.email,u1_0.help_balloons_enabled,u1_0.import_administrator_requested,u1_0.informative_role,u1_0.initial_credentials_pending,u1_0.member_import_batch_id,u1_0.name,u1_0.normalized_email,u1_0.organization_id,u1_0.organization_access,u1_0.organization_administrator,u1_0.organization_founder,u1_0.organization_name,u1_0.password,u1_0.password_change_required,u1_0.password_version,u1_0.profile_completion_required,u1_0.rejected_at,u1_0.rejected_by_user_id,u1_0.role,u1_0.temporary_password_expires_at from users u1_0 where lower(trim(BOTH from u1_0.email))=lower(trim(BOTH from ?))
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:12.688Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23514
+2026-12-13T02:19:12.688Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select u1_0.id,u1_0.approval_status,u1_0.completed_help_tours,u1_0.dismissed_help_tour_prompts,u1_0.email,u1_0.help_balloons_enabled,u1_0.import_administrator_requested,u1_0.informative_role,u1_0.initial_credentials_pending,u1_0.member_import_batch_id,u1_0.name,u1_0.normalized_email,u1_0.organization_id,u1_0.organization_access,u1_0.organization_administrator,u1_0.organization_founder,u1_0.organization_name,u1_0.password,u1_0.password_change_required,u1_0.password_version,u1_0.profile_completion_required,u1_0.rejected_at,u1_0.rejected_by_user_id,u1_0.role,u1_0.temporary_password_expires_at from users u1_0 where lower(trim(BOTH from u1_0.email))=lower(trim(BOTH from ?))
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:12.709Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23514
+2026-12-13T02:19:12.709Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select u1_0.id,u1_0.approval_status,u1_0.completed_help_tours,u1_0.dismissed_help_tour_prompts,u1_0.email,u1_0.help_balloons_enabled,u1_0.import_administrator_requested,u1_0.informative_role,u1_0.initial_credentials_pending,u1_0.member_import_batch_id,u1_0.name,u1_0.normalized_email,u1_0.organization_id,u1_0.organization_access,u1_0.organization_administrator,u1_0.organization_founder,u1_0.organization_name,u1_0.password,u1_0.password_change_required,u1_0.password_version,u1_0.profile_completion_required,u1_0.rejected_at,u1_0.rejected_by_user_id,u1_0.role,u1_0.temporary_password_expires_at from users u1_0 where lower(trim(BOTH from u1_0.email))=lower(trim(BOTH from ?))
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:12.725Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23514
+2026-12-13T02:19:12.725Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select u1_0.id,u1_0.approval_status,u1_0.completed_help_tours,u1_0.dismissed_help_tour_prompts,u1_0.email,u1_0.help_balloons_enabled,u1_0.import_administrator_requested,u1_0.informative_role,u1_0.initial_credentials_pending,u1_0.member_import_batch_id,u1_0.name,u1_0.normalized_email,u1_0.organization_id,u1_0.organization_access,u1_0.organization_administrator,u1_0.organization_founder,u1_0.organization_name,u1_0.password,u1_0.password_change_required,u1_0.password_version,u1_0.profile_completion_required,u1_0.rejected_at,u1_0.rejected_by_user_id,u1_0.role,u1_0.temporary_password_expires_at from users u1_0 where lower(trim(BOTH from u1_0.email))=lower(trim(BOTH from ?))
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:12.758Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23514
+2026-12-13T02:19:12.758Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select u1_0.id,u1_0.approval_status,u1_0.completed_help_tours,u1_0.dismissed_help_tour_prompts,u1_0.email,u1_0.help_balloons_enabled,u1_0.import_administrator_requested,u1_0.informative_role,u1_0.initial_credentials_pending,u1_0.member_import_batch_id,u1_0.name,u1_0.normalized_email,u1_0.organization_id,u1_0.organization_access,u1_0.organization_administrator,u1_0.organization_founder,u1_0.organization_name,u1_0.password,u1_0.password_change_required,u1_0.password_version,u1_0.profile_completion_required,u1_0.rejected_at,u1_0.rejected_by_user_id,u1_0.role,u1_0.temporary_password_expires_at from users u1_0 where lower(trim(BOTH from u1_0.email))=lower(trim(BOTH from ?))
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:12.773Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23514
+2026-12-13T02:19:12.773Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select u1_0.id,u1_0.approval_status,u1_0.completed_help_tours,u1_0.dismissed_help_tour_prompts,u1_0.email,u1_0.help_balloons_enabled,u1_0.import_administrator_requested,u1_0.informative_role,u1_0.initial_credentials_pending,u1_0.member_import_batch_id,u1_0.name,u1_0.normalized_email,u1_0.organization_id,u1_0.organization_access,u1_0.organization_administrator,u1_0.organization_founder,u1_0.organization_name,u1_0.password,u1_0.password_change_required,u1_0.password_version,u1_0.profile_completion_required,u1_0.rejected_at,u1_0.rejected_by_user_id,u1_0.role,u1_0.temporary_password_expires_at from users u1_0 where lower(trim(BOTH from u1_0.email))=lower(trim(BOTH from ?))
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:12.786Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23514
+2026-12-13T02:19:12.787Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaigns (created_at,created_by_user_id,description,ends_at,finalized_at,finalizer_name_snapshot,finalizer_user_id_snapshot,frozen_summary,kind,maturity_model_id,mode,name,original_creator_email_snapshot,original_creator_name_snapshot,original_creator_organization_id_snapshot,original_creator_organization_name_snapshot,original_creator_user_id_snapshot,profile_revision,target_profile,updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: select u1_0.id,u1_0.approval_status,u1_0.completed_help_tours,u1_0.dismissed_help_tour_prompts,u1_0.email,u1_0.help_balloons_enabled,u1_0.import_administrator_requested,u1_0.informative_role,u1_0.initial_credentials_pending,u1_0.member_import_batch_id,u1_0.name,u1_0.normalized_email,u1_0.organization_id,u1_0.organization_access,u1_0.organization_administrator,u1_0.organization_founder,u1_0.organization_name,u1_0.password,u1_0.password_change_required,u1_0.password_version,u1_0.profile_completion_required,u1_0.rejected_at,u1_0.rejected_by_user_id,u1_0.role,u1_0.temporary_password_expires_at from users u1_0 where lower(trim(BOTH from u1_0.email))=lower(trim(BOTH from ?))
+Hibernate: insert into organizations (closed_at,closed_by_user_id_snapshot,closure_operation_id,name) values (?,?,?,?)
+Hibernate: insert into users (approval_status,completed_help_tours,dismissed_help_tour_prompts,email,help_balloons_enabled,import_administrator_requested,informative_role,initial_credentials_pending,member_import_batch_id,name,organization_id,organization_access,organization_administrator,organization_founder,password,password_change_required,password_version,profile_completion_required,rejected_at,rejected_by_user_id,role,temporary_password_expires_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+Hibernate: insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+2026-12-13T02:19:12.809Z  WARN 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 23514
+2026-12-13T02:19:12.809Z ERROR 488972 --- [maturity_assessment] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+Hibernate: insert into maturity_models (aggregation_rule,auto_evaluated,base_model_id,changelog_markdown,created_at,created_by_user_id,creator_email_snapshot,creator_name_snapshot,creator_organization_id_snapshot,creator_organization_name_snapshot,creator_user_id_snapshot,description,domain_id,is_active,name,target_profiles,updated_at,version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+[[1;31mERROR[m] [1;31mTests [0;1mrun: [0;1m18[m, Failures: 0, [1;31mErrors: [0;1;31m11[m, Skipped: 0, Time elapsed: 0.277 s[1;31m <<< FAILURE![m -- in com.master_thesis.maturity_assessment.campaigns.[1mCampaignPersistenceIntegrationTest[m
+[[1;31mERROR[m] com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsSecondAssessmentForParticipant -- Time elapsed: 0.053 s <<< ERROR!
+org.springframework.dao.DataIntegrityViolationException: 
+could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:290)
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:241)
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560)
+	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
+	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:165)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223)
+	at jdk.proxy2/jdk.proxy2.$Proxy217.saveAndFlush(Unknown Source)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.saveParticipant(CampaignPersistenceIntegrationTest.java:486)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsSecondAssessmentForParticipant(CampaignPersistenceIntegrationTest.java:350)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]
+	at org.hibernate.exception.internal.SQLStateConversionDelegate.convert(SQLStateConversionDelegate.java:97)
+	at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:58)
+	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:108)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:197)
+	at org.hibernate.id.insert.GetGeneratedKeysDelegate.performMutation(GetGeneratedKeysDelegate.java:116)
+	at org.hibernate.engine.jdbc.mutation.internal.MutationExecutorSingleNonBatched.performNonBatchedOperations(MutationExecutorSingleNonBatched.java:47)
+	at org.hibernate.engine.jdbc.mutation.internal.AbstractMutationExecutor.execute(AbstractMutationExecutor.java:55)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.doStaticInserts(InsertCoordinatorStandard.java:194)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.coordinateInsert(InsertCoordinatorStandard.java:132)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.insert(InsertCoordinatorStandard.java:95)
+	at org.hibernate.action.internal.EntityIdentityInsertAction.execute(EntityIdentityInsertAction.java:85)
+	at org.hibernate.engine.spi.ActionQueue.execute(ActionQueue.java:682)
+	at org.hibernate.engine.spi.ActionQueue.addResolvedEntityInsertAction(ActionQueue.java:293)
+	at org.hibernate.engine.spi.ActionQueue.addInsertAction(ActionQueue.java:274)
+	at org.hibernate.engine.spi.ActionQueue.addAction(ActionQueue.java:324)
+	at org.hibernate.event.internal.AbstractSaveEventListener.addInsertAction(AbstractSaveEventListener.java:393)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSaveOrReplicate(AbstractSaveEventListener.java:307)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSave(AbstractSaveEventListener.java:223)
+	at org.hibernate.event.internal.AbstractSaveEventListener.saveWithGeneratedId(AbstractSaveEventListener.java:136)
+	at org.hibernate.event.internal.DefaultPersistEventListener.entityIsTransient(DefaultPersistEventListener.java:177)
+	at org.hibernate.event.internal.DefaultPersistEventListener.persist(DefaultPersistEventListener.java:95)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:79)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:55)
+	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127)
+	at org.hibernate.internal.SessionImpl.firePersist(SessionImpl.java:761)
+	at org.hibernate.internal.SessionImpl.persist(SessionImpl.java:745)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.orm.jpa.SharedEntityManagerCreator$SharedEntityManagerInvocationHandler.invoke(SharedEntityManagerCreator.java:320)
+	at jdk.proxy2/jdk.proxy2.$Proxy210.persist(Unknown Source)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.save(SimpleJpaRepository.java:636)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.saveAndFlush(SimpleJpaRepository.java:647)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker$RepositoryFragmentMethodInvoker.lambda$new$0(RepositoryMethodInvoker.java:277)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
+	at org.springframework.data.repository.core.support.RepositoryComposition$RepositoryFragments.invoke(RepositoryComposition.java:515)
+	at org.springframework.data.repository.core.support.RepositoryComposition.invoke(RepositoryComposition.java:284)
+	at org.springframework.data.repository.core.support.RepositoryFactorySupport$ImplementationMethodExecutionInterceptor.invoke(RepositoryFactorySupport.java:731)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:174)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138)
+	... 10 more
+Caused by: org.postgresql.util.PSQLException: ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeUpdate(PgPreparedStatement.java:155)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeUpdate(ProxyPreparedStatement.java:61)
+	at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeUpdate(HikariProxyPreparedStatement.java)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:194)
+	... 57 more
+
+[[1;31mERROR[m] com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsParticipantFromAnotherCampaign -- Time elapsed: 0.016 s <<< ERROR!
+org.springframework.dao.DataIntegrityViolationException: 
+could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:290)
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:241)
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560)
+	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
+	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:165)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223)
+	at jdk.proxy2/jdk.proxy2.$Proxy217.saveAndFlush(Unknown Source)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.saveParticipant(CampaignPersistenceIntegrationTest.java:486)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsParticipantFromAnotherCampaign(CampaignPersistenceIntegrationTest.java:300)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]
+	at org.hibernate.exception.internal.SQLStateConversionDelegate.convert(SQLStateConversionDelegate.java:97)
+	at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:58)
+	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:108)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:197)
+	at org.hibernate.id.insert.GetGeneratedKeysDelegate.performMutation(GetGeneratedKeysDelegate.java:116)
+	at org.hibernate.engine.jdbc.mutation.internal.MutationExecutorSingleNonBatched.performNonBatchedOperations(MutationExecutorSingleNonBatched.java:47)
+	at org.hibernate.engine.jdbc.mutation.internal.AbstractMutationExecutor.execute(AbstractMutationExecutor.java:55)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.doStaticInserts(InsertCoordinatorStandard.java:194)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.coordinateInsert(InsertCoordinatorStandard.java:132)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.insert(InsertCoordinatorStandard.java:95)
+	at org.hibernate.action.internal.EntityIdentityInsertAction.execute(EntityIdentityInsertAction.java:85)
+	at org.hibernate.engine.spi.ActionQueue.execute(ActionQueue.java:682)
+	at org.hibernate.engine.spi.ActionQueue.addResolvedEntityInsertAction(ActionQueue.java:293)
+	at org.hibernate.engine.spi.ActionQueue.addInsertAction(ActionQueue.java:274)
+	at org.hibernate.engine.spi.ActionQueue.addAction(ActionQueue.java:324)
+	at org.hibernate.event.internal.AbstractSaveEventListener.addInsertAction(AbstractSaveEventListener.java:393)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSaveOrReplicate(AbstractSaveEventListener.java:307)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSave(AbstractSaveEventListener.java:223)
+	at org.hibernate.event.internal.AbstractSaveEventListener.saveWithGeneratedId(AbstractSaveEventListener.java:136)
+	at org.hibernate.event.internal.DefaultPersistEventListener.entityIsTransient(DefaultPersistEventListener.java:177)
+	at org.hibernate.event.internal.DefaultPersistEventListener.persist(DefaultPersistEventListener.java:95)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:79)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:55)
+	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127)
+	at org.hibernate.internal.SessionImpl.firePersist(SessionImpl.java:761)
+	at org.hibernate.internal.SessionImpl.persist(SessionImpl.java:745)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.orm.jpa.SharedEntityManagerCreator$SharedEntityManagerInvocationHandler.invoke(SharedEntityManagerCreator.java:320)
+	at jdk.proxy2/jdk.proxy2.$Proxy210.persist(Unknown Source)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.save(SimpleJpaRepository.java:636)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.saveAndFlush(SimpleJpaRepository.java:647)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker$RepositoryFragmentMethodInvoker.lambda$new$0(RepositoryMethodInvoker.java:277)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
+	at org.springframework.data.repository.core.support.RepositoryComposition$RepositoryFragments.invoke(RepositoryComposition.java:515)
+	at org.springframework.data.repository.core.support.RepositoryComposition.invoke(RepositoryComposition.java:284)
+	at org.springframework.data.repository.core.support.RepositoryFactorySupport$ImplementationMethodExecutionInterceptor.invoke(RepositoryFactorySupport.java:731)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:174)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138)
+	... 10 more
+Caused by: org.postgresql.util.PSQLException: ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeUpdate(PgPreparedStatement.java:155)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeUpdate(ProxyPreparedStatement.java:61)
+	at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeUpdate(HikariProxyPreparedStatement.java)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:194)
+	... 57 more
+
+[[1;31mERROR[m] com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsDeletingCampaignWithAssessmentHistory -- Time elapsed: 0.015 s <<< ERROR!
+org.springframework.dao.DataIntegrityViolationException: 
+could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:290)
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:241)
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560)
+	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
+	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:165)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223)
+	at jdk.proxy2/jdk.proxy2.$Proxy217.saveAndFlush(Unknown Source)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.saveParticipant(CampaignPersistenceIntegrationTest.java:486)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsDeletingCampaignWithAssessmentHistory(CampaignPersistenceIntegrationTest.java:369)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]
+	at org.hibernate.exception.internal.SQLStateConversionDelegate.convert(SQLStateConversionDelegate.java:97)
+	at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:58)
+	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:108)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:197)
+	at org.hibernate.id.insert.GetGeneratedKeysDelegate.performMutation(GetGeneratedKeysDelegate.java:116)
+	at org.hibernate.engine.jdbc.mutation.internal.MutationExecutorSingleNonBatched.performNonBatchedOperations(MutationExecutorSingleNonBatched.java:47)
+	at org.hibernate.engine.jdbc.mutation.internal.AbstractMutationExecutor.execute(AbstractMutationExecutor.java:55)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.doStaticInserts(InsertCoordinatorStandard.java:194)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.coordinateInsert(InsertCoordinatorStandard.java:132)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.insert(InsertCoordinatorStandard.java:95)
+	at org.hibernate.action.internal.EntityIdentityInsertAction.execute(EntityIdentityInsertAction.java:85)
+	at org.hibernate.engine.spi.ActionQueue.execute(ActionQueue.java:682)
+	at org.hibernate.engine.spi.ActionQueue.addResolvedEntityInsertAction(ActionQueue.java:293)
+	at org.hibernate.engine.spi.ActionQueue.addInsertAction(ActionQueue.java:274)
+	at org.hibernate.engine.spi.ActionQueue.addAction(ActionQueue.java:324)
+	at org.hibernate.event.internal.AbstractSaveEventListener.addInsertAction(AbstractSaveEventListener.java:393)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSaveOrReplicate(AbstractSaveEventListener.java:307)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSave(AbstractSaveEventListener.java:223)
+	at org.hibernate.event.internal.AbstractSaveEventListener.saveWithGeneratedId(AbstractSaveEventListener.java:136)
+	at org.hibernate.event.internal.DefaultPersistEventListener.entityIsTransient(DefaultPersistEventListener.java:177)
+	at org.hibernate.event.internal.DefaultPersistEventListener.persist(DefaultPersistEventListener.java:95)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:79)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:55)
+	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127)
+	at org.hibernate.internal.SessionImpl.firePersist(SessionImpl.java:761)
+	at org.hibernate.internal.SessionImpl.persist(SessionImpl.java:745)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.orm.jpa.SharedEntityManagerCreator$SharedEntityManagerInvocationHandler.invoke(SharedEntityManagerCreator.java:320)
+	at jdk.proxy2/jdk.proxy2.$Proxy210.persist(Unknown Source)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.save(SimpleJpaRepository.java:636)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.saveAndFlush(SimpleJpaRepository.java:647)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker$RepositoryFragmentMethodInvoker.lambda$new$0(RepositoryMethodInvoker.java:277)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
+	at org.springframework.data.repository.core.support.RepositoryComposition$RepositoryFragments.invoke(RepositoryComposition.java:515)
+	at org.springframework.data.repository.core.support.RepositoryComposition.invoke(RepositoryComposition.java:284)
+	at org.springframework.data.repository.core.support.RepositoryFactorySupport$ImplementationMethodExecutionInterceptor.invoke(RepositoryFactorySupport.java:731)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:174)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138)
+	... 10 more
+Caused by: org.postgresql.util.PSQLException: ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeUpdate(PgPreparedStatement.java:155)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeUpdate(ProxyPreparedStatement.java:61)
+	at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeUpdate(HikariProxyPreparedStatement.java)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:194)
+	... 57 more
+
+[[1;31mERROR[m] com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsAssessmentOwnedByDifferentUserThanMembership -- Time elapsed: 0.017 s <<< ERROR!
+org.springframework.dao.DataIntegrityViolationException: 
+could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:290)
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:241)
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560)
+	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
+	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:165)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223)
+	at jdk.proxy2/jdk.proxy2.$Proxy217.saveAndFlush(Unknown Source)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.saveParticipant(CampaignPersistenceIntegrationTest.java:486)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsAssessmentOwnedByDifferentUserThanMembership(CampaignPersistenceIntegrationTest.java:322)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]
+	at org.hibernate.exception.internal.SQLStateConversionDelegate.convert(SQLStateConversionDelegate.java:97)
+	at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:58)
+	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:108)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:197)
+	at org.hibernate.id.insert.GetGeneratedKeysDelegate.performMutation(GetGeneratedKeysDelegate.java:116)
+	at org.hibernate.engine.jdbc.mutation.internal.MutationExecutorSingleNonBatched.performNonBatchedOperations(MutationExecutorSingleNonBatched.java:47)
+	at org.hibernate.engine.jdbc.mutation.internal.AbstractMutationExecutor.execute(AbstractMutationExecutor.java:55)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.doStaticInserts(InsertCoordinatorStandard.java:194)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.coordinateInsert(InsertCoordinatorStandard.java:132)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.insert(InsertCoordinatorStandard.java:95)
+	at org.hibernate.action.internal.EntityIdentityInsertAction.execute(EntityIdentityInsertAction.java:85)
+	at org.hibernate.engine.spi.ActionQueue.execute(ActionQueue.java:682)
+	at org.hibernate.engine.spi.ActionQueue.addResolvedEntityInsertAction(ActionQueue.java:293)
+	at org.hibernate.engine.spi.ActionQueue.addInsertAction(ActionQueue.java:274)
+	at org.hibernate.engine.spi.ActionQueue.addAction(ActionQueue.java:324)
+	at org.hibernate.event.internal.AbstractSaveEventListener.addInsertAction(AbstractSaveEventListener.java:393)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSaveOrReplicate(AbstractSaveEventListener.java:307)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSave(AbstractSaveEventListener.java:223)
+	at org.hibernate.event.internal.AbstractSaveEventListener.saveWithGeneratedId(AbstractSaveEventListener.java:136)
+	at org.hibernate.event.internal.DefaultPersistEventListener.entityIsTransient(DefaultPersistEventListener.java:177)
+	at org.hibernate.event.internal.DefaultPersistEventListener.persist(DefaultPersistEventListener.java:95)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:79)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:55)
+	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127)
+	at org.hibernate.internal.SessionImpl.firePersist(SessionImpl.java:761)
+	at org.hibernate.internal.SessionImpl.persist(SessionImpl.java:745)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.orm.jpa.SharedEntityManagerCreator$SharedEntityManagerInvocationHandler.invoke(SharedEntityManagerCreator.java:320)
+	at jdk.proxy2/jdk.proxy2.$Proxy210.persist(Unknown Source)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.save(SimpleJpaRepository.java:636)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.saveAndFlush(SimpleJpaRepository.java:647)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker$RepositoryFragmentMethodInvoker.lambda$new$0(RepositoryMethodInvoker.java:277)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
+	at org.springframework.data.repository.core.support.RepositoryComposition$RepositoryFragments.invoke(RepositoryComposition.java:515)
+	at org.springframework.data.repository.core.support.RepositoryComposition.invoke(RepositoryComposition.java:284)
+	at org.springframework.data.repository.core.support.RepositoryFactorySupport$ImplementationMethodExecutionInterceptor.invoke(RepositoryFactorySupport.java:731)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:174)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138)
+	... 10 more
+Caused by: org.postgresql.util.PSQLException: ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeUpdate(PgPreparedStatement.java:155)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeUpdate(ProxyPreparedStatement.java:61)
+	at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeUpdate(HikariProxyPreparedStatement.java)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:194)
+	... 57 more
+
+[[1;31mERROR[m] com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.normalizesParticipantIdentityFields -- Time elapsed: 0.014 s <<< ERROR!
+org.springframework.dao.DataIntegrityViolationException: 
+could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:290)
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:241)
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560)
+	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
+	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:165)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223)
+	at jdk.proxy2/jdk.proxy2.$Proxy217.saveAndFlush(Unknown Source)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.saveParticipant(CampaignPersistenceIntegrationTest.java:486)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.normalizesParticipantIdentityFields(CampaignPersistenceIntegrationTest.java:122)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]
+	at org.hibernate.exception.internal.SQLStateConversionDelegate.convert(SQLStateConversionDelegate.java:97)
+	at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:58)
+	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:108)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:197)
+	at org.hibernate.id.insert.GetGeneratedKeysDelegate.performMutation(GetGeneratedKeysDelegate.java:116)
+	at org.hibernate.engine.jdbc.mutation.internal.MutationExecutorSingleNonBatched.performNonBatchedOperations(MutationExecutorSingleNonBatched.java:47)
+	at org.hibernate.engine.jdbc.mutation.internal.AbstractMutationExecutor.execute(AbstractMutationExecutor.java:55)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.doStaticInserts(InsertCoordinatorStandard.java:194)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.coordinateInsert(InsertCoordinatorStandard.java:132)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.insert(InsertCoordinatorStandard.java:95)
+	at org.hibernate.action.internal.EntityIdentityInsertAction.execute(EntityIdentityInsertAction.java:85)
+	at org.hibernate.engine.spi.ActionQueue.execute(ActionQueue.java:682)
+	at org.hibernate.engine.spi.ActionQueue.addResolvedEntityInsertAction(ActionQueue.java:293)
+	at org.hibernate.engine.spi.ActionQueue.addInsertAction(ActionQueue.java:274)
+	at org.hibernate.engine.spi.ActionQueue.addAction(ActionQueue.java:324)
+	at org.hibernate.event.internal.AbstractSaveEventListener.addInsertAction(AbstractSaveEventListener.java:393)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSaveOrReplicate(AbstractSaveEventListener.java:307)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSave(AbstractSaveEventListener.java:223)
+	at org.hibernate.event.internal.AbstractSaveEventListener.saveWithGeneratedId(AbstractSaveEventListener.java:136)
+	at org.hibernate.event.internal.DefaultPersistEventListener.entityIsTransient(DefaultPersistEventListener.java:177)
+	at org.hibernate.event.internal.DefaultPersistEventListener.persist(DefaultPersistEventListener.java:95)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:79)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:55)
+	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127)
+	at org.hibernate.internal.SessionImpl.firePersist(SessionImpl.java:761)
+	at org.hibernate.internal.SessionImpl.persist(SessionImpl.java:745)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.orm.jpa.SharedEntityManagerCreator$SharedEntityManagerInvocationHandler.invoke(SharedEntityManagerCreator.java:320)
+	at jdk.proxy2/jdk.proxy2.$Proxy210.persist(Unknown Source)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.save(SimpleJpaRepository.java:636)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.saveAndFlush(SimpleJpaRepository.java:647)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker$RepositoryFragmentMethodInvoker.lambda$new$0(RepositoryMethodInvoker.java:277)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
+	at org.springframework.data.repository.core.support.RepositoryComposition$RepositoryFragments.invoke(RepositoryComposition.java:515)
+	at org.springframework.data.repository.core.support.RepositoryComposition.invoke(RepositoryComposition.java:284)
+	at org.springframework.data.repository.core.support.RepositoryFactorySupport$ImplementationMethodExecutionInterceptor.invoke(RepositoryFactorySupport.java:731)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:174)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138)
+	... 10 more
+Caused by: org.postgresql.util.PSQLException: ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeUpdate(PgPreparedStatement.java:155)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeUpdate(ProxyPreparedStatement.java:61)
+	at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeUpdate(HikariProxyPreparedStatement.java)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:194)
+	... 57 more
+
+[[1;31mERROR[m] com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsCampaignAssessmentUsingWrongModel -- Time elapsed: 0.016 s <<< ERROR!
+org.springframework.dao.DataIntegrityViolationException: 
+could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:290)
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:241)
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560)
+	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
+	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:165)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223)
+	at jdk.proxy2/jdk.proxy2.$Proxy217.saveAndFlush(Unknown Source)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.saveParticipant(CampaignPersistenceIntegrationTest.java:486)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsCampaignAssessmentUsingWrongModel(CampaignPersistenceIntegrationTest.java:281)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]
+	at org.hibernate.exception.internal.SQLStateConversionDelegate.convert(SQLStateConversionDelegate.java:97)
+	at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:58)
+	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:108)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:197)
+	at org.hibernate.id.insert.GetGeneratedKeysDelegate.performMutation(GetGeneratedKeysDelegate.java:116)
+	at org.hibernate.engine.jdbc.mutation.internal.MutationExecutorSingleNonBatched.performNonBatchedOperations(MutationExecutorSingleNonBatched.java:47)
+	at org.hibernate.engine.jdbc.mutation.internal.AbstractMutationExecutor.execute(AbstractMutationExecutor.java:55)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.doStaticInserts(InsertCoordinatorStandard.java:194)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.coordinateInsert(InsertCoordinatorStandard.java:132)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.insert(InsertCoordinatorStandard.java:95)
+	at org.hibernate.action.internal.EntityIdentityInsertAction.execute(EntityIdentityInsertAction.java:85)
+	at org.hibernate.engine.spi.ActionQueue.execute(ActionQueue.java:682)
+	at org.hibernate.engine.spi.ActionQueue.addResolvedEntityInsertAction(ActionQueue.java:293)
+	at org.hibernate.engine.spi.ActionQueue.addInsertAction(ActionQueue.java:274)
+	at org.hibernate.engine.spi.ActionQueue.addAction(ActionQueue.java:324)
+	at org.hibernate.event.internal.AbstractSaveEventListener.addInsertAction(AbstractSaveEventListener.java:393)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSaveOrReplicate(AbstractSaveEventListener.java:307)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSave(AbstractSaveEventListener.java:223)
+	at org.hibernate.event.internal.AbstractSaveEventListener.saveWithGeneratedId(AbstractSaveEventListener.java:136)
+	at org.hibernate.event.internal.DefaultPersistEventListener.entityIsTransient(DefaultPersistEventListener.java:177)
+	at org.hibernate.event.internal.DefaultPersistEventListener.persist(DefaultPersistEventListener.java:95)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:79)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:55)
+	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127)
+	at org.hibernate.internal.SessionImpl.firePersist(SessionImpl.java:761)
+	at org.hibernate.internal.SessionImpl.persist(SessionImpl.java:745)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.orm.jpa.SharedEntityManagerCreator$SharedEntityManagerInvocationHandler.invoke(SharedEntityManagerCreator.java:320)
+	at jdk.proxy2/jdk.proxy2.$Proxy210.persist(Unknown Source)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.save(SimpleJpaRepository.java:636)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.saveAndFlush(SimpleJpaRepository.java:647)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker$RepositoryFragmentMethodInvoker.lambda$new$0(RepositoryMethodInvoker.java:277)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
+	at org.springframework.data.repository.core.support.RepositoryComposition$RepositoryFragments.invoke(RepositoryComposition.java:515)
+	at org.springframework.data.repository.core.support.RepositoryComposition.invoke(RepositoryComposition.java:284)
+	at org.springframework.data.repository.core.support.RepositoryFactorySupport$ImplementationMethodExecutionInterceptor.invoke(RepositoryFactorySupport.java:731)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:174)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138)
+	... 10 more
+Caused by: org.postgresql.util.PSQLException: ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeUpdate(PgPreparedStatement.java:155)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeUpdate(ProxyPreparedStatement.java:61)
+	at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeUpdate(HikariProxyPreparedStatement.java)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:194)
+	... 57 more
+
+[[1;31mERROR[m] com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.allowsStandaloneAndMultipleCampaignDraftsForSameUserAndModel -- Time elapsed: 0.015 s <<< ERROR!
+org.springframework.dao.DataIntegrityViolationException: 
+could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:290)
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:241)
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560)
+	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
+	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:165)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223)
+	at jdk.proxy2/jdk.proxy2.$Proxy217.saveAndFlush(Unknown Source)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.saveParticipant(CampaignPersistenceIntegrationTest.java:486)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.allowsStandaloneAndMultipleCampaignDraftsForSameUserAndModel(CampaignPersistenceIntegrationTest.java:172)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]
+	at org.hibernate.exception.internal.SQLStateConversionDelegate.convert(SQLStateConversionDelegate.java:97)
+	at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:58)
+	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:108)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:197)
+	at org.hibernate.id.insert.GetGeneratedKeysDelegate.performMutation(GetGeneratedKeysDelegate.java:116)
+	at org.hibernate.engine.jdbc.mutation.internal.MutationExecutorSingleNonBatched.performNonBatchedOperations(MutationExecutorSingleNonBatched.java:47)
+	at org.hibernate.engine.jdbc.mutation.internal.AbstractMutationExecutor.execute(AbstractMutationExecutor.java:55)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.doStaticInserts(InsertCoordinatorStandard.java:194)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.coordinateInsert(InsertCoordinatorStandard.java:132)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.insert(InsertCoordinatorStandard.java:95)
+	at org.hibernate.action.internal.EntityIdentityInsertAction.execute(EntityIdentityInsertAction.java:85)
+	at org.hibernate.engine.spi.ActionQueue.execute(ActionQueue.java:682)
+	at org.hibernate.engine.spi.ActionQueue.addResolvedEntityInsertAction(ActionQueue.java:293)
+	at org.hibernate.engine.spi.ActionQueue.addInsertAction(ActionQueue.java:274)
+	at org.hibernate.engine.spi.ActionQueue.addAction(ActionQueue.java:324)
+	at org.hibernate.event.internal.AbstractSaveEventListener.addInsertAction(AbstractSaveEventListener.java:393)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSaveOrReplicate(AbstractSaveEventListener.java:307)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSave(AbstractSaveEventListener.java:223)
+	at org.hibernate.event.internal.AbstractSaveEventListener.saveWithGeneratedId(AbstractSaveEventListener.java:136)
+	at org.hibernate.event.internal.DefaultPersistEventListener.entityIsTransient(DefaultPersistEventListener.java:177)
+	at org.hibernate.event.internal.DefaultPersistEventListener.persist(DefaultPersistEventListener.java:95)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:79)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:55)
+	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127)
+	at org.hibernate.internal.SessionImpl.firePersist(SessionImpl.java:761)
+	at org.hibernate.internal.SessionImpl.persist(SessionImpl.java:745)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.orm.jpa.SharedEntityManagerCreator$SharedEntityManagerInvocationHandler.invoke(SharedEntityManagerCreator.java:320)
+	at jdk.proxy2/jdk.proxy2.$Proxy210.persist(Unknown Source)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.save(SimpleJpaRepository.java:636)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.saveAndFlush(SimpleJpaRepository.java:647)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker$RepositoryFragmentMethodInvoker.lambda$new$0(RepositoryMethodInvoker.java:277)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
+	at org.springframework.data.repository.core.support.RepositoryComposition$RepositoryFragments.invoke(RepositoryComposition.java:515)
+	at org.springframework.data.repository.core.support.RepositoryComposition.invoke(RepositoryComposition.java:284)
+	at org.springframework.data.repository.core.support.RepositoryFactorySupport$ImplementationMethodExecutionInterceptor.invoke(RepositoryFactorySupport.java:731)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:174)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138)
+	... 10 more
+Caused by: org.postgresql.util.PSQLException: ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeUpdate(PgPreparedStatement.java:155)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeUpdate(ProxyPreparedStatement.java:61)
+	at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeUpdate(HikariProxyPreparedStatement.java)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:194)
+	... 57 more
+
+[[1;31mERROR[m] com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.allowsSameEmailInDifferentCampaigns -- Time elapsed: 0.014 s <<< ERROR!
+org.springframework.dao.DataIntegrityViolationException: 
+could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:290)
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:241)
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560)
+	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
+	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:165)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223)
+	at jdk.proxy2/jdk.proxy2.$Proxy217.saveAndFlush(Unknown Source)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.saveParticipant(CampaignPersistenceIntegrationTest.java:486)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.allowsSameEmailInDifferentCampaigns(CampaignPersistenceIntegrationTest.java:150)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]
+	at org.hibernate.exception.internal.SQLStateConversionDelegate.convert(SQLStateConversionDelegate.java:97)
+	at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:58)
+	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:108)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:197)
+	at org.hibernate.id.insert.GetGeneratedKeysDelegate.performMutation(GetGeneratedKeysDelegate.java:116)
+	at org.hibernate.engine.jdbc.mutation.internal.MutationExecutorSingleNonBatched.performNonBatchedOperations(MutationExecutorSingleNonBatched.java:47)
+	at org.hibernate.engine.jdbc.mutation.internal.AbstractMutationExecutor.execute(AbstractMutationExecutor.java:55)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.doStaticInserts(InsertCoordinatorStandard.java:194)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.coordinateInsert(InsertCoordinatorStandard.java:132)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.insert(InsertCoordinatorStandard.java:95)
+	at org.hibernate.action.internal.EntityIdentityInsertAction.execute(EntityIdentityInsertAction.java:85)
+	at org.hibernate.engine.spi.ActionQueue.execute(ActionQueue.java:682)
+	at org.hibernate.engine.spi.ActionQueue.addResolvedEntityInsertAction(ActionQueue.java:293)
+	at org.hibernate.engine.spi.ActionQueue.addInsertAction(ActionQueue.java:274)
+	at org.hibernate.engine.spi.ActionQueue.addAction(ActionQueue.java:324)
+	at org.hibernate.event.internal.AbstractSaveEventListener.addInsertAction(AbstractSaveEventListener.java:393)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSaveOrReplicate(AbstractSaveEventListener.java:307)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSave(AbstractSaveEventListener.java:223)
+	at org.hibernate.event.internal.AbstractSaveEventListener.saveWithGeneratedId(AbstractSaveEventListener.java:136)
+	at org.hibernate.event.internal.DefaultPersistEventListener.entityIsTransient(DefaultPersistEventListener.java:177)
+	at org.hibernate.event.internal.DefaultPersistEventListener.persist(DefaultPersistEventListener.java:95)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:79)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:55)
+	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127)
+	at org.hibernate.internal.SessionImpl.firePersist(SessionImpl.java:761)
+	at org.hibernate.internal.SessionImpl.persist(SessionImpl.java:745)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.orm.jpa.SharedEntityManagerCreator$SharedEntityManagerInvocationHandler.invoke(SharedEntityManagerCreator.java:320)
+	at jdk.proxy2/jdk.proxy2.$Proxy210.persist(Unknown Source)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.save(SimpleJpaRepository.java:636)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.saveAndFlush(SimpleJpaRepository.java:647)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker$RepositoryFragmentMethodInvoker.lambda$new$0(RepositoryMethodInvoker.java:277)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
+	at org.springframework.data.repository.core.support.RepositoryComposition$RepositoryFragments.invoke(RepositoryComposition.java:515)
+	at org.springframework.data.repository.core.support.RepositoryComposition.invoke(RepositoryComposition.java:284)
+	at org.springframework.data.repository.core.support.RepositoryFactorySupport$ImplementationMethodExecutionInterceptor.invoke(RepositoryFactorySupport.java:731)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:174)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138)
+	... 10 more
+Caused by: org.postgresql.util.PSQLException: ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeUpdate(PgPreparedStatement.java:155)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeUpdate(ProxyPreparedStatement.java:61)
+	at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeUpdate(HikariProxyPreparedStatement.java)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:194)
+	... 57 more
+
+[[1;31mERROR[m] com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.persistsAndLoadsValidCampaignGraph -- Time elapsed: 0.015 s <<< ERROR!
+org.springframework.dao.DataIntegrityViolationException: 
+could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:290)
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:241)
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560)
+	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
+	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:165)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223)
+	at jdk.proxy2/jdk.proxy2.$Proxy217.saveAndFlush(Unknown Source)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.saveParticipant(CampaignPersistenceIntegrationTest.java:486)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.persistsAndLoadsValidCampaignGraph(CampaignPersistenceIntegrationTest.java:80)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]
+	at org.hibernate.exception.internal.SQLStateConversionDelegate.convert(SQLStateConversionDelegate.java:97)
+	at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:58)
+	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:108)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:197)
+	at org.hibernate.id.insert.GetGeneratedKeysDelegate.performMutation(GetGeneratedKeysDelegate.java:116)
+	at org.hibernate.engine.jdbc.mutation.internal.MutationExecutorSingleNonBatched.performNonBatchedOperations(MutationExecutorSingleNonBatched.java:47)
+	at org.hibernate.engine.jdbc.mutation.internal.AbstractMutationExecutor.execute(AbstractMutationExecutor.java:55)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.doStaticInserts(InsertCoordinatorStandard.java:194)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.coordinateInsert(InsertCoordinatorStandard.java:132)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.insert(InsertCoordinatorStandard.java:95)
+	at org.hibernate.action.internal.EntityIdentityInsertAction.execute(EntityIdentityInsertAction.java:85)
+	at org.hibernate.engine.spi.ActionQueue.execute(ActionQueue.java:682)
+	at org.hibernate.engine.spi.ActionQueue.addResolvedEntityInsertAction(ActionQueue.java:293)
+	at org.hibernate.engine.spi.ActionQueue.addInsertAction(ActionQueue.java:274)
+	at org.hibernate.engine.spi.ActionQueue.addAction(ActionQueue.java:324)
+	at org.hibernate.event.internal.AbstractSaveEventListener.addInsertAction(AbstractSaveEventListener.java:393)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSaveOrReplicate(AbstractSaveEventListener.java:307)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSave(AbstractSaveEventListener.java:223)
+	at org.hibernate.event.internal.AbstractSaveEventListener.saveWithGeneratedId(AbstractSaveEventListener.java:136)
+	at org.hibernate.event.internal.DefaultPersistEventListener.entityIsTransient(DefaultPersistEventListener.java:177)
+	at org.hibernate.event.internal.DefaultPersistEventListener.persist(DefaultPersistEventListener.java:95)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:79)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:55)
+	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127)
+	at org.hibernate.internal.SessionImpl.firePersist(SessionImpl.java:761)
+	at org.hibernate.internal.SessionImpl.persist(SessionImpl.java:745)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.orm.jpa.SharedEntityManagerCreator$SharedEntityManagerInvocationHandler.invoke(SharedEntityManagerCreator.java:320)
+	at jdk.proxy2/jdk.proxy2.$Proxy210.persist(Unknown Source)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.save(SimpleJpaRepository.java:636)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.saveAndFlush(SimpleJpaRepository.java:647)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker$RepositoryFragmentMethodInvoker.lambda$new$0(RepositoryMethodInvoker.java:277)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
+	at org.springframework.data.repository.core.support.RepositoryComposition$RepositoryFragments.invoke(RepositoryComposition.java:515)
+	at org.springframework.data.repository.core.support.RepositoryComposition.invoke(RepositoryComposition.java:284)
+	at org.springframework.data.repository.core.support.RepositoryFactorySupport$ImplementationMethodExecutionInterceptor.invoke(RepositoryFactorySupport.java:731)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:174)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138)
+	... 10 more
+Caused by: org.postgresql.util.PSQLException: ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeUpdate(PgPreparedStatement.java:155)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeUpdate(ProxyPreparedStatement.java:61)
+	at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeUpdate(HikariProxyPreparedStatement.java)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:194)
+	... 57 more
+
+[[1;31mERROR[m] com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.campaignQueriesReturnParticipantsAndDerivedCompletionCount -- Time elapsed: 0.013 s <<< ERROR!
+org.springframework.dao.DataIntegrityViolationException: 
+could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:290)
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:241)
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560)
+	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
+	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:165)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223)
+	at jdk.proxy2/jdk.proxy2.$Proxy217.saveAndFlush(Unknown Source)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.saveParticipant(CampaignPersistenceIntegrationTest.java:486)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.campaignQueriesReturnParticipantsAndDerivedCompletionCount(CampaignPersistenceIntegrationTest.java:408)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]
+	at org.hibernate.exception.internal.SQLStateConversionDelegate.convert(SQLStateConversionDelegate.java:97)
+	at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:58)
+	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:108)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:197)
+	at org.hibernate.id.insert.GetGeneratedKeysDelegate.performMutation(GetGeneratedKeysDelegate.java:116)
+	at org.hibernate.engine.jdbc.mutation.internal.MutationExecutorSingleNonBatched.performNonBatchedOperations(MutationExecutorSingleNonBatched.java:47)
+	at org.hibernate.engine.jdbc.mutation.internal.AbstractMutationExecutor.execute(AbstractMutationExecutor.java:55)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.doStaticInserts(InsertCoordinatorStandard.java:194)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.coordinateInsert(InsertCoordinatorStandard.java:132)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.insert(InsertCoordinatorStandard.java:95)
+	at org.hibernate.action.internal.EntityIdentityInsertAction.execute(EntityIdentityInsertAction.java:85)
+	at org.hibernate.engine.spi.ActionQueue.execute(ActionQueue.java:682)
+	at org.hibernate.engine.spi.ActionQueue.addResolvedEntityInsertAction(ActionQueue.java:293)
+	at org.hibernate.engine.spi.ActionQueue.addInsertAction(ActionQueue.java:274)
+	at org.hibernate.engine.spi.ActionQueue.addAction(ActionQueue.java:324)
+	at org.hibernate.event.internal.AbstractSaveEventListener.addInsertAction(AbstractSaveEventListener.java:393)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSaveOrReplicate(AbstractSaveEventListener.java:307)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSave(AbstractSaveEventListener.java:223)
+	at org.hibernate.event.internal.AbstractSaveEventListener.saveWithGeneratedId(AbstractSaveEventListener.java:136)
+	at org.hibernate.event.internal.DefaultPersistEventListener.entityIsTransient(DefaultPersistEventListener.java:177)
+	at org.hibernate.event.internal.DefaultPersistEventListener.persist(DefaultPersistEventListener.java:95)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:79)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:55)
+	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127)
+	at org.hibernate.internal.SessionImpl.firePersist(SessionImpl.java:761)
+	at org.hibernate.internal.SessionImpl.persist(SessionImpl.java:745)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.orm.jpa.SharedEntityManagerCreator$SharedEntityManagerInvocationHandler.invoke(SharedEntityManagerCreator.java:320)
+	at jdk.proxy2/jdk.proxy2.$Proxy210.persist(Unknown Source)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.save(SimpleJpaRepository.java:636)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.saveAndFlush(SimpleJpaRepository.java:647)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker$RepositoryFragmentMethodInvoker.lambda$new$0(RepositoryMethodInvoker.java:277)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
+	at org.springframework.data.repository.core.support.RepositoryComposition$RepositoryFragments.invoke(RepositoryComposition.java:515)
+	at org.springframework.data.repository.core.support.RepositoryComposition.invoke(RepositoryComposition.java:284)
+	at org.springframework.data.repository.core.support.RepositoryFactorySupport$ImplementationMethodExecutionInterceptor.invoke(RepositoryFactorySupport.java:731)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:174)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138)
+	... 10 more
+Caused by: org.postgresql.util.PSQLException: ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeUpdate(PgPreparedStatement.java:155)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeUpdate(ProxyPreparedStatement.java:61)
+	at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeUpdate(HikariProxyPreparedStatement.java)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:194)
+	... 57 more
+
+[[1;31mERROR[m] com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsDuplicateEmailWithinCampaignIgnoringCase -- Time elapsed: 0.016 s <<< ERROR!
+org.springframework.dao.DataIntegrityViolationException: 
+could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:290)
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:241)
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560)
+	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
+	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:165)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223)
+	at jdk.proxy2/jdk.proxy2.$Proxy217.saveAndFlush(Unknown Source)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.saveParticipant(CampaignPersistenceIntegrationTest.java:486)
+	at com.master_thesis.maturity_assessment.campaigns.CampaignPersistenceIntegrationTest.rejectsDuplicateEmailWithinCampaignIgnoringCase(CampaignPersistenceIntegrationTest.java:136)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]
+	at org.hibernate.exception.internal.SQLStateConversionDelegate.convert(SQLStateConversionDelegate.java:97)
+	at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:58)
+	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:108)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:197)
+	at org.hibernate.id.insert.GetGeneratedKeysDelegate.performMutation(GetGeneratedKeysDelegate.java:116)
+	at org.hibernate.engine.jdbc.mutation.internal.MutationExecutorSingleNonBatched.performNonBatchedOperations(MutationExecutorSingleNonBatched.java:47)
+	at org.hibernate.engine.jdbc.mutation.internal.AbstractMutationExecutor.execute(AbstractMutationExecutor.java:55)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.doStaticInserts(InsertCoordinatorStandard.java:194)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.coordinateInsert(InsertCoordinatorStandard.java:132)
+	at org.hibernate.persister.entity.mutation.InsertCoordinatorStandard.insert(InsertCoordinatorStandard.java:95)
+	at org.hibernate.action.internal.EntityIdentityInsertAction.execute(EntityIdentityInsertAction.java:85)
+	at org.hibernate.engine.spi.ActionQueue.execute(ActionQueue.java:682)
+	at org.hibernate.engine.spi.ActionQueue.addResolvedEntityInsertAction(ActionQueue.java:293)
+	at org.hibernate.engine.spi.ActionQueue.addInsertAction(ActionQueue.java:274)
+	at org.hibernate.engine.spi.ActionQueue.addAction(ActionQueue.java:324)
+	at org.hibernate.event.internal.AbstractSaveEventListener.addInsertAction(AbstractSaveEventListener.java:393)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSaveOrReplicate(AbstractSaveEventListener.java:307)
+	at org.hibernate.event.internal.AbstractSaveEventListener.performSave(AbstractSaveEventListener.java:223)
+	at org.hibernate.event.internal.AbstractSaveEventListener.saveWithGeneratedId(AbstractSaveEventListener.java:136)
+	at org.hibernate.event.internal.DefaultPersistEventListener.entityIsTransient(DefaultPersistEventListener.java:177)
+	at org.hibernate.event.internal.DefaultPersistEventListener.persist(DefaultPersistEventListener.java:95)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:79)
+	at org.hibernate.event.internal.DefaultPersistEventListener.onPersist(DefaultPersistEventListener.java:55)
+	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127)
+	at org.hibernate.internal.SessionImpl.firePersist(SessionImpl.java:761)
+	at org.hibernate.internal.SessionImpl.persist(SessionImpl.java:745)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.orm.jpa.SharedEntityManagerCreator$SharedEntityManagerInvocationHandler.invoke(SharedEntityManagerCreator.java:320)
+	at jdk.proxy2/jdk.proxy2.$Proxy210.persist(Unknown Source)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.save(SimpleJpaRepository.java:636)
+	at org.springframework.data.jpa.repository.support.SimpleJpaRepository.saveAndFlush(SimpleJpaRepository.java:647)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker$RepositoryFragmentMethodInvoker.lambda$new$0(RepositoryMethodInvoker.java:277)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170)
+	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
+	at org.springframework.data.repository.core.support.RepositoryComposition$RepositoryFragments.invoke(RepositoryComposition.java:515)
+	at org.springframework.data.repository.core.support.RepositoryComposition.invoke(RepositoryComposition.java:284)
+	at org.springframework.data.repository.core.support.RepositoryFactorySupport$ImplementationMethodExecutionInterceptor.invoke(RepositoryFactorySupport.java:731)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:174)
+	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184)
+	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138)
+	... 10 more
+Caused by: org.postgresql.util.PSQLException: ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeUpdate(PgPreparedStatement.java:155)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeUpdate(ProxyPreparedStatement.java:61)
+	at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeUpdate(HikariProxyPreparedStatement.java)
+	at org.hibernate.engine.jdbc.internal.ResultSetReturnImpl.executeUpdate(ResultSetReturnImpl.java:194)
+	... 57 more
+
+2026-12-13T02:19:13.484Z  WARN 488972 --- [maturity_assessment] [           main] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.method.annotation.MethodArgumentTypeMismatchException: Method parameter 'offset': Failed to convert value of type 'java.lang.String' to required type 'int'; For input string: "not-a-number"]
+2026-12-13T02:19:17.284Z  WARN 488972 --- [maturity_assessment] [           main] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0] in public org.springframework.http.ResponseEntity<com.master_thesis.maturity_assessment.auth.dto.UserDTO> com.master_thesis.maturity_assessment.auth.controllers.UserController.updateHelpTourPreferences(com.master_thesis.maturity_assessment.auth.dto.UpdateHelpTourPreferencesRequest): [Field error in object 'updateHelpTourPreferencesRequest' on field 'recommendationsEnabled': rejected value [null]; codes [NotNull.updateHelpTourPreferencesRequest.recommendationsEnabled,NotNull.recommendationsEnabled,NotNull.java.lang.Boolean,NotNull]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [updateHelpTourPreferencesRequest.recommendationsEnabled,recommendationsEnabled]; arguments []; default message [recommendationsEnabled]]; default message [must not be null]] ]
+2026-12-13T02:19:17.291Z  WARN 488972 --- [maturity_assessment] [           main] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0] in public org.springframework.http.ResponseEntity<com.master_thesis.maturity_assessment.auth.dto.UserDTO> com.master_thesis.maturity_assessment.auth.controllers.UserController.updateHelpTourPreferences(com.master_thesis.maturity_assessment.auth.dto.UpdateHelpTourPreferencesRequest): [Field error in object 'updateHelpTourPreferencesRequest' on field 'recommendationsEnabled': rejected value [null]; codes [NotNull.updateHelpTourPreferencesRequest.recommendationsEnabled,NotNull.recommendationsEnabled,NotNull.java.lang.Boolean,NotNull]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [updateHelpTourPreferencesRequest.recommendationsEnabled,recommendationsEnabled]; arguments []; default message [recommendationsEnabled]]; default message [must not be null]] ]
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.4.4)
+
+2026-12-13T02:19:17.586Z  WARN 488972 --- [maturity_assessment] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.4.4)
+
+2026-12-13T02:19:17.762Z  WARN 488972 --- [maturity_assessment] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used by Spring Security for automatically configuring username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider. If the current configuration is intentional, to turn off this warning, increase the logging level of 'org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer' to ERROR
+[[1;31mERROR[m] [1;31mErrors: [m
+[[1;31mERROR[m] [1;31m  CampaignPersistenceIntegrationTest.allowsSameEmailInDifferentCampaigns:150->saveParticipant:486 » DataIntegrityViolation could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null][m
+[[1;31mERROR[m] [1;31m  CampaignPersistenceIntegrationTest.allowsStandaloneAndMultipleCampaignDraftsForSameUserAndModel:172->saveParticipant:486 » DataIntegrityViolation could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null][m
+[[1;31mERROR[m] [1;31m  CampaignPersistenceIntegrationTest.campaignQueriesReturnParticipantsAndDerivedCompletionCount:408->saveParticipant:486 » DataIntegrityViolation could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null][m
+[[1;31mERROR[m] [1;31m  CampaignPersistenceIntegrationTest.normalizesParticipantIdentityFields:122->saveParticipant:486 » DataIntegrityViolation could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null][m
+[[1;31mERROR[m] [1;31m  CampaignPersistenceIntegrationTest.persistsAndLoadsValidCampaignGraph:80->saveParticipant:486 » DataIntegrityViolation could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null][m
+[[1;31mERROR[m] [1;31m  CampaignPersistenceIntegrationTest.rejectsAssessmentOwnedByDifferentUserThanMembership:322->saveParticipant:486 » DataIntegrityViolation could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null][m
+[[1;31mERROR[m] [1;31m  CampaignPersistenceIntegrationTest.rejectsCampaignAssessmentUsingWrongModel:281->saveParticipant:486 » DataIntegrityViolation could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null][m
+[[1;31mERROR[m] [1;31m  CampaignPersistenceIntegrationTest.rejectsDeletingCampaignWithAssessmentHistory:369->saveParticipant:486 » DataIntegrityViolation could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null][m
+[[1;31mERROR[m] [1;31m  CampaignPersistenceIntegrationTest.rejectsDuplicateEmailWithinCampaignIgnoringCase:136->saveParticipant:486 » DataIntegrityViolation could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null][m
+[[1;31mERROR[m] [1;31m  CampaignPersistenceIntegrationTest.rejectsParticipantFromAnotherCampaign:300->saveParticipant:486 » DataIntegrityViolation could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null][m
+[[1;31mERROR[m] [1;31m  CampaignPersistenceIntegrationTest.rejectsSecondAssessmentForParticipant:350->saveParticipant:486 » DataIntegrityViolation could not execute statement [ERROR: Only active organization targets can be added
+  Where: PL/pgSQL function validate_campaign_assignment() line 6 at RAISE] [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; SQL [insert into campaign_participants (accepted_round,acceptor_email_snapshot,acceptor_name_snapshot,acceptor_organization_id_snapshot,acceptor_organization_name_snapshot,acceptor_user_id_snapshot,campaign_id,cleaned_at,created_at,email,historical_organization_id,historical_organization_name,historical_target_unresolved,included,invitation_round,invitation_status,organization_id,recipient_rejected,removed_at,removed_by_name_snapshot,removed_by_user_id_snapshot,resolved_at,revoked_at,updated_at,user_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)]; constraint [null][m
+[[1;31mERROR[m] [1;31mTests run: 2092, Failures: 0, Errors: 11, Skipped: 234[m
+[[1;31mERROR[m] Failed to execute goal [32morg.apache.maven.plugins:maven-surefire-plugin:3.5.2:test[m [1m(default-test)[m on project [36mmaturity_assessment[m: [1;31m[m
+[[1;31mERROR[m] [1;31m[m
+[[1;31mERROR[m] [1;31mSee /home/renato-desktop/maturity-assessment-platform/backend/target/surefire-reports for the individual test results.[m
+[[1;31mERROR[m] [1;31mSee dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.[m
+[[1;31mERROR[m] -> [1m[Help 1][m
+[[1;31mERROR[m] 
+[[1;31mERROR[m] To see the full stack trace of the errors, re-run Maven with the [1m-e[m switch.
+[[1;31mERROR[m] Re-run Maven using the [1m-X[m switch to enable full debug logging.
+[[1;31mERROR[m] 
+[[1;31mERROR[m] For more information about the errors and possible solutions, please read the following articles:
+[[1;31mERROR[m] [1m[Help 1][m http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

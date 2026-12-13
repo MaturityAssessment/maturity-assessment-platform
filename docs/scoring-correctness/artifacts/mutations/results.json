@@ -1,0 +1,251 @@
+{
+  "isolation": "Only /tmp/scoring-mutations source/target edited; shared repository scoring files untouched.",
+  "sourceSha256": {
+    "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java": "ab78f923d57f3e8ebb1f2d8545c272f6ea30608726288fdfc423eb2d6e16f967",
+    "src/main/java/com/master_thesis/maturity_assessment/maturity_models/services/MaturityScoringService.java": "c007ad3fe1a528d8f516c3a7513b694ad8e19b19609f6d355ee22263beaaa63d",
+    "src/main/java/com/master_thesis/maturity_assessment/maturity_models/services/CanonicalScore.java": "491309f25ddeeeb28d1a949a5db56a041f871a3f03f60a6729b8a238ec9b714c",
+    "src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignService.java": "18732ab58bb21613e5f803a0bfd4e01f5e80d3e048f83a8f05f1bb94a845ee24",
+    "src/main/java/com/master_thesis/maturity_assessment/maturity_models/services/TargetProfiles.java": "b5b5d68e83a824cb27fbf299bc617c1aa6884b5bdd1166c7dcc2b45ec1c64d37",
+    "src/main/java/com/master_thesis/maturity_assessment/assessments/services/ScoringIdentity.java": "417f2cc311a079874e5acc105e51313bc48822c1a69f366fcf418167ee163369",
+    "src/main/java/com/master_thesis/maturity_assessment/assessments/models/AssessmentElementResult.java": "d9630d05d6e2940fe004b8fcbb963ab4ecb19a2609681afd256a32eadb12906d"
+  },
+  "baseline": {
+    "name": "corrected-baseline",
+    "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest,ScoringCampaignContractTest,CampaignServiceTest test",
+    "exitCode": 0,
+    "seconds": 18.08,
+    "log": "artifacts/mutations/corrected-baseline.log",
+    "tests": 1244,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "detectors": []
+  },
+  "mutations": [
+    {
+      "name": "averaging-awarded-levels",
+      "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest#dimensionMappingThresholdChangesCannotChangeNumericGlobal test",
+      "exitCode": 1,
+      "seconds": 12.432,
+      "log": "artifacts/mutations/averaging-awarded-levels.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "dimensionMappingThresholdChangesCannotChangeNumericGlobal",
+          "message": "expected: <0.6> but was: <0.625>"
+        }
+      ],
+      "originalSourceSha256": "ab78f923d57f3e8ebb1f2d8545c272f6ea30608726288fdfc423eb2d6e16f967",
+      "mutatedSourceSha256": "0c0e0dc0c8510a8814221f2cec8687ac743a05ece6d52ec1a755289e0626006e",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "discarding-zero-scores",
+      "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest#booleanDirectionAndConfiguredNotApplicableZeroRemainScoredAndAnswered test",
+      "exitCode": 1,
+      "seconds": 11.247,
+      "log": "artifacts/mutations/discarding-zero-scores.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "booleanDirectionAndConfiguredNotApplicableZeroRemainScoredAndAnswered",
+          "message": "expected: <0.5> but was: <1.0>"
+        }
+      ],
+      "originalSourceSha256": "ab78f923d57f3e8ebb1f2d8545c272f6ea30608726288fdfc423eb2d6e16f967",
+      "mutatedSourceSha256": "c01e1f93e6da2c6cdde2179e52d3ed1c88b75cdce93c4c15ff386b7965f62d58",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "exclusive-dimension-threshold",
+      "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest#preciseDimensionMinimumUsesInclusiveBoundaryBeforeDisplayRounding test",
+      "exitCode": 1,
+      "seconds": 11.571,
+      "log": "artifacts/mutations/exclusive-dimension-threshold.log",
+      "tests": 3,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "preciseDimensionMinimumUsesInclusiveBoundaryBeforeDisplayRounding(int, int)[2]",
+          "message": "expected: <5> but was: <4>"
+        }
+      ],
+      "originalSourceSha256": "491309f25ddeeeb28d1a949a5db56a041f871a3f03f60a6729b8a238ec9b714c",
+      "mutatedSourceSha256": "d5855c193f92a9304d1737e582f9a575bd5067f9cf0a167e2455039f43db650b",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/maturity_models/services/CanonicalScore.java",
+      "killed": true
+    },
+    {
+      "name": "premature-parent-rounding",
+      "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest#nestedUnequalCountsDoNotFlattenOrRound test",
+      "exitCode": 1,
+      "seconds": 11.204,
+      "log": "artifacts/mutations/premature-parent-rounding.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "nestedUnequalCountsDoNotFlattenOrRound",
+          "message": "expected: <0.3333333333333333> but was: <0.33>"
+        }
+      ],
+      "originalSourceSha256": "ab78f923d57f3e8ebb1f2d8545c272f6ea30608726288fdfc423eb2d6e16f967",
+      "mutatedSourceSha256": "e7d11bdce80fbd10976000ace2bbf9c4615a107df983882c3c4d4f9b6d642c9c",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "ignoring-linked-limit",
+      "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest#scoreLimitsUsePreciseBoundsAndParentsReadLimitedScores test",
+      "exitCode": 1,
+      "seconds": 12.804,
+      "log": "artifacts/mutations/ignoring-linked-limit.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "scoreLimitsUsePreciseBoundsAndParentsReadLimitedScores",
+          "message": "expected: <0.3333333334> but was: <0.3333333333333333>"
+        }
+      ],
+      "originalSourceSha256": "ab78f923d57f3e8ebb1f2d8545c272f6ea30608726288fdfc423eb2d6e16f967",
+      "mutatedSourceSha256": "7716993899b9cc4dea5752af2f450b49939ae16a9179ccda2bd379a1dd1a734f",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "wrong-open-answer-scale",
+      "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest#manualOpenScoreUsesModelMaturityScaleWhileObjectiveManualScoresAreNormalized test",
+      "exitCode": 1,
+      "seconds": 10.555,
+      "log": "artifacts/mutations/wrong-open-answer-scale.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "manualOpenScoreUsesModelMaturityScaleWhileObjectiveManualScoresAreNormalized",
+          "message": "expected: <0.25> but was: <1.0>"
+        }
+      ],
+      "originalSourceSha256": "ab78f923d57f3e8ebb1f2d8545c272f6ea30608726288fdfc423eb2d6e16f967",
+      "mutatedSourceSha256": "2935c2ffc3f11ddd6d9a15886fb578c81527cbdf21473c585b4af871651b6688",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "ignoring-included-count-withholding",
+      "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest#minimumIncludedCountEqualityAndCascade test",
+      "exitCode": 1,
+      "seconds": 10.304,
+      "log": "artifacts/mutations/ignoring-included-count-withholding.log",
+      "tests": 3,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "minimumIncludedCountEqualityAndCascade(double, String)[2]",
+          "message": "expected: <withheld> but was: <computed>"
+        }
+      ],
+      "originalSourceSha256": "ab78f923d57f3e8ebb1f2d8545c272f6ea30608726288fdfc423eb2d6e16f967",
+      "mutatedSourceSha256": "1368dbe6357884870bfbedc3e99ab416a36a2a9e3c03efd3c5c7eaba3cefba4c",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "collapsing-raw-ratio-to-double",
+      "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest#nestedIndependentThirdsMeetExactHalfMinimum test",
+      "exitCode": 1,
+      "seconds": 9.724,
+      "log": "artifacts/mutations/collapsing-raw-ratio-to-double.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "nestedIndependentThirdsMeetExactHalfMinimum",
+          "message": "expected: <0.5> but was: <0.49999999999999994>"
+        }
+      ],
+      "originalSourceSha256": "ab78f923d57f3e8ebb1f2d8545c272f6ea30608726288fdfc423eb2d6e16f967",
+      "mutatedSourceSha256": "7404e27d245cc55360360a8846ff3c65d45d584aa21769822dffd9c3ff6fc03d",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "campaign-averages-rounded-display",
+      "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringCampaignContractTest#original560And561CampaignMeansUseCanonicalScoresBeforeProjection test",
+      "exitCode": 1,
+      "seconds": 9.891,
+      "log": "artifacts/mutations/campaign-averages-rounded-display.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "original560And561CampaignMeansUseCanonicalScoresBeforeProjection",
+          "message": "expected: <3.111111111111111> but was: <3.15>"
+        }
+      ],
+      "originalSourceSha256": "18732ab58bb21613e5f803a0bfd4e01f5e80d3e048f83a8f05f1bb94a845ee24",
+      "mutatedSourceSha256": "439ef49729301c2311b8430a573b31af419702168667be43e7e5d3f847ceb470",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignService.java",
+      "killed": true
+    }
+  ],
+  "restored": {
+    "name": "restored-corrected",
+    "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest,ScoringCampaignContractTest,CampaignServiceTest test",
+    "exitCode": 0,
+    "seconds": 13.835,
+    "log": "artifacts/mutations/restored-corrected.log",
+    "tests": 1244,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "detectors": []
+  },
+  "allSourcesRestored": true,
+  "additionalRestoredVerification": {
+    "context": "One new actual multiple-selection boundary-collision assertion added after mutation pass; engine source unchanged. Recompiled/reran all three test classes on restored source.",
+    "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest,ScoringCampaignContractTest,CampaignServiceTest test",
+    "log": "artifacts/mutations/restored-final-with-selection-boundary.log",
+    "tests": 1245,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "testSourceSha256": {
+    "backend/src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringContractTest.java": "c39bce2b1f69ebaf53d72e5273b17fd72cc1dc574e8ddc92d61c8a0ddb3f9e28",
+    "backend/src/test/java/com/master_thesis/maturity_assessment/campaigns/services/ScoringCampaignContractTest.java": "70332168605afa953848a2e0d0eba28684f5c8d442dd033f84c675cd7a139fc4",
+    "backend/src/test/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignServiceTest.java": "feaf7cc23ac35487b58a2b23ac50c5affb3e9fbf85c83912c14d9aedf63c9509"
+  },
+  "finalCoveragePathsVerification": {
+    "context": "Five additional coverage-driven meaningful assertions for accepted manual choice overrides and exact integer string inputs. Production sources unchanged; all prior mutation assertions retained.",
+    "command": "cd /tmp/scoring-mutations/backend && ./mvnw -q -Dtest=ScoringContractTest,ScoringCampaignContractTest,CampaignServiceTest test",
+    "log": "artifacts/mutations/final-coverage-paths.log",
+    "tests": 1250,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

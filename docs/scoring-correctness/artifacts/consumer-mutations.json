@@ -1,0 +1,29 @@
+[
+  {
+    "mutation": "discard-zero",
+    "detected": true,
+    "exit": 1,
+    "test": "tests/unit/app/assessment/scoringConsumers.test.mts",
+    "failure": "\u2716 authoritative question snapshots include zero/defaults and exclude hidden stale reviews (1.003531ms)\n\u2716 question review units are type-aware for every accepted response type (0.408747ms)\n\u2716 score distribution boundaries are exact, total and independent of maturity-level count (0.463351ms)\n\u2716 exact canonical ratios decide bins when binary64 projections coincide (0.401543ms)\n\u2716 failing tests:\n\u2716 authoritative question snapshots include zero/defaults and exclude hidden stale reviews (1.003531ms)\n\u2716 question review units are type-aware for every accepted response type (0.408747ms)\n\u2716 score distribution boundaries are exact, total and independent of maturity-level count (0.463351ms)\n\u2716 exact canonical ratios decide bins when binary64 projections coincide (0.401543ms)",
+    "restored": true,
+    "restoredSourceSha256": "bb711064b5de2ba6d29a46ae06cf707bdce3edfa9ee983632cfddc25d7844813"
+  },
+  {
+    "mutation": "ignore-exact-chart",
+    "detected": true,
+    "exit": 1,
+    "test": "tests/unit/app/assessment/scoringConsumers.test.mts",
+    "failure": "\u2716 exact canonical ratios decide bins when binary64 projections coincide (1.149245ms)\n\u2716 failing tests:\n\u2716 exact canonical ratios decide bins when binary64 projections coincide (1.149245ms)",
+    "restored": true,
+    "restoredSourceSha256": "bb711064b5de2ba6d29a46ae06cf707bdce3edfa9ee983632cfddc25d7844813"
+  },
+  {
+    "mutation": "wrong-pdf-scale",
+    "detected": true,
+    "exit": 1,
+    "test": "tests/unit/app/assessment/scoringArtifacts.test.mts",
+    "failure": "\u2716 real PDF and XLSX preserve numeric units, zeros, flags and withheld values (458.301816ms)\n\u2716 original model 894 consumer files agree with independently worked raw-input references (617.323275ms)\n\u2716 failing tests:\n\u2716 real PDF and XLSX preserve numeric units, zeros, flags and withheld values (458.301816ms)\n\u2716 original model 894 consumer files agree with independently worked raw-input references (617.323275ms)",
+    "restored": true,
+    "restoredSourceSha256": "cdd3632cab3a13740319c14861965c984655991fa9bc1328ab0bcb662f55cfbd"
+  }
+]

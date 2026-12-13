@@ -25,21 +25,17 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Explicitly enabled only against a disposable database: Hibernate creates its schema. */
-@DataJpaTest(showSql = false)
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@TestPropertySource(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false"})
+@org.springframework.boot.test.context.SpringBootTest(properties = {
+        "spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false", "spring.jpa.show-sql=false",
+        "jwt.secret=definition-persistence-test-secret-at-least-32-bytes", "app.mail.enabled=false",
+        "app.member-imports.worker-enabled=false", "app.evidence.upload-dir=/tmp/scoring-definitions-evidence"})
+@org.springframework.transaction.annotation.Transactional
 @EnabledIfEnvironmentVariable(named = "BRANCHING_PERSISTENCE_TEST", matches = "true")
-@Import({com.master_thesis.maturity_assessment.assessments.shared.AssessmentAccess.class, MaturityModelService.class,MaturityModelExcelService.class,BranchingPersistenceIntegrationTest.Json.class,
-        com.master_thesis.maturity_assessment.assessments.services.AssessmentService.class,
-        com.master_thesis.maturity_assessment.assessments.services.AssessmentEvidenceWorkflowService.class,
-        com.master_thesis.maturity_assessment.assessments.services.AssessmentAuditService.class,
-        com.master_thesis.maturity_assessment.assessments.services.EvidenceLifecycleService.class,
-        com.master_thesis.maturity_assessment.assessments.services.EvidenceService.class,
-        com.master_thesis.maturity_assessment.assessments.services.FileStorageService.class,
-        MaturityScoringService.class})
+@Import(BranchingPersistenceIntegrationTest.Json.class)
 class BranchingPersistenceIntegrationTest {
     @Autowired OrganizationRepository organizations;
-    @TestConfiguration static class Json { @Bean ObjectMapper objectMapper() { return new ObjectMapper(); } }
+    @TestConfiguration static class Json { @Bean ObjectMapper objectMapper() { return new ObjectMapper().findAndRegisterModules(); } }
+    @Autowired com.master_thesis.maturity_assessment.assessments.services.SharedAssessmentService shared;
     @Autowired EntityManager entities;
     @Autowired MaturityModelService models;
     @Autowired MaturityModelExcelService excel;
@@ -83,7 +79,7 @@ class BranchingPersistenceIntegrationTest {
 
     @Test void apiDraftSubmissionAndCampaignAgreeOnDefaultsEvidenceAndStoredResults() throws Exception {
         var user=new com.master_thesis.maturity_assessment.auth.models.User();user.setEmail("branching-api@example.test");
-        user.setRole(com.master_thesis.maturity_assessment.auth.models.UserRole.USER);user=users.saveAndFlush(TestOrganizations.member(user, organizations));
+        user.setRole(com.master_thesis.maturity_assessment.auth.models.UserRole.USER);user.setOrganizationAdministrator(true);user=users.saveAndFlush(TestOrganizations.member(user, organizations));
         Domain domain=new Domain();domain.setName("API integration");domain.setIconKey("layers");domain.setColorKey("blue");domain=domains.saveAndFlush(domain);
         var source=MaturityModelExcelServiceTest.buildOfficialTemplateModel();source.setDomainId(domain.getId());
         var editor=models.prepareEditorDocument(source);editor.setAutoEvaluated(true);
@@ -103,17 +99,16 @@ class BranchingPersistenceIntegrationTest {
         String prefix=model.getDimensions().getFirst().getId()+"_"+module.getCode()+"_"+stored.getId()+"_";
         var answer=new com.master_thesis.maturity_assessment.assessments.dto.QuestionResponseRequest();answer.setQuestionId(storedRoot.getId());answer.setResponse(false);
         var request=new com.master_thesis.maturity_assessment.assessments.dto.AssessmentRequest();request.setAcknowledgeMissingProfile(true);request.setMaturityModelId(model.getId());request.setQuestionResponses(java.util.Map.of(prefix+storedRoot.getId(),answer));
-        var controller=new com.master_thesis.maturity_assessment.assessments.controllers.AssessmentController(assessments,evidence,workflow,
-                org.mockito.Mockito.mock(com.master_thesis.maturity_assessment.assessments.services.LocalAgentEvaluationService.class),mapper);
-        var http=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller).build();
+        var draft=DefinitionPersistenceFlows.draft(shared,assessments,model,user,request);
+        var controller=new com.master_thesis.maturity_assessment.assessments.controllers.SharedAssessmentController(shared,mapper);
+        var http=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller)
+                .setCustomArgumentResolvers(new org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver())
+                .setMessageConverters(new org.springframework.http.converter.StringHttpMessageConverter(),new org.springframework.http.converter.json.MappingJackson2HttpMessageConverter(mapper)).build();
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(user,"",user.getAuthorities()));
         try {
-            http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/assessments/drafts")
-                    .contentType("application/json").content(mapper.writeValueAsBytes(request)))
-                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
-            var submitted=http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/assessments")
-                    .file(new org.springframework.mock.web.MockMultipartFile("assessment","","application/json",mapper.writeValueAsBytes(request)))
-                    .param("evidenceMetadata","[]")).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn();
+            var submitted=http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/assessments/"+draft.getId()+"/submit")
+                    .contentType("application/json").content(mapper.writeValueAsBytes(new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true))))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn();
             var result=mapper.readTree(submitted.getResponse().getContentAsByteArray());assertEquals("COMPLETED",result.path("status").asText());
             long id=result.get("id").longValue();entities.flush();entities.clear();
             var assessment=assessmentRepository.findById(id).orElseThrow();
@@ -123,17 +118,20 @@ class BranchingPersistenceIntegrationTest {
             assertEquals(100,assessment.getElementResults().stream().filter(row->"practice".equals(row.elementType())).findFirst().orElseThrow().coverage());
             var campaign=new com.master_thesis.maturity_assessment.campaigns.models.Campaign();campaign.setName("Branching campaign");campaign.setEndsAt(java.time.Instant.now().plusSeconds(3600));
             campaign.setMaturityModel(entities.find(MaturityModel.class,model.getId()));campaign.setCreatedBy(entities.find(com.master_thesis.maturity_assessment.auth.models.User.class,user.getId()));entities.persist(campaign);
-            var participant=new com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipant();participant.setCampaign(campaign);participant.setUser(campaign.getCreatedBy());participant.setEmail(user.getEmail());entities.persist(participant);entities.flush();
-            assessments.ensureCampaignAssessment(participant);
-            var campaignResult=workflow.submitCampaignAssessment(request,participant,List.of(),List.of(),List.of());
+            var participant=new com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipant();participant.setCampaign(campaign);participant.setUser(campaign.getCreatedBy());participant.setEmail(user.getEmail());
+            participant.setOrganization(campaign.getCreatedBy().getOrganization());participant.setInvitationStatus(com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus.ACCEPTED);entities.persist(participant);entities.flush();
+            var campaignDraft=DefinitionPersistenceFlows.draft(shared,assessments,model,user,request);
+            var campaignAssessment=assessmentRepository.findById(campaignDraft.getId()).orElseThrow();campaignAssessment.setCampaign(campaign);campaignAssessment.setCampaignParticipant(participant);entities.flush();
+            var campaignResult=shared.submit(campaignDraft.getId(),user,new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true));
             assertEquals(assessment.getElementResults(),campaignResult.getElementResults());
             // A visible child restores its required evidence obligation; no upload was invented or deleted.
             answer.setResponse(true);
             var childAnswer=new com.master_thesis.maturity_assessment.assessments.dto.QuestionResponseRequest();childAnswer.setQuestionId(storedChild.getId());childAnswer.setResponse(true);
             request.setQuestionResponses(java.util.Map.of(prefix+storedRoot.getId(),answer,prefix+storedChild.getId(),childAnswer));
-            http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/assessments")
-                    .file(new org.springframework.mock.web.MockMultipartFile("assessment","","application/json",mapper.writeValueAsBytes(request)))
-                    .param("evidenceMetadata","[]")).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
+            var missingEvidence=DefinitionPersistenceFlows.draft(shared,assessments,model,user,request);
+            http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/assessments/"+missingEvidence.getId()+"/submit")
+                    .contentType("application/json").content(mapper.writeValueAsBytes(new com.master_thesis.maturity_assessment.assessments.shared.SharedContracts.Submit(true,true))))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
         } finally {org.springframework.security.core.context.SecurityContextHolder.clearContext();}
     }
 

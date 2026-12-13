@@ -482,3 +482,13 @@ Host closure and current campaign revocation deny content even through reviewer/
 ## Organization campaign availability (V72)
 
 Campaign inclusion and current-round acceptance are independent of assessment lifecycle and organization closure. Removed/reacceptance-pending work denies content through every authority (`CAMPAIGN_PARTICIPATION_INACTIVE`); finalized/archive work is read-only. Closed hosts deny ordinary content while accepted included campaign results remain reportable. See the [organization campaign API](campaigns.md) for same-ID restoration, frozen summaries and separate reviewed cleanup. Account creation never claims unbound legacy campaign emails.
+
+### Scoring calculation identity and units (V75)
+
+Newly calculated results expose `overallNormalizedScore` (0–1), `overallPercentageScore` (0–100, one decimal), `overallAverage` (projected 1–N display score, one decimal), and `overallMaturityLevelNumber`/`overallMaturityLevel` (the separately awarded level). Dimension results add `normalizedScore` beside their existing display/percentage and award fields. Missing/withheld scores are null; zero remains a scored value.
+
+Every parent aggregates finalized normalized child scores, never child awards or rounded projections. Snapshots optionally include `exactScore` as a numerator/denominator string for precise replay and boundary comparisons. `scoringCalculationIdentity` contains algorithm `version`, `modelFingerprint`, and `inputFingerprint`; original response identities, adopted override sources and profiling/target inputs participate in that identity. Old results can lack these additive fields and remain historical until explicitly repaired.
+
+Automatic submission, immediate evaluation, saved/resumed review completion and correction resubmission use the same authoritative calculation. ACCEPTED objective responses retain authored automatic scores; ADJUSTED responses use the validated manual score. ACCEPTED non-N/A open answers use the manual maturity score. Configured N/A and hidden defaults remain normalized scoring inputs.
+
+Item distributions use five normalized ranges with exclusive upper bounds except 100%, including zero and computed hidden defaults. They do not award question maturity levels. PDF/XLSX exports label normalized and manual maturity units separately. Campaign summaries aggregate canonical snapshots before display projection and retain informational flagged scores; target requirements keep their explicit review-required policy for flagged elements. Published/frozen reports remain historical snapshots.
