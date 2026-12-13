@@ -3,9 +3,10 @@ import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import type { OrganizationInvitation, OrganizationMember } from "@/api/organizations";
 import type { CollaborationInvitation } from "@/app/assessment/sharedAssessments";
-import type { CampaignParticipant } from "@/api/types";
 import { Avatar } from "./OrganizationShell";
 import DecisionAlert from "./DecisionAlert";
+import CampaignInvitations, { CampaignInvitationRow } from "../campaigns/CampaignInvitations";
+import type { OrganizationCampaign } from "../campaigns/campaignParticipation";
 import { displayName, formatShortDate, initials } from "../organizationView";
 
 const quiet = "inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50";
@@ -13,20 +14,16 @@ const secondary = "inline-flex min-h-10 items-center rounded-lg border border-sl
 const primary = "inline-flex min-h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50";
 
 /** Everything waiting for an administrator's decision, each with the action on its row. */
-export default function NeedsDecision({ requests, collaborations, campaigns, expiring, busy, onAccess, onCollaboration, onCampaign, onCampaignPreview, onResend, onRevoke }: {
-  requests: OrganizationMember[]; collaborations: CollaborationInvitation[]; campaigns: CampaignParticipant[]; expiring: OrganizationInvitation[]; busy: boolean;
+export default function NeedsDecision({ requests, collaborations, campaigns, selectedCampaign, expiring, busy, onAccess, onCollaboration, onCampaignPreview, onResend, onRevoke }: {
+  requests: OrganizationMember[]; collaborations: CollaborationInvitation[]; campaigns: OrganizationCampaign[]; selectedCampaign: OrganizationCampaign | null; expiring: OrganizationInvitation[]; busy: boolean;
   onAccess: (member: OrganizationMember, grant: boolean) => void;
   onCollaboration: (invitation: CollaborationInvitation, accept: boolean) => void;
-  onCampaign: (invitation: CampaignParticipant, accept: boolean) => void;
-  onCampaignPreview: (invitation: CampaignParticipant) => void;
+  onCampaignPreview: (campaign: OrganizationCampaign) => void;
   onResend: (invitation: OrganizationInvitation) => void;
   onRevoke: (invitation: OrganizationInvitation) => void;
 }) {
   const t = useTranslations("organization");
   const common = useTranslations("common");
-  const dashboard = useTranslations("dashboard");
-  const campaignText = useTranslations("campaigns");
-  const participation = useTranslations("participation");
   const format = useFormatter();
   const total = requests.length + collaborations.length + campaigns.length + expiring.length;
   if (total === 0) return (
@@ -35,12 +32,11 @@ export default function NeedsDecision({ requests, collaborations, campaigns, exp
       <p className="border-t border-slate-100 px-5 py-4 text-sm text-slate-600">{t("decisionsEmpty")}</p>
     </section>
   );
+  if (total === campaigns.length) return <CampaignInvitations campaigns={campaigns} selected={selectedCampaign}
+    onOpen={onCampaignPreview} tourTarget="organization-decisions" />;
   return (
     <DecisionAlert id="needs-decision" tourTarget="organization-decisions" storageKey="organization.decisions.expanded"
-      title={<>
-          {t("needsDecision")}{" "}
-          <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{format.number(total)}</span>
-        </>}
+      title={t("attentionNeeded", { count: total })}
       description={requests.length > 0 && <Link href="/organization/people?filter=waiting" className="font-semibold hover:underline">{t("openPeople")}</Link>}
       showLabel={t("showDecisions")}>
         {requests.map(member => (
@@ -58,7 +54,6 @@ export default function NeedsDecision({ requests, collaborations, campaigns, exp
         ))}
         {collaborations.map(invitation => (
           <li key={`c-${invitation.id}`} className="flex flex-wrap items-center gap-4 px-5 py-4">
-            <Avatar text="AS" tone="cyan" />
             <div className="min-w-0 flex-[1_1_240px] break-words">
               <p className="font-semibold text-slate-900">{t("collaborationInvitation", { name: invitation.assessmentName || t("assessmentFallback", { id: String(invitation.assessmentId) }) })}</p>
               <p className="text-sm text-slate-600">{t("collaborationInvitationHelp")}</p>
@@ -69,23 +64,8 @@ export default function NeedsDecision({ requests, collaborations, campaigns, exp
             </div>
           </li>
         ))}
-        {campaigns.map(invitation => (
-          <li key={`campaign-${invitation.id}`} className="flex flex-wrap items-center gap-4 px-5 py-4">
-            <Avatar text={initials({ name: invitation.campaignName || "", email: "" })} tone="indigo" />
-            <div className="min-w-0 flex-[1_1_240px] break-words">
-              {invitation.campaignId ? <button type="button" onClick={() => onCampaignPreview(invitation)} aria-label={`${participation("review")}: ${invitation.campaignName || ""}`}
-                className="rounded text-left font-semibold text-slate-900 hover:text-portal-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300">
-                {t("campaignInvitation", { name: invitation.campaignName || "" })}
-              </button> : <p className="font-semibold text-slate-900">{t("campaignInvitation", { name: invitation.campaignName || "" })}</p>}
-              <p className="text-sm text-slate-600">{dashboard("home.campaignForOrganization", { organization: invitation.organizationName || "", date: formatShortDate(invitation.endsAt || "", format) })}</p>
-              {invitation.retainedWork && <p className="mt-2 text-sm text-amber-900">{campaignText("restorationHelp")}</p>}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={quiet} disabled={busy} onClick={() => onCampaign(invitation, false)}>{common("actions.decline")}</button>
-              <button type="button" className={secondary} disabled={busy} onClick={() => onCampaign(invitation, true)}>{dashboard("acceptOrganization")}</button>
-            </div>
-          </li>
-        ))}
+        {campaigns.map(campaign => <CampaignInvitationRow key={`campaign-${campaign.assignmentId}`} campaign={campaign}
+          selected={selectedCampaign?.assignmentId === campaign.assignmentId} onOpen={onCampaignPreview} />)}
         {expiring.map(invitation => (
           <li key={`e-${invitation.id}`} className="flex flex-wrap items-center gap-4 px-5 py-4">
             <Avatar text={initials(invitation)} tone="slate" />

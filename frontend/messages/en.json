@@ -2474,6 +2474,7 @@
     "inviting": "Inviting…",
     "sendInvitation": "Send invitation",
     "needsDecision": "Needs your decision",
+    "attentionNeeded": "{count, plural, one {Something needs your attention} other {Multiple things need your attention}}",
     "showDecisions": "Show decisions",
     "campaignInvitation": "Campaign invitation: {name}",
     "campaignAccepted": "Campaign invitation accepted for your organization.",

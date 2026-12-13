@@ -174,6 +174,7 @@ export const test = base.extend<{ assessmentApp: AssessmentApp }>({
       } else if (path.endsWith("/logs")) body = { entries: [] };
       else if (path === "/assessments/visible") body = [app.assessment];
       else if (path === "/campaign-assignments") body = [];
+      else if (path === "/organizations/me/campaigns") body = [];
       else if (path === "/assessments/collaboration-invitations") body = [];
       else { unexpected.push(`${method} ${path}`); status = 500; body = {}; }
       await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });

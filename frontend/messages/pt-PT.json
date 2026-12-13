@@ -2474,6 +2474,7 @@
     "inviting": "A convidar…",
     "sendInvitation": "Enviar convite",
     "needsDecision": "A aguardar a sua decisão",
+    "attentionNeeded": "{count, plural, one {Um assunto precisa da sua atenção} other {Vários assuntos precisam da sua atenção}}",
     "showDecisions": "Mostrar decisões",
     "campaignInvitation": "Convite para campanha: {name}",
     "campaignAccepted": "Convite para campanha aceite pela sua organização.",
