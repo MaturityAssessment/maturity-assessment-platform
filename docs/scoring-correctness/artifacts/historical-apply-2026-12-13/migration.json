@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "action": "V75 additive prerequisite, explicit transaction, no scoring writes",
+  "migrationSha256": "33b3dca04e4970c4fbd200aa6d2b015fa3d52a1926b66147e1d01bbd1fe86ad8",
+  "allExistingTableRowsPreserved": true,
+  "newAuditTableEmpty": true,
+  "flywayHistoryPreserved": true
+}

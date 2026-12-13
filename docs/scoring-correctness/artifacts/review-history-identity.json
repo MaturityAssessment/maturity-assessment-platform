@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "reviewedCodeFingerprint": "82c68a4e8c6eaf4d44cd2a68cdde4e810a4cecd816b51813b251139cd5e09659",
+  "reportHash": "fa0d243d12b7166e2b6eb951f47e2915d5798ba77bb8e7e3c86e57943c2356d5",
+  "reportFileSha256": "13137e3f8662b86583d3ecec22d531cb2974500759f234f447652530790e2db6",
+  "allOriginalRecordsAndCohortsUnchanged": true,
+  "compiledClassCount": 392,
+  "readonly": "JDBC default_transaction_read_only=on and report REPEATABLE READ READ ONLY",
+  "coverageFile": "/tmp/review-history-final.exec",
+  "historicalWrites": false
+}

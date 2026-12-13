@@ -1,7 +1,7 @@
 {
   "version" : "exact-normalized-hierarchy-v2",
   "database" : "maturity-db@127.0.0.1/32:5432/public",
-  "codeFingerprint" : "75b660aa349d9156f860ecfed9775056b821001084e0cd7a6d3afa7d0bc65594",
+  "codeFingerprint" : "82c68a4e8c6eaf4d44cd2a68cdde4e810a4cecd816b51813b251139cd5e09659",
   "records" : [ {
     "id" : 1,
     "modelId" : 2,
@@ -7697,5 +7697,5 @@
     "afterProjectedMean" : 3.0925925925925926,
     "status" : "REVIEWABLE"
   } ],
-  "reportHash" : "b799ee694ed10ed1bfecda8a2c982b398b21d0bbafaea7737a0ad4b0e81de59b"
+  "reportHash" : "fa0d243d12b7166e2b6eb951f47e2915d5798ba77bb8e7e3c86e57943c2356d5"
 }

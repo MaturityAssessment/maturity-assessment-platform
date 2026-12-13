@@ -336,13 +336,33 @@ class ScoringContractTest {
                 }
                 answer(d,m,p,q,answer);
                 if(family.equals("open_answer")) calculated=ReflectionTestUtils.invokeMethod(service,"calculateScoringFromScores",Map.of(key(d,m,p,q),in.path("manualScore").asDouble()),1L,responses);
+                if(family.equals("multiple_choice")) {
+                    // Duplicate-scored options cannot be distinguished from their numeric score.
+                    // Exercise the actual persisted identity, and make its independent expected ID
+                    // observable through an answer condition in the full scoring pipeline.
+                    var original=new com.master_thesis.maturity_assessment.assessments.models.QuestionEvaluation();
+                    original.setQuestionId(q.getId());original.setResponseKey(key(d,m,p,q));
+                    original.setResponse(new ObjectMapper().valueToTree(answer));original.setChoiceIndex(in.path("choiceIndex").asInt());
+                    Map<String,Object> originalResponses=ReflectionTestUtils.invokeMethod(service,"responseValues",List.of(original),1L);
+                    var when=new ObjectMapper().valueToTree(Map.of("kind","and","conditions",List.of(
+                        Map.of("kind","children","quantifier","any","selection",Map.of("codes",List.of("D.M.P."+q.getCode())),
+                            "where",Map.of("kind","and","conditions",List.of(Map.of("kind","comparison","field","answer","operator","==",
+                                "right",Map.of("kind","literal","value",expected.path("answerIdentity").asText()))))))));
+                    p.setConditionalGatingRules(List.of(new ConditionalGatingRule(1,when,"flagForReview")));
+                    calculated=ReflectionTestUtils.invokeMethod(service,"calculateScoring",originalResponses,1L);
+                }
             }
         }
         if(calculated==null)calculated=calculation();List<AssessmentElementResult> es=elements(calculated);
         String target=family.equals("completion")&&in.has("childIncludedCount")?"module":family.equals("globalDefaultMapping")?"global":family.equals("dimensionDefaultMapping")?"dimension":family.equals("aggregation")||family.equals("completion")||family.equals("limits")?"practice":"question";
         AssessmentElementResult actual=es.stream().filter(e->e.elementType().equals(target)).findFirst().orElseThrow();
-        if(expected.path("score").isNull())assertNull(actual.normalizedScore(),id);
-        else assertEquals(expected.path("score").path("value").asDouble(),actual.normalizedScore(),ERROR,id);
+        if(expected.path("score").isNull()) {assertNull(actual.normalizedScore(),id);assertNull(actual.exactScore(),id);}
+        else {
+            assertEquals(expected.path("score").path("value").asDouble(),actual.normalizedScore(),ERROR,id);
+            String independentExact=expected.path("score").path("exact").asText();
+            assertEquals(independentExact.contains("/")?independentExact:independentExact+"/1",actual.exactScore(),id+" exact rational");
+        }
+        if(expected.has("answerIdentity")) assertEquals("flagForReview",es.stream().filter(e->e.elementType().equals("practice")).findFirst().orElseThrow().state(),id+" selected option identity must match its answer condition");
         if(expected.has("state"))assertEquals(expected.path("state").asText(),actual.state(),id);
         if(expected.has("includedCount"))assertEquals(expected.path("includedCount").asDouble(),actual.includedCount(),ERROR,id);
         if(expected.has("coverage"))assertEquals(expected.path("coverage").asDouble(),actual.coverage(),ERROR,id);
@@ -360,7 +380,7 @@ class ScoringContractTest {
         assertTrue(numerator.signum()>=0 && numerator.compareTo(denominator)<=0 && denominator.compareTo(java.math.BigInteger.valueOf(Integer.MAX_VALUE))<=0,"raw numeric vector must fit accepted integer bounds");
         Question q=numeric(p,0,denominator.intValueExact(),true);answer(d,m,p,q,numerator.intValueExact());return q;
     }
-    private double fraction(String text){String[] pair=text.split("/");return pair.length==2?Double.parseDouble(pair[0])/Double.parseDouble(pair[1]):Double.parseDouble(text);}
+    private double fraction(String text){String[] pair=text.split("/");return pair.length==2?new java.math.BigDecimal(pair[0]).divide(new java.math.BigDecimal(pair[1]),java.math.MathContext.DECIMAL128).doubleValue():Double.parseDouble(text);}
     private void levels(int n){model.setLevels(Stream.iterate(1,i->i+1).limit(n).map(i->{var l=new MaturityLevel();l.setNumber(i);l.setName("L"+i);return l;}).toList());}
     private Question exactScore(Practice p,double score) throws Exception {Question q=question(p,"multiple_choice");q.setChoiceOptions(new ObjectMapper().writeValueAsString(List.of(Map.of("id","A","label","Option","score",score))));return q;}
     private void buildTwoChildren(String scope,AggregationRule rule,double a,double b,double wa,double wb) {

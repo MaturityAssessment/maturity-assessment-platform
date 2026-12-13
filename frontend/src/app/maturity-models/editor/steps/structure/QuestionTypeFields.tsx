@@ -28,7 +28,7 @@ export function ScaleConfigurationFields({
         <input
           type="number"
           min={2}
-          max={10}
+          max={100}
           className={inputClass}
           id={`question-${question.clientKey}-scale-point-count`}
           value={Number.isFinite(question.scalePointCount) ? question.scalePointCount : ""}

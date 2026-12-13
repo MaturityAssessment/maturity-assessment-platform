@@ -1,0 +1,50 @@
+✔ real PDF and XLSX preserve numeric units, zeros, flags and withheld values (405.677967ms)
+✖ real campaign XLSX keeps canonical dimensions and recorded participation states (8.293561ms)
+✔ original model 894 consumer files agree with independently worked raw-input references (1490.33202ms)
+✖ public, target and completion presentations retain distinct units and states (191.071181ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2227.560747
+
+✖ failing tests:
+
+test at tests/unit/app/assessment/scoringArtifacts.test.mts:84:1
+✖ real campaign XLSX keeps canonical dimensions and recorded participation states (8.293561ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  9 !== 5
+  
+      at TestContext.<anonymous> (file:///home/renato-desktop/maturity-assessment-platform/frontend/tests/unit/app/assessment/scoringArtifacts.test.mts:108:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 9,
+    expected: 5,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/unit/app/assessment/scoringPresentation.test.mts:13:1
+✖ public, target and completion presentations retain distinct units and states (191.071181ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /type="number" min="2" max="100"/. Input:
+  
+  '<div class="grid gap-3 md:col-span-2 md:grid-cols-2"><label class="block text-sm font-medium text-slate-800">Number of points<input type="number" min="2" max="10" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 shadow-sm outline-none transition focus:border-portal-500 focus:ring-2 focus:ring-portal-100 disabled:bg-slate-50 disabled:text-slate-500" id="question-scale-scale-point-count" value="100"/></label><label class="block text-sm font-medium text-slate-800">Endpoint representing the maximum<select class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 shadow-sm outline-none transition focus:border-portal-500 focus:ring-2 focus:ring-portal-100 disabled:bg-slate-50 disabled:text-slate-500"><option value="high">Highest point (100)</option><option value="low" selected="">Lowest point (1)</option></select></label><label class="block text-sm font-medium text-slate-800">Minimum endpoint tag<input class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 shadow-sm outline-none transition focus:border-portal-500 focus:ring-2 focus:ring-portal-100 disabled:bg-slate-50 disabled:text-slate-500" id="question-scale-scale-min-label" maxLength="50" placeholder="Optional, e.g. Never"/></label><label class="block text-sm font-medium text-slate-800">Maximum endpoint tag<input class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 shadow-sm outline-none transition focus:border-portal-500 focus:ring-2 focus:ring-portal-100 disabled:bg-slate-50 disabled:text-slate-500" id="question-scale-scale-max-label" maxLength="50" placeholder="Optional, e.g. Always"/></label><p class="text-xs text-gray-500 md:col-span-2">The selected endpoint represents the strongest result. Respondents see the point numbers and optional endpoint tags.</p></div>'
+  
+      at TestContext.<anonymous> (file:///home/renato-desktop/maturity-assessment-platform/frontend/tests/unit/app/assessment/scoringPresentation.test.mts:57:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '>Endpoint representing the maximum<select class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 shadow-sm outline-none transition focus:border-portal-500 focus:ring-2 focus:ring-portal-100 disabled:bg-slate-50 disabled:text-slate-500"><option value="high">Highest point (100)</option><option value="low" selected="">Lowest point (1)</option></select></label><label class="block text-sm font-medium text-slate-800">Minimum endpoint tag<input class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 shadow-sm outline-none transition focus:border-portal-500 focus:ring-2 focus:ring-portal-100 disabled:bg-slate-50 disabled:text-slate-500" id="question-scale-scale-min-label" maxLength="50" placeholder="Optional, e.g. Never"/></label><label class="block text-sm font-medium text-slate-800">Maximum endpoint tag<input class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 shadow-sm outline-none transition focus:border-portal-500 focus:ring-2 focus:ring-portal-100 disabled:bg-slate-50 disabled:text-slate-500" id="question-scale-scale-max-label" maxLength="50" placeholder="Optional, e.g. Always"/></label><p class="text-xs text-gray-500 md:col-span-2">The selected endpoint represents the strongest result. Respondents see the point numbers and optional endpoint tags.</p></div>...',
+    expected: /type="number" min="2" max="100"/,
+    operator: 'match',
+    diff: 'simple'
+  }

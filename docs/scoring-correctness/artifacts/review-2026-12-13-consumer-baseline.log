@@ -1,0 +1,126 @@
+{
+  "baselineGitHead": "56c944192a27359f75b2650abb8ce9cf6dba31cb",
+  "baselineSourceSha256": {
+    "src/app/assessment/assessmentResults.ts": "4b4aff02d115e63e2bfe8401182069d8350c4e16f04bba82ad9a140f7f271e2d",
+    "src/app/assessment/assessmentResultsExport.ts": "38341cbadcbc6441c65a337bb2023e4e6de8458d415b21d3b8f77af7ddf39d75",
+    "src/app/dashboard/dashboardAssessments.ts": "596369669d4bd6ae7bf9bee1b44bda9d8de8c3bc06ed6bf4532f904155dddf0c"
+  },
+  "exit": 1,
+  "expectedAssertionFailures": 4,
+  "testSourceSha256": "19cd01e25038a601c01b590c26b10cb2db2111aae1d9342623a305ece3402c28"
+}
+✖ normalized item distribution counts the 15 regression inputs without inferring maturity levels (2.694963ms)
+✖ authoritative question snapshots include zero/defaults and exclude hidden stale reviews (0.549114ms)
+✖ dashboard uses authoritative percentages and withholds scores without canonical values (0.361076ms)
+✖ missing backend maturity award does not become a guessed level (0.283469ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64.894555
+
+✖ failing tests:
+
+test at test-results/scoring-baseline-_whtpwg6/tests/unit/app/assessment/scoringConsumers.test.mts:15:1
+✖ normalized item distribution counts the 15 regression inputs without inferring maturity levels (2.694963ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   15,
+      0,
+      0,
+  +   0,
+  +   0
+  -   3,
+  -   5,
+  -   7
+    ]
+  
+      at TestContext.<anonymous> (file:///home/renato-desktop/maturity-assessment-platform/frontend/test-results/scoring-baseline-_whtpwg6/tests/unit/app/assessment/scoringConsumers.test.mts:19:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.start (node:internal/test_runner/test:1242:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Array],
+    expected: [Array],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test-results/scoring-baseline-_whtpwg6/tests/unit/app/assessment/scoringConsumers.test.mts:24:1
+✖ authoritative question snapshots include zero/defaults and exclude hidden stale reviews (0.549114ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      1,
+      0,
+      0,
+  -   1,
+      0,
+  +   0
+    ]
+  
+      at TestContext.<anonymous> (file:///home/renato-desktop/maturity-assessment-platform/frontend/test-results/scoring-baseline-_whtpwg6/tests/unit/app/assessment/scoringConsumers.test.mts:28:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Array],
+    expected: [Array],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test-results/scoring-baseline-_whtpwg6/tests/unit/app/assessment/scoringConsumers.test.mts:32:1
+✖ dashboard uses authoritative percentages and withholds scores without canonical values (0.361076ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  20 !== 0
+  
+      at TestContext.<anonymous> (file:///home/renato-desktop/maturity-assessment-platform/frontend/test-results/scoring-baseline-_whtpwg6/tests/unit/app/assessment/scoringConsumers.test.mts:34:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 20,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test-results/scoring-baseline-_whtpwg6/tests/unit/app/assessment/scoringConsumers.test.mts:39:1
+✖ missing backend maturity award does not become a guessed level (0.283469ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  4 !== null
+  
+      at TestContext.<anonymous> (file:///home/renato-desktop/maturity-assessment-platform/frontend/test-results/scoring-baseline-_whtpwg6/tests/unit/app/assessment/scoringConsumers.test.mts:40:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+

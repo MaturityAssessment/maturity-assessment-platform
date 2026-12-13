@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "temporaryReadOnlyBridgeStopped": true,
+  "taskOwnedRehearsalDatabaseRemoved": true,
+  "existingPostgresClusterPreserved": true,
+  "localDevelopmentRepairPreserved": true
+}

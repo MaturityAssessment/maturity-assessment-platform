@@ -1,0 +1,322 @@
+{
+  "isolation": "Only /tmp/scoring-review-mutations-y8kz6n_t source/target edited; shared repository scoring files untouched.",
+  "sourceSha256": {
+    "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java": "0427df8271829c45d02819a9b18fe6402d9a799e7fff8fbbcde38cdbc0a67c35",
+    "src/main/java/com/master_thesis/maturity_assessment/maturity_models/services/MaturityScoringService.java": "c007ad3fe1a528d8f516c3a7513b694ad8e19b19609f6d355ee22263beaaa63d",
+    "src/main/java/com/master_thesis/maturity_assessment/maturity_models/services/CanonicalScore.java": "491309f25ddeeeb28d1a949a5db56a041f871a3f03f60a6729b8a238ec9b714c",
+    "src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignService.java": "18732ab58bb21613e5f803a0bfd4e01f5e80d3e048f83a8f05f1bb94a845ee24",
+    "src/main/java/com/master_thesis/maturity_assessment/maturity_models/services/TargetProfiles.java": "b5b5d68e83a824cb27fbf299bc617c1aa6884b5bdd1166c7dcc2b45ec1c64d37",
+    "src/main/java/com/master_thesis/maturity_assessment/assessments/services/ScoringIdentity.java": "417f2cc311a079874e5acc105e51313bc48822c1a69f366fcf418167ee163369",
+    "src/main/java/com/master_thesis/maturity_assessment/assessments/models/AssessmentElementResult.java": "d9630d05d6e2940fe004b8fcbb963ab4ecb19a2609681afd256a32eadb12906d"
+  },
+  "baseline": {
+    "name": "corrected-baseline",
+    "command": "cd /tmp/scoring-review-mutations-y8kz6n_t/backend && ./mvnw -o -q -Dtest=ScoringContractTest,ScoringCampaignContractTest,CampaignServiceTest test",
+    "exitCode": 0,
+    "seconds": 14.189,
+    "log": "docs/scoring-correctness/artifacts/review-mutations/corrected-baseline.log",
+    "tests": 1250,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "detectors": []
+  },
+  "mutations": [
+    {
+      "name": "averaging-awarded-levels",
+      "command": "cd /tmp/scoring-review-mutations-y8kz6n_t/backend && ./mvnw -o -q -Dtest=ScoringContractTest#dimensionMappingThresholdChangesCannotChangeNumericGlobal test",
+      "exitCode": 1,
+      "seconds": 13.544,
+      "log": "docs/scoring-correctness/artifacts/review-mutations/averaging-awarded-levels.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "dimensionMappingThresholdChangesCannotChangeNumericGlobal",
+          "message": "expected: <0.6> but was: <0.625>"
+        }
+      ],
+      "originalSourceSha256": "0427df8271829c45d02819a9b18fe6402d9a799e7fff8fbbcde38cdbc0a67c35",
+      "mutatedSourceSha256": "8bde41bb64ade898a45181c7574fc91e6bf89ee1271669ec6cd62bd9070ccb2f",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "discarding-zero-scores",
+      "command": "cd /tmp/scoring-review-mutations-y8kz6n_t/backend && ./mvnw -o -q -Dtest=ScoringContractTest#booleanDirectionAndConfiguredNotApplicableZeroRemainScoredAndAnswered test",
+      "exitCode": 1,
+      "seconds": 9.747,
+      "log": "docs/scoring-correctness/artifacts/review-mutations/discarding-zero-scores.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "booleanDirectionAndConfiguredNotApplicableZeroRemainScoredAndAnswered",
+          "message": "expected: <0.5> but was: <1.0>"
+        }
+      ],
+      "originalSourceSha256": "0427df8271829c45d02819a9b18fe6402d9a799e7fff8fbbcde38cdbc0a67c35",
+      "mutatedSourceSha256": "6d45948eb5d026a755a3dfa828dade3bd78666990820d11590f278ef444afafb",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "exclusive-dimension-threshold",
+      "command": "cd /tmp/scoring-review-mutations-y8kz6n_t/backend && ./mvnw -o -q -Dtest=ScoringContractTest#preciseDimensionMinimumUsesInclusiveBoundaryBeforeDisplayRounding test",
+      "exitCode": 1,
+      "seconds": 9.734,
+      "log": "docs/scoring-correctness/artifacts/review-mutations/exclusive-dimension-threshold.log",
+      "tests": 3,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "preciseDimensionMinimumUsesInclusiveBoundaryBeforeDisplayRounding(int, int)[2]",
+          "message": "expected: <5> but was: <4>"
+        }
+      ],
+      "originalSourceSha256": "491309f25ddeeeb28d1a949a5db56a041f871a3f03f60a6729b8a238ec9b714c",
+      "mutatedSourceSha256": "d5855c193f92a9304d1737e582f9a575bd5067f9cf0a167e2455039f43db650b",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/maturity_models/services/CanonicalScore.java",
+      "killed": true
+    },
+    {
+      "name": "premature-parent-rounding",
+      "command": "cd /tmp/scoring-review-mutations-y8kz6n_t/backend && ./mvnw -o -q -Dtest=ScoringContractTest#nestedUnequalCountsDoNotFlattenOrRound test",
+      "exitCode": 1,
+      "seconds": 9.019,
+      "log": "docs/scoring-correctness/artifacts/review-mutations/premature-parent-rounding.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "nestedUnequalCountsDoNotFlattenOrRound",
+          "message": "expected: <0.3333333333333333> but was: <0.33>"
+        }
+      ],
+      "originalSourceSha256": "0427df8271829c45d02819a9b18fe6402d9a799e7fff8fbbcde38cdbc0a67c35",
+      "mutatedSourceSha256": "dd4b58c5f91a0a596a7fccda855f1918b19fe3c61ff6f5d3e6e5f01a0d912f4c",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "ignoring-linked-limit",
+      "command": "cd /tmp/scoring-review-mutations-y8kz6n_t/backend && ./mvnw -o -q -Dtest=ScoringContractTest#scoreLimitsUsePreciseBoundsAndParentsReadLimitedScores test",
+      "exitCode": 1,
+      "seconds": 9.222,
+      "log": "docs/scoring-correctness/artifacts/review-mutations/ignoring-linked-limit.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "scoreLimitsUsePreciseBoundsAndParentsReadLimitedScores",
+          "message": "expected: <0.3333333334> but was: <0.3333333333333333>"
+        }
+      ],
+      "originalSourceSha256": "0427df8271829c45d02819a9b18fe6402d9a799e7fff8fbbcde38cdbc0a67c35",
+      "mutatedSourceSha256": "e913ef11f0848b175399ace67421cc90956a37ac76ca02d77dadd9c0cd41b2f8",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "wrong-open-answer-scale",
+      "command": "cd /tmp/scoring-review-mutations-y8kz6n_t/backend && ./mvnw -o -q -Dtest=ScoringContractTest#manualOpenScoreUsesModelMaturityScaleWhileObjectiveManualScoresAreNormalized test",
+      "exitCode": 1,
+      "seconds": 9.309,
+      "log": "docs/scoring-correctness/artifacts/review-mutations/wrong-open-answer-scale.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "manualOpenScoreUsesModelMaturityScaleWhileObjectiveManualScoresAreNormalized",
+          "message": "expected: <0.25> but was: <1.0>"
+        }
+      ],
+      "originalSourceSha256": "0427df8271829c45d02819a9b18fe6402d9a799e7fff8fbbcde38cdbc0a67c35",
+      "mutatedSourceSha256": "506be6f6b4212f7f01f84678a7a30f800e54c317b15cb3997376c757ef17da17",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "ignoring-included-count-withholding",
+      "command": "cd /tmp/scoring-review-mutations-y8kz6n_t/backend && ./mvnw -o -q -Dtest=ScoringContractTest#minimumIncludedCountEqualityAndCascade test",
+      "exitCode": 1,
+      "seconds": 9.174,
+      "log": "docs/scoring-correctness/artifacts/review-mutations/ignoring-included-count-withholding.log",
+      "tests": 3,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "minimumIncludedCountEqualityAndCascade(double, String)[2]",
+          "message": "expected: <withheld> but was: <computed>"
+        }
+      ],
+      "originalSourceSha256": "0427df8271829c45d02819a9b18fe6402d9a799e7fff8fbbcde38cdbc0a67c35",
+      "mutatedSourceSha256": "d01a21b1f4b98fb0f3590d1f561ccb46573e31dbef4f64dd1ca7437657e3a2ba",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "collapsing-raw-ratio-to-double",
+      "command": "cd /tmp/scoring-review-mutations-y8kz6n_t/backend && ./mvnw -o -q -Dtest=ScoringContractTest#nestedIndependentThirdsMeetExactHalfMinimum test",
+      "exitCode": 1,
+      "seconds": 9.071,
+      "log": "docs/scoring-correctness/artifacts/review-mutations/collapsing-raw-ratio-to-double.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "nestedIndependentThirdsMeetExactHalfMinimum",
+          "message": "expected: <0.5> but was: <0.49999999999999994>"
+        }
+      ],
+      "originalSourceSha256": "0427df8271829c45d02819a9b18fe6402d9a799e7fff8fbbcde38cdbc0a67c35",
+      "mutatedSourceSha256": "1f7696edb844dad50b6e7ec2308fb3fd4126c44e12d6634f987782198d19f93c",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java",
+      "killed": true
+    },
+    {
+      "name": "campaign-averages-rounded-display",
+      "command": "cd /tmp/scoring-review-mutations-y8kz6n_t/backend && ./mvnw -o -q -Dtest=ScoringCampaignContractTest#original560And561CampaignMeansUseCanonicalScoresBeforeProjection test",
+      "exitCode": 1,
+      "seconds": 9.079,
+      "log": "docs/scoring-correctness/artifacts/review-mutations/campaign-averages-rounded-display.log",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "detectors": [
+        {
+          "test": "original560And561CampaignMeansUseCanonicalScoresBeforeProjection",
+          "message": "expected: <3.111111111111111> but was: <3.15>"
+        }
+      ],
+      "originalSourceSha256": "18732ab58bb21613e5f803a0bfd4e01f5e80d3e048f83a8f05f1bb94a845ee24",
+      "mutatedSourceSha256": "439ef49729301c2311b8430a573b31af419702168667be43e7e5d3f847ceb470",
+      "source": "src/main/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignService.java",
+      "killed": true
+    }
+  ],
+  "restored": {
+    "name": "restored-corrected",
+    "command": "cd /tmp/scoring-review-mutations-y8kz6n_t/backend && ./mvnw -o -q -Dtest=ScoringContractTest,ScoringCampaignContractTest,CampaignServiceTest test",
+    "exitCode": 0,
+    "seconds": 12.763,
+    "log": "docs/scoring-correctness/artifacts/review-mutations/restored-corrected.log",
+    "tests": 1250,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "detectors": []
+  },
+  "allSourcesRestored": true,
+  "checkoutSourcesUnchanged": true,
+  "testSourceSha256": {
+    "src/test/java/com/master_thesis/maturity_assessment/MaturityAssessmentApplicationTests.java": "d7e5d51d31b424989072824764e29e10dd6865e745d181493aa04205e9c03ff0",
+    "src/test/java/com/master_thesis/maturity_assessment/memberimports/MemberImportControllerTest.java": "46ae98774a5f096792e7dc9cb33d4be4a66285fe10be98d84a8ecb5de0bff426",
+    "src/test/java/com/master_thesis/maturity_assessment/memberimports/DeliveryCipherTest.java": "a380ad8633f2837667f6058fd0b053680c89355d0baef56cdfbf6e9198c704e4",
+    "src/test/java/com/master_thesis/maturity_assessment/memberimports/MemberImportIntegrationTest.java": "cbf7b872dee2dd6389528bb13c49983c985b84646a1340b79307c9cb611a240f",
+    "src/test/java/com/master_thesis/maturity_assessment/memberimports/MemberWorkbookParserTest.java": "a8530531d2e2114a4cd4a57a05550878d85d4a5ce6e1a19bd471c5b4cff10c41",
+    "src/test/java/com/master_thesis/maturity_assessment/memberimports/MemberImportBrowserServerTest.java": "d33e1c692a8fe06a11451149281d392034a66fac1ea8c047ab085237403281d0",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/OwnershipFoundationMigrationTest.java": "916d15d255af824e01bb9b0bc1a0998e82e61430df57aa28d3ef307c1a138797",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/MemberImportMigrationTest.java": "ab937ec9f6b355a51d8dc6ddb5283c8488857e4a6cbd709e3aaa48901283e497",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/AssessmentWorkflowMigrationTest.java": "59c789b57f0ca77961d948fa7befc8ba309d4ffe6369c9b0ce4dd84d1957590c",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/ModuleCollaborationMigrationTest.java": "b6bd1ff5e4622eee83858e8411dcf1ce1d44dfe4a67e714f644dd2ab142c86f4",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/TestOrganizations.java": "6b4dac9f04431967bfef907e9af09653f05f568618d55c361c695e713979390b",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/OrganizationPlatformReleaseTest.java": "5d42e292a46723fb13f0545b5d5b6219e2fe81a2fd44bcb4326d1a868cbf6d1c",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/OrganizationCampaignMigrationTest.java": "ab821c3e9016bb792534d102c4d8b1b7c2f640ff0087af8e6dcdf30502122c02",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/OrganizationEntryErrorContractTest.java": "e8950f9dcf0e7ccf59df35b9740fb072b4ad092fb3c861bd6b1ba7284b7fe843",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/OrganizationIntegrationTest.java": "9b125db3cd7be175573e0d68e78fd74d3dc6eafaba6e1b5106a9c28002653592",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/CampaignPublicationMigrationTest.java": "9bb829d9d4aae2230ccbd79cf6ebde4fd2001a5da95bb9028619922a45e89eb9",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/AccountDeletionMigrationTest.java": "e746e5a1b72cde1460cb85afe86083f75983fe3815890a5bae97bab716258a16",
+    "src/test/java/com/master_thesis/maturity_assessment/organizations/OrganizationMigrationTest.java": "49a22a4e7934523dde1fd28a7c6c14ff6611757b0207d9b0286b24522ad86ca8",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/CampaignPersistenceIntegrationTest.java": "06f6bfec418c60571e82121952fb3be188a9a3388c5fc8a60de4410159f3df80",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/CampaignAssignmentsMigrationTest.java": "03cfb9ea2c22fb6671dfe74f494ca1874d9435d9f5142b4c805eb0896c1802b4",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/CampaignAccountMigrationTest.java": "20d8c057cfa52afea2efaea1cc4ca960d4fc44306c9cd31d67f75656573019b5",
+    "src/test/java/com/master_thesis/maturity_assessment/config/PasswordTokenSecurityTest.java": "2f4b2c2161d2bdfdf2ea94c2b88348ff0e0066652d7aea050b9c9d9aaf9bab16",
+    "src/test/java/com/master_thesis/maturity_assessment/config/JwtAuthFilterTest.java": "6bc068a3a22332c1a72257528378cce88319146fa41eb3114c70ffe6b4e453a1",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/repository/MaturityModelExcelPersistenceIntegrationTest.java": "6df2f4d087e0cfb5f42feb7f10095182793eb61ed2f7ae837af072f8693e2b5e",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/repository/MaturityModelActivationPersistenceIntegrationTest.java": "521165c6a7496a63cfaa1e4b8a212015fa51c15600e57928f336f7b1a24b216e",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/QuestionBranchingTest.java": "e7a4eb706a135d69ef18506895e1b8a2a0324dd58f7ec0cb7355dc81dff053e4",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/MaturityModelExcelServiceTest.java": "60aa51a918ba17ce8b6387e1f62eb8463dd09861ec347c82924698295405090e",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/DomainServiceTest.java": "f9951837f68342063e9888289f42f11449aa430106cb28ed8acc502b5e888d57",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/BranchingPersistenceIntegrationTest.java": "b9cf6725573bab059e9cfd9037f361d715c88908adab96fb4839a1c41dac3be5",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/TargetProfilesTest.java": "a6aac7083e8f8fcde60ed01505b10bc7054525b55b624d928e1ebe93fb9371a4",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/ElementIdentityMigrationTest.java": "eb7c281f351f0aeaadcc9c7cc7c4781695d792e4e2d42da1cfd6d7549105b6ef",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/MaturityModelExcelWorkflowTest.java": "24facd160708c01070eefd3435ddffb0d65495b8d312dd4de019400174126cdf",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/ConditionalGatingTest.java": "b24d99a73436a0ae97e4e5e572aafc451f6b35ffaea602017397e8bda3f17464",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/MaturityModelServiceTest.java": "a0d105a235dcc4a982b127a96d81dd9259fa6c67cdff1946a7e0e96a4a3ed5c1",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/ModuleRelationshipsTest.java": "c00671c437d89cd545496e9d56181036df3190cc7f57c1eb9990512484d92cb4",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/ScoreLimitsTest.java": "c61f066760d9612c314f85ba45a5e45b1197a982c368c8367cc445c0a1bab754",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/DefinitionPersistenceFlows.java": "f135b667e9565d6999727808a1df2f64f2c0dab261590cc8f4ed036a792c2beb",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/MaturityScoringServiceTest.java": "0b09c0196480524680f8e6b7e1828f23ac9ed41665b31819d9f5572275d0cf80",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/QuestionDependenciesTest.java": "b32d4f8c1c934f66bae0789d892d971044a9ce8cac767ab93949a08f66111271",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/WorkbookIdentityTest.java": "b6a7d2bf53c081f625615b187ee7cd787b31031a2e5a1a93c6b83c4ee95b85c9",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/MultipleSelectionScoringTest.java": "50071261d4d7476338f432e1e4f1b13048c0a213526b8713628ad9ff3aedc411",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/MaturityModelWorkbookImportTest.java": "bc31f18659a98137f3363bf66ab93f29ff92be7d21a2474d62ef52c11b270e53",
+    "src/test/java/com/master_thesis/maturity_assessment/maturity_models/services/TargetProfilesPersistenceIntegrationTest.java": "62f3fe43f36ff50c3326ba639641dfbd5b3a9a2ed4e696fcf8ff243d40488932",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/email/CampaignInvitationEmailServiceTest.java": "b32a5f3bb523cf5e716c40957b0b646bc40f8574ad556b6c0088328585c26280",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignServiceTest.java": "feaf7cc23ac35487b58a2b23ac50c5affb3e9fbf85c83912c14d9aedf63c9509",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignProfileServiceTest.java": "24879edfeb8a0fab5129d1604430af115156e385b4d5765dd4c7fca74646e871",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignProgressReaderTest.java": "d6b44fb3ccb6b9eba1b19ab245341ca73156e5073ad830869dc5867a4152f094",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignPublicationServiceTest.java": "b15d08906fc03859038ed2b97cacf7b9e32408b25e6d4b5ba4cd9315bca7fd25",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/services/OrganizationCampaignServiceTest.java": "c4a35d16c92a5770d45366c80fadcd548add8426e23e0cc5da1ad3e72cd0ab71",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/services/ScoringCampaignContractTest.java": "70332168605afa953848a2e0d0eba28684f5c8d442dd033f84c675cd7a139fc4",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/services/CampaignRespondentServiceTest.java": "fac4820eb755c955e37486f7167f1e2930262e97677a0a3e84f7eb6f52927655",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/controllers/CampaignParticipationSecurityTest.java": "850cd5f0e1d44245457e527b8c2550d592e9193a41fe6376723d8ba070c20b6a",
+    "src/test/java/com/master_thesis/maturity_assessment/campaigns/controllers/CampaignRespondentSecurityTest.java": "b5b38ec3561d4fdd6da41eff185d746ba43890b5cca94a0990f91fc8e603194a",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/PracticeEvidenceMigrationTest.java": "b3ce4ede1e5cb97567c85ca5779672efb44e2c61a8c12c9ebded61568a86c9f7",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/OwnershipAccessContractTest.java": "5c243038615c3833a3065c8249d8a47fb11af4816fdb1101a0b111cea54f2a7b",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/NamedEvidenceRequirementsMigrationTest.java": "9324f517ae0d5f5d939bfe667c57921b0fdf9b70150576f14e8fb010b34d16ec",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/EvidenceServiceTest.java": "3223046b965f81205f982f2aa42f538812fcba4bf2e68b9e240ea461a77b48ae",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringContractTest.java": "c4cd53dccd5e88164243f55a53b7bda2daf5abd1fc22c4ec7bd7bf88b1e5ddbe",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/EvidenceLifecycleMigrationTest.java": "5d43c32a15554c8dc4d4db0f62c5dc58e3ba4177a0af561212d9967d0c2e2e37",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/LocalAgentClientTest.java": "a39ff0bfd9fde8dcefcae25ad63af6f3611959aa1cf8a485c6f7c9578b4a8840",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentAuditServiceTest.java": "1937a30eb891d045030ed9477c89994aec5749220de089ef8d72c3f63c47b05e",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/GatingPersistenceIntegrationTest.java": "f83e6110bbce038801fa075713370fed7a91ad55b7de6bb3d39874362bf94fa1",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringOriginalRegressionTest.java": "3ac2077dee1c1374c9b2cca870d3be3e2d7cf89d855a5173acce9565dd31c2f1",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringIdentityMigrationTest.java": "63bfcc33ed706ac47efd652e336dd8ebf356161f1fc18a3fc99c5f92820142cd",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentLanguageErrorContractTest.java": "e8f89f192b53a8c6a0c97cc5894ac78ed85aa103ef0b3a2391637cc9d7b89d0e",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringPersistenceIntegrationTest.java": "620c1167f00007412bf051d03c670d1247e450603c5823598fb691c64a078143",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringOriginalFixture.java": "50a69d80b43450bc6fba76289f8554723a7f38ce4acf8a78ba3689bd8e011bfe",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/SharedAssessmentsMigrationTest.java": "ba1cb0461fa894fd922446329035ed38d072c3c0582462f0a0832c04ba8407c9",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/EvidenceTextExtractionServiceTest.java": "66eae94e618cc0a4b673ca8a203b39e72e6832aa4d4cf3d8b46fccd6da7788bd",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/EvidenceQuestionReferencesMigrationTest.java": "36f40995ff69ea95aa2ec0ed9e0e228881befb42688a1467a0481934baaa63ce",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/AccountDeletionIntegrationTest.java": "5bd0c1e475510b637176bd9f622d9b9407e1aff865dadc81fbceaa7b85eea3f6",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/EvidenceQuestionReferencesIntegrationTest.java": "1dd4bee128ccec26f26f1d275eef51807f7178f60f994b7e80750151789111f7",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentWorkflowErrorContractTest.java": "566e5cc6219cbe785a0188085db0c7826db1460a24e87b9a53f90e73ee860caa",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentEvidenceWorkflowServiceTest.java": "a268d3753d37dbdaa2bbd8979f5e4ce45eaade703cc563e1045b1a4ea9aaae78",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/EvidenceLifecycleServiceTest.java": "a3a63dc52cffed41c5acb1aeecb83705bfbf85d6fdd304320b0b56191abb4b2e",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentServiceLifecycleTest.java": "684e46c2dd413fcb1dda74e47bb0d798e3305dc00090ab619e0491b89effc96f",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/OrganizationCampaignIntegrationTest.java": "a8b0d7f950201670378fd22fb0e18ed02e0c61680ee679169163da2a44371c99",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/SharedAssessmentIntegrationTest.java": "3e7893122b7eb621752ed4f3c78881f1f989f0c345a34554212c81dfc5489c76",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentAuditIntegrationTest.java": "cf55ce32f8371a8170898e01ed56a9385f626867887910691258315defd74732",
+    "src/test/java/com/master_thesis/maturity_assessment/assessments/services/LocalAgentEvaluationServiceTest.java": "72761c36796e67be3ea96885cb07e518d69ba26c245658600adc24a76586b15a",
+    "src/test/java/com/master_thesis/maturity_assessment/auth/services/PasswordEmailServiceTest.java": "a649b69954124e60570bc3f2f7a440e6957b1d5d9ce6470d13ea893f6e2c5926",
+    "src/test/java/com/master_thesis/maturity_assessment/auth/services/PasswordServiceTest.java": "fe6b475ab083bb0af2b74f0583993be8667dc8b14663875485e27f125f81c353",
+    "src/test/java/com/master_thesis/maturity_assessment/auth/services/AccountProvisioningServiceTest.java": "1b28d33b451ad728b5d8257b14e2d58955646d394e56b37ae38742df1a7f50b0",
+    "src/test/java/com/master_thesis/maturity_assessment/auth/services/AdminUserServiceTest.java": "4a3a2673d6d1e86fecd23ebad043c86091f46be374273ac5385c934aa44546d4",
+    "src/test/java/com/master_thesis/maturity_assessment/auth/services/UserHelpTourServiceTest.java": "76082c6c486e0b51e224e10ad5c246d41b3c0e3918e536562e786b341342aaf7",
+    "src/test/java/com/master_thesis/maturity_assessment/auth/services/PasswordPersistenceIntegrationTest.java": "491e9a0b5306bd2379552283b0ec8d46c6659590b886f205edbb466afc46d734",
+    "src/test/java/com/master_thesis/maturity_assessment/auth/controllers/PasswordControllerSecurityTest.java": "c9c4a66e3d450864d6fe3268a603780db3d5e1908d5bf3e21ca74dc008db35bd",
+    "src/test/java/com/master_thesis/maturity_assessment/auth/controllers/UserControllerTest.java": "d7d1af12ccbd926d09cb39903651922dc644c80632bff43605826b9f1d242dd1",
+    "src/test/java/com/master_thesis/maturity_assessment/auth/controllers/AuthenticationControllerPasswordTest.java": "6a1379e54a561368012b0094e8cef33666f723f0c0e96b19472494e1efc2e1ca",
+    "src/test/java/com/master_thesis/maturity_assessment/auth/controllers/AdminUserControllerSecurityTest.java": "73b4f982f09ab9bbb1f463c37d17ea18db9bed6cfc08718fc527abd92ed47828"
+  },
+  "driverSha256": "e9e28720224a7b2b19ef2dc223679199cd481df9fc0b60081ea57e83f9dc3fcd"
+}

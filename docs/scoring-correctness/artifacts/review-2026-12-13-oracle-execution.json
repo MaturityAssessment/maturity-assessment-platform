@@ -1,0 +1,16 @@
+{
+  "command": "mvn -o -q -f backend/pom.xml -Dtest=ScoringContractTest -Dsurefire.reportNameSuffix=oracle-review -Djacoco.destFile=/tmp/scoring-oracle-review.exec -Dscoring.coverage.directory=/tmp/scoring-oracle-review-coverage test",
+  "tests": 1228,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "parameterizedVectorInvocations": 1155,
+  "newExactScoreChecks": 1155,
+  "newChoiceIdentityChecks": 3,
+  "junitXmlSha256": "cd485e8c44945da2d6813953e215826ceb87bdeafb26d91121c148689f916686",
+  "inputFingerprints": {
+    "docs/scoring-correctness/reference/rule-vectors.json": "d0c7dd77a173a4eed60b364a4acf7267778626d3b258c1ac85ae1c305cfc8f68",
+    "backend/src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringContractTest.java": "c4cd53dccd5e88164243f55a53b7bda2daf5abd1fc22c4ec7bd7bf88b1e5ddbe",
+    "backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java": "0427df8271829c45d02819a9b18fe6402d9a799e7fff8fbbcde38cdbc0a67c35"
+  }
+}

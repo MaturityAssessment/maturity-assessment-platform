@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "retainedDirectory": "/home/renato-desktop/maturity-assessment-platform/backend/backups/scoring-correctness-2026-12-13",
+  "gitIgnored": true,
+  "directoryMode": "0700",
+  "fileMode": "0600",
+  "privateDatabaseBackupSha256": "11196002a448da23e7e354037b871fffdd8810a1617df14244322b4fef0a75f2",
+  "retainedCompiledClassCount": 392,
+  "retainedCodeFingerprint": "82c68a4e8c6eaf4d44cd2a68cdde4e810a4cecd816b51813b251139cd5e09659",
+  "retainedExecutableReadOnlyReportExactlyMatchesPostApplyReport": true,
+  "reviewedReportHash": "fa0d243d12b7166e2b6eb951f47e2915d5798ba77bb8e7e3c86e57943c2356d5",
+  "priorResultsAlsoPreservedInDatabaseAuditRows": 14
+}

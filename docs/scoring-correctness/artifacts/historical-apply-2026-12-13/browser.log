@@ -1,0 +1,27 @@
+[WebServer] (node:573095) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:573107) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:573120) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 14 tests using 1 worker
+
+(node:573192) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 1: actual database result, visible page and downloads (5.1s)
+  ✓   2 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 2: actual database result, visible page and downloads (1.7s)
+  ✓   3 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 3: actual database result, visible page and downloads (1.6s)
+  ✓   4 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 4: actual database result, visible page and downloads (1.6s)
+  ✓   5 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 5: actual database result, visible page and downloads (1.6s)
+  ✓   6 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 20: actual database result, visible page and downloads (1.6s)
+  ✓   7 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 27: actual database result, visible page and downloads (1.6s)
+  ✓   8 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 28: actual database result, visible page and downloads (1.7s)
+  ✓   9 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 539: actual database result, visible page and downloads (1.7s)
+  ✓  10 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 540: actual database result, visible page and downloads (1.7s)
+  ✓  11 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 542: actual database result, visible page and downloads (1.7s)
+  ✓  12 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 560: actual database result, visible page and downloads (1.9s)
+  ✓  13 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 561: actual database result, visible page and downloads (1.8s)
+  ✓  14 [chromium] › tests/browser/historicalCorrection.spec.ts:15:34 › authorized local historical correction › assessment 562: actual database result, visible page and downloads (1.8s)
+
+  14 passed (31.1s)

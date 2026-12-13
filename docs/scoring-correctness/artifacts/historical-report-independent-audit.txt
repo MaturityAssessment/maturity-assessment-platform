@@ -1,13 +1,13 @@
 {
   "scope": "All16 completed local assessments, read-only report independent verification",
   "status": "AGREES_FOR_14_ELIGIBLE_2_BLOCKED",
-  "reportSha256": "b0b44a2a014cc9d826b6b9e50e8bfe1fa20217712711369659e6e249a544f170",
-  "reportHash": "b799ee694ed10ed1bfecda8a2c982b398b21d0bbafaea7737a0ad4b0e81de59b",
+  "reportSha256": "13137e3f8662b86583d3ecec22d531cb2974500759f234f447652530790e2db6",
+  "reportHash": "fa0d243d12b7166e2b6eb951f47e2915d5798ba77bb8e7e3c86e57943c2356d5",
   "originalCaptureSha256": "1dcb5db77034a6cd1530a7a2f9703b1387ef70d2f25f82822652605731652be7",
   "expectedSha256": "aa97a329f71ef73fb4038f2575856c2ed8ec154183e742c8910ef935e0bffed8",
-  "codeFingerprint": "75b660aa349d9156f860ecfed9775056b821001084e0cd7a6d3afa7d0bc65594",
+  "codeFingerprint": "82c68a4e8c6eaf4d44cd2a68cdde4e810a4cecd816b51813b251139cd5e09659",
   "elementCount": 254,
-  "numericAssertions": 909,
+  "numericAssertions": 934,
   "assessments": [
     {
       "assessmentId": 1,

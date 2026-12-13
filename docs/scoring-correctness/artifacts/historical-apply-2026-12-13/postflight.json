@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "reviewedCodeFingerprintStillMatches": true,
+  "all14OriginalInputFingerprintsStillMatch": true,
+  "all14ReplaysHaveZeroChangedFields": true,
+  "remainingBlocked": [
+    21,
+    26
+  ],
+  "fullDatabaseUnchangedAfterApiUiExports": true,
+  "noAdditionalRepairs": true,
+  "postApplyReportHash": "7622a91982c4e4d54aa74d9fe66f911c4eb4cd50c596123958db20c81fc0fcf0",
+  "reportFileSha256": "8ad21019f73c31d3058baa67164a4a1322855dcad4776ff1a6f6e5de40cb0b4a",
+  "finalPrivateSnapshotSha256": "93ed5c09b7f140584c06a06fb423df8c4e784fe0946b7e26355d633ad94a75a8"
+}

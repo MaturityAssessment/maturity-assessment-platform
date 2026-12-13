@@ -555,6 +555,8 @@ public class AssessmentService {
         }
 
         List<DimensionResult> existingResults = dimensionResultRepository.findByAssessmentId(savedAssessment.getId());
+        // Keep the inverse collection consistent: cascading a stale collection can resurrect deleted rows.
+        savedAssessment.setDimensionResults(new ArrayList<>());
         if (!existingResults.isEmpty()) {
             dimensionResultRepository.deleteAll(existingResults);
         }
@@ -562,6 +564,7 @@ public class AssessmentService {
         // Set assessment reference and save dimension results
         dimensionResults.forEach(result -> result.setAssessment(savedAssessment));
         dimensionResultRepository.saveAll(dimensionResults);
+        savedAssessment.setDimensionResults(new ArrayList<>(dimensionResults));
 
         auditService.assessmentChanged(savedAssessment, submittingActor,
                 new AssessmentAuditService.State(false, savedAssessment.getReferenceDate(), auditBefore.status()),
@@ -1349,9 +1352,11 @@ public class AssessmentService {
         transitionTo(assessment, AssessmentStatus.COMPLETED);
         snapshotTargetComparison(assessment, completionModel,
                 assessment.getOverallMaturityLevelNumber() == null ? 1 : assessment.getOverallMaturityLevelNumber());
+        assessment.setDimensionResults(new ArrayList<>());
         dimensionResultRepository.deleteByAssessmentId(assessment.getId());
         calculation.dimensions().forEach(result -> result.setAssessment(assessment));
         dimensionResultRepository.saveAll(calculation.dimensions());
+        assessment.setDimensionResults(new ArrayList<>(calculation.dimensions()));
         Assessment savedAssessment = assessmentRepository.save(assessment);
 
         auditService.evaluationChanged(savedAssessment, user, auditBefore,
@@ -1419,7 +1424,14 @@ public class AssessmentService {
                         manualMaxLevel
                 );
 
-        AdoptedScores adopted = adoptedScores(maturityModelId, responses, persistedQuestionRows);
+        // A submitted decision replaces its saved draft decision, including removal of an adjustment.
+        // Calculate with the same effective decisions that mergeReviewerEvaluations will persist.
+        Set<Long> reviewedQuestionIds = evaluationSubmission.evaluations.stream()
+                .map(QuestionEvaluation::getQuestionId).collect(Collectors.toSet());
+        List<QuestionEvaluation> effectiveDecisions = new ArrayList<>(persistedQuestionRows.stream()
+                .filter(row -> !reviewedQuestionIds.contains(row.getQuestionId())).toList());
+        effectiveDecisions.addAll(evaluationSubmission.evaluations);
+        AdoptedScores adopted = adoptedScores(maturityModelId, responses, effectiveDecisions);
         Map<String, Double> effectiveScores = new LinkedHashMap<>(adopted.values());
         effectiveScores.putAll(evaluationSubmission.scoreOverrides);
         Set<String> overrides = new HashSet<>(adopted.overrides()); overrides.addAll(evaluationSubmission.scoreOverrides.keySet());
@@ -1435,9 +1447,11 @@ public class AssessmentService {
 
         mergeReviewerEvaluations(savedAssessment, evaluationSubmission.evaluations);
 
+        savedAssessment.setDimensionResults(new ArrayList<>());
         dimensionResultRepository.deleteByAssessmentId(savedAssessment.getId());
         recalculatedDimensionResults.forEach(result -> result.setAssessment(savedAssessment));
         dimensionResultRepository.saveAll(recalculatedDimensionResults);
+        savedAssessment.setDimensionResults(new ArrayList<>(recalculatedDimensionResults));
 
         auditService.evaluationChanged(savedAssessment, user, auditBefore,
                 questionEvaluationRepository.findByAssessmentIdOrderByIdAsc(savedAssessment.getId()), "EVALUATION_COMPLETED");

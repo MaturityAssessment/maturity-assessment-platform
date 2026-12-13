@@ -128,9 +128,11 @@ class ScoringPersistenceIntegrationTest {
         var result=scoring.evaluateAssessment(id,request,actor);
         assertEquals(.8125,result.getOverallNormalizedScore());assertEquals(81.3,result.getOverallPercentageScore());assertEquals(5,result.getOverallMaturityLevelNumber());
         assertEquals("COMPLETED",result.getStatus());assertEquals(15,result.getQuestionEvaluations().size());
+        assertEquals(3,db.queryForObject("SELECT count(*) FROM dimension_results WHERE assessment_id=?",Integer.class,id));
     }
 
-    @Test void finalCompletionRecalculatesSavedReviewAndResumedReviewMatchesImmediateEvaluation() throws Exception {
+    @ParameterizedTest @ValueSource(booleans={false,true})
+    void finalCompletionRecalculatesSavedReviewAndResumedReviewMatchesImmediateEvaluation(boolean finish) throws Exception {
         fixture(560,false);shared.submit(id,actor,new Submit(true,true));
         var request=new ManualEvaluationRequest();Map<String,QuestionEvaluationRequest> reviews=new LinkedHashMap<>();
         for(var row:responses.findByAssessmentIdOrderByIdAsc(id)){var r=new QuestionEvaluationRequest();r.setQuestionId(row.getQuestionId());r.setValidationStatus("ACCEPTED");reviews.put(row.getResponseKey(),r);}
@@ -138,10 +140,79 @@ class ScoringPersistenceIntegrationTest {
         scoring.saveEvaluationProgress(id,request,actor);
         // Stale scalars/snapshot cannot survive finishing a resumed review.
         db.update("UPDATE assessments SET overall_average=5,overall_percentage_score=100,element_results='[]'::jsonb WHERE id=?",id);
-        var result=scoring.completeAssessment(id,new ManualEvaluationRequest(),actor);
+        var result=finish?scoring.finishEvaluation(id,new ManualEvaluationRequest(),actor)
+                :scoring.completeAssessment(id,new ManualEvaluationRequest(),actor);
         assertEquals(81.3,result.getOverallPercentageScore());assertEquals(.8125,result.getOverallNormalizedScore());assertEquals(5,result.getOverallMaturityLevelNumber());
         assertEquals("COMPLETED",result.getStatus());
         assertEquals(15,result.getElementResults().stream().filter(e->"question".equals(e.elementType())).count());
+        assertEquals(3,db.queryForObject("SELECT count(*) FROM dimension_results WHERE assessment_id=?",Integer.class,id));
+    }
+
+    @Test void emptyOptionalResponsesCompleteWithWithheldScoresAndReplaceDimensionRows() throws Exception {
+        fixture(560,false);
+        db.update("DELETE FROM question_evaluations WHERE assessment_id=?",id);
+        db.update("UPDATE questions SET required=false");
+        shared.submit(id,actor,new Submit(true,true));
+        var result=scoring.completeAssessment(id,new ManualEvaluationRequest(),actor);
+        assertEquals("COMPLETED",result.getStatus());assertEquals("withheld",result.getScoreState());
+        assertNull(result.getOverallNormalizedScore());assertNull(result.getOverallPercentageScore());
+        assertNull(result.getOverallMaturityLevelNumber());assertEquals(0.0,result.getCoverage());
+        assertEquals(3,db.queryForObject("SELECT count(*) FROM dimension_results WHERE assessment_id=?",Integer.class,id));
+        assertEquals(3,db.queryForObject("SELECT count(*) FROM dimension_results WHERE assessment_id=? AND score_state='withheld' AND average_score IS NULL",Integer.class,id));
+        assertTrue(result.getElementResults().stream().allMatch(element->element.normalizedScore()==null));
+    }
+
+    @ParameterizedTest @org.junit.jupiter.params.provider.CsvSource({"multiple_choice,ACCEPTED", "boolean,ACCEPTED",
+            "likert,ACCEPTED", "numeric,ACCEPTED", "percentage,ACCEPTED", "multiple_selection,ACCEPTED",
+            "not_applicable,ACCEPTED", "open_answer,ACCEPTED", "multiple_choice,ADJUSTED", "not_applicable,ADJUSTED"})
+    void acceptingAnEarlierAdjustedObjectiveRestoresRawAnswerAndMatchesReplay(String type,String finalStatus) throws Exception {
+        fixture(560,false);
+        long firstQuestion=questions.get(536L);
+        if (!"multiple_choice".equals(type)) {
+            String authoredType="not_applicable".equals(type)?"multiple_choice":type;
+            db.update("UPDATE questions SET type=?,allow_not_applicable=?,not_applicable_score=? WHERE id=?",
+                    authoredType,"not_applicable".equals(type),"not_applicable".equals(type)?1.0:null,firstQuestion);
+            if ("multiple_selection".equals(type)) db.update("UPDATE questions SET selection_options=? WHERE id=?",
+                    "[{\"id\":\"A\",\"label\":\"A\",\"rawValue\":1},{\"id\":\"B\",\"label\":\"B\",\"rawValue\":1}]",firstQuestion);
+            String raw=switch(type) {case "boolean"->"true";case "likert"->"5";case "numeric","percentage"->"100";
+                case "multiple_selection"->"[0,1]";case "not_applicable"->"{\"notApplicable\":true}";case "open_answer"->"\"Original narrative\"";default->throw new IllegalArgumentException(type);};
+            db.update("UPDATE question_evaluations SET response=?::jsonb,choice_index=NULL WHERE assessment_id=? AND question_id=?",raw,id,firstQuestion);
+        }
+        shared.submit(id,actor,new Submit(true,true));
+        var saved=responses.findByAssessmentIdOrderByIdAsc(id);var changed=saved.getFirst();
+        var progress=new ManualEvaluationRequest();var adjusted=new QuestionEvaluationRequest();
+        adjusted.setQuestionId(changed.getQuestionId());adjusted.setValidationStatus("ADJUSTED");
+        adjusted.setManualScore("open_answer".equals(type)?1.0:0.0);adjusted.setReviewerNote("Temporary reviewer adjustment");
+        progress.setQuestionEvaluations(Map.of(changed.getResponseKey(),adjusted));
+        scoring.saveEvaluationProgress(id,progress,actor);
+
+        var completion=new ManualEvaluationRequest();Map<String,QuestionEvaluationRequest> reviews=new LinkedHashMap<>();
+        for(var row:saved){var accepted=new QuestionEvaluationRequest();accepted.setQuestionId(row.getQuestionId());
+            accepted.setValidationStatus("ACCEPTED");
+            if(row.getId().equals(changed.getId())) {
+                accepted.setValidationStatus(finalStatus);
+                if("open_answer".equals(type))accepted.setManualScore(5.0);
+                else if("ADJUSTED".equals(finalStatus)){accepted.setManualScore(0.0);accepted.setReviewerNote("Keep reviewed zero");}
+            }
+            reviews.put(row.getResponseKey(),accepted);}
+        completion.setQuestionEvaluations(reviews);
+        var result=scoring.evaluateAssessment(id,completion,actor);
+        // Raw maximum (or accepted open level 5) restores 1. A retained 0 lowers global by 1/(3*2*3)=1/18.
+        boolean accepted="ACCEPTED".equals(finalStatus);
+        assertEquals(accepted?13.0/16:109.0/144,result.getOverallNormalizedScore(),1e-14);
+        assertEquals(accepted?81.3:75.7,result.getOverallPercentageScore());
+        var question=result.getElementResults().stream().filter(e->changed.getResponseKey().equals(e.responseKey())).findFirst().orElseThrow();
+        assertEquals(accepted?"1/1":"0/1",question.exactScore());assertEquals(accepted?1.0:0.0,question.normalizedScore());
+        var row=responses.findByAssessmentIdOrderByIdAsc(id).stream().filter(r->r.getId().equals(changed.getId())).findFirst().orElseThrow();
+        assertEquals(QuestionEvaluationStatus.valueOf(finalStatus),row.getValidationStatus());
+        if ("open_answer".equals(type)) assertEquals(5.0,row.getManualScore());
+        else if (accepted) assertNull(row.getManualScore());
+        else assertEquals(0.0,row.getManualScore());
+        assertEquals(3,db.queryForObject("SELECT count(*) FROM dimension_results WHERE assessment_id=?",Integer.class,id));
+        try(var tool=new ScoringRepairTool(source)) {
+            var replay=tool.report(Set.of(id)).path("records").get(0);
+            assertEquals("REVIEWABLE",replay.path("status").asText());assertTrue(replay.path("changedFields").isEmpty(),replay.toString());
+        }
     }
     @Test void repairIsReadOnlyScopedStaleProtectedAtomicRecoverableAndIdempotent() throws Exception {
         fixture(560,true);shared.submit(id,actor,new Submit(true,true));
@@ -195,6 +266,30 @@ class ScoringPersistenceIntegrationTest {
             assertEquals("BLOCKED",tool.report(Set.of(id)).path("records").get(0).path("status").asText());
             db.update("UPDATE question_evaluations SET validation_status=NULL,manual_score=NULL,question_id=-999 WHERE id=?",row);
             assertEquals("BLOCKED",tool.report(Set.of(id)).path("records").get(0).path("status").asText());
+        }
+    }
+
+    @ParameterizedTest @org.junit.jupiter.params.provider.CsvSource({"DRAFT,true","COMPLETED,false"})
+    void defaultHistoricalReportIncludesAndBlocksInconsistentLegacyCompletionFlags(String status,boolean completed) throws Exception {
+        fixture(560,true);
+        var campaign=new com.master_thesis.maturity_assessment.campaigns.models.Campaign();
+        campaign.setName("Inconsistent completion campaign");campaign.setMaturityModel(models.findById(modelId).orElseThrow());
+        campaign.setCreatedBy(actor);campaign.setEndsAt(java.time.Instant.now().plusSeconds(86400));campaign=campaigns.saveAndFlush(campaign);
+        var participant=new com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipant();
+        participant.setCampaign(campaign);participant.setOrganization(actor.getOrganization());participant.setUser(actor);
+        participant.setInvitationStatus(com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus.ACCEPTED);participant=participants.saveAndFlush(participant);
+        var assessment=assessments.findById(id).orElseThrow();assessment.setCampaign(campaign);assessment.setCampaignParticipant(participant);assessments.saveAndFlush(assessment);
+        shared.submit(id,actor,new Submit(true,true));
+        db.update("UPDATE assessments SET status=?,is_completed=? WHERE id=?",status,completed,id);
+        try(var tool=new ScoringRepairTool(source)) {
+            var report=tool.report(Set.of());assertEquals(1,report.path("records").size());
+            var record=report.path("records").get(0);assertEquals(id,record.path("id").asLong());
+            assertEquals("BLOCKED",record.path("status").asText());
+            assertEquals(completed?"Assessment is not completed":"Assessment completion indicators disagree",record.path("reason").asText());
+            assertFalse(record.has("after"));
+            assertEquals(1,report.path("modelGroups").get(0).path("blockedCount").asInt());
+            var cohort=report.path("campaignComparisons").get(0);assertEquals("BLOCKED",cohort.path("status").asText());
+            assertEquals(1,cohort.path("selectedCompletedCount").asInt());assertTrue(cohort.path("completeScope").asBoolean());
         }
     }
 

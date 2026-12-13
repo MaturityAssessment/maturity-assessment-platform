@@ -61,7 +61,7 @@ public final class ScoringRepairTool implements AutoCloseable {
             report.put("database", database()); report.put("codeFingerprint", codeFingerprint());
             ArrayNode records = report.putArray("records");
             var selected = ids == null || ids.isEmpty()
-                    ? db.queryForList("SELECT id FROM assessments WHERE status='COMPLETED' ORDER BY maturity_model_id,id", Long.class)
+                    ? db.queryForList("SELECT id FROM assessments WHERE is_completed OR status='COMPLETED' ORDER BY maturity_model_id,id", Long.class)
                     : ids.stream().sorted().toList();
             for (Long id : selected) {
                 ObjectNode entry = records.addObject(); entry.put("id", id);
@@ -95,7 +95,7 @@ public final class ScoringRepairTool implements AutoCloseable {
         var cohorts = report.putArray("campaignComparisons");
         campaigns.forEach((campaign, entries) -> {
             var cohort = cohorts.addObject(); cohort.put("campaignId", campaign);cohort.put("selectedCompletedCount", entries.size());
-            long completed = db.queryForObject("SELECT count(*) FROM assessments WHERE campaign_id=? AND status='COMPLETED'", Long.class, campaign);
+            long completed = db.queryForObject("SELECT count(*) FROM assessments WHERE campaign_id=? AND (is_completed OR status='COMPLETED')", Long.class, campaign);
             cohort.put("completeScope", completed == entries.size());
             cohort.put("storedCampaignSnapshotsPreserved", true);
             if (entries.stream().anyMatch(entry -> !"REVIEWABLE".equals(entry.path("status").asText()))) {cohort.put("status", "BLOCKED");return;}
@@ -120,6 +120,7 @@ public final class ScoringRepairTool implements AutoCloseable {
     private ObjectNode compare(long id) {
         ObjectNode stored = row("SELECT to_jsonb(a)::text FROM assessments a WHERE id=?", id);
         if (!"COMPLETED".equals(stored.path("status").asText())) throw new IllegalStateException("Assessment is not completed");
+        if (!stored.path("is_completed").asBoolean()) throw new IllegalStateException("Assessment completion indicators disagree");
         long modelId = stored.path("maturity_model_id").asLong();
         MaturityModel model = models.findById(modelId).orElseThrow(() -> new IllegalStateException("Original model missing"));
         Assessment original = new Assessment(); original.setId(id); original.setMaturityModelId(modelId);

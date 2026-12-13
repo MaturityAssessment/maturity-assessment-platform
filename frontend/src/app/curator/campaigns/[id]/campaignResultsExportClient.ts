@@ -14,6 +14,7 @@ export function exportCampaignResults(
 }
 
 export function createCampaignResultsWorkbook(campaign: CampaignDetail, results: CampaignResults, scaleMax: number, t?: CampaignTranslator) {
+  const resultScaleMax = results.scoreScaleMaximum ?? scaleMax;
   const workbook = XLSX.utils.book_new();
   workbook.Props = {
     Title: `${campaign.name} aggregate results`,
@@ -43,7 +44,7 @@ export function createCampaignResultsWorkbook(campaign: CampaignDetail, results:
     ["Evaluated responses", results.evaluatedParticipantCount],
     ["Overall display score (1–N)", results.overallAverage ?? "Unavailable"],
     ["Overall normalized score (0–1)", results.overallNormalizedScore ?? "Unavailable"],
-    ["Scale maximum", results.scoreScaleMaximum ?? scaleMax],
+    ["Scale maximum", resultScaleMax],
   ]);
   summary["!cols"] = [{ wch: 28 }, { wch: 65 }];
   XLSX.utils.book_append_sheet(workbook, summary, "Summary");
@@ -65,7 +66,7 @@ export function createCampaignResultsWorkbook(campaign: CampaignDetail, results:
       "Assessment ID": participant.assessmentId,
       "Maturity level": participant.overallMaturityLevel || "Not available",
       "Final score": participant.overallScore ?? (participant.scoreState === "withheld" ? "Withheld" : "Not available"),
-      "Scale maximum": scaleMax,
+      "Scale maximum": resultScaleMax,
       Evaluated: participant.evaluatedAt
         ? new Date(participant.evaluatedAt).toLocaleString()
         : "",
@@ -91,7 +92,7 @@ export function createCampaignResultsWorkbook(campaign: CampaignDetail, results:
       "Target normalized score (0–1)": dimension.targetNormalizedScore ?? "",
       "Withheld results": dimension.withheldResultCount,
       "Unavailable results": dimension.unavailableResultCount,
-      "Scale maximum": scaleMax,
+      "Scale maximum": resultScaleMax,
       "Evaluated responses": dimension.responseCount,
     }))
   );

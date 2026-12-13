@@ -572,7 +572,7 @@ function DimensionProfile({
               />
               <Tooltip
                 formatter={(value: number, name: string) => [
-                  format.number(Number(value), { style: "percent", maximumFractionDigits: 1 }),
+                  formatScore1ToN(Number(value), scaleMax, format),
                   name,
                 ]}
                 contentStyle={chartTooltipStyle}

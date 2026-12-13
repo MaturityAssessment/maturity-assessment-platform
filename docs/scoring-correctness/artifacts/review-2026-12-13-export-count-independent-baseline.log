@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/renato-desktop/maturity-assessment-platform/docs/scoring-correctness/reference/audit-generated-artifacts.py", line 145, in <module>
+    equal(row["Visible questions"], dimension_details[code]["questions"], "XLSX dimension question count from original hierarchy")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/renato-desktop/maturity-assessment-platform/docs/scoring-correctness/reference/audit-generated-artifacts.py", line 30, in equal
+    assert actual == expected, (label, actual, expected)
+           ^^^^^^^^^^^^^^^^^^
+AssertionError: ('XLSX dimension question count from original hierarchy', 5.0, 6)

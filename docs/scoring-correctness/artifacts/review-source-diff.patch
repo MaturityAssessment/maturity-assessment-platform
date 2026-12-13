@@ -1,0 +1,738 @@
+diff --git a/backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java b/backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java
+index 9395395..db6d95f 100755
+--- a/backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java
++++ b/backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/AssessmentService.java
+@@ -555,6 +555,8 @@ public class AssessmentService {
+         }
+ 
+         List<DimensionResult> existingResults = dimensionResultRepository.findByAssessmentId(savedAssessment.getId());
++        // Keep the inverse collection consistent: cascading a stale collection can resurrect deleted rows.
++        savedAssessment.setDimensionResults(new ArrayList<>());
+         if (!existingResults.isEmpty()) {
+             dimensionResultRepository.deleteAll(existingResults);
+         }
+@@ -562,6 +564,7 @@ public class AssessmentService {
+         // Set assessment reference and save dimension results
+         dimensionResults.forEach(result -> result.setAssessment(savedAssessment));
+         dimensionResultRepository.saveAll(dimensionResults);
++        savedAssessment.setDimensionResults(new ArrayList<>(dimensionResults));
+ 
+         auditService.assessmentChanged(savedAssessment, submittingActor,
+                 new AssessmentAuditService.State(false, savedAssessment.getReferenceDate(), auditBefore.status()),
+@@ -1349,9 +1352,11 @@ public class AssessmentService {
+         transitionTo(assessment, AssessmentStatus.COMPLETED);
+         snapshotTargetComparison(assessment, completionModel,
+                 assessment.getOverallMaturityLevelNumber() == null ? 1 : assessment.getOverallMaturityLevelNumber());
++        assessment.setDimensionResults(new ArrayList<>());
+         dimensionResultRepository.deleteByAssessmentId(assessment.getId());
+         calculation.dimensions().forEach(result -> result.setAssessment(assessment));
+         dimensionResultRepository.saveAll(calculation.dimensions());
++        assessment.setDimensionResults(new ArrayList<>(calculation.dimensions()));
+         Assessment savedAssessment = assessmentRepository.save(assessment);
+ 
+         auditService.evaluationChanged(savedAssessment, user, auditBefore,
+@@ -1419,7 +1424,14 @@ public class AssessmentService {
+                         manualMaxLevel
+                 );
+ 
+-        AdoptedScores adopted = adoptedScores(maturityModelId, responses, persistedQuestionRows);
++        // A submitted decision replaces its saved draft decision, including removal of an adjustment.
++        // Calculate with the same effective decisions that mergeReviewerEvaluations will persist.
++        Set<Long> reviewedQuestionIds = evaluationSubmission.evaluations.stream()
++                .map(QuestionEvaluation::getQuestionId).collect(Collectors.toSet());
++        List<QuestionEvaluation> effectiveDecisions = new ArrayList<>(persistedQuestionRows.stream()
++                .filter(row -> !reviewedQuestionIds.contains(row.getQuestionId())).toList());
++        effectiveDecisions.addAll(evaluationSubmission.evaluations);
++        AdoptedScores adopted = adoptedScores(maturityModelId, responses, effectiveDecisions);
+         Map<String, Double> effectiveScores = new LinkedHashMap<>(adopted.values());
+         effectiveScores.putAll(evaluationSubmission.scoreOverrides);
+         Set<String> overrides = new HashSet<>(adopted.overrides()); overrides.addAll(evaluationSubmission.scoreOverrides.keySet());
+@@ -1435,9 +1447,11 @@ public class AssessmentService {
+ 
+         mergeReviewerEvaluations(savedAssessment, evaluationSubmission.evaluations);
+ 
++        savedAssessment.setDimensionResults(new ArrayList<>());
+         dimensionResultRepository.deleteByAssessmentId(savedAssessment.getId());
+         recalculatedDimensionResults.forEach(result -> result.setAssessment(savedAssessment));
+         dimensionResultRepository.saveAll(recalculatedDimensionResults);
++        savedAssessment.setDimensionResults(new ArrayList<>(recalculatedDimensionResults));
+ 
+         auditService.evaluationChanged(savedAssessment, user, auditBefore,
+                 questionEvaluationRepository.findByAssessmentIdOrderByIdAsc(savedAssessment.getId()), "EVALUATION_COMPLETED");
+diff --git a/backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/ScoringRepairTool.java b/backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/ScoringRepairTool.java
+index 7f3625d..5430683 100644
+--- a/backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/ScoringRepairTool.java
++++ b/backend/src/main/java/com/master_thesis/maturity_assessment/assessments/services/ScoringRepairTool.java
+@@ -61,7 +61,7 @@ public final class ScoringRepairTool implements AutoCloseable {
+             report.put("database", database()); report.put("codeFingerprint", codeFingerprint());
+             ArrayNode records = report.putArray("records");
+             var selected = ids == null || ids.isEmpty()
+-                    ? db.queryForList("SELECT id FROM assessments WHERE status='COMPLETED' ORDER BY maturity_model_id,id", Long.class)
++                    ? db.queryForList("SELECT id FROM assessments WHERE is_completed OR status='COMPLETED' ORDER BY maturity_model_id,id", Long.class)
+                     : ids.stream().sorted().toList();
+             for (Long id : selected) {
+                 ObjectNode entry = records.addObject(); entry.put("id", id);
+@@ -95,7 +95,7 @@ public final class ScoringRepairTool implements AutoCloseable {
+         var cohorts = report.putArray("campaignComparisons");
+         campaigns.forEach((campaign, entries) -> {
+             var cohort = cohorts.addObject(); cohort.put("campaignId", campaign);cohort.put("selectedCompletedCount", entries.size());
+-            long completed = db.queryForObject("SELECT count(*) FROM assessments WHERE campaign_id=? AND status='COMPLETED'", Long.class, campaign);
++            long completed = db.queryForObject("SELECT count(*) FROM assessments WHERE campaign_id=? AND (is_completed OR status='COMPLETED')", Long.class, campaign);
+             cohort.put("completeScope", completed == entries.size());
+             cohort.put("storedCampaignSnapshotsPreserved", true);
+             if (entries.stream().anyMatch(entry -> !"REVIEWABLE".equals(entry.path("status").asText()))) {cohort.put("status", "BLOCKED");return;}
+@@ -120,6 +120,7 @@ public final class ScoringRepairTool implements AutoCloseable {
+     private ObjectNode compare(long id) {
+         ObjectNode stored = row("SELECT to_jsonb(a)::text FROM assessments a WHERE id=?", id);
+         if (!"COMPLETED".equals(stored.path("status").asText())) throw new IllegalStateException("Assessment is not completed");
++        if (!stored.path("is_completed").asBoolean()) throw new IllegalStateException("Assessment completion indicators disagree");
+         long modelId = stored.path("maturity_model_id").asLong();
+         MaturityModel model = models.findById(modelId).orElseThrow(() -> new IllegalStateException("Original model missing"));
+         Assessment original = new Assessment(); original.setId(id); original.setMaturityModelId(modelId);
+diff --git a/backend/src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringContractTest.java b/backend/src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringContractTest.java
+index 316eb1b..f97fb83 100644
+--- a/backend/src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringContractTest.java
++++ b/backend/src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringContractTest.java
+@@ -336,13 +336,33 @@ class ScoringContractTest {
+                 }
+                 answer(d,m,p,q,answer);
+                 if(family.equals("open_answer")) calculated=ReflectionTestUtils.invokeMethod(service,"calculateScoringFromScores",Map.of(key(d,m,p,q),in.path("manualScore").asDouble()),1L,responses);
++                if(family.equals("multiple_choice")) {
++                    // Duplicate-scored options cannot be distinguished from their numeric score.
++                    // Exercise the actual persisted identity, and make its independent expected ID
++                    // observable through an answer condition in the full scoring pipeline.
++                    var original=new com.master_thesis.maturity_assessment.assessments.models.QuestionEvaluation();
++                    original.setQuestionId(q.getId());original.setResponseKey(key(d,m,p,q));
++                    original.setResponse(new ObjectMapper().valueToTree(answer));original.setChoiceIndex(in.path("choiceIndex").asInt());
++                    Map<String,Object> originalResponses=ReflectionTestUtils.invokeMethod(service,"responseValues",List.of(original),1L);
++                    var when=new ObjectMapper().valueToTree(Map.of("kind","and","conditions",List.of(
++                        Map.of("kind","children","quantifier","any","selection",Map.of("codes",List.of("D.M.P."+q.getCode())),
++                            "where",Map.of("kind","and","conditions",List.of(Map.of("kind","comparison","field","answer","operator","==",
++                                "right",Map.of("kind","literal","value",expected.path("answerIdentity").asText()))))))));
++                    p.setConditionalGatingRules(List.of(new ConditionalGatingRule(1,when,"flagForReview")));
++                    calculated=ReflectionTestUtils.invokeMethod(service,"calculateScoring",originalResponses,1L);
++                }
+             }
+         }
+         if(calculated==null)calculated=calculation();List<AssessmentElementResult> es=elements(calculated);
+         String target=family.equals("completion")&&in.has("childIncludedCount")?"module":family.equals("globalDefaultMapping")?"global":family.equals("dimensionDefaultMapping")?"dimension":family.equals("aggregation")||family.equals("completion")||family.equals("limits")?"practice":"question";
+         AssessmentElementResult actual=es.stream().filter(e->e.elementType().equals(target)).findFirst().orElseThrow();
+-        if(expected.path("score").isNull())assertNull(actual.normalizedScore(),id);
+-        else assertEquals(expected.path("score").path("value").asDouble(),actual.normalizedScore(),ERROR,id);
++        if(expected.path("score").isNull()) {assertNull(actual.normalizedScore(),id);assertNull(actual.exactScore(),id);}
++        else {
++            assertEquals(expected.path("score").path("value").asDouble(),actual.normalizedScore(),ERROR,id);
++            String independentExact=expected.path("score").path("exact").asText();
++            assertEquals(independentExact.contains("/")?independentExact:independentExact+"/1",actual.exactScore(),id+" exact rational");
++        }
++        if(expected.has("answerIdentity")) assertEquals("flagForReview",es.stream().filter(e->e.elementType().equals("practice")).findFirst().orElseThrow().state(),id+" selected option identity must match its answer condition");
+         if(expected.has("state"))assertEquals(expected.path("state").asText(),actual.state(),id);
+         if(expected.has("includedCount"))assertEquals(expected.path("includedCount").asDouble(),actual.includedCount(),ERROR,id);
+         if(expected.has("coverage"))assertEquals(expected.path("coverage").asDouble(),actual.coverage(),ERROR,id);
+@@ -360,7 +380,7 @@ class ScoringContractTest {
+         assertTrue(numerator.signum()>=0 && numerator.compareTo(denominator)<=0 && denominator.compareTo(java.math.BigInteger.valueOf(Integer.MAX_VALUE))<=0,"raw numeric vector must fit accepted integer bounds");
+         Question q=numeric(p,0,denominator.intValueExact(),true);answer(d,m,p,q,numerator.intValueExact());return q;
+     }
+-    private double fraction(String text){String[] pair=text.split("/");return pair.length==2?Double.parseDouble(pair[0])/Double.parseDouble(pair[1]):Double.parseDouble(text);}
++    private double fraction(String text){String[] pair=text.split("/");return pair.length==2?new java.math.BigDecimal(pair[0]).divide(new java.math.BigDecimal(pair[1]),java.math.MathContext.DECIMAL128).doubleValue():Double.parseDouble(text);}
+     private void levels(int n){model.setLevels(Stream.iterate(1,i->i+1).limit(n).map(i->{var l=new MaturityLevel();l.setNumber(i);l.setName("L"+i);return l;}).toList());}
+     private Question exactScore(Practice p,double score) throws Exception {Question q=question(p,"multiple_choice");q.setChoiceOptions(new ObjectMapper().writeValueAsString(List.of(Map.of("id","A","label","Option","score",score))));return q;}
+     private void buildTwoChildren(String scope,AggregationRule rule,double a,double b,double wa,double wb) {
+diff --git a/backend/src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringPersistenceIntegrationTest.java b/backend/src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringPersistenceIntegrationTest.java
+index 4fd9804..80b17d0 100644
+--- a/backend/src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringPersistenceIntegrationTest.java
++++ b/backend/src/test/java/com/master_thesis/maturity_assessment/assessments/services/ScoringPersistenceIntegrationTest.java
+@@ -128,9 +128,11 @@ class ScoringPersistenceIntegrationTest {
+         var result=scoring.evaluateAssessment(id,request,actor);
+         assertEquals(.8125,result.getOverallNormalizedScore());assertEquals(81.3,result.getOverallPercentageScore());assertEquals(5,result.getOverallMaturityLevelNumber());
+         assertEquals("COMPLETED",result.getStatus());assertEquals(15,result.getQuestionEvaluations().size());
++        assertEquals(3,db.queryForObject("SELECT count(*) FROM dimension_results WHERE assessment_id=?",Integer.class,id));
+     }
+ 
+-    @Test void finalCompletionRecalculatesSavedReviewAndResumedReviewMatchesImmediateEvaluation() throws Exception {
++    @ParameterizedTest @ValueSource(booleans={false,true})
++    void finalCompletionRecalculatesSavedReviewAndResumedReviewMatchesImmediateEvaluation(boolean finish) throws Exception {
+         fixture(560,false);shared.submit(id,actor,new Submit(true,true));
+         var request=new ManualEvaluationRequest();Map<String,QuestionEvaluationRequest> reviews=new LinkedHashMap<>();
+         for(var row:responses.findByAssessmentIdOrderByIdAsc(id)){var r=new QuestionEvaluationRequest();r.setQuestionId(row.getQuestionId());r.setValidationStatus("ACCEPTED");reviews.put(row.getResponseKey(),r);}
+@@ -138,10 +140,79 @@ class ScoringPersistenceIntegrationTest {
+         scoring.saveEvaluationProgress(id,request,actor);
+         // Stale scalars/snapshot cannot survive finishing a resumed review.
+         db.update("UPDATE assessments SET overall_average=5,overall_percentage_score=100,element_results='[]'::jsonb WHERE id=?",id);
+-        var result=scoring.completeAssessment(id,new ManualEvaluationRequest(),actor);
++        var result=finish?scoring.finishEvaluation(id,new ManualEvaluationRequest(),actor)
++                :scoring.completeAssessment(id,new ManualEvaluationRequest(),actor);
+         assertEquals(81.3,result.getOverallPercentageScore());assertEquals(.8125,result.getOverallNormalizedScore());assertEquals(5,result.getOverallMaturityLevelNumber());
+         assertEquals("COMPLETED",result.getStatus());
+         assertEquals(15,result.getElementResults().stream().filter(e->"question".equals(e.elementType())).count());
++        assertEquals(3,db.queryForObject("SELECT count(*) FROM dimension_results WHERE assessment_id=?",Integer.class,id));
++    }
++
++    @Test void emptyOptionalResponsesCompleteWithWithheldScoresAndReplaceDimensionRows() throws Exception {
++        fixture(560,false);
++        db.update("DELETE FROM question_evaluations WHERE assessment_id=?",id);
++        db.update("UPDATE questions SET required=false");
++        shared.submit(id,actor,new Submit(true,true));
++        var result=scoring.completeAssessment(id,new ManualEvaluationRequest(),actor);
++        assertEquals("COMPLETED",result.getStatus());assertEquals("withheld",result.getScoreState());
++        assertNull(result.getOverallNormalizedScore());assertNull(result.getOverallPercentageScore());
++        assertNull(result.getOverallMaturityLevelNumber());assertEquals(0.0,result.getCoverage());
++        assertEquals(3,db.queryForObject("SELECT count(*) FROM dimension_results WHERE assessment_id=?",Integer.class,id));
++        assertEquals(3,db.queryForObject("SELECT count(*) FROM dimension_results WHERE assessment_id=? AND score_state='withheld' AND average_score IS NULL",Integer.class,id));
++        assertTrue(result.getElementResults().stream().allMatch(element->element.normalizedScore()==null));
++    }
++
++    @ParameterizedTest @org.junit.jupiter.params.provider.CsvSource({"multiple_choice,ACCEPTED", "boolean,ACCEPTED",
++            "likert,ACCEPTED", "numeric,ACCEPTED", "percentage,ACCEPTED", "multiple_selection,ACCEPTED",
++            "not_applicable,ACCEPTED", "open_answer,ACCEPTED", "multiple_choice,ADJUSTED", "not_applicable,ADJUSTED"})
++    void acceptingAnEarlierAdjustedObjectiveRestoresRawAnswerAndMatchesReplay(String type,String finalStatus) throws Exception {
++        fixture(560,false);
++        long firstQuestion=questions.get(536L);
++        if (!"multiple_choice".equals(type)) {
++            String authoredType="not_applicable".equals(type)?"multiple_choice":type;
++            db.update("UPDATE questions SET type=?,allow_not_applicable=?,not_applicable_score=? WHERE id=?",
++                    authoredType,"not_applicable".equals(type),"not_applicable".equals(type)?1.0:null,firstQuestion);
++            if ("multiple_selection".equals(type)) db.update("UPDATE questions SET selection_options=? WHERE id=?",
++                    "[{\"id\":\"A\",\"label\":\"A\",\"rawValue\":1},{\"id\":\"B\",\"label\":\"B\",\"rawValue\":1}]",firstQuestion);
++            String raw=switch(type) {case "boolean"->"true";case "likert"->"5";case "numeric","percentage"->"100";
++                case "multiple_selection"->"[0,1]";case "not_applicable"->"{\"notApplicable\":true}";case "open_answer"->"\"Original narrative\"";default->throw new IllegalArgumentException(type);};
++            db.update("UPDATE question_evaluations SET response=?::jsonb,choice_index=NULL WHERE assessment_id=? AND question_id=?",raw,id,firstQuestion);
++        }
++        shared.submit(id,actor,new Submit(true,true));
++        var saved=responses.findByAssessmentIdOrderByIdAsc(id);var changed=saved.getFirst();
++        var progress=new ManualEvaluationRequest();var adjusted=new QuestionEvaluationRequest();
++        adjusted.setQuestionId(changed.getQuestionId());adjusted.setValidationStatus("ADJUSTED");
++        adjusted.setManualScore("open_answer".equals(type)?1.0:0.0);adjusted.setReviewerNote("Temporary reviewer adjustment");
++        progress.setQuestionEvaluations(Map.of(changed.getResponseKey(),adjusted));
++        scoring.saveEvaluationProgress(id,progress,actor);
++
++        var completion=new ManualEvaluationRequest();Map<String,QuestionEvaluationRequest> reviews=new LinkedHashMap<>();
++        for(var row:saved){var accepted=new QuestionEvaluationRequest();accepted.setQuestionId(row.getQuestionId());
++            accepted.setValidationStatus("ACCEPTED");
++            if(row.getId().equals(changed.getId())) {
++                accepted.setValidationStatus(finalStatus);
++                if("open_answer".equals(type))accepted.setManualScore(5.0);
++                else if("ADJUSTED".equals(finalStatus)){accepted.setManualScore(0.0);accepted.setReviewerNote("Keep reviewed zero");}
++            }
++            reviews.put(row.getResponseKey(),accepted);}
++        completion.setQuestionEvaluations(reviews);
++        var result=scoring.evaluateAssessment(id,completion,actor);
++        // Raw maximum (or accepted open level 5) restores 1. A retained 0 lowers global by 1/(3*2*3)=1/18.
++        boolean accepted="ACCEPTED".equals(finalStatus);
++        assertEquals(accepted?13.0/16:109.0/144,result.getOverallNormalizedScore(),1e-14);
++        assertEquals(accepted?81.3:75.7,result.getOverallPercentageScore());
++        var question=result.getElementResults().stream().filter(e->changed.getResponseKey().equals(e.responseKey())).findFirst().orElseThrow();
++        assertEquals(accepted?"1/1":"0/1",question.exactScore());assertEquals(accepted?1.0:0.0,question.normalizedScore());
++        var row=responses.findByAssessmentIdOrderByIdAsc(id).stream().filter(r->r.getId().equals(changed.getId())).findFirst().orElseThrow();
++        assertEquals(QuestionEvaluationStatus.valueOf(finalStatus),row.getValidationStatus());
++        if ("open_answer".equals(type)) assertEquals(5.0,row.getManualScore());
++        else if (accepted) assertNull(row.getManualScore());
++        else assertEquals(0.0,row.getManualScore());
++        assertEquals(3,db.queryForObject("SELECT count(*) FROM dimension_results WHERE assessment_id=?",Integer.class,id));
++        try(var tool=new ScoringRepairTool(source)) {
++            var replay=tool.report(Set.of(id)).path("records").get(0);
++            assertEquals("REVIEWABLE",replay.path("status").asText());assertTrue(replay.path("changedFields").isEmpty(),replay.toString());
++        }
+     }
+     @Test void repairIsReadOnlyScopedStaleProtectedAtomicRecoverableAndIdempotent() throws Exception {
+         fixture(560,true);shared.submit(id,actor,new Submit(true,true));
+@@ -198,6 +269,30 @@ class ScoringPersistenceIntegrationTest {
+         }
+     }
+ 
++    @ParameterizedTest @org.junit.jupiter.params.provider.CsvSource({"DRAFT,true","COMPLETED,false"})
++    void defaultHistoricalReportIncludesAndBlocksInconsistentLegacyCompletionFlags(String status,boolean completed) throws Exception {
++        fixture(560,true);
++        var campaign=new com.master_thesis.maturity_assessment.campaigns.models.Campaign();
++        campaign.setName("Inconsistent completion campaign");campaign.setMaturityModel(models.findById(modelId).orElseThrow());
++        campaign.setCreatedBy(actor);campaign.setEndsAt(java.time.Instant.now().plusSeconds(86400));campaign=campaigns.saveAndFlush(campaign);
++        var participant=new com.master_thesis.maturity_assessment.campaigns.models.CampaignParticipant();
++        participant.setCampaign(campaign);participant.setOrganization(actor.getOrganization());participant.setUser(actor);
++        participant.setInvitationStatus(com.master_thesis.maturity_assessment.campaigns.models.CampaignInvitationStatus.ACCEPTED);participant=participants.saveAndFlush(participant);
++        var assessment=assessments.findById(id).orElseThrow();assessment.setCampaign(campaign);assessment.setCampaignParticipant(participant);assessments.saveAndFlush(assessment);
++        shared.submit(id,actor,new Submit(true,true));
++        db.update("UPDATE assessments SET status=?,is_completed=? WHERE id=?",status,completed,id);
++        try(var tool=new ScoringRepairTool(source)) {
++            var report=tool.report(Set.of());assertEquals(1,report.path("records").size());
++            var record=report.path("records").get(0);assertEquals(id,record.path("id").asLong());
++            assertEquals("BLOCKED",record.path("status").asText());
++            assertEquals(completed?"Assessment is not completed":"Assessment completion indicators disagree",record.path("reason").asText());
++            assertFalse(record.has("after"));
++            assertEquals(1,report.path("modelGroups").get(0).path("blockedCount").asInt());
++            var cohort=report.path("campaignComparisons").get(0);assertEquals("BLOCKED",cohort.path("status").asText());
++            assertEquals(1,cohort.path("selectedCompletedCount").asInt());assertTrue(cohort.path("completeScope").asBoolean());
++        }
++    }
++
+     @Test void staleSecondRecordRollsBackEntireRepairBatch() throws Exception {
+         fixture(560,true);shared.submit(id,actor,new Submit(true,true));long first=id;
+         db.update("UPDATE assessments SET overall_percentage_score=92.5 WHERE id=?",first);
+diff --git a/backend/src/test/java/com/master_thesis/maturity_assessment/campaigns/CampaignPersistenceIntegrationTest.java b/backend/src/test/java/com/master_thesis/maturity_assessment/campaigns/CampaignPersistenceIntegrationTest.java
+index ae1b13a..8f4adb9 100755
+--- a/backend/src/test/java/com/master_thesis/maturity_assessment/campaigns/CampaignPersistenceIntegrationTest.java
++++ b/backend/src/test/java/com/master_thesis/maturity_assessment/campaigns/CampaignPersistenceIntegrationTest.java
+@@ -97,10 +97,8 @@ class CampaignPersistenceIntegrationTest {
+         assertEquals(assessment.getId(), loaded.getAssessment().getId());
+         assertEquals(participant.getUser().getId(), savedEvidence.getUploadedBy().getId());
+         assertFalse(loaded.hasCompleted());
+-        assertTrue(participantRepository.existsByCampaignIdAndEmailIgnoreCase(
+-                campaign.getId(),
+-                loaded.getEmail().toUpperCase()
+-        ));
++        assertEquals(loaded.getId(), participantRepository.organizationParticipationInCampaign(
++                campaign.getId(), loaded.getOrganization().getId()).getFirst().getId());
+         assertEquals(
+                 assessment.getId(),
+                 assessmentRepository.findByCampaignParticipantId(participant.getId())
+@@ -125,12 +123,14 @@ class CampaignPersistenceIntegrationTest {
+                 "A".repeat(64)
+         );
+ 
+-        assertEquals(participant.getEmail(), participant.getEmail().toLowerCase());
++        assertEquals(participant.getUser().getEmail(), participant.getUser().getEmail().toLowerCase());
++        org.junit.jupiter.api.Assertions.assertNull(participant.getEmail());
++        assertEquals(participant.getUser().getOrganization().getId(), participant.getOrganization().getId());
+         assertNotNull(participant.getUser());
+     }
+ 
+     @Test
+-    void rejectsDuplicateEmailWithinCampaignIgnoringCase() {
++    void rejectsDuplicateOrganizationWithinCampaign() {
+         Campaign campaign = saveCampaign(saveOwner(), saveModel());
+         String email = uniqueEmail();
+         saveParticipant(campaign, email, hash('a'));
+@@ -142,7 +142,7 @@ class CampaignPersistenceIntegrationTest {
+     }
+ 
+     @Test
+-    void allowsSameEmailInDifferentCampaigns() {
++    void allowsSameOrganizationInDifferentCampaigns() {
+         User owner = saveOwner();
+         MaturityModel model = saveModel();
+         String email = uniqueEmail();
+@@ -160,10 +160,11 @@ class CampaignPersistenceIntegrationTest {
+ 
+         assertNotNull(first.getId());
+         assertNotNull(second.getId());
++        assertEquals(first.getOrganization().getId(),second.getOrganization().getId());
+     }
+ 
+     @Test
+-    void allowsStandaloneAndMultipleCampaignDraftsForSameUserAndModel() {
++    void allowsOrdinaryAndMultipleCampaignDraftsForSameOrganizationAndModel() {
+         User owner = saveOwner();
+         MaturityModel model = saveModel();
+         String email = uniqueEmail();
+@@ -171,11 +172,19 @@ class CampaignPersistenceIntegrationTest {
+         Campaign second = saveCampaign(owner, model);
+         CampaignParticipant one = saveParticipant(first, email, "");
+         CampaignParticipant two = saveParticipant(second, email, "");
+-        saveCampaignAssessment(first, one, model, AssessmentStatus.DRAFT);
+-        saveCampaignAssessment(second, two, model, AssessmentStatus.DRAFT);
++        Assessment firstDraft=saveCampaignAssessment(first, one, model, AssessmentStatus.DRAFT);
++        Assessment secondDraft=saveCampaignAssessment(second, two, model, AssessmentStatus.DRAFT);
+         insertCampaignAssessment(model.getId(), null, null, one.getUser().getId());
+-        assertNotNull(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
+-                one.getUser().getId(), model.getId(), AssessmentStatus.DRAFT).orElseThrow());
++        List<Assessment> drafts=assessmentRepository.findByAssessedOrganization(one.getOrganization().getId());
++        assertEquals(3,drafts.size());
++        Assessment ordinary=drafts.stream().filter(a->a.getCampaign()==null).findFirst().orElseThrow();
++        org.junit.jupiter.api.Assertions.assertNull(ordinary.getCampaignParticipant());
++        assertEquals(AssessmentStatus.DRAFT,ordinary.getStatus());assertEquals(model.getId(),ordinary.getMaturityModelId());
++        assertEquals(one.getUser().getId(),ordinary.getUser().getId());assertTrue(ordinary.isShared());
++        assertEquals(one.getOrganization().getId(),ordinary.getAssessedOrganization().getId());
++        assertEquals(3,drafts.stream().map(Assessment::getId).distinct().count());
++        assertEquals(first.getId(),firstDraft.getCampaign().getId());assertEquals(one.getId(),firstDraft.getCampaignParticipant().getId());
++        assertEquals(second.getId(),secondDraft.getCampaign().getId());assertEquals(two.getId(),secondDraft.getCampaignParticipant().getId());
+     }
+ 
+     @Test
+@@ -315,7 +324,7 @@ class CampaignPersistenceIntegrationTest {
+     }
+ 
+     @Test
+-    void rejectsAssessmentOwnedByDifferentUserThanMembership() {
++    void rejectsAssessmentForDifferentOrganizationThanAssignment() {
+         User owner = saveOwner();
+         MaturityModel model = saveModel();
+         Campaign campaign = saveCampaign(owner, model);
+@@ -333,7 +342,7 @@ class CampaignPersistenceIntegrationTest {
+     }
+ 
+     @Test
+-    void rejectsAssessmentWithNoRespondentSource() {
++    void rejectsSharedAssessmentWithNoAssessedOrganization() {
+         MaturityModel model = saveModel();
+ 
+         assertThrows(
+@@ -478,11 +487,12 @@ class CampaignPersistenceIntegrationTest {
+     ) {
+         CampaignParticipant participant = new CampaignParticipant();
+         participant.setCampaign(campaign);
+-        participant.setEmail(email);
+         participant.setUser(userRepository.findByEmailIgnoreCase(email.trim()).orElseGet(() -> {
+             User user = new User(); user.setEmail(email.trim().toLowerCase()); user.setPassword("!");
+             user.setRole(UserRole.USER); return userRepository.saveAndFlush(TestOrganizations.member(user, organizations));
+         }));
++        participant.setOrganization(participant.getUser().getOrganization());
++        participant.setInvitedEmails(java.util.Set.of(email.trim().toLowerCase()));
+         return participantRepository.saveAndFlush(participant);
+     }
+ 
+@@ -502,6 +512,8 @@ class CampaignPersistenceIntegrationTest {
+         assessment.setCampaign(campaign);
+         assessment.setCampaignParticipant(participant);
+         assessment.setUser(participant.getUser());
++        assessment.setShared(true);
++        assessment.setAssessedOrganization(participant.getOrganization());
+         Assessment saved = assessmentRepository.saveAndFlush(assessment);
+         participant.setAssessment(saved);
+         return saved;
+@@ -532,15 +544,21 @@ class CampaignPersistenceIntegrationTest {
+                     user_id,
+                     campaign_id,
+                     campaign_participant_id,
++                    shared,
++                    assessed_organization_id,
++                    name,
+                     reference_date,
+                     created_at,
+                     updated_at
+-                ) VALUES (0, 'Draft', 0, FALSE, 'DRAFT', ?, ?, ?, ?, CURRENT_DATE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
++                ) VALUES (0, 'Draft', 0, FALSE, 'DRAFT', ?, ?, ?, ?, TRUE, ?, ?, CURRENT_DATE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                 """,
+                 maturityModelId,
+                 userId,
+                 campaignId,
+-                participantId
++                participantId,
++                userId != null ? jdbcTemplate.queryForObject("SELECT organization_id FROM users WHERE id=?",Long.class,userId)
++                        : participantId == null ? null : jdbcTemplate.queryForObject("SELECT organization_id FROM campaign_participants WHERE id=?",Long.class,participantId),
++                "Campaign persistence " + UUID.randomUUID()
+         );
+     }
+ 
+diff --git a/frontend/scripts/verify-scoring-consumer-baseline.py b/frontend/scripts/verify-scoring-consumer-baseline.py
+index 3f71259..d460b74 100644
+--- a/frontend/scripts/verify-scoring-consumer-baseline.py
++++ b/frontend/scripts/verify-scoring-consumer-baseline.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Reproduce the four confirmed consumer failures against immutable HEAD sources.
++"""Reproduce four confirmed failures against the immutable pre-remediation commit.
+ Copies sources into a temporary tree; never changes the working implementation.
+ Run from frontend: python3 scripts/verify-scoring-consumer-baseline.py
+ """
+@@ -12,6 +12,9 @@ import tempfile
+ 
+ root = Path(__file__).resolve().parents[1]
+ repository = root.parent
++# HEAD advances when a correction is committed. A historical reproduction must
++# identify the actual pre-remediation revision rather than follow that pointer.
++baseline_revision = '56c944192a27359f75b2650abb8ce9cf6dba31cb'
+ baseline_files = [
+     'src/app/assessment/assessmentResults.ts',
+     'src/app/assessment/assessmentResultsExport.ts',
+@@ -24,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix='scoring-baseline-', dir=cache) as direc
+     shutil.copytree(root / 'src', temporary / 'src')
+     fingerprints = {}
+     for relative in baseline_files:
+-        source = subprocess.check_output(['git', 'show', f'HEAD:frontend/{relative}'], cwd=repository)
++        source = subprocess.check_output(['git', 'show', f'{baseline_revision}:frontend/{relative}'], cwd=repository)
+         (temporary / relative).write_bytes(source)
+         fingerprints[relative] = hashlib.sha256(source).hexdigest()
+     source = (root / 'tests/unit/app/assessment/scoringConsumers.test.mts').read_text()
+@@ -36,5 +39,5 @@ with tempfile.TemporaryDirectory(prefix='scoring-baseline-', dir=cache) as direc
+     completed = subprocess.run(['node', '--no-warnings', '--experimental-strip-types', '--test', '--test-isolation=none', str(test_path)], cwd=root, capture_output=True, text=True)
+     if completed.returncode == 0 or 'ℹ fail 4' not in completed.stdout or 'AssertionError' not in completed.stdout:
+         raise RuntimeError(f'Baseline did not reproduce four assertion failures:\n{completed.stdout}\n{completed.stderr}')
+-    print(json.dumps({'baselineGitHead': subprocess.check_output(['git','rev-parse','HEAD'], cwd=repository, text=True).strip(), 'baselineSourceSha256': fingerprints, 'exit': completed.returncode, 'expectedAssertionFailures': 4, 'testSourceSha256': hashlib.sha256(source.encode()).hexdigest()}, indent=2))
++    print(json.dumps({'baselineGitHead': baseline_revision, 'baselineSourceSha256': fingerprints, 'exit': completed.returncode, 'expectedAssertionFailures': 4, 'testSourceSha256': hashlib.sha256(source.encode()).hexdigest()}, indent=2))
+     print(completed.stdout)
+diff --git a/frontend/scripts/verify-scoring-consumer-mutations.py b/frontend/scripts/verify-scoring-consumer-mutations.py
+index e044845..0f7047f 100644
+--- a/frontend/scripts/verify-scoring-consumer-mutations.py
++++ b/frontend/scripts/verify-scoring-consumer-mutations.py
+@@ -1,35 +1,55 @@
+ #!/usr/bin/env python3
+-"""Deliberately seed consumer defects, require assertion failures, always restore files.
++"""Seed defects in temporary copies and require actual assertion failures.
+ Run from frontend: python3 scripts/verify-scoring-consumer-mutations.py
+ """
+ from pathlib import Path
+ import subprocess
+ import json
+ import hashlib
++import os
++import shutil
++import tempfile
+ 
+ root = Path(__file__).resolve().parents[1]
+ mutations = [
+     ('discard-zero', 'src/app/assessment/assessmentResults.ts', 'score != null && score >= 0 && score <= 1', 'score != null && score > 0 && score <= 1', 'tests/unit/app/assessment/scoringConsumers.test.mts'),
+     ('ignore-exact-chart', 'src/app/assessment/assessmentResults.ts', 'if (exactScore != null) {', 'if (false) {', 'tests/unit/app/assessment/scoringConsumers.test.mts'),
+     ('wrong-pdf-scale', 'src/app/assessment/assessmentResultsExportClient.tsx', 'Final review score: {formatScore(answer.finalScore)} · {answer.scoreUnits}', 'Final review score: {formatScore(answer.finalScore)} / 5', 'tests/unit/app/assessment/scoringArtifacts.test.mts'),
++    ('wrong-campaign-scale', 'src/app/curator/campaigns/[id]/campaignResultsExportClient.ts', 'const resultScaleMax = results.scoreScaleMaximum ?? scaleMax;', 'const resultScaleMax = scaleMax;', 'tests/unit/app/assessment/scoringArtifacts.test.mts'),
++    ('restrict-authored-scale', 'src/app/maturity-models/editor/steps/structure/QuestionTypeFields.tsx', 'max={100}', 'max={10}', 'tests/unit/app/assessment/scoringPresentation.test.mts'),
+ ]
+ results = []
++originals = {filename: (root / filename).read_bytes() for _, filename, *_ in mutations}
++environment = os.environ.copy()
++# A caller collecting baseline artifacts must never overwrite them with mutant
++# outputs, and coverage caches must not make one mutation execute another copy.
++for variable in ('SCORING_EVIDENCE_DIR', 'SCORING_COVERAGE_DIR'):
++    environment.pop(variable, None)
+ for name, filename, before, after, test in mutations:
+-    path = root / filename
+-    original = path.read_text()
++    original = originals[filename].decode()
+     if original.count(before) != 1:
+         raise RuntimeError(f'{name}: mutation target absent or ambiguous')
+-    try:
++    with tempfile.TemporaryDirectory(prefix='scoring-consumer-mutation-') as directory:
++        temporary = Path(directory)
++        copied_root = temporary / 'frontend'
++        shutil.copytree(root / 'src', copied_root / 'src')
++        shutil.copytree(root / 'tests', copied_root / 'tests')
++        shutil.copytree(root / 'messages', copied_root / 'messages')
++        shutil.copy(root / 'tsconfig.json', copied_root / 'tsconfig.json')
++        (copied_root / 'node_modules').symlink_to(root / 'node_modules', target_is_directory=True)
++        references = temporary / 'docs/scoring-correctness/reference'
++        references.mkdir(parents=True)
++        for reference in ('model-894-assessments-560-562.json', 'model-894-expected.json'):
++            shutil.copy(root.parent / 'docs/scoring-correctness/reference' / reference, references / reference)
++        path = copied_root / filename
+         path.write_text(original.replace(before, after))
+-        completed = subprocess.run(['node', '--no-warnings', '--experimental-strip-types', '--test', '--test-isolation=none', test], cwd=root, capture_output=True, text=True)
++        completed = subprocess.run(['node', '--no-warnings', '--experimental-strip-types', '--test', '--test-isolation=none', test], cwd=copied_root, capture_output=True, text=True, env=environment)
+         killed = completed.returncode != 0 and 'AssertionError' in completed.stdout + completed.stderr
+-        results.append({'mutation': name, 'detected': killed, 'exit': completed.returncode, 'test': test, 'failure': '\n'.join(line for line in completed.stdout.splitlines() if line.startswith('✖'))})
++        results.append({'mutation': name, 'detected': killed, 'exit': completed.returncode, 'test': test, 'isolatedSourceCopy': True, 'failure': '\n'.join(line for line in completed.stdout.splitlines() if line.startswith('✖'))})
+         if not killed:
+             raise RuntimeError(f'{name}: mutation survived or failed without assertion\n{completed.stdout}\n{completed.stderr}')
+-    finally:
+-        path.write_text(original)
+-    results[-1]['restored'] = path.read_text() == original
+-    results[-1]['restoredSourceSha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
++    results[-1]['restored'] = all((root / file).read_bytes() == contents for file, contents in originals.items())
++    results[-1]['restoredSourceSha256'] = hashlib.sha256((root / filename).read_bytes()).hexdigest()
+     if not results[-1]['restored']:
+-        raise RuntimeError(f'{name}: source restoration failed')
++        raise RuntimeError(f'{name}: repository sources changed during mutation run')
+ print(json.dumps(results, indent=2))
+diff --git a/frontend/src/app/assessment/AssessmentResultsTab.tsx b/frontend/src/app/assessment/AssessmentResultsTab.tsx
+index d6a8948..b4ccfc3 100755
+--- a/frontend/src/app/assessment/AssessmentResultsTab.tsx
++++ b/frontend/src/app/assessment/AssessmentResultsTab.tsx
+@@ -572,7 +572,7 @@ function DimensionProfile({
+               />
+               <Tooltip
+                 formatter={(value: number, name: string) => [
+-                  format.number(Number(value), { style: "percent", maximumFractionDigits: 1 }),
++                  formatScore1ToN(Number(value), scaleMax, format),
+                   name,
+                 ]}
+                 contentStyle={chartTooltipStyle}
+diff --git a/frontend/src/app/curator/campaigns/[id]/campaignResultsExportClient.ts b/frontend/src/app/curator/campaigns/[id]/campaignResultsExportClient.ts
+index 742840b..e844adb 100755
+--- a/frontend/src/app/curator/campaigns/[id]/campaignResultsExportClient.ts
++++ b/frontend/src/app/curator/campaigns/[id]/campaignResultsExportClient.ts
+@@ -14,6 +14,7 @@ export function exportCampaignResults(
+ }
+ 
+ export function createCampaignResultsWorkbook(campaign: CampaignDetail, results: CampaignResults, scaleMax: number, t?: CampaignTranslator) {
++  const resultScaleMax = results.scoreScaleMaximum ?? scaleMax;
+   const workbook = XLSX.utils.book_new();
+   workbook.Props = {
+     Title: `${campaign.name} aggregate results`,
+@@ -43,7 +44,7 @@ export function createCampaignResultsWorkbook(campaign: CampaignDetail, results:
+     ["Evaluated responses", results.evaluatedParticipantCount],
+     ["Overall display score (1–N)", results.overallAverage ?? "Unavailable"],
+     ["Overall normalized score (0–1)", results.overallNormalizedScore ?? "Unavailable"],
+-    ["Scale maximum", results.scoreScaleMaximum ?? scaleMax],
++    ["Scale maximum", resultScaleMax],
+   ]);
+   summary["!cols"] = [{ wch: 28 }, { wch: 65 }];
+   XLSX.utils.book_append_sheet(workbook, summary, "Summary");
+@@ -65,7 +66,7 @@ export function createCampaignResultsWorkbook(campaign: CampaignDetail, results:
+       "Assessment ID": participant.assessmentId,
+       "Maturity level": participant.overallMaturityLevel || "Not available",
+       "Final score": participant.overallScore ?? (participant.scoreState === "withheld" ? "Withheld" : "Not available"),
+-      "Scale maximum": scaleMax,
++      "Scale maximum": resultScaleMax,
+       Evaluated: participant.evaluatedAt
+         ? new Date(participant.evaluatedAt).toLocaleString()
+         : "",
+@@ -91,7 +92,7 @@ export function createCampaignResultsWorkbook(campaign: CampaignDetail, results:
+       "Target normalized score (0–1)": dimension.targetNormalizedScore ?? "",
+       "Withheld results": dimension.withheldResultCount,
+       "Unavailable results": dimension.unavailableResultCount,
+-      "Scale maximum": scaleMax,
++      "Scale maximum": resultScaleMax,
+       "Evaluated responses": dimension.responseCount,
+     }))
+   );
+diff --git a/frontend/src/app/maturity-models/editor/steps/structure/QuestionTypeFields.tsx b/frontend/src/app/maturity-models/editor/steps/structure/QuestionTypeFields.tsx
+index 6a445b8..d1858ba 100755
+--- a/frontend/src/app/maturity-models/editor/steps/structure/QuestionTypeFields.tsx
++++ b/frontend/src/app/maturity-models/editor/steps/structure/QuestionTypeFields.tsx
+@@ -28,7 +28,7 @@ export function ScaleConfigurationFields({
+         <input
+           type="number"
+           min={2}
+-          max={10}
++          max={100}
+           className={inputClass}
+           id={`question-${question.clientKey}-scale-point-count`}
+           value={Number.isFinite(question.scalePointCount) ? question.scalePointCount : ""}
+diff --git a/frontend/tests/browser/scoringConsumers.spec.ts b/frontend/tests/browser/scoringConsumers.spec.ts
+index 40919b8..e27969d 100644
+--- a/frontend/tests/browser/scoringConsumers.spec.ts
++++ b/frontend/tests/browser/scoringConsumers.spec.ts
+@@ -34,3 +34,26 @@ test("results page and real downloads retain normalized scores, zero and explici
+   await pdf.saveAs(testInfo.outputPath("results.pdf"));
+   expect((await readFile((await pdf.path())!)).subarray(0, 4).toString()).toBe("%PDF");
+ });
++
++test("radar tooltips retain the model scale for dimension and overall display scores", async ({ page, assessmentApp }, testInfo) => {
++  assessmentApp.model.levels = Array.from({ length: 5 }, (_, i) => ({ number: i + 1, name: `Level ${i + 1}` }));
++  assessmentApp.model.dimensions.push({ id: "D3", name: "Assurance", modules: [] });
++  assessmentApp.assessment = {
++    ...assessmentApp.assessment, status: "COMPLETED", isCompleted: true,
++    overallAverage: 4.3, overallNormalizedScore: 13 / 16,
++    overallMaturityLevel: "Level 5", overallMaturityLevelNumber: 5,
++    dimensionResults: assessmentApp.model.dimensions.map(dimension => ({
++      dimensionId: dimension.id!, dimensionName: dimension.name, averageScore: 4.3,
++      normalizedScore: 13 / 16, percentageScore: 81.25, totalScore: 0,
++      totalQuestions: 1, maturityLevel: "Level 5", scoreState: "computed" as const,
++    })),
++  };
++  await page.goto("assessment?draftId=41&tab=results");
++  const radar = page.getByLabel("Dimension radar chart");
++  await expect(radar.locator(".recharts-radar-polygon").first()).toBeVisible();
++  await radar.locator(".recharts-radar-polygon").first().hover({ force: true });
++  const tooltip = radar.locator(".recharts-default-tooltip");
++  await expect(tooltip).toBeVisible();
++  await expect(tooltip.locator(".recharts-tooltip-item-value")).toHaveText(["4.3 / 5", "4.3 / 5"]);
++  await page.screenshot({ path: testInfo.outputPath("radar-model-scale-tooltip.png"), fullPage: true });
++});
+diff --git a/frontend/tests/unit/app/assessment/scoringArtifacts.test.mts b/frontend/tests/unit/app/assessment/scoringArtifacts.test.mts
+index 65f0d67..ae0aec4 100644
+--- a/frontend/tests/unit/app/assessment/scoringArtifacts.test.mts
++++ b/frontend/tests/unit/app/assessment/scoringArtifacts.test.mts
+@@ -92,19 +92,24 @@ test("real campaign XLSX keeps canonical dimensions and recorded participation s
+     const { createCampaignResultsWorkbook } = await import(pathToFileURL(bundle).href);
+     const campaign = { name: "Consumer reference", maturityModelName: "Model", maturityModelVersion: 1, participants: [] };
+     const results = { overallAverage: 1, overallNormalizedScore: 0, scoreScaleMaximum: 5, participants: [{ assessmentId: 1, scoreState: "flagForReview", overallScore: 1, overallMaturityLevel: "First", targetStatus: "NOT_EVALUATED" }, { assessmentId: 2, scoreState: "withheld", overallScore: null }], maturityLevels: [{ maturityLevel: "First", participantCount: 1, percentage: 100 }], dimensions: [{ dimensionName: "Zero dimension", averageScore: 1, averageNormalizedScore: 0, minNormalizedScore: 0, maxNormalizedScore: 0, targetNormalizedScore: 0.5, withheldResultCount: 1, unavailableResultCount: 0, responseCount: 1 }] };
+-    const workbook = createCampaignResultsWorkbook(campaign, results, 5);
++    // Recorded result metadata identifies the calculation scale, even if a caller
++    // retained an unrelated/current-model fallback value.
++    const workbook = createCampaignResultsWorkbook(campaign, results, 9);
+     const bytes = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+     const read = XLSX.read(bytes);
+     const summary = XLSX.utils.sheet_to_json<any[]>(read.Sheets.Summary, { header: 1 });
+     assert.equal(summary.find(row => row[0] === "Overall normalized score (0–1)")![1], 0);
+     assert.equal(summary.find(row => row[0] === "Overall display score (1–N)")![1], 1);
++    assert.equal(summary.find(row => row[0] === "Scale maximum")![1], 5);
+     const dimensions = XLSX.utils.sheet_to_json<Record<string, unknown>>(read.Sheets.Dimensions);
+     assert.equal(dimensions[0]["Average normalized score (0–1)"], 0);
+     assert.equal(dimensions[0]["Target normalized score (0–1)"], 0.5);
+     assert.equal(dimensions[0]["Average display score (1–N)"], 1);
++    assert.equal(dimensions[0]["Scale maximum"], 5);
+     const participants = XLSX.utils.sheet_to_json<Record<string, unknown>>(read.Sheets.Assignments);
+     assert.equal(participants[0]["Score state"], "flagForReview");
+     assert.equal(participants[0]["Final score"], 1);
++    assert.equal(participants[0]["Scale maximum"], 5);
+     assert.equal(participants[0]["Target outcome"], "NOT_EVALUATED");
+     assert.equal(participants[1]["Score state"], "withheld");
+     assert.equal(participants[1]["Final score"], "Withheld");
+@@ -119,6 +124,8 @@ test("original model 894 consumer files agree with independently worked raw-inpu
+   const expected = JSON.parse(await readFile(join(root, "../docs/scoring-correctness/reference/model-894-expected.json"), "utf8"));
+   const model = { ...input.model, name: "Model 894 v1", description: "Sanitized regression reference", isActive: true, dimensions: input.model.dimensions.map((dimension: any) => ({ ...dimension, id: dimension.code, modules: dimension.modules.map((module: any) => ({ ...module, practices: module.practices.map((practice: any) => ({ ...practice, questions: practice.questions.map((question: any) => ({ ...question, choices: JSON.parse(question.choiceOptions) })) })) })) })) };
+   const steps = model.dimensions.flatMap((dimension: any) => dimension.modules.flatMap((module: any) => module.practices.map((practice: any) => ({ key: String(practice.id), dimension, module, practice }))));
++  const dimensionQuestionCounts = model.dimensions.map((dimension: any) => dimension.modules.reduce((total: number, module: any) => total + module.practices.reduce((count: number, practice: any) => count + practice.questions.length, 0), 0));
++  assert.deepEqual(dimensionQuestionCounts, [5, 6, 4]);
+   const cache = process.env.SCORING_COVERAGE_DIR ? resolve(process.env.SCORING_COVERAGE_DIR) : join(root, "node_modules/.cache");
+   await mkdir(cache, { recursive: true });
+   const temporary = await mkdtemp(join(cache, "scoring-894-"));
+@@ -130,12 +137,21 @@ test("original model 894 consumer files agree with independently worked raw-inpu
+     const { createAssessmentResultsWorkbook, createAssessmentResultsPdf } = rendererModule ??= await import(pathToFileURL(bundle).href);
+     for (const [index, reference] of expected.assessments.entries()) {
+       const original = input.assessments.find((item: any) => item.id === reference.assessmentId);
++      // Derive individual expected scores from original authored option identity,
++      // independently of fixture result snapshots and consumer transformations.
++      const originalQuestionScores = steps.flatMap((step: any) => step.practice.questions.map((question: any) => {
++        const response = original.responses.find((item: any) => item.questionId === question.id);
++        return { code: question.code, score: question.choices[response.choiceIndex].score };
++      }));
++      assert.deepEqual(reference.elements.filter((element: any) => element.type === "question").map((element: any) => element.score.value), originalQuestionScores.map((item: any) => item.score));
+       const global = reference.elements.find((item: any) => item.type === "global");
+       assert.equal(global.score.value, [13/16, 35/144, 37/72][index]);
++      const dimensionScores = [[5/6, 19/24, 13/16], [1/3, 5/24, 3/16], [7/16, 2/3, 7/16]][index];
++      assert.deepEqual(reference.elements.filter((element: any) => element.type === "dimension").map((element: any) => element.score.value), dimensionScores);
+       const elementResults = reference.elements.map((element: any) => ({ elementType: element.type, dimensionId: element.type === "global" ? null : element.code.split(".")[0], moduleCode: null, practiceCode: null, questionCode: null, responseKey: element.type === "question" ? original.responses.find((response: any) => response.questionId === element.questionId).responseKey : null, name: element.code, state: element.state, normalizedScore: element.score.value, exactScore: element.score.exact.includes("/") ? element.score.exact : `${element.score.exact}/1`, includedCount: element.includedCount, coverage: element.coverage }));
+       const assessment = { id: original.id, isCompleted: true, createdAt: "2026-12-12", overallAverage: Math.round(global.displayExact.value * 10) / 10, overallNormalizedScore: global.score.value, overallPercentageScore: global.percentage.value, overallMaturityLevel: model.levels.find((level: any) => level.number === global.levelNumber).name, overallMaturityLevelNumber: global.levelNumber, scoreState: global.state,
+         questionEvaluations: Object.fromEntries(original.responses.map((response: any) => [response.responseKey, response])), elementResults,
+-        dimensionResults: reference.elements.filter((element: any) => element.type === "dimension").map((element: any) => ({ dimensionId: element.code, dimensionName: element.code, averageScore: Math.round(element.displayExact.value * 10) / 10, normalizedScore: element.score.value, percentageScore: element.percentage.value, maturityLevel: model.levels.find((level: any) => level.number === element.levelNumber).name, totalQuestions: 5, totalScore: 0, scoreState: element.state })),
++        dimensionResults: reference.elements.filter((element: any) => element.type === "dimension").map((element: any) => ({ dimensionId: element.code, dimensionName: element.code, averageScore: Math.round(element.displayExact.value * 10) / 10, normalizedScore: element.score.value, percentageScore: element.percentage.value, maturityLevel: model.levels.find((level: any) => level.number === element.levelNumber).name, totalQuestions: dimensionQuestionCounts[model.dimensions.findIndex((dimension: any) => dimension.code === element.code)], totalScore: 0, scoreState: element.state })),
+       };
+       const data = buildAssessmentResultsExportData(assessment, model, steps);
+       assert.equal(data.answers.length, 15);
+@@ -150,14 +166,32 @@ test("original model 894 consumer files agree with independently worked raw-inpu
+       const completion = XLSX.utils.sheet_to_json<any>(read.Sheets.Completion);
+       assert.deepEqual(completion.filter(row => row.Type === "question").map(row => row["Exact normalized score"]), reference.elements.filter((element: any) => element.type === "question").map((element: any) => element.score.exact.includes("/") ? element.score.exact : `${element.score.exact}/1`));
+       const rows = XLSX.utils.sheet_to_json<any>(read.Sheets["Answer summary"]);
+-      assert.deepEqual(rows.map(row => row["Final normalized score (0–1)"]), data.answers.map(answer => answer.finalNormalizedScore));
++      assert.deepEqual(rows.map(row => row["Final normalized score (0–1)"]), originalQuestionScores.map((item: any) => item.score));
++      assert.deepEqual(rows.map(row => row["Final review score"]), originalQuestionScores.map((item: any) => item.score));
++      const dimensions = XLSX.utils.sheet_to_json<any>(read.Sheets.Dimensions);
++      assert.deepEqual(dimensions.map(row => row["Normalized score (0–1)"]), dimensionScores);
++      assert.deepEqual(dimensions.map(row => row["Visible questions"]), dimensionQuestionCounts);
+       const pdfPath = join(artifactDir, `model894-assessment${original.id}.pdf`);
+       await writeFile(pdfPath, Buffer.from(await (await createAssessmentResultsPdf(data)).arrayBuffer()));
+       const { stdout: text } = await promisify(execFile)("pdftotext", ["-layout", pdfPath, "-"], { encoding: "utf8" });
+       await writeFile(join(artifactDir, `model894-assessment${original.id}-pdf.txt`), text);
+       assert.ok(text.includes(`Normalized score: ${["81.25", "24.3056", "51.3889"][index]}%`));
++      for (const [dimensionIndex, dimensionScore] of dimensionScores.entries()) {
++        const tableRow = text.match(new RegExp(`DEMO-D${dimensionIndex + 1}\\s+([0-9.]+) / 5 \\(([0-9.]+)%\\)\\s+\\S+\\s+(\\d+)`));
++        assert.ok(tableRow, `PDF dimension ${dimensionIndex + 1} has explicit score units`);
++        assert.equal(Number(tableRow[1]), Math.round((1 + 4 * dimensionScore) * 10) / 10);
++        assert.equal(Number(tableRow[2]), Number((100 * dimensionScore).toFixed(4)));
++        assert.equal(Number(tableRow[3]), dimensionQuestionCounts[dimensionIndex]);
++      }
+       assert.equal((text.match(/Final review score:/g) ?? []).length, 15);
+       assert.equal((text.match(/Normalized \(0–1\)/g) ?? []).length, 15);
++      for (const question of originalQuestionScores) {
++        const section = text.split(`[${question.code}]`)[1]?.split("ANSWER")[0];
++        assert.ok(section, `PDF includes original question ${question.code}`);
++        assert.equal(Number(section.match(/Final review score:\s*([0-9.]+)/)?.[1]), question.score, `${original.id}/${question.code} PDF raw review score`);
++        assert.equal(Number(section.match(/Normalized score:\s*([0-9.]+)%/)?.[1]), question.score * 100, `${original.id}/${question.code} PDF canonical percentage`);
++        assert.match(section, /Score state: computed/);
++      }
+     }
+   } finally { if (!process.env.SCORING_COVERAGE_DIR) await rm(temporary, { recursive: true, force: true }); }
+ });
+diff --git a/frontend/tests/unit/app/assessment/scoringPresentation.test.mts b/frontend/tests/unit/app/assessment/scoringPresentation.test.mts
+index 4ca34a4..fd85a62 100644
+--- a/frontend/tests/unit/app/assessment/scoringPresentation.test.mts
++++ b/frontend/tests/unit/app/assessment/scoringPresentation.test.mts
+@@ -16,7 +16,7 @@ test("public, target and completion presentations retain distinct units and stat
+   await mkdir(cache, { recursive: true });
+   const temporary = await mkdtemp(join(cache, "scoring-presentation-"));
+   try {
+-    await build({ entryPoints: [join(root, "src/components/campaigns/PublicCampaignReportView.tsx"), join(root, "src/app/assessment/TargetProfileResults.tsx"), join(root, "src/app/assessment/AssessmentCompletionResults.tsx")], bundle: true, packages: "external", platform: "node", format: "esm", jsx: "automatic", outdir: temporary, outExtension: { ".js": ".mjs" }, logLevel: "silent" });
++    await build({ entryPoints: [join(root, "src/components/campaigns/PublicCampaignReportView.tsx"), join(root, "src/app/assessment/TargetProfileResults.tsx"), join(root, "src/app/assessment/AssessmentCompletionResults.tsx"), join(root, "src/app/maturity-models/editor/steps/structure/QuestionTypeFields.tsx")], bundle: true, packages: "external", platform: "node", format: "esm", jsx: "automatic", outdir: temporary, outExtension: { ".js": ".mjs" }, logLevel: "silent" });
+     const render = (component: any, props: any) => renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "en", messages: en, timeZone: "UTC", children: createElement(component, props) }));
+     const PublicReport = (await import(pathToFileURL(join(temporary, "components/campaigns/PublicCampaignReportView.mjs")).href)).default;
+     const report = { name: "Report", maturityModelName: "Model", maturityModelVersion: 1, overallAverage: 4.3, overallNormalizedScore: 0.8125, scoreScaleMaximum: 5, requestedAssignmentCount: 2, completedAssessmentCount: 2, includedResultCount: 1, withheldResultCount: 1, unavailableResultCount: 0, dimensions: [{ dimensionId: "D", dimensionName: "Zero normalized dimension", averageScore: 1, responseCount: 1 }], maturityLevels: [{ maturityLevel: "Optimised", participantCount: 1, percentage: 100 }] };
+@@ -51,5 +51,10 @@ test("public, target and completion presentations retain distinct units and stat
+     assert.match(completionHtml, /50\.0%/);
+     assert.match(completionHtml, /25\.0%/);
+     assert.match(completionHtml, /100\.0%/);
++
++    const { ScaleConfigurationFields } = await import(pathToFileURL(join(temporary, "app/maturity-models/editor/steps/structure/QuestionTypeFields.mjs")).href);
++    const scaleHtml = render(ScaleConfigurationFields, { question: { clientKey: "scale", type: "likert", scalePointCount: 100, scaleHighPointIsMaximum: false }, maxLevel: 5, onChange() {} });
++    assert.match(scaleHtml, /type="number" min="2" max="100"/);
++    assert.match(scaleHtml, /id="question-scale-scale-point-count" value="100"/);
+   } finally { if (!process.env.SCORING_COVERAGE_DIR) await rm(temporary, { recursive: true, force: true }); }
+ });

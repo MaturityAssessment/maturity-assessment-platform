@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "database": "maturity-db@127.0.0.1/32:5432/public",
+  "eligible": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    20,
+    27,
+    28,
+    539,
+    540,
+    542,
+    560,
+    561,
+    562
+  ],
+  "excluded": [
+    21,
+    26
+  ],
+  "originalInputsAndResultsMatchReviewedCapture": true,
+  "freshReportExactlyMatchesReviewedReport": true,
+  "reportHash": "fa0d243d12b7166e2b6eb951f47e2915d5798ba77bb8e7e3c86e57943c2356d5",
+  "codeFingerprint": "82c68a4e8c6eaf4d44cd2a68cdde4e810a4cecd816b51813b251139cd5e09659",
+  "reportFileSha256": "13137e3f8662b86583d3ecec22d531cb2974500759f234f447652530790e2db6",
+  "privateBackup": "/tmp/scoring-local-apply-2026-12-13/before.dump",
+  "privateBackupSha256": "11196002a448da23e7e354037b871fffdd8810a1617df14244322b4fef0a75f2",
+  "privateTableCaptureSha256": "4594c8d0536e754070887c167d0861df8c4e6c5c7fbcad74271c67272caf98b4",
+  "originalTableCount": 47,
+  "migrationRequired": true
+}

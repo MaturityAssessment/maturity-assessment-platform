@@ -1,0 +1,60 @@
+[WebServer] (node:517400) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:517418) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:517431) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:517541) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/browser/scoringConsumers.spec.ts:38:1 › radar tooltips retain the model scale for dimension and overall display scores (13.0s)
+
+
+  1) [chromium] › tests/browser/scoringConsumers.spec.ts:38:1 › radar tooltips retain the model scale for dimension and overall display scores 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByLabel('Dimension radar chart').locator('.recharts-default-tooltip').locator('.recharts-tooltip-item-value')
+    Timeout: 5000ms
+    - Expected  - 2
+    + Received  + 2
+
+      Array [
+    -   "4.3 / 5",
+    -   "4.3 / 5",
+    +   "430%",
+    +   "430%",
+      ]
+
+    Call log:
+      - Expect "toHaveText" getByLabel('Dimension radar chart').locator('.recharts-default-tooltip').locator('.recharts-tooltip-item-value') with timeout 5000ms
+      - waiting for getByLabel('Dimension radar chart').locator('.recharts-default-tooltip').locator('.recharts-tooltip-item-value')
+        14 × locator resolved to 2 elements
+
+
+      55 |   const tooltip = radar.locator(".recharts-default-tooltip");
+      56 |   await expect(tooltip).toBeVisible();
+    > 57 |   await expect(tooltip.locator(".recharts-tooltip-item-value")).toHaveText(["4.3 / 5", "4.3 / 5"]);
+         |                                                                 ^
+      58 | });
+      59 |
+        at /home/renato-desktop/maturity-assessment-platform/frontend/tests/browser/scoringConsumers.spec.ts:57:65
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/scoringConsumers-radar-too-16480--and-overall-display-scores-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/scoringConsumers-radar-too-16480--and-overall-display-scores-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/scoringConsumers-radar-too-16480--and-overall-display-scores-chromium/trace.zip
+    Usage:
+
+        yarn playwright show-trace test-results/scoringConsumers-radar-too-16480--and-overall-display-scores-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests/browser/scoringConsumers.spec.ts:38:1 › radar tooltips retain the model scale for dimension and overall display scores 

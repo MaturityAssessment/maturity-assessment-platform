@@ -1,0 +1,249 @@
+{
+  "status": "PASS",
+  "assertions": 2650,
+  "assessments": 14,
+  "actualBrowserDownloadedFiles": 28,
+  "actualCampaignGeneratedFiles": 2,
+  "campaigns": [
+    {
+      "campaignId": 840,
+      "canonicalExactMean": "641/1200",
+      "completedCount": 1,
+      "xlsxSha256": "8bfebab9ddbc8dee0ba95db17bd3dd8ffcd87b9170df8db97f8fdf03e940f32a"
+    },
+    {
+      "campaignId": 864,
+      "canonicalExactMean": "113/216",
+      "completedCount": 3,
+      "xlsxSha256": "3e27193ce5b2f755a21b25211198f8be7ce4c521a684cde06ca848f41f5a066e"
+    }
+  ],
+  "strictCanonicalAndExactRatios": true,
+  "qualification": "Independent raw-input expected fractions, XML cells and extracted PDF text. Only histogram presentation fractions allow one binary64 ULP; no scoring/threshold tolerance. Downloads contain original private input and remain outside git.",
+  "files": [
+    {
+      "assessmentId": 1,
+      "canonicalExact": "19/20",
+      "elements": 14,
+      "authoredQuestions": 8,
+      "scoredQuestions": 4,
+      "histogram": [
+        0,
+        1,
+        0,
+        0,
+        3
+      ],
+      "pdfSha256": "e64293923d4f90d8a031596c645e01c0e3edb1f8ed35da635ea0c2013b83e410",
+      "xlsxSha256": "38d88d93df11b88e0118b1309be1f093e5aed87c45e524cd955212d423527c3e"
+    },
+    {
+      "assessmentId": 2,
+      "canonicalExact": "1",
+      "elements": 5,
+      "authoredQuestions": 1,
+      "scoredQuestions": 1,
+      "histogram": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "pdfSha256": "213293e840385ac930d019c15cf4bfc15b26d9d4a450bdb5850684b6154967a5",
+      "xlsxSha256": "a08c9229f8ab03f9024c41e386b1a8130f81898605625922c980525d44233ba1"
+    },
+    {
+      "assessmentId": 3,
+      "canonicalExact": "1",
+      "elements": 5,
+      "authoredQuestions": 1,
+      "scoredQuestions": 1,
+      "histogram": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "pdfSha256": "7a9e1123a852b7617aafeeb8d935883d28b76ef4928fb1845fa73bbcedf7defc",
+      "xlsxSha256": "c1740e1d2ab6f76beca40933ad73a6c5951f4dee548478903fe703d5159af379"
+    },
+    {
+      "assessmentId": 4,
+      "canonicalExact": "0",
+      "elements": 5,
+      "authoredQuestions": 1,
+      "scoredQuestions": 1,
+      "histogram": [
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "pdfSha256": "e06da9c22a6e719c78d843abac14e8dbf33d799e4746adb0a7804d1fc90bd26c",
+      "xlsxSha256": "ee3b090d2c0b02781ef12f4f06f9355ad29f6bb6dc448631682c3d460374551a"
+    },
+    {
+      "assessmentId": 5,
+      "canonicalExact": "1",
+      "elements": 5,
+      "authoredQuestions": 1,
+      "scoredQuestions": 1,
+      "histogram": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "pdfSha256": "d152c0c345e474466e9f5e875a15bb5369e1f76a7041a120da1d8b223002c921",
+      "xlsxSha256": "bc0f397c3c25604f3f9f754f38d9e4dfbb7cd5856659f4a8fe1b573aa2f88fc8"
+    },
+    {
+      "assessmentId": 20,
+      "canonicalExact": "1",
+      "elements": 5,
+      "authoredQuestions": 1,
+      "scoredQuestions": 1,
+      "histogram": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "pdfSha256": "2dd2f61474f642422c92fc6ede142c2977f4b693c6ee0434397711e9973bda95",
+      "xlsxSha256": "02dba3c6acbe5525b1396b0c31cb19135a672e202a087c7c624070e244de6f7a"
+    },
+    {
+      "assessmentId": 27,
+      "canonicalExact": "171/200",
+      "elements": 8,
+      "authoredQuestions": 4,
+      "scoredQuestions": 4,
+      "histogram": [
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      "pdfSha256": "ba253fcbcb442c7ad0e8c72edc4f642558f8e2a4cc5290ed866e4f1f43d8fe4e",
+      "xlsxSha256": "5abc700a2f501c38e2bc6afc77e39b772276887723f192ca2b487a59308a8f11"
+    },
+    {
+      "assessmentId": 28,
+      "canonicalExact": "53/60",
+      "elements": 23,
+      "authoredQuestions": 15,
+      "scoredQuestions": 15,
+      "histogram": [
+        1,
+        1,
+        0,
+        3,
+        10
+      ],
+      "pdfSha256": "ca02d4a95f9c29f37be04d8465c480158a8ee1a121e7370fcc5409f3bf0129dc",
+      "xlsxSha256": "a3163b45e5530d77bc023eeb09f239ab38299a063880b2c22fd265b03c614aee"
+    },
+    {
+      "assessmentId": 539,
+      "canonicalExact": "2269/3600",
+      "elements": 21,
+      "authoredQuestions": 15,
+      "scoredQuestions": 12,
+      "histogram": [
+        2,
+        0,
+        0,
+        2,
+        8
+      ],
+      "pdfSha256": "3d32755167c9bf834e7f28daba800df229bec0b48677710888f68c113257086a",
+      "xlsxSha256": "bc4ba02eb6624282d9496884c036f9d564d4da61c8c61634e4e00fa09630a4a2"
+    },
+    {
+      "assessmentId": 540,
+      "canonicalExact": "1367/2400",
+      "elements": 21,
+      "authoredQuestions": 15,
+      "scoredQuestions": 13,
+      "histogram": [
+        3,
+        1,
+        0,
+        2,
+        7
+      ],
+      "pdfSha256": "5c003db0dac96e1397f69b1b25e5a554df247f2e885fa751a98a213f75bd8e61",
+      "xlsxSha256": "5883d44acaf335abc0899e8c6e43e0fbdfc946a84bc741ff01cc2f682813f252"
+    },
+    {
+      "assessmentId": 542,
+      "canonicalExact": "641/1200",
+      "elements": 22,
+      "authoredQuestions": 15,
+      "scoredQuestions": 14,
+      "histogram": [
+        5,
+        0,
+        1,
+        2,
+        6
+      ],
+      "pdfSha256": "f69963f94172711ec5c7b7b6bfb5993d480e241a3cc809e699556479a6c339c8",
+      "xlsxSha256": "35e633a58ea47e9cbd28879a9953a4e9d7e8a679b53c44df61f5a7a9581dd69b"
+    },
+    {
+      "assessmentId": 560,
+      "canonicalExact": "13/16",
+      "elements": 40,
+      "authoredQuestions": 15,
+      "scoredQuestions": 15,
+      "histogram": [
+        0,
+        0,
+        3,
+        5,
+        7
+      ],
+      "pdfSha256": "0b57a666179102b664ae1a4acca0c14c5abc372247f9523e7b14f7e94ba4b537",
+      "xlsxSha256": "830aec3e891decf58581d37f49035724046c5e46f5a09d2a49b07bc762516ff3"
+    },
+    {
+      "assessmentId": 561,
+      "canonicalExact": "35/144",
+      "elements": 40,
+      "authoredQuestions": 15,
+      "scoredQuestions": 15,
+      "histogram": [
+        6,
+        5,
+        3,
+        0,
+        1
+      ],
+      "pdfSha256": "639e84f993ac9a4614cc31d5c88e2b66685b81e2eb91033454f3201fbf06f038",
+      "xlsxSha256": "3e92de56be7ffe6a2d6634a3ba0730af9bbe1fba4023cca02e3f23345b268025"
+    },
+    {
+      "assessmentId": 562,
+      "canonicalExact": "37/72",
+      "elements": 40,
+      "authoredQuestions": 15,
+      "scoredQuestions": 15,
+      "histogram": [
+        2,
+        3,
+        4,
+        3,
+        3
+      ],
+      "pdfSha256": "c9eb2cd4c9c04166dd24043c216964f73a795fead56feaaec4e049fdba133b52",
+      "xlsxSha256": "b3c4d06545ff6fc9fa5a9678ba4ee9fa1eb8de57aefd53380ff66706faa5eabc"
+    }
+  ]
+}

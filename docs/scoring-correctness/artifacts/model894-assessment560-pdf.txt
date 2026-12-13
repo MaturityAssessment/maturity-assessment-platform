@@ -32,10 +32,10 @@ Dimension results
   DEMO-D1                                                       4.30 / 5 (83.3333%)   Optimised                         5
 
 
-  DEMO-D2                                                       4.20 / 5 (79.1667%)   Managed                           5
+  DEMO-D2                                                       4.20 / 5 (79.1667%)   Managed                           6
 
 
-  DEMO-D3                                                       4.30 / 5 (81.25%)     Optimised                         5
+  DEMO-D3                                                       4.30 / 5 (81.25%)     Optimised                         4
 
 
 

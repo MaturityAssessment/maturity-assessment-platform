@@ -75,16 +75,61 @@ for id,ref in references.items():
         s=exact(dref['score']);check(dr['percentage_score'],half_up(100*s),(id,dref['id'],'dimension percentage'))
         check(dr['average_score'],half_up(1+(n-1)*s),(id,dref['id'],'dimension projection'))
         assert dr['maturity_level_number']==dref['level']
+        dimension_level=next(l for l in data['levels'] if l['maturity_model_id']==ref['modelId'] and l['number']==dref['level'])
+        assert dr['maturity_level']==dimension_level['name']
         assert dr['score_state']==dref['state']
+        participating_questions=[e for e in ref['elements'] if e['type']=='question' and key('question',e['id'])[1]==dr['dimension_id']]
+        check(dr['total_questions'],len(participating_questions),(id,dref['id'],'original participating question count'))
         check(dr['included_count'],exact(dref['includedCount']),(id,dref['id'],'dimension count'))
         check(dr['coverage'],exact(dref['coverage']),(id,dref['id'],'dimension coverage'))
     summary.append({'assessmentId':id,'status':'AGREES','elements':len(ref['elements']),'canonicalGlobal':global_result['score']['exact'],'percentageProjection':after['overall_percentage_score'],'displayProjection':after['overall_average'],'level':global_result['level']})
-# Independently selected profile requirements in this capture; no profile is invented for any other row.
-for id,status,values in ((539,'NOT_MET',[F(1,2),F(4)]),(540,'MET',[F(1367,2400),F(767,1200),F(3)])):
-    comparison=records[id]['after']['target_profile_comparison'];assert comparison['status']==status
-    assert len(comparison['requirements'])==len(values)
-    for r,value in zip(comparison['requirements'],values):check(r['actual'],value,(id,'target actual',r['elementType']))
-for id in set(references)-{21,26,539,540}:assert records[id]['after']['target_profile_comparison'] is None
+# Resolve the profile again from ORIGINAL profiling answers and authored routing,
+# then derive every threshold, actual, status and identity independently. Neither
+# a cached profile ID nor the production comparison chooses our expected targets.
+for original in data['assessments']:
+    id=original['id']
+    if not references[id]['inputSufficient']:continue
+    comparison=records[id]['after']['target_profile_comparison']
+    profiling=original['profiling']
+    if not profiling or not profiling['complete'] or not profiling['profileId']:
+        assert comparison is None
+        continue
+    if original['campaign_id'] is not None:
+        profile=original['target_profile']
+        assert profile is not None,'encountered campaign profile must be frozen explicitly'
+    else:
+        config=models[original['maturity_model_id']]['target_profiles']
+        question_id=config['rootQuestionId'];visited=set()
+        while True:
+            assert question_id not in visited;visited.add(question_id)
+            question=next(q for q in config['questions'] if q['id']==question_id)
+            option=next(o for o in question['options'] if o['id']==profiling['answers'][question_id])
+            destination=option['destination']
+            if destination['type']=='question':question_id=destination['id'];continue
+            assert destination['type']=='profile','only selected profiles occur in this capture'
+            profile=next(p for p in config['profiles'] if p['id']==destination['id']);break
+        assert visited==set(profiling['answers']) and profile['id']==profiling['profileId']
+    assert comparison['profileId']==profile['id'] and comparison['profileName']==profile['name']
+    requirements=[]
+    for requirement in profile['requirements']:
+        typ=requirement['elementType'];dimension=next(d for d in dims.values() if d['maturity_model_id']==original['maturity_model_id'] and d['dimension_id']==requirement['dimensionCode'])
+        element_id=dimension['id'] if typ=='dimension' else next(m['id'] for m in mods.values() if m['dimension_id']==dimension['id'] and m['code']==requirement['moduleCode'])
+        element=next(e for e in references[id]['elements'] if e['type']==typ and e['id']==element_id)
+        assert element['state']=='computed','captured profile has no flagged/withheld requirement'
+        value=exact(element['score']);threshold=F(str(requirement['minimumScore']))
+        requirements.append((typ,requirement['dimensionCode'],requirement['moduleCode'],threshold,value,'MET' if value>=threshold else 'NOT_MET'))
+    if profile['expectedLevel'] is not None:
+        level=next(e['level'] for e in references[id]['elements'] if e['type']=='global')
+        requirements.append(('overall',None,None,F(profile['expectedLevel']),F(level),'MET' if level>=profile['expectedLevel'] else 'NOT_MET'))
+    assert requirements,'empty/unavailable target requirements are outside this bounded historical capture'
+    assert len(comparison['requirements'])==len(requirements)
+    for actual,(typ,dimension,module,threshold,value,status) in zip(comparison['requirements'],requirements):
+        assert (actual['elementType'],actual['dimensionCode'],actual['moduleCode'])==(typ,dimension,module)
+        check(actual['target'],threshold,(id,'original authored target',typ))
+        check(actual['actual'],value,(id,'target actual',typ))
+        assert actual['status']==status and actual['reason'] is None
+    status='NOT_MET' if any(r[-1]=='NOT_MET' for r in requirements) else 'MET'
+    assert comparison['status']==status and comparison['reason'] is None
 # Independently verify every completed campaign cohort and its exact canonical mean.
 source_campaigns={a['campaign_id'] for a in data['assessments'] if a['campaign_id'] is not None}
 campaigns={c['campaignId']:c for c in report['campaignComparisons']}

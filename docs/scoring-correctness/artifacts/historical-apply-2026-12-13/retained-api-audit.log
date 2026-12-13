@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "actualControllerGetCount": 28,
+  "assessmentGetCount": 16,
+  "originalModelGetCount": 10,
+  "campaignGetCount": 2,
+  "strictApiAssertions": 442,
+  "eligible": 14,
+  "excludedPreserved": 2,
+  "scoringValuesMocked": false,
+  "repositoriesAndServices": "real local PostgreSQL, REPEATABLE READ READ ONLY",
+  "authenticationScope": "persisted principals and production access checks; standalone MockMvc does not exercise production JWT/filter chain",
+  "privateApiResponseSha256": "22f3c4266f94df75de176b30409779ef7eb4572505ddd34c4da0af5c7f658237"
+}

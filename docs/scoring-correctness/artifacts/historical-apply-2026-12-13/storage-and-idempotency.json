@@ -1,0 +1,310 @@
+{
+  "status": "PASS",
+  "database": "maturity-db@127.0.0.1/32:5432/public",
+  "historicalWritesApplied": true,
+  "appliedIds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    20,
+    27,
+    28,
+    539,
+    540,
+    542,
+    560,
+    561,
+    562
+  ],
+  "excludedIds": [
+    21,
+    26
+  ],
+  "allExcludedAndOtherAssessmentRowsExactlyPreserved": true,
+  "allOriginalResponsesAndReviewerDecisionsPreserved": true,
+  "allUnrelatedTablesAndFrozenCampaignSnapshotsPreserved": true,
+  "fullDatabaseApplyRerunUnchanged": true,
+  "auditRows": 14,
+  "allAuditBeforeAfterFieldsAndDimensionIdsMatchReviewedReport": true,
+  "all254PersistedElementsMatchReviewedAfter": true,
+  "assessments": [
+    {
+      "id": 1,
+      "beforePercentage": 90,
+      "afterPercentage": 95,
+      "canonicalExact": "19/20",
+      "beforeDisplay": 4.6,
+      "afterDisplay": 4.8,
+      "awardedLevel": 5,
+      "elementCount": 14,
+      "dimensionCount": 1,
+      "changedAssessmentFields": [
+        "coverage",
+        "element_results",
+        "included_count",
+        "overall_average",
+        "overall_maturity_level_number",
+        "overall_percentage_score",
+        "score_state",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 2,
+      "beforePercentage": 100,
+      "afterPercentage": 100,
+      "canonicalExact": "1/1",
+      "beforeDisplay": 3,
+      "afterDisplay": 3,
+      "awardedLevel": 3,
+      "elementCount": 5,
+      "dimensionCount": 1,
+      "changedAssessmentFields": [
+        "coverage",
+        "element_results",
+        "included_count",
+        "overall_maturity_level_number",
+        "score_state",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 3,
+      "beforePercentage": 100,
+      "afterPercentage": 100,
+      "canonicalExact": "1/1",
+      "beforeDisplay": 3,
+      "afterDisplay": 3,
+      "awardedLevel": 3,
+      "elementCount": 5,
+      "dimensionCount": 1,
+      "changedAssessmentFields": [
+        "coverage",
+        "element_results",
+        "included_count",
+        "overall_maturity_level_number",
+        "score_state",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 4,
+      "beforePercentage": 0,
+      "afterPercentage": 0,
+      "canonicalExact": "0/1",
+      "beforeDisplay": 1,
+      "afterDisplay": 1,
+      "awardedLevel": 1,
+      "elementCount": 5,
+      "dimensionCount": 1,
+      "changedAssessmentFields": [
+        "coverage",
+        "element_results",
+        "included_count",
+        "overall_maturity_level_number",
+        "score_state",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 5,
+      "beforePercentage": 100,
+      "afterPercentage": 100,
+      "canonicalExact": "1/1",
+      "beforeDisplay": 3,
+      "afterDisplay": 3,
+      "awardedLevel": 3,
+      "elementCount": 5,
+      "dimensionCount": 1,
+      "changedAssessmentFields": [
+        "coverage",
+        "element_results",
+        "included_count",
+        "overall_maturity_level_number",
+        "score_state",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 20,
+      "beforePercentage": 100,
+      "afterPercentage": 100,
+      "canonicalExact": "1/1",
+      "beforeDisplay": 5,
+      "afterDisplay": 5,
+      "awardedLevel": 5,
+      "elementCount": 5,
+      "dimensionCount": 1,
+      "changedAssessmentFields": [
+        "coverage",
+        "element_results",
+        "included_count",
+        "overall_maturity_level_number",
+        "score_state",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 27,
+      "beforePercentage": 87.5,
+      "afterPercentage": 85.5,
+      "canonicalExact": "171/200",
+      "beforeDisplay": 4.5,
+      "afterDisplay": 4.4,
+      "awardedLevel": 5,
+      "elementCount": 8,
+      "dimensionCount": 1,
+      "changedAssessmentFields": [
+        "coverage",
+        "element_results",
+        "included_count",
+        "overall_average",
+        "overall_maturity_level_number",
+        "overall_percentage_score",
+        "score_state",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 28,
+      "beforePercentage": 82.5,
+      "afterPercentage": 88.3,
+      "canonicalExact": "53/60",
+      "beforeDisplay": 4.3,
+      "afterDisplay": 4.5,
+      "awardedLevel": 5,
+      "elementCount": 23,
+      "dimensionCount": 1,
+      "changedAssessmentFields": [
+        "coverage",
+        "element_results",
+        "included_count",
+        "overall_average",
+        "overall_maturity_level_number",
+        "overall_percentage_score",
+        "score_state",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 539,
+      "beforePercentage": 75,
+      "afterPercentage": 63,
+      "canonicalExact": "2269/3600",
+      "beforeDisplay": 4,
+      "afterDisplay": 3.5,
+      "awardedLevel": 4,
+      "elementCount": 21,
+      "dimensionCount": 1,
+      "changedAssessmentFields": [
+        "coverage",
+        "element_results",
+        "included_count",
+        "overall_average",
+        "overall_maturity_level_number",
+        "overall_percentage_score",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 540,
+      "beforePercentage": 50,
+      "afterPercentage": 57,
+      "canonicalExact": "1367/2400",
+      "beforeDisplay": 3,
+      "afterDisplay": 3.3,
+      "awardedLevel": 3,
+      "elementCount": 21,
+      "dimensionCount": 1,
+      "changedAssessmentFields": [
+        "element_results",
+        "overall_average",
+        "overall_maturity_level_number",
+        "overall_percentage_score",
+        "scoring_calculation_identity",
+        "target_profile_comparison"
+      ]
+    },
+    {
+      "id": 542,
+      "beforePercentage": 50,
+      "afterPercentage": 53.4,
+      "canonicalExact": "641/1200",
+      "beforeDisplay": 3,
+      "afterDisplay": 3.1,
+      "awardedLevel": 3,
+      "elementCount": 22,
+      "dimensionCount": 1,
+      "changedAssessmentFields": [
+        "element_results",
+        "overall_average",
+        "overall_maturity_level_number",
+        "overall_percentage_score",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 560,
+      "beforePercentage": 92.5,
+      "afterPercentage": 81.3,
+      "canonicalExact": "13/16",
+      "beforeDisplay": 4.7,
+      "afterDisplay": 4.3,
+      "awardedLevel": 5,
+      "elementCount": 40,
+      "dimensionCount": 3,
+      "changedAssessmentFields": [
+        "element_results",
+        "overall_average",
+        "overall_maturity_level_number",
+        "overall_percentage_score",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 561,
+      "beforePercentage": 17.5,
+      "afterPercentage": 24.3,
+      "canonicalExact": "35/144",
+      "beforeDisplay": 1.7,
+      "afterDisplay": 2,
+      "awardedLevel": 2,
+      "elementCount": 40,
+      "dimensionCount": 3,
+      "changedAssessmentFields": [
+        "element_results",
+        "overall_average",
+        "overall_maturity_level",
+        "overall_maturity_level_number",
+        "overall_percentage_score",
+        "scoring_calculation_identity"
+      ]
+    },
+    {
+      "id": 562,
+      "beforePercentage": 57.5,
+      "afterPercentage": 51.4,
+      "canonicalExact": "37/72",
+      "beforeDisplay": 3.3,
+      "afterDisplay": 3.1,
+      "awardedLevel": 3,
+      "elementCount": 40,
+      "dimensionCount": 3,
+      "changedAssessmentFields": [
+        "element_results",
+        "overall_average",
+        "overall_maturity_level_number",
+        "overall_percentage_score",
+        "scoring_calculation_identity"
+      ]
+    }
+  ],
+  "privateSnapshotSha256": {
+    "before": "4594c8d0536e754070887c167d0861df8c4e6c5c7fbcad74271c67272caf98b4",
+    "after-migration": "9a5c1346b5fffc1ba103109461e36e3ad7f3555854a8b17b23a7f218274b83b7",
+    "after-apply": "93ed5c09b7f140584c06a06fb423df8c4e784fe0946b7e26355d633ad94a75a8",
+    "after-rerun": "93ed5c09b7f140584c06a06fb423df8c4e784fe0946b7e26355d633ad94a75a8"
+  }
+}

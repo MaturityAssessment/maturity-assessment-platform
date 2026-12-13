@@ -31,7 +31,7 @@ def counters(node):
     return result
 
 result = {"jacocoXmlSha256": hashlib.sha256(raw).hexdigest(),
-          "execution": "Broad backend regression, final PostgreSQL HTTP/workflow/tool/migration tests and instrumented read-only historical replay. Separate definition-persistence coverage is not merged. Only current matching bytecode contributes.",
+          "execution": "Independent review 13 December 2026: final broad backend regression, final PostgreSQL HTTP/workflow/tool/migration tests, all eleven real definition/Excel persistence checks and final instrumented read-only historical replay. Exploratory failing runs and mutation runs are excluded. Only current matching bytecode contributes.",
           "classes": []}
 for package in report.findall("package"):
     for cls in package.findall("class"):

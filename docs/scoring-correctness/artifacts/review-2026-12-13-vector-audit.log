@@ -1,0 +1,2 @@
+Independent inverse/characterization audit verified 1155 vectors {'likert': 592, 'boolean': 4, 'numeric': 24, 'percentage': 24, 'multiple_selection': 8, 'multiple_choice': 3, 'open_answer': 32, 'notApplicable': 3, 'aggregation': 38, 'dimensionDefaultMapping': 198, 'globalDefaultMapping': 220, 'completion': 3, 'limits': 6}
+SHA256 d0c7dd77a173a4eed60b364a4acf7267778626d3b258c1ac85ae1c305cfc8f68

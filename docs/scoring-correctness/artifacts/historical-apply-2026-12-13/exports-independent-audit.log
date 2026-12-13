@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "assertions": 2650,
+  "assessments": 14,
+  "actualBrowserDownloadedFiles": 28,
+  "actualCampaignGeneratedFiles": 2,
+  "campaigns": [
+    {
+      "campaignId": 840,
+      "canonicalExactMean": "641/1200",
+      "completedCount": 1,
+      "xlsxSha256": "8bfebab9ddbc8dee0ba95db17bd3dd8ffcd87b9170df8db97f8fdf03e940f32a"
+    },
+    {
+      "campaignId": 864,
+      "canonicalExactMean": "113/216",
+      "completedCount": 3,
+      "xlsxSha256": "3e27193ce5b2f755a21b25211198f8be7ce4c521a684cde06ca848f41f5a066e"
+    }
+  ],
+  "strictCanonicalAndExactRatios": true,
+  "qualification": "Independent raw-input expected fractions, XML cells and extracted PDF text. Only histogram presentation fractions allow one binary64 ULP; no scoring/threshold tolerance. Downloads contain original private input and remain outside git."
+}

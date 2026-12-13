@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce the four confirmed consumer failures against immutable HEAD sources.
+"""Reproduce four confirmed failures against the immutable pre-remediation commit.
 Copies sources into a temporary tree; never changes the working implementation.
 Run from frontend: python3 scripts/verify-scoring-consumer-baseline.py
 """
@@ -12,6 +12,9 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 repository = root.parent
+# HEAD advances when a correction is committed. A historical reproduction must
+# identify the actual pre-remediation revision rather than follow that pointer.
+baseline_revision = '56c944192a27359f75b2650abb8ce9cf6dba31cb'
 baseline_files = [
     'src/app/assessment/assessmentResults.ts',
     'src/app/assessment/assessmentResultsExport.ts',
@@ -24,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix='scoring-baseline-', dir=cache) as direc
     shutil.copytree(root / 'src', temporary / 'src')
     fingerprints = {}
     for relative in baseline_files:
-        source = subprocess.check_output(['git', 'show', f'HEAD:frontend/{relative}'], cwd=repository)
+        source = subprocess.check_output(['git', 'show', f'{baseline_revision}:frontend/{relative}'], cwd=repository)
         (temporary / relative).write_bytes(source)
         fingerprints[relative] = hashlib.sha256(source).hexdigest()
     source = (root / 'tests/unit/app/assessment/scoringConsumers.test.mts').read_text()
@@ -36,5 +39,5 @@ with tempfile.TemporaryDirectory(prefix='scoring-baseline-', dir=cache) as direc
     completed = subprocess.run(['node', '--no-warnings', '--experimental-strip-types', '--test', '--test-isolation=none', str(test_path)], cwd=root, capture_output=True, text=True)
     if completed.returncode == 0 or 'ℹ fail 4' not in completed.stdout or 'AssertionError' not in completed.stdout:
         raise RuntimeError(f'Baseline did not reproduce four assertion failures:\n{completed.stdout}\n{completed.stderr}')
-    print(json.dumps({'baselineGitHead': subprocess.check_output(['git','rev-parse','HEAD'], cwd=repository, text=True).strip(), 'baselineSourceSha256': fingerprints, 'exit': completed.returncode, 'expectedAssertionFailures': 4, 'testSourceSha256': hashlib.sha256(source.encode()).hexdigest()}, indent=2))
+    print(json.dumps({'baselineGitHead': baseline_revision, 'baselineSourceSha256': fingerprints, 'exit': completed.returncode, 'expectedAssertionFailures': 4, 'testSourceSha256': hashlib.sha256(source.encode()).hexdigest()}, indent=2))
     print(completed.stdout)

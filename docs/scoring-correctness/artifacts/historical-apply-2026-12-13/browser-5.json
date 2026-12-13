@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "assessmentId": 5,
+  "actualDatabaseRequests": [
+    "/assessments/5",
+    "/maturity-model/4",
+    "/assessments/5"
+  ],
+  "displayedScore": "3.0 / 3",
+  "award": 3,
+  "scoredQuestions": 1,
+  "histogram": [
+    0,
+    0,
+    0,
+    0,
+    1
+  ],
+  "elementCount": 5,
+  "downloadSha256": {
+    "xlsx": "bc0f397c3c25604f3f9f754f38d9e4dfbb7cd5856659f4a8fe1b573aa2f88fc8",
+    "pdf": "d152c0c345e474466e9f5e875a15bb5369e1f76a7041a120da1d8b223002c921"
+  },
+  "noBrowserErrors": true,
+  "noMutationRequests": true
+}

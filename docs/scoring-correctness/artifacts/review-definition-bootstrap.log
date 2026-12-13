@@ -1,0 +1,48 @@
+09:17:32.085 [main] INFO org.hibernate.jpa.internal.util.LogHelper -- HHH000204: Processing PersistenceUnitInfo [name: default]
+09:17:32.104 [main] INFO org.hibernate.Version -- HHH000412: Hibernate ORM core version 6.6.11.Final
+09:17:32.120 [main] INFO org.hibernate.cache.internal.RegionFactoryInitiator -- HHH000026: Second-level cache disabled
+09:17:32.478 [main] INFO org.springframework.orm.jpa.persistenceunit.SpringPersistenceUnitInfo -- No LoadTimeWeaver setup: ignoring JPA class transformer
+09:17:32.529 [main] INFO org.hibernate.orm.connections.pooling -- HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'org.springframework.jdbc.datasource.DriverManagerDataSource@9dbb1d9']
+	Database driver: undefined/unknown
+	Database version: 18.7
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+09:17:32.918 [main] INFO org.hibernate.validator.internal.util.Version -- HV000001: Hibernate Validator 8.0.2.Final
+09:17:33.714 [main] INFO org.hibernate.engine.transaction.jta.platform.internal.JtaPlatformInitiator -- HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+09:17:33.772 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.772 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "ukb2y30fkuyiq0y4dg9vjnjf5bd" of relation "assessment_module_assignments" does not exist, skipping
+09:17:33.773 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.773 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "ukbpbe4uacap56rhp41i5gjebfm" of relation "assessment_practice_sessions" does not exist, skipping
+09:17:33.774 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.774 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "uknpy2lbw2kk56qocffr880248u" of relation "assessment_practice_sessions" does not exist, skipping
+09:17:33.775 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.775 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "uk19r77qjijf0xfrog7bvxly4u3" of relation "assessments" does not exist, skipping
+09:17:33.776 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.776 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "uk_dimension_mapping_rule_level" of relation "dimension_mapping_rules" does not exist, skipping
+09:17:33.776 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.776 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "uktk9464twe96cda0qy7xej44bj" of relation "domains" does not exist, skipping
+09:17:33.777 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.777 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "uk3mcs7gep6ehktp2ipu4sk03sn" of relation "module_corequisites" does not exist, skipping
+09:17:33.778 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.778 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "uk44uy3y41tgnv9n13sfhhmt7hw" of relation "module_mutex" does not exist, skipping
+09:17:33.780 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.780 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "ukbpvd598flwyekcfswohs0i298" of relation "module_prerequisites" does not exist, skipping
+09:17:33.781 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.781 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "ukf2nlp3youqu2pmg4ixuay6ip9" of relation "organization_invitations" does not exist, skipping
+09:17:33.782 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.782 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "uk8m0kp7xogajpdw01emxhrbovk" of relation "organizations" does not exist, skipping
+09:17:33.783 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.783 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "ukm468qekiq5ua5vj2xx6tocv54" of relation "platform_operation_records" does not exist, skipping
+09:17:33.784 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.784 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "uk_question_evaluation_assessment_response_key" of relation "question_evaluations" does not exist, skipping
+09:17:33.785 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.785 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "ukghpmfn23vmxfu3spu3lfg4r2d" of relation "refresh_tokens" does not exist, skipping
+09:17:33.785 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.786 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "uk6dotkott2kjsp8vw4d0m25fb7" of relation "users" does not exist, skipping
+09:17:33.786 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- SQL Warning Code: 0, SQLState: 00000
+09:17:33.786 [main] WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper -- constraint "ukp9fo5ntn3fc63vf11ojllkrm4" of relation "users" does not exist, skipping
+09:17:33.813 [main] INFO org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean -- Initialized JPA EntityManagerFactory for persistence unit 'default'
+Disposable definition schema bootstrap complete; no application initializers used.

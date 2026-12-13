@@ -32,10 +32,10 @@ Dimension results
   DEMO-D1                                                       2.30 / 5 (33.3333%)   Basic                                5
 
 
-  DEMO-D2                                                       1.80 / 5 (20.8333%)   Basic                                5
+  DEMO-D2                                                       1.80 / 5 (20.8333%)   Basic                                6
 
 
-  DEMO-D3                                                       1.80 / 5 (18.75%)     Initial                              5
+  DEMO-D3                                                       1.80 / 5 (18.75%)     Initial                              4
 
 
 

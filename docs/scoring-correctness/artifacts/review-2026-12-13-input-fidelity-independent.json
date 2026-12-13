@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "assertions": 1032,
+  "captureSha256": "1dcb5db77034a6cd1530a7a2f9703b1387ef70d2f25f82822652605731652be7",
+  "fixtureSha256": "ed0f27d8242893aa4ab9a76aed462f7d56987990271da3c9669f8eb517df7e3f",
+  "scope": "All 894 authored scoring fields, hierarchy/option identities and 560\u2013562 response/reviewer inputs; labels/free text intentionally sanitized"
+}

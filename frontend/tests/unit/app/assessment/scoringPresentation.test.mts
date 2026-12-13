@@ -16,7 +16,7 @@ test("public, target and completion presentations retain distinct units and stat
   await mkdir(cache, { recursive: true });
   const temporary = await mkdtemp(join(cache, "scoring-presentation-"));
   try {
-    await build({ entryPoints: [join(root, "src/components/campaigns/PublicCampaignReportView.tsx"), join(root, "src/app/assessment/TargetProfileResults.tsx"), join(root, "src/app/assessment/AssessmentCompletionResults.tsx")], bundle: true, packages: "external", platform: "node", format: "esm", jsx: "automatic", outdir: temporary, outExtension: { ".js": ".mjs" }, logLevel: "silent" });
+    await build({ entryPoints: [join(root, "src/components/campaigns/PublicCampaignReportView.tsx"), join(root, "src/app/assessment/TargetProfileResults.tsx"), join(root, "src/app/assessment/AssessmentCompletionResults.tsx"), join(root, "src/app/maturity-models/editor/steps/structure/QuestionTypeFields.tsx")], bundle: true, packages: "external", platform: "node", format: "esm", jsx: "automatic", outdir: temporary, outExtension: { ".js": ".mjs" }, logLevel: "silent" });
     const render = (component: any, props: any) => renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "en", messages: en, timeZone: "UTC", children: createElement(component, props) }));
     const PublicReport = (await import(pathToFileURL(join(temporary, "components/campaigns/PublicCampaignReportView.mjs")).href)).default;
     const report = { name: "Report", maturityModelName: "Model", maturityModelVersion: 1, overallAverage: 4.3, overallNormalizedScore: 0.8125, scoreScaleMaximum: 5, requestedAssignmentCount: 2, completedAssessmentCount: 2, includedResultCount: 1, withheldResultCount: 1, unavailableResultCount: 0, dimensions: [{ dimensionId: "D", dimensionName: "Zero normalized dimension", averageScore: 1, responseCount: 1 }], maturityLevels: [{ maturityLevel: "Optimised", participantCount: 1, percentage: 100 }] };
@@ -51,5 +51,10 @@ test("public, target and completion presentations retain distinct units and stat
     assert.match(completionHtml, /50\.0%/);
     assert.match(completionHtml, /25\.0%/);
     assert.match(completionHtml, /100\.0%/);
+
+    const { ScaleConfigurationFields } = await import(pathToFileURL(join(temporary, "app/maturity-models/editor/steps/structure/QuestionTypeFields.mjs")).href);
+    const scaleHtml = render(ScaleConfigurationFields, { question: { clientKey: "scale", type: "likert", scalePointCount: 100, scaleHighPointIsMaximum: false }, maxLevel: 5, onChange() {} });
+    assert.match(scaleHtml, /type="number" min="2" max="100"/);
+    assert.match(scaleHtml, /id="question-scale-scale-point-count" value="100"/);
   } finally { if (!process.env.SCORING_COVERAGE_DIR) await rm(temporary, { recursive: true, force: true }); }
 });

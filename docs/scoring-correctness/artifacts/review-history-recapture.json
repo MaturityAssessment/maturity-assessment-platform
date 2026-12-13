@@ -1,0 +1,12 @@
+{
+  "status": "UNCHANGED_EXCEPT_CAPTURE_DATE",
+  "oldCaptureDate": "2026-12-12",
+  "reviewCaptureDate": "2026-12-13",
+  "originalCaptureSha256": "1dcb5db77034a6cd1530a7a2f9703b1387ef70d2f25f82822652605731652be7",
+  "reviewCaptureSha256": "41108c79be4b41a55dcac4a395fdb2abd9f8f1c15c1565fe8cd051b286b26b40",
+  "completedCount": 16,
+  "models": 10,
+  "responseCount": 132,
+  "readonly": "PGOPTIONS default_transaction_read_only=on, SELECT only",
+  "captureSQL": "docs/scoring-correctness/reference/capture-history.sql"
+}

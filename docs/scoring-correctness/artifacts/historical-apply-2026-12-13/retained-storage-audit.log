@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "database": "maturity-db@127.0.0.1/32:5432/public",
+  "historicalWritesApplied": true,
+  "appliedIds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    20,
+    27,
+    28,
+    539,
+    540,
+    542,
+    560,
+    561,
+    562
+  ],
+  "excludedIds": [
+    21,
+    26
+  ],
+  "allExcludedAndOtherAssessmentRowsExactlyPreserved": true,
+  "allOriginalResponsesAndReviewerDecisionsPreserved": true,
+  "allUnrelatedTablesAndFrozenCampaignSnapshotsPreserved": true,
+  "fullDatabaseApplyRerunUnchanged": true,
+  "auditRows": 14,
+  "allAuditBeforeAfterFieldsAndDimensionIdsMatchReviewedReport": true,
+  "all254PersistedElementsMatchReviewedAfter": true
+}

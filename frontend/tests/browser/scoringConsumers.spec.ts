@@ -34,3 +34,26 @@ test("results page and real downloads retain normalized scores, zero and explici
   await pdf.saveAs(testInfo.outputPath("results.pdf"));
   expect((await readFile((await pdf.path())!)).subarray(0, 4).toString()).toBe("%PDF");
 });
+
+test("radar tooltips retain the model scale for dimension and overall display scores", async ({ page, assessmentApp }, testInfo) => {
+  assessmentApp.model.levels = Array.from({ length: 5 }, (_, i) => ({ number: i + 1, name: `Level ${i + 1}` }));
+  assessmentApp.model.dimensions.push({ id: "D3", name: "Assurance", modules: [] });
+  assessmentApp.assessment = {
+    ...assessmentApp.assessment, status: "COMPLETED", isCompleted: true,
+    overallAverage: 4.3, overallNormalizedScore: 13 / 16,
+    overallMaturityLevel: "Level 5", overallMaturityLevelNumber: 5,
+    dimensionResults: assessmentApp.model.dimensions.map(dimension => ({
+      dimensionId: dimension.id!, dimensionName: dimension.name, averageScore: 4.3,
+      normalizedScore: 13 / 16, percentageScore: 81.25, totalScore: 0,
+      totalQuestions: 1, maturityLevel: "Level 5", scoreState: "computed" as const,
+    })),
+  };
+  await page.goto("assessment?draftId=41&tab=results");
+  const radar = page.getByLabel("Dimension radar chart");
+  await expect(radar.locator(".recharts-radar-polygon").first()).toBeVisible();
+  await radar.locator(".recharts-radar-polygon").first().hover({ force: true });
+  const tooltip = radar.locator(".recharts-default-tooltip");
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip.locator(".recharts-tooltip-item-value")).toHaveText(["4.3 / 5", "4.3 / 5"]);
+  await page.screenshot({ path: testInfo.outputPath("radar-model-scale-tooltip.png"), fullPage: true });
+});

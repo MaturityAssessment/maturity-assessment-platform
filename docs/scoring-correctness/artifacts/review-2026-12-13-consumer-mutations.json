@@ -1,0 +1,52 @@
+[
+  {
+    "mutation": "discard-zero",
+    "detected": true,
+    "exit": 1,
+    "test": "tests/unit/app/assessment/scoringConsumers.test.mts",
+    "isolatedSourceCopy": true,
+    "failure": "\u2716 authoritative question snapshots include zero/defaults and exclude hidden stale reviews (1.06792ms)\n\u2716 question review units are type-aware for every accepted response type (0.339546ms)\n\u2716 score distribution boundaries are exact, total and independent of maturity-level count (0.428554ms)\n\u2716 exact canonical ratios decide bins when binary64 projections coincide (0.361737ms)\n\u2716 failing tests:\n\u2716 authoritative question snapshots include zero/defaults and exclude hidden stale reviews (1.06792ms)\n\u2716 question review units are type-aware for every accepted response type (0.339546ms)\n\u2716 score distribution boundaries are exact, total and independent of maturity-level count (0.428554ms)\n\u2716 exact canonical ratios decide bins when binary64 projections coincide (0.361737ms)",
+    "restored": true,
+    "restoredSourceSha256": "bb711064b5de2ba6d29a46ae06cf707bdce3edfa9ee983632cfddc25d7844813"
+  },
+  {
+    "mutation": "ignore-exact-chart",
+    "detected": true,
+    "exit": 1,
+    "test": "tests/unit/app/assessment/scoringConsumers.test.mts",
+    "isolatedSourceCopy": true,
+    "failure": "\u2716 exact canonical ratios decide bins when binary64 projections coincide (0.982097ms)\n\u2716 failing tests:\n\u2716 exact canonical ratios decide bins when binary64 projections coincide (0.982097ms)",
+    "restored": true,
+    "restoredSourceSha256": "bb711064b5de2ba6d29a46ae06cf707bdce3edfa9ee983632cfddc25d7844813"
+  },
+  {
+    "mutation": "wrong-pdf-scale",
+    "detected": true,
+    "exit": 1,
+    "test": "tests/unit/app/assessment/scoringArtifacts.test.mts",
+    "isolatedSourceCopy": true,
+    "failure": "\u2716 real PDF and XLSX preserve numeric units, zeros, flags and withheld values (452.699882ms)\n\u2716 original model 894 consumer files agree with independently worked raw-input references (605.124097ms)\n\u2716 failing tests:\n\u2716 real PDF and XLSX preserve numeric units, zeros, flags and withheld values (452.699882ms)\n\u2716 original model 894 consumer files agree with independently worked raw-input references (605.124097ms)",
+    "restored": true,
+    "restoredSourceSha256": "cdd3632cab3a13740319c14861965c984655991fa9bc1328ab0bcb662f55cfbd"
+  },
+  {
+    "mutation": "wrong-campaign-scale",
+    "detected": true,
+    "exit": 1,
+    "test": "tests/unit/app/assessment/scoringArtifacts.test.mts",
+    "isolatedSourceCopy": true,
+    "failure": "\u2716 real campaign XLSX keeps canonical dimensions and recorded participation states (8.740014ms)\n\u2716 failing tests:\n\u2716 real campaign XLSX keeps canonical dimensions and recorded participation states (8.740014ms)",
+    "restored": true,
+    "restoredSourceSha256": "f7508e04eb412b32f64b19540dded53327fb1074de04813c0d8583a07dd01e57"
+  },
+  {
+    "mutation": "restrict-authored-scale",
+    "detected": true,
+    "exit": 1,
+    "test": "tests/unit/app/assessment/scoringPresentation.test.mts",
+    "isolatedSourceCopy": true,
+    "failure": "\u2716 public, target and completion presentations retain distinct units and states (274.089902ms)\n\u2716 failing tests:\n\u2716 public, target and completion presentations retain distinct units and states (274.089902ms)",
+    "restored": true,
+    "restoredSourceSha256": "5dcf97b3bdce94d3e94bde425924c420e83cf0b13eb23ed9ef3e750391ec9cfc"
+  }
+]

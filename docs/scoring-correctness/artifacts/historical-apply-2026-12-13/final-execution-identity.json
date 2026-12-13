@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "reviewedSourceInputCountUnchanged": 985,
+  "appliedAuditRows": 14,
+  "reportHashes": [
+    "fa0d243d12b7166e2b6eb951f47e2915d5798ba77bb8e7e3c86e57943c2356d5"
+  ],
+  "appliedAtUtc": [
+    "2026-12-13T09:54:54.906073+00:00"
+  ],
+  "allRollbackTimesAbsent": true,
+  "ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    20,
+    27,
+    28,
+    539,
+    540,
+    542,
+    560,
+    561,
+    562
+  ]
+}

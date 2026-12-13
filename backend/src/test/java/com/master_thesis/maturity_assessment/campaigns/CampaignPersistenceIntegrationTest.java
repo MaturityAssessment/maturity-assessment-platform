@@ -97,10 +97,8 @@ class CampaignPersistenceIntegrationTest {
         assertEquals(assessment.getId(), loaded.getAssessment().getId());
         assertEquals(participant.getUser().getId(), savedEvidence.getUploadedBy().getId());
         assertFalse(loaded.hasCompleted());
-        assertTrue(participantRepository.existsByCampaignIdAndEmailIgnoreCase(
-                campaign.getId(),
-                loaded.getEmail().toUpperCase()
-        ));
+        assertEquals(loaded.getId(), participantRepository.organizationParticipationInCampaign(
+                campaign.getId(), loaded.getOrganization().getId()).getFirst().getId());
         assertEquals(
                 assessment.getId(),
                 assessmentRepository.findByCampaignParticipantId(participant.getId())
@@ -125,12 +123,14 @@ class CampaignPersistenceIntegrationTest {
                 "A".repeat(64)
         );
 
-        assertEquals(participant.getEmail(), participant.getEmail().toLowerCase());
+        assertEquals(participant.getUser().getEmail(), participant.getUser().getEmail().toLowerCase());
+        org.junit.jupiter.api.Assertions.assertNull(participant.getEmail());
+        assertEquals(participant.getUser().getOrganization().getId(), participant.getOrganization().getId());
         assertNotNull(participant.getUser());
     }
 
     @Test
-    void rejectsDuplicateEmailWithinCampaignIgnoringCase() {
+    void rejectsDuplicateOrganizationWithinCampaign() {
         Campaign campaign = saveCampaign(saveOwner(), saveModel());
         String email = uniqueEmail();
         saveParticipant(campaign, email, hash('a'));
@@ -142,7 +142,7 @@ class CampaignPersistenceIntegrationTest {
     }
 
     @Test
-    void allowsSameEmailInDifferentCampaigns() {
+    void allowsSameOrganizationInDifferentCampaigns() {
         User owner = saveOwner();
         MaturityModel model = saveModel();
         String email = uniqueEmail();
@@ -160,10 +160,11 @@ class CampaignPersistenceIntegrationTest {
 
         assertNotNull(first.getId());
         assertNotNull(second.getId());
+        assertEquals(first.getOrganization().getId(),second.getOrganization().getId());
     }
 
     @Test
-    void allowsStandaloneAndMultipleCampaignDraftsForSameUserAndModel() {
+    void allowsOrdinaryAndMultipleCampaignDraftsForSameOrganizationAndModel() {
         User owner = saveOwner();
         MaturityModel model = saveModel();
         String email = uniqueEmail();
@@ -171,11 +172,19 @@ class CampaignPersistenceIntegrationTest {
         Campaign second = saveCampaign(owner, model);
         CampaignParticipant one = saveParticipant(first, email, "");
         CampaignParticipant two = saveParticipant(second, email, "");
-        saveCampaignAssessment(first, one, model, AssessmentStatus.DRAFT);
-        saveCampaignAssessment(second, two, model, AssessmentStatus.DRAFT);
+        Assessment firstDraft=saveCampaignAssessment(first, one, model, AssessmentStatus.DRAFT);
+        Assessment secondDraft=saveCampaignAssessment(second, two, model, AssessmentStatus.DRAFT);
         insertCampaignAssessment(model.getId(), null, null, one.getUser().getId());
-        assertNotNull(assessmentRepository.findByCampaignIsNullAndSharedFalseAndUserIdAndMaturityModelIdAndStatus(
-                one.getUser().getId(), model.getId(), AssessmentStatus.DRAFT).orElseThrow());
+        List<Assessment> drafts=assessmentRepository.findByAssessedOrganization(one.getOrganization().getId());
+        assertEquals(3,drafts.size());
+        Assessment ordinary=drafts.stream().filter(a->a.getCampaign()==null).findFirst().orElseThrow();
+        org.junit.jupiter.api.Assertions.assertNull(ordinary.getCampaignParticipant());
+        assertEquals(AssessmentStatus.DRAFT,ordinary.getStatus());assertEquals(model.getId(),ordinary.getMaturityModelId());
+        assertEquals(one.getUser().getId(),ordinary.getUser().getId());assertTrue(ordinary.isShared());
+        assertEquals(one.getOrganization().getId(),ordinary.getAssessedOrganization().getId());
+        assertEquals(3,drafts.stream().map(Assessment::getId).distinct().count());
+        assertEquals(first.getId(),firstDraft.getCampaign().getId());assertEquals(one.getId(),firstDraft.getCampaignParticipant().getId());
+        assertEquals(second.getId(),secondDraft.getCampaign().getId());assertEquals(two.getId(),secondDraft.getCampaignParticipant().getId());
     }
 
     @Test
@@ -315,7 +324,7 @@ class CampaignPersistenceIntegrationTest {
     }
 
     @Test
-    void rejectsAssessmentOwnedByDifferentUserThanMembership() {
+    void rejectsAssessmentForDifferentOrganizationThanAssignment() {
         User owner = saveOwner();
         MaturityModel model = saveModel();
         Campaign campaign = saveCampaign(owner, model);
@@ -333,7 +342,7 @@ class CampaignPersistenceIntegrationTest {
     }
 
     @Test
-    void rejectsAssessmentWithNoRespondentSource() {
+    void rejectsSharedAssessmentWithNoAssessedOrganization() {
         MaturityModel model = saveModel();
 
         assertThrows(
@@ -478,11 +487,12 @@ class CampaignPersistenceIntegrationTest {
     ) {
         CampaignParticipant participant = new CampaignParticipant();
         participant.setCampaign(campaign);
-        participant.setEmail(email);
         participant.setUser(userRepository.findByEmailIgnoreCase(email.trim()).orElseGet(() -> {
             User user = new User(); user.setEmail(email.trim().toLowerCase()); user.setPassword("!");
             user.setRole(UserRole.USER); return userRepository.saveAndFlush(TestOrganizations.member(user, organizations));
         }));
+        participant.setOrganization(participant.getUser().getOrganization());
+        participant.setInvitedEmails(java.util.Set.of(email.trim().toLowerCase()));
         return participantRepository.saveAndFlush(participant);
     }
 
@@ -502,6 +512,8 @@ class CampaignPersistenceIntegrationTest {
         assessment.setCampaign(campaign);
         assessment.setCampaignParticipant(participant);
         assessment.setUser(participant.getUser());
+        assessment.setShared(true);
+        assessment.setAssessedOrganization(participant.getOrganization());
         Assessment saved = assessmentRepository.saveAndFlush(assessment);
         participant.setAssessment(saved);
         return saved;
@@ -532,15 +544,21 @@ class CampaignPersistenceIntegrationTest {
                     user_id,
                     campaign_id,
                     campaign_participant_id,
+                    shared,
+                    assessed_organization_id,
+                    name,
                     reference_date,
                     created_at,
                     updated_at
-                ) VALUES (0, 'Draft', 0, FALSE, 'DRAFT', ?, ?, ?, ?, CURRENT_DATE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                ) VALUES (0, 'Draft', 0, FALSE, 'DRAFT', ?, ?, ?, ?, TRUE, ?, ?, CURRENT_DATE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                 """,
                 maturityModelId,
                 userId,
                 campaignId,
-                participantId
+                participantId,
+                userId != null ? jdbcTemplate.queryForObject("SELECT organization_id FROM users WHERE id=?",Long.class,userId)
+                        : participantId == null ? null : jdbcTemplate.queryForObject("SELECT organization_id FROM campaign_participants WHERE id=?",Long.class,participantId),
+                "Campaign persistence " + UUID.randomUUID()
         );
     }
 

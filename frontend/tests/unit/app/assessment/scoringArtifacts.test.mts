@@ -92,19 +92,24 @@ test("real campaign XLSX keeps canonical dimensions and recorded participation s
     const { createCampaignResultsWorkbook } = await import(pathToFileURL(bundle).href);
     const campaign = { name: "Consumer reference", maturityModelName: "Model", maturityModelVersion: 1, participants: [] };
     const results = { overallAverage: 1, overallNormalizedScore: 0, scoreScaleMaximum: 5, participants: [{ assessmentId: 1, scoreState: "flagForReview", overallScore: 1, overallMaturityLevel: "First", targetStatus: "NOT_EVALUATED" }, { assessmentId: 2, scoreState: "withheld", overallScore: null }], maturityLevels: [{ maturityLevel: "First", participantCount: 1, percentage: 100 }], dimensions: [{ dimensionName: "Zero dimension", averageScore: 1, averageNormalizedScore: 0, minNormalizedScore: 0, maxNormalizedScore: 0, targetNormalizedScore: 0.5, withheldResultCount: 1, unavailableResultCount: 0, responseCount: 1 }] };
-    const workbook = createCampaignResultsWorkbook(campaign, results, 5);
+    // Recorded result metadata identifies the calculation scale, even if a caller
+    // retained an unrelated/current-model fallback value.
+    const workbook = createCampaignResultsWorkbook(campaign, results, 9);
     const bytes = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
     const read = XLSX.read(bytes);
     const summary = XLSX.utils.sheet_to_json<any[]>(read.Sheets.Summary, { header: 1 });
     assert.equal(summary.find(row => row[0] === "Overall normalized score (0–1)")![1], 0);
     assert.equal(summary.find(row => row[0] === "Overall display score (1–N)")![1], 1);
+    assert.equal(summary.find(row => row[0] === "Scale maximum")![1], 5);
     const dimensions = XLSX.utils.sheet_to_json<Record<string, unknown>>(read.Sheets.Dimensions);
     assert.equal(dimensions[0]["Average normalized score (0–1)"], 0);
     assert.equal(dimensions[0]["Target normalized score (0–1)"], 0.5);
     assert.equal(dimensions[0]["Average display score (1–N)"], 1);
+    assert.equal(dimensions[0]["Scale maximum"], 5);
     const participants = XLSX.utils.sheet_to_json<Record<string, unknown>>(read.Sheets.Assignments);
     assert.equal(participants[0]["Score state"], "flagForReview");
     assert.equal(participants[0]["Final score"], 1);
+    assert.equal(participants[0]["Scale maximum"], 5);
     assert.equal(participants[0]["Target outcome"], "NOT_EVALUATED");
     assert.equal(participants[1]["Score state"], "withheld");
     assert.equal(participants[1]["Final score"], "Withheld");
@@ -119,6 +124,8 @@ test("original model 894 consumer files agree with independently worked raw-inpu
   const expected = JSON.parse(await readFile(join(root, "../docs/scoring-correctness/reference/model-894-expected.json"), "utf8"));
   const model = { ...input.model, name: "Model 894 v1", description: "Sanitized regression reference", isActive: true, dimensions: input.model.dimensions.map((dimension: any) => ({ ...dimension, id: dimension.code, modules: dimension.modules.map((module: any) => ({ ...module, practices: module.practices.map((practice: any) => ({ ...practice, questions: practice.questions.map((question: any) => ({ ...question, choices: JSON.parse(question.choiceOptions) })) })) })) })) };
   const steps = model.dimensions.flatMap((dimension: any) => dimension.modules.flatMap((module: any) => module.practices.map((practice: any) => ({ key: String(practice.id), dimension, module, practice }))));
+  const dimensionQuestionCounts = model.dimensions.map((dimension: any) => dimension.modules.reduce((total: number, module: any) => total + module.practices.reduce((count: number, practice: any) => count + practice.questions.length, 0), 0));
+  assert.deepEqual(dimensionQuestionCounts, [5, 6, 4]);
   const cache = process.env.SCORING_COVERAGE_DIR ? resolve(process.env.SCORING_COVERAGE_DIR) : join(root, "node_modules/.cache");
   await mkdir(cache, { recursive: true });
   const temporary = await mkdtemp(join(cache, "scoring-894-"));
@@ -130,12 +137,21 @@ test("original model 894 consumer files agree with independently worked raw-inpu
     const { createAssessmentResultsWorkbook, createAssessmentResultsPdf } = rendererModule ??= await import(pathToFileURL(bundle).href);
     for (const [index, reference] of expected.assessments.entries()) {
       const original = input.assessments.find((item: any) => item.id === reference.assessmentId);
+      // Derive individual expected scores from original authored option identity,
+      // independently of fixture result snapshots and consumer transformations.
+      const originalQuestionScores = steps.flatMap((step: any) => step.practice.questions.map((question: any) => {
+        const response = original.responses.find((item: any) => item.questionId === question.id);
+        return { code: question.code, score: question.choices[response.choiceIndex].score };
+      }));
+      assert.deepEqual(reference.elements.filter((element: any) => element.type === "question").map((element: any) => element.score.value), originalQuestionScores.map((item: any) => item.score));
       const global = reference.elements.find((item: any) => item.type === "global");
       assert.equal(global.score.value, [13/16, 35/144, 37/72][index]);
+      const dimensionScores = [[5/6, 19/24, 13/16], [1/3, 5/24, 3/16], [7/16, 2/3, 7/16]][index];
+      assert.deepEqual(reference.elements.filter((element: any) => element.type === "dimension").map((element: any) => element.score.value), dimensionScores);
       const elementResults = reference.elements.map((element: any) => ({ elementType: element.type, dimensionId: element.type === "global" ? null : element.code.split(".")[0], moduleCode: null, practiceCode: null, questionCode: null, responseKey: element.type === "question" ? original.responses.find((response: any) => response.questionId === element.questionId).responseKey : null, name: element.code, state: element.state, normalizedScore: element.score.value, exactScore: element.score.exact.includes("/") ? element.score.exact : `${element.score.exact}/1`, includedCount: element.includedCount, coverage: element.coverage }));
       const assessment = { id: original.id, isCompleted: true, createdAt: "2026-12-12", overallAverage: Math.round(global.displayExact.value * 10) / 10, overallNormalizedScore: global.score.value, overallPercentageScore: global.percentage.value, overallMaturityLevel: model.levels.find((level: any) => level.number === global.levelNumber).name, overallMaturityLevelNumber: global.levelNumber, scoreState: global.state,
         questionEvaluations: Object.fromEntries(original.responses.map((response: any) => [response.responseKey, response])), elementResults,
-        dimensionResults: reference.elements.filter((element: any) => element.type === "dimension").map((element: any) => ({ dimensionId: element.code, dimensionName: element.code, averageScore: Math.round(element.displayExact.value * 10) / 10, normalizedScore: element.score.value, percentageScore: element.percentage.value, maturityLevel: model.levels.find((level: any) => level.number === element.levelNumber).name, totalQuestions: 5, totalScore: 0, scoreState: element.state })),
+        dimensionResults: reference.elements.filter((element: any) => element.type === "dimension").map((element: any) => ({ dimensionId: element.code, dimensionName: element.code, averageScore: Math.round(element.displayExact.value * 10) / 10, normalizedScore: element.score.value, percentageScore: element.percentage.value, maturityLevel: model.levels.find((level: any) => level.number === element.levelNumber).name, totalQuestions: dimensionQuestionCounts[model.dimensions.findIndex((dimension: any) => dimension.code === element.code)], totalScore: 0, scoreState: element.state })),
       };
       const data = buildAssessmentResultsExportData(assessment, model, steps);
       assert.equal(data.answers.length, 15);
@@ -150,14 +166,32 @@ test("original model 894 consumer files agree with independently worked raw-inpu
       const completion = XLSX.utils.sheet_to_json<any>(read.Sheets.Completion);
       assert.deepEqual(completion.filter(row => row.Type === "question").map(row => row["Exact normalized score"]), reference.elements.filter((element: any) => element.type === "question").map((element: any) => element.score.exact.includes("/") ? element.score.exact : `${element.score.exact}/1`));
       const rows = XLSX.utils.sheet_to_json<any>(read.Sheets["Answer summary"]);
-      assert.deepEqual(rows.map(row => row["Final normalized score (0–1)"]), data.answers.map(answer => answer.finalNormalizedScore));
+      assert.deepEqual(rows.map(row => row["Final normalized score (0–1)"]), originalQuestionScores.map((item: any) => item.score));
+      assert.deepEqual(rows.map(row => row["Final review score"]), originalQuestionScores.map((item: any) => item.score));
+      const dimensions = XLSX.utils.sheet_to_json<any>(read.Sheets.Dimensions);
+      assert.deepEqual(dimensions.map(row => row["Normalized score (0–1)"]), dimensionScores);
+      assert.deepEqual(dimensions.map(row => row["Visible questions"]), dimensionQuestionCounts);
       const pdfPath = join(artifactDir, `model894-assessment${original.id}.pdf`);
       await writeFile(pdfPath, Buffer.from(await (await createAssessmentResultsPdf(data)).arrayBuffer()));
       const { stdout: text } = await promisify(execFile)("pdftotext", ["-layout", pdfPath, "-"], { encoding: "utf8" });
       await writeFile(join(artifactDir, `model894-assessment${original.id}-pdf.txt`), text);
       assert.ok(text.includes(`Normalized score: ${["81.25", "24.3056", "51.3889"][index]}%`));
+      for (const [dimensionIndex, dimensionScore] of dimensionScores.entries()) {
+        const tableRow = text.match(new RegExp(`DEMO-D${dimensionIndex + 1}\\s+([0-9.]+) / 5 \\(([0-9.]+)%\\)\\s+\\S+\\s+(\\d+)`));
+        assert.ok(tableRow, `PDF dimension ${dimensionIndex + 1} has explicit score units`);
+        assert.equal(Number(tableRow[1]), Math.round((1 + 4 * dimensionScore) * 10) / 10);
+        assert.equal(Number(tableRow[2]), Number((100 * dimensionScore).toFixed(4)));
+        assert.equal(Number(tableRow[3]), dimensionQuestionCounts[dimensionIndex]);
+      }
       assert.equal((text.match(/Final review score:/g) ?? []).length, 15);
       assert.equal((text.match(/Normalized \(0–1\)/g) ?? []).length, 15);
+      for (const question of originalQuestionScores) {
+        const section = text.split(`[${question.code}]`)[1]?.split("ANSWER")[0];
+        assert.ok(section, `PDF includes original question ${question.code}`);
+        assert.equal(Number(section.match(/Final review score:\s*([0-9.]+)/)?.[1]), question.score, `${original.id}/${question.code} PDF raw review score`);
+        assert.equal(Number(section.match(/Normalized score:\s*([0-9.]+)%/)?.[1]), question.score * 100, `${original.id}/${question.code} PDF canonical percentage`);
+        assert.match(section, /Score state: computed/);
+      }
     }
   } finally { if (!process.env.SCORING_COVERAGE_DIR) await rm(temporary, { recursive: true, force: true }); }
 });

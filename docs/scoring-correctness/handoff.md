@@ -1,29 +1,37 @@
-# Scoring correctness handoff
+# Scoring correctness handoff — 13 December 2026 independent re-review
 
-Completed 13 December 2026. Authorized implementation, independent verification and preparation of the historical comparison/correction tool are complete. No historical apply/rollback, live migration, deployment or publication was performed.
+**PASS: the reviewed historical correction is complete for all 14 authorized local assessments. IDs 21 and 26 remain excluded and unchanged. No deployment or publication occurred.**
 
-## Demonstrated outcome
+Applied only **1,2,3,4,5,20,27,28,539,540,542,560,561,562** to local development, after exact code/report/current-input revalidation and an exact-original-data apply/rerun/rollback/rerun rehearsal. V75 was applied locally as an additive prerequisite, with all prior rows preserved. Fourteen recoverable audit rows preserve old/new results. Actual storage (254 elements), 28 controller GETs (442 strict assertions), all 14 Chromium pages/downloads, and 30 generated files (2,650 independent assertions) pass. Identical apply rerun changed no database rows; final replay proposes zero changes for all 14. A private backup and reviewed executable are retained under the existing git-ignored `backend/backups/scoring-correctness-2026-12-13/`.
 
-- Exact canonical scores through every hierarchy; current editor capabilities preserved; projections/awards/completion remain distinct. Calculation version: `exact-normalized-hierarchy-v2`.
-- Original model894 and responses560–562 independently yield13/16,35/144,37/72. Every independently calculated original element agrees with production. API projections81.3%,24.3%,51.4%; awards5,2,3. Zero/default participation, flags, bounds, raw option identities and precise boundaries are covered.
-- Independent focused backend run:1,250 passed (including1,155 audited vectors); nine seeded defects fail assertions and all seven core source hashes remain restored/matched.
-- Real original-fixture PostgreSQL/HTTP/workflow/tool checks:13 passed; real persisted definition/version/workbook checks:11 passed. Actual PDF/XLSX readback and Chromium download checks pass.
-- Frontend:727 passed, zero skips; build/typecheck/lint/message checks pass. Three consumer mutations killed/restored. Legacy duplicate/case-colliding labels do not invent numeric awards.
-- Broad backend:2,092 discovered,1,847 passed,0 assertion failures,11 errors,234 skipped. The exact11 errors reproduce in the unchanged HEAD campaign persistence fixture before scoring. No constraints or old standalone assertions were weakened. No whole-repository PASS is claimed.
+[Execution report](artifacts/historical-apply-2026-12-13/execution.md) contains actual before/after values, commands, recovery, evidence and limits. It supersedes the unapplied preparation status in the review history below. No further user action is pending.
 
-## Historical preparation
+The review started at clean commit `1a2ed0e`, inspected the full prior correction against `56c9441`, and independently rederived expected values using three separate reviewing agents. Additional in-scope production and evidence defects were resolved: stale ADJUSTED→ACCEPTED scores, duplicated stored dimension rows, radar percent units, campaign XLSX scale labels, native scale input range, incomplete historical discovery, vector input precision/choice assertions, and incorrect export-fixture dimension counts. Original mathematical expected fixtures were preserved; no assertion was weakened.
 
-Final report: [artifacts/historical-comparison.json](artifacts/historical-comparison.json). Sixteen completed records/ten original model versions:14 reviewable,21 blocked for missing original required response,26 blocked for unproven legacy manual units. Independent verification checks254 exact element results,909 numeric assertions, awards/states/completion, both target comparisons, model groups and campaign scopes/means.
+## Verified final state
 
-Report hash: `b799ee694ed10ed1bfecda8a2c982b398b21d0bbafaea7737a0ad4b0e81de59b`.
-Executable fingerprint: `75b660aa349d9156f860ecfed9775056b821001084e0cd7a6d3afa7d0bc65594`.
+- Original 894/560–562 give exact globals13/16,35/144,37/72; API81.3%,24.3%,51.4%; awards5,2,3. Each has40 calculated elements,15 questions and dimension item counts5,6,4. Zero/default/absent/withheld, all supported rule families and high-risk interactions are mapped in [matrix.md](matrix.md).
+- Broad backend:2,095 discovered,**1,858 passed**,0 failures/errors,237 conditional skips. All18 campaign persistence tests now pass. Explicit real PostgreSQL workflow/API/tool/migration checks:**27 passed**; persisted definition/version/Excel fidelity:**11 passed**, no skips. Final passing backend invocations total1,896. Root parsed actual Surefire XML and matched all source/log hashes.
+- Contract/campaign mutation baseline and restoration:**1,250 passed** each, including1,155 vectors with exact rational assertions. **Nine isolated backend and five isolated consumer defects rejected by assertions**; restored source hashes agree with final checkout.
+- Frontend:**727 passed**; focused42, compiled renderer4, Chromium2 pass; build/types/lint/messages pass. Actual generated PDF/XLSX files are independently checked against raw inputs with**1,983 assertions**, including numeric values, states, units, awards, counts, exact completion rows and histograms. Browser APIs are mocked; database/API evidence comes from real PostgreSQL/MockMvc checks.
+- Measured coverage: CanonicalScore100%lines/85.11%branches; AssessmentService87.26%/69.96%; ScoringRepairTool96.42%/78.45%. Focused consumer source94.94%/87.20%, item transform100%/88.71%. Full per-method counters/uncovered source decisions are retained; this is not full branch coverage or a proof over all possible models.
 
-Tool: `python3 backend/scripts/scoring-repair.py report OUTPUT [ids]`. Apply/recovery require an explicitly reviewed report/hash/environment/schema/record scope and unchanged originals/code/results. Transactions, locks, stale refusal, atomic rollback, idempotence and exact recovery were tested only on disposable records. [repair.md](repair.md) contains the concrete commands and migration dependency. Frozen/published/downloaded reports remain historical copies.
+## Historical report and blockers
 
-## Evidence and resumability
+The fresh enforced-read-only database capture matches original inputs/results except capture date. Sixteen completed records/ten original model versions:14 reviewable; 21 lacks original required question68; 26 has legacy objective manual scores3–5 with unknown units. Neither has a replacement. Nine eligible global percentages change, five remain numerically unchanged. A new independent coefficient derivation checks261 elements/1,365 exact assertions. The final concrete replay audit checks254 eligible elements/934 numeric assertions, strict fractions/states, original-profile routing/thresholds, dimension awards/counts, model groups and campaign cohorts.
 
-[verification.md](verification.md) is the consolidated report; [matrix.md](matrix.md), [contract.md](contract.md), [decisions.md](decisions.md), [reference-cases.md](reference-cases.md), [independent-review.md](independent-review.md), [impact.md](impact.md) and [consumers.md](consumers.md) contain the supporting contract, derivations, review and limitations. Exact commands/counts/source hashes are retained in artifacts. Run `python3 docs/scoring-correctness/verify-evidence.py` to detect source/input/evidence changes; this is identity verification, not a substitute for rerunning tests.
+- Report: [historical-comparison.json](artifacts/historical-comparison.json).
+- Report hash: `fa0d243d12b7166e2b6eb951f47e2915d5798ba77bb8e7e3c86e57943c2356d5`.
+- Executable fingerprint: `82c68a4e8c6eaf4d44cd2a68cdde4e810a4cecd816b51813b251139cd5e09659`.
+- Original input fixture SHA-256: `ed0f27d8242893aa4ab9a76aed462f7d56987990271da3c9669f8eb517df7e3f`.
+- Private original capture SHA-256: `1dcb5db77034a6cd1530a7a2f9703b1387ef70d2f25f82822652605731652be7`; 13December recapture:`41108c79be4b41a55dcac4a395fdb2abd9f8f1c15c1565fe8cd051b286b26b40`.
 
-All database writes were restricted to the task-owned disposable PostgreSQL cluster `/tmp/scoring-correctness-pg` at127.0.0.1:55439, databases scoring_test/scoring_full/scoring_definitions. It was stopped after verification. The original application database was accessed read-only; its scores and schema remain unchanged. The private broad original-input capture remains outside Git at `/tmp/scoring-history-raw.json`, SHA `1dcb5db77034a6cd1530a7a2f9703b1387ef70d2f25f82822652605731652be7`. Do not commit that capture. The sanitized original894 fixtures and all bounded expectations/audit scripts are committed-ready under reference/. Personal prompt-guide content was never added.
+The tool now inventories either completion indicator and refuses contradictory flags. It retains explicit scope/environment/code/input/result checks, transactions/locks, atomic recovery and idempotency; these were rehearsed only on disposable records. [repair.md](repair.md) describes the prepared command. The requested 14-record local correction is authorized and complete. Any additional historical write or rollback requires its own applicable scope/authorization. Frozen/public/downloaded reports remain historical copies.
 
-No authorized implementation phase remains pending. Future historical application/deployment or resolving the unrelated old campaign-fixture suite is separate work. Recalculate/review evidence if its fingerprints change.
+## Evidence and resumption
+
+[verification.md](verification.md) contains reproducible commands, actual pass/fail/skip counts, measured coverage and material limits. [independent-review.md](independent-review.md) links findings, failed regressions, independent derivations and their resolutions. [impact.md](impact.md) records the historical comparison and original-input blockers. The three reviewers' detailed evidence is under `artifacts/review-2026-12-13-*.md`; root's execution cross-check is [review-root-execution-check.json](artifacts/review-root-execution-check.json).
+
+Run `python3 docs/scoring-correctness/verify-evidence.py` to check final source/input/artifact identities. This verifies hashes only. The [manifest](artifacts/evidence-manifest.json) and consumer manifest bind the current sources and actual artifacts. Historical full-scope reproduction additionally needs the private capture/local original database; committed sanitized894 fixtures remain independently reproducible. Optional unrelated account/organization integration suites were not executed, and frontend browser checks do not claim a browser connected to the real database.
+
+No known material defect remains in the reviewed available-input code matrix. The two provenance/input blockers above cannot be resolved by inventing answers or guessing old score units. No user test design, calculation audit or coordination is pending.

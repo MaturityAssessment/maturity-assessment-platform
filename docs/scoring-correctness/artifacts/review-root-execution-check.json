@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "reviewedStartCommit": "1a2ed0e",
+  "runs": [
+    {
+      "suffix": "review-full",
+      "xmlSuites": 87,
+      "actualXMLCounters": {
+        "tests": 2095,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 237
+      },
+      "sourceAndLogFingerprintsMatch": true
+    },
+    {
+      "suffix": "review-integration-final",
+      "xmlSuites": 2,
+      "actualXMLCounters": {
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sourceAndLogFingerprintsMatch": true
+    },
+    {
+      "suffix": "review-definitions",
+      "xmlSuites": 3,
+      "actualXMLCounters": {
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sourceAndLogFingerprintsMatch": true
+    },
+    {
+      "suffix": "review-excel",
+      "xmlSuites": 1,
+      "actualXMLCounters": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sourceAndLogFingerprintsMatch": true
+    }
+  ],
+  "coverageSourceHashesMatch": 12,
+  "mutantsAssertionKilled": 9,
+  "mutatedSourceHashesStillMatchFinalCheckout": true
+}

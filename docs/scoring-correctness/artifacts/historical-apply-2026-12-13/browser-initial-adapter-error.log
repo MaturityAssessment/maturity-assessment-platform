@@ -1,0 +1,22 @@
+[WebServer] (node:572720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:572736) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:572751) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+ReferenceError: await is not defined
+
+   at historicalCorrection.spec.ts:9
+
+   7 | // controllers/repositories. Identity/navigation scaffolding is synthetic.
+   8 | // Original responses and downloads remain private, outside git.
+>  9 | const cases = JSON.parse(await readFile(resolve("../docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-expectations.json"), "utf8"));
+     |                    ^
+  10 | const privateDirectory = process.env.SCORING_HISTORICAL_PRIVATE_DIR || "/tmp/scoring-local-apply-2026-12-13";
+  11 | const publicDirectory = resolve("../docs/scoring-correctness/artifacts/historical-apply-2026-12-13");
+  12 | test.describe("authorized local historical correction", () => {
+    at Object.<anonymous> (/home/renato-desktop/maturity-assessment-platform/frontend/tests/browser/historicalCorrection.spec.ts:9:20)
+Error: No tests found.
+Make sure that arguments are regular expressions matching test files.
+You may need to escape symbols like "$" or "*" and quote the arguments.
+

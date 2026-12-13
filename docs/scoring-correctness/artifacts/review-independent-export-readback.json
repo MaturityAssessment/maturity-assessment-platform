@@ -1,0 +1,68 @@
+{
+  "status": "PASS",
+  "assertions": 1983,
+  "inputSha256": "ed0f27d8242893aa4ab9a76aed462f7d56987990271da3c9669f8eb517df7e3f",
+  "files": [
+    {
+      "assessmentId": 560,
+      "independentCanonicalGlobal": "13/16",
+      "questions": 15,
+      "elements": 40,
+      "dimensionQuestionCounts": [
+        5,
+        6,
+        4
+      ],
+      "histogram": [
+        0,
+        0,
+        3,
+        5,
+        7
+      ],
+      "pdfSha256": "31db7134e2600550d11ddf4b4e53b92d8f1bc8127033b814b12dc34336a0f54c",
+      "xlsxSha256": "27f68294e5b364e13b38b3135f87b4d88ec69dc6c7b2dd4ab225e21471fd5451"
+    },
+    {
+      "assessmentId": 561,
+      "independentCanonicalGlobal": "35/144",
+      "questions": 15,
+      "elements": 40,
+      "dimensionQuestionCounts": [
+        5,
+        6,
+        4
+      ],
+      "histogram": [
+        6,
+        5,
+        3,
+        0,
+        1
+      ],
+      "pdfSha256": "a85c4da33f2dfcfddffaa0191ce4e69ea2695691c9bd70b490f4a81f89e43f5c",
+      "xlsxSha256": "7256f360bfb787047bc97b65bcf4d2edb5bf87bbe2d3f471e8d44fc2b3447c9b"
+    },
+    {
+      "assessmentId": 562,
+      "independentCanonicalGlobal": "37/72",
+      "questions": 15,
+      "elements": 40,
+      "dimensionQuestionCounts": [
+        5,
+        6,
+        4
+      ],
+      "histogram": [
+        2,
+        3,
+        4,
+        3,
+        3
+      ],
+      "pdfSha256": "cfc81bd00fad6b2b9197a2bdba696a71b1a84dca1eb3eb85f5e927d082ac5b5c",
+      "xlsxSha256": "2aa727a9959cd3bb9a8a6e2ba431008bab419c314e800f3b71083731f25deaac"
+    }
+  ],
+  "scope": "Original 894 raw-option/direct-parent arithmetic, awarded labels, all 40 element exact fractions/states/completion, original dimension item counts, histogram counts/boundaries; actual PDF text and reopened XLSX numeric cells. No production/reference-output helpers. Only presentation histogram fractions permit one binary64 ULP."
+}

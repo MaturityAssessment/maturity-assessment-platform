@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scope": "frontend scoring transformations and presentations; backend/persistence verification is separate",
   "clientDate": "2026-12-13",
   "baselineGitHead": "56c944192a27359f75b2650abb8ce9cf6dba31cb",
@@ -11,103 +11,156 @@
   },
   "checks": {
     "normalTests": {
-      "command": "yarn test",
+      "command": "yarn test:coverage",
       "exitCode": 0,
       "tests": 727,
       "failed": 0,
-      "skipped": 0
+      "skipped": 0,
+      "artifact": "review-2026-12-13-frontend-full-coverage.log"
     },
     "normalCoverage": {
       "command": "yarn test:coverage",
       "exitCode": 0,
       "linePercent": 94.76,
       "branchPercent": 85.01,
-      "functionPercent": 94.26
+      "functionPercent": 94.26,
+      "tests": 727,
+      "artifact": "review-2026-12-13-frontend-full-coverage.log"
     },
     "productionBuild": {
       "command": "yarn build",
-      "exitCode": 0
+      "exitCode": 0,
+      "artifact": "review-2026-12-13-frontend-build.log"
     },
     "focusedConsumers": {
       "tests": 42,
       "failed": 0,
       "skipped": 0,
       "linePercent": 94.94,
-      "branchPercent": 87.2
+      "branchPercent": 87.2,
+      "artifact": "review-2026-12-13-consumer-coverage.log"
     },
     "actualExportFiles": {
       "tests": 3,
       "failed": 0,
-      "skipped": 0
+      "skipped": 0,
+      "artifact": "review-2026-12-13-consumer-coverage.log",
+      "originalInputQuestionAssertions": 45,
+      "originalDimensionQuestionCounts": [
+        5,
+        6,
+        4
+      ]
     },
     "browser": {
-      "tests": 1,
+      "tests": 2,
       "failed": 0,
-      "api": "mocked; real page rendering and downloaded PDF/XLSX"
+      "api": "mocked; real page rendering and downloaded PDF/XLSX",
+      "artifact": "review-2026-12-13-browser.log",
+      "radarScaleValues": [
+        "4.3 / 5",
+        "4.3 / 5"
+      ]
     },
     "mutations": {
-      "detected": 3,
-      "restored": 3
+      "detected": 5,
+      "restored": 5,
+      "isolatedSourceCopies": true,
+      "repositoryScoringSourcesMutated": false,
+      "artifact": "review-2026-12-13-consumer-mutations.json"
     },
     "baseline": {
       "expectedAssertionFailures": 4,
-      "workingSourcesMutated": false
+      "workingSourcesMutated": false,
+      "artifact": "review-2026-12-13-consumer-baseline.log",
+      "immutableRevision": "56c944192a27359f75b2650abb8ce9cf6dba31cb"
     },
     "typecheck": {
-      "exitCode": 0
+      "exitCode": 0,
+      "artifact": "review-2026-12-13-frontend-typecheck.log"
     },
     "messages": {
-      "exitCode": 0
+      "exitCode": 0,
+      "artifact": "review-2026-12-13-frontend-messages.log"
     },
     "lint": {
-      "exitCode": 0
+      "exitCode": 0,
+      "artifact": "review-2026-12-13-frontend-lint.log"
     },
     "ambiguousLabelRegression": {
       "preFixAssertionFailures": 2,
       "postFixAssertionFailures": 0,
       "explicitBackendAwardPriorityPreserved": true,
       "testDiscoveryUnchanged": 727
+    },
+    "independentArtifactReadback": {
+      "command": "python3 docs/scoring-correctness/reference/audit-generated-artifacts.py",
+      "assertions": 1983,
+      "exitCode": 0,
+      "inputSource": "original option identities and raw hierarchy; no production/reference-output helpers",
+      "artifact": "review-independent-export-readback.json"
+    },
+    "newRegressionFailures": {
+      "radar": {
+        "expectedAssertionFailures": 1,
+        "artifact": "review-2026-12-13-radar-baseline.log"
+      },
+      "campaignScaleAndScalePointMaximum": {
+        "expectedAssertionFailures": 2,
+        "artifact": "review-2026-12-13-consumer-findings-baseline.log"
+      },
+      "originalAdapterCounts": {
+        "independentByteAuditAssertionFailures": 1,
+        "artifact": "review-2026-12-13-export-count-independent-baseline.log"
+      }
     }
   },
   "sourceFiles": {
     "frontend/messages/en.json": "8e68f8b05774561e91f056cd7e4123b5e3ff6367b171a9453d86f0c1396c94f9",
     "frontend/messages/pt-PT.json": "bf140ebd63c64240f71a35c518f7a8b6dcc3c1a5555344abcc9ed4e9f85f6d74",
     "frontend/package.json": "3b536a7003de07d6b96a9a45d73c8f1966237b28e93139c4eedeb09782247a3c",
-    "frontend/scripts/verify-scoring-consumer-baseline.py": "72273841bd21a4aedeb75f44884fecd066157046aa0514b8d387c7c094350d26",
-    "frontend/scripts/verify-scoring-consumer-mutations.py": "8de1623d195760ed60b18b7c127527e6334fbeb31eaa813ac36d1bddad7044a5",
+    "frontend/scripts/verify-scoring-consumer-baseline.py": "e588f9c9769ecbf19149f887d072b6222d1f68da141cadac74bee3c7451e73ba",
+    "frontend/scripts/verify-scoring-consumer-mutations.py": "5a7a2913747c4e2dbf92d32d239f3eee8b3171c03517a6f40e4ee84b7b4fc65c",
     "frontend/src/api/types.ts": "8fd80b77dac4b7c9d2d648b25fbd1278e420d2fb71a66c3a5a6504295582ba87",
-    "frontend/src/app/assessment/AssessmentResultsTab.tsx": "9b7ce0ec0466d25ba3b1625c93b48778b853f9a470ee6b6d3f36b3a4381b47ff",
+    "frontend/src/app/assessment/AssessmentResultsTab.tsx": "6d326db5ce0ca4daeb6d6952b953c507bc7ee756e95325274c5ea32d7a5ec438",
     "frontend/src/app/assessment/assessmentResults.ts": "bb711064b5de2ba6d29a46ae06cf707bdce3edfa9ee983632cfddc25d7844813",
     "frontend/src/app/assessment/assessmentResultsExport.ts": "39f9669cf4f084740ea90fb73dab5fa42cdf3a0eca647ce93bfa3f1bce539ab7",
     "frontend/src/app/assessment/assessmentResultsExportClient.tsx": "cdd3632cab3a13740319c14861965c984655991fa9bc1328ab0bcb662f55cfbd",
     "frontend/src/app/curator/campaigns/[id]/CampaignResultsTab.tsx": "e85712540ef78f9bc4ee4054c481fb3ed6cbbbe98e410ef0463caf049c075917",
-    "frontend/src/app/curator/campaigns/[id]/campaignResultsExportClient.ts": "e6861ec5a04c52d41c7ab7c71981c8d0c2e950a7332aef6fe5d806e7a5d7ff96",
+    "frontend/src/app/curator/campaigns/[id]/campaignResultsExportClient.ts": "f7508e04eb412b32f64b19540dded53327fb1074de04813c0d8583a07dd01e57",
     "frontend/src/app/dashboard/dashboardAssessments.ts": "f3f8cb58fb5d59e0605a256b89a1779ff0f25edba659b8d4e41a8ee265517083",
     "frontend/src/components/campaigns/PublicCampaignReportView.tsx": "5671d6ddf8768c311f008e81f0041f9217b1e9e097726df011bef73819c20d4c",
     "frontend/src/lib/maturityFormat.ts": "3dac1d28f94341b9b9f451cec7a71817342b75472eb2dff9a36a6d5a5497cec8",
-    "frontend/tests/browser/scoringConsumers.spec.ts": "dcf3fd25ab9342dd0d61355593a2b13c645f06644123c076d873ff5b099d7fa5",
+    "frontend/tests/browser/scoringConsumers.spec.ts": "5cfa235841b101d5fb9deaf0c904fd42a56481a0adac341dbc62cd85267f5241",
     "frontend/tests/unit/app/assessment/assessmentResults.test.mts": "4d9b9b0a13cc72e234d8e3eb754e31774e8f0a98716d08bf70183b625934afe9",
-    "frontend/tests/unit/app/assessment/scoringArtifacts.test.mts": "13a71a895d832faf65f7861cedb0ed97922a73ba0356822ace98db75288fd063",
+    "frontend/tests/unit/app/assessment/scoringArtifacts.test.mts": "9f97acf0fad0602a0c4040b16571ad5f30385322f4f72d8483b8a2383bd17b89",
     "frontend/tests/unit/app/assessment/scoringConsumers.test.mts": "d916d3cdeb1e57bdc5e9b6c41043da5394e7f33e18acc4fcafdaf96e96a83df4",
-    "frontend/tests/unit/app/assessment/scoringPresentation.test.mts": "b486539f1ec26a56983b9510f7abc544e1122f21e94bdfb6aef1c8bd10c302f4",
+    "frontend/tests/unit/app/assessment/scoringPresentation.test.mts": "cd9dc7cb9aa2fc9c1cc39d293dab83b92f1ad99b5c2a02edc20e36a03fc01a68",
     "frontend/tests/unit/app/dashboard/dashboardAssessments.test.mts": "7fac017b6df14ec740f350493b3c8eaf289f0c1fef7baa7273d56b48125c5e7f",
     "frontend/tsconfig.json": "774e7bc9eee3e259136a098a731cfe87037485b701695a37af1f73b5b212af51",
-    "frontend/yarn.lock": "66a6aebc54415c88aecf5d7b1468a0e333a2d80f288f6f8a261e9c384c17e342"
+    "frontend/yarn.lock": "66a6aebc54415c88aecf5d7b1468a0e333a2d80f288f6f8a261e9c384c17e342",
+    "frontend/src/app/maturity-models/editor/steps/structure/QuestionTypeFields.tsx": "5dcf97b3bdce94d3e94bde425924c420e83cf0b13eb23ed9ef3e750391ec9cfc",
+    "frontend/src/app/maturity-models/editor/model/editorValidation.ts": "7f232cdf05bd3a59c568f1f5ef4c7c005857d73ec69bce904a3e3f7ba7981972",
+    "frontend/src/app/maturity-models/editor/components/AggregationRuleField.tsx": "0fba256eb762bc40d9b358f0cd8a8ae88d704a8079534ba15dc6ad1737e6b6e8",
+    "frontend/src/app/assessment/evaluation/QuestionEvaluationControls.tsx": "d8823d7ebacdf4a599a61c6b19b2094f96702145a68db65223f04684cc741e83",
+    "frontend/tests/browser/historicalCorrection.spec.ts": "954bee4458fcd740b5faad2cc7dced95ef9d1b2e8bf633891666415c262fa3a3",
+    "frontend/scripts/verify-historical-campaign-exports.mts": "6801b5f7277a18a5be5c42a015189d399448efdb0ef5a13879c851af6d47cc94"
   },
   "referenceFiles": {
     "docs/scoring-correctness/reference/model-894-assessments-560-562.json": "ed0f27d8242893aa4ab9a76aed462f7d56987990271da3c9669f8eb517df7e3f",
-    "docs/scoring-correctness/reference/model-894-expected.json": "b06cd89388120bf0cc1c3b3b85714a0afe7d85c1c773b7529879305cf339ebb4"
+    "docs/scoring-correctness/reference/model-894-expected.json": "b06cd89388120bf0cc1c3b3b85714a0afe7d85c1c773b7529879305cf339ebb4",
+    "docs/scoring-correctness/reference/audit-generated-artifacts.py": "19413436f688c090c5af88218e1f134490dae80be976010888bd35a32a3b1561"
   },
   "artifactFiles": {
-    "docs/scoring-correctness/artifacts/campaign-reference.xlsx": "9cd1cd914bc5d7e9916eb8be4d3b5b30fe077476806fd6e49a85d47e070c9032",
+    "docs/scoring-correctness/artifacts/campaign-reference.xlsx": "ef39cec95122d03fd31d61e044445ba64e2aa25009eae18253a6c26e971c6fca",
     "docs/scoring-correctness/artifacts/consumer-baseline.txt": "2790fd6e36f51e01e1397f03ee88cf2cb80769f49fea6d86224aed9ceade40a6",
     "docs/scoring-correctness/artifacts/consumer-browser-results.txt": "6e2773eeec530177b5d5fb63e4176786e430b4bae6c2d65799266e28a815725e",
     "docs/scoring-correctness/artifacts/consumer-coverage.txt": "92d55d1f6409140c1684e029f72b8e79172f0138b3030262f17a9d0018c72d1e",
     "docs/scoring-correctness/artifacts/consumer-label-baseline.txt": "78e5af9d390a26663755e6bd94f0ae38098c7e6eba2258eb23d4157a836f10e4",
     "docs/scoring-correctness/artifacts/consumer-mutations.json": "a93d0a7bfcc4fc808a83a06abfc2a2767c25d22778166f7d6e127d8754d72bc1",
     "docs/scoring-correctness/artifacts/consumer-reference-pdf.txt": "f6db7d3dc51e773353bf9e6b621a66084ba7926d67fa62bbd25def7a6f6a22b6",
-    "docs/scoring-correctness/artifacts/consumer-reference.pdf": "44c1691fa189a99214c9b4c18f04dbb53e7765effb881434f22c5116428acf04",
-    "docs/scoring-correctness/artifacts/consumer-reference.xlsx": "3b3671252c827eec0956b1f1fd260af1b95cd8f716fcb7b67024a3dc4fecc4d6",
+    "docs/scoring-correctness/artifacts/consumer-reference.pdf": "b1938d0cd400b4a9391102d6170004a17abcba51e4efbaee83891e3af37ddc81",
+    "docs/scoring-correctness/artifacts/consumer-reference.xlsx": "be9346503227bd6aea1813008ed9861ae1fd8375aa80fa6fdbdf2a7de06ac367",
     "docs/scoring-correctness/artifacts/export-renderer-coverage.txt": "b3d3780c7c162e8cca5fb53b25e6c191f79383c24c23ab02eb8e07dbe422f6e3",
     "docs/scoring-correctness/artifacts/export-results.txt": "a57bf9526b11251382a1ec4913e17bb0ac1c9d5c9d7a9537a2f322c53197bafa",
     "docs/scoring-correctness/artifacts/frontend-build.txt": "421fde660a911de8a1bd66a3c62c94491f3703f4b4df53417d6d11e2c387414b",
@@ -116,19 +169,105 @@
     "docs/scoring-correctness/artifacts/frontend-standard-coverage.txt": "d9961b2ca973c6ca71d92422d64aedee953006e166ec5e050233632b9cc1d3c2",
     "docs/scoring-correctness/artifacts/frontend-standard-test-results.txt": "36db52e94f5d7e9f75a7e52e8ca6b0c421fb679f842a477d39d32a35037426dd",
     "docs/scoring-correctness/artifacts/frontend-typecheck.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "docs/scoring-correctness/artifacts/model894-assessment560-pdf.txt": "99883eca43058ffea2b834b6d0896fae51a3a01d5ac0bf65ef31ef66d197f803",
-    "docs/scoring-correctness/artifacts/model894-assessment560.pdf": "2e8dba3229d5ef067cbee0ed834b85dc44951caad9b7c313f0ace4db07ab11dd",
-    "docs/scoring-correctness/artifacts/model894-assessment560.xlsx": "cae75934c76f368fafaafb88542c877757a781721de6b5ad6e056c290c1da7c8",
-    "docs/scoring-correctness/artifacts/model894-assessment561-pdf.txt": "226c301027a9076f4ab764f9e464c50cece292408d4e4e38c263a33a66830b90",
-    "docs/scoring-correctness/artifacts/model894-assessment561.pdf": "d3620e1184e7a28cdd594614537f4d3d9f68db63cac7616b672fe66a869027c1",
-    "docs/scoring-correctness/artifacts/model894-assessment561.xlsx": "a0e43e9099b78ca578e07f87e6bd10f724985f862e161671703a43d57725588b",
-    "docs/scoring-correctness/artifacts/model894-assessment562-pdf.txt": "eb1ad30fd8573a983456d205c08b198e0ca0962f3e03cd1ab2f1b45b8c40068f",
-    "docs/scoring-correctness/artifacts/model894-assessment562.pdf": "fbfc1f22d167117019c786ddcaf72bc1fa3946d253302f5ce3de20927aa6148f",
-    "docs/scoring-correctness/artifacts/model894-assessment562.xlsx": "2d32d1370d0a7b8a26bb83bcdef4d4a013d50da0f3513bfcf2f04df29042e15c",
-    "docs/scoring-correctness/artifacts/normalized-score-distribution.png": "dc3359dbd8df72648a2cd5ad775bb01c781e3e9f3a1392a349e4e58014f0cb66"
+    "docs/scoring-correctness/artifacts/model894-assessment560-pdf.txt": "bc1e270db4956fa81ebb4e446821945552c2be321685150d515e065f31cde5fb",
+    "docs/scoring-correctness/artifacts/model894-assessment560.pdf": "31db7134e2600550d11ddf4b4e53b92d8f1bc8127033b814b12dc34336a0f54c",
+    "docs/scoring-correctness/artifacts/model894-assessment560.xlsx": "27f68294e5b364e13b38b3135f87b4d88ec69dc6c7b2dd4ab225e21471fd5451",
+    "docs/scoring-correctness/artifacts/model894-assessment561-pdf.txt": "c6b83655f91d582ee96618483e58e98df605b8efa199f200873acf19e7114a6a",
+    "docs/scoring-correctness/artifacts/model894-assessment561.pdf": "a85c4da33f2dfcfddffaa0191ce4e69ea2695691c9bd70b490f4a81f89e43f5c",
+    "docs/scoring-correctness/artifacts/model894-assessment561.xlsx": "7256f360bfb787047bc97b65bcf4d2edb5bf87bbe2d3f471e8d44fc2b3447c9b",
+    "docs/scoring-correctness/artifacts/model894-assessment562-pdf.txt": "0e18e0bd8c7e3e244f471855db036e71b74e1c5c58ad7d8eaf3bf11a16f55bea",
+    "docs/scoring-correctness/artifacts/model894-assessment562.pdf": "cfc81bd00fad6b2b9197a2bdba696a71b1a84dca1eb3eb85f5e927d082ac5b5c",
+    "docs/scoring-correctness/artifacts/model894-assessment562.xlsx": "2aa727a9959cd3bb9a8a6e2ba431008bab419c314e800f3b71083731f25deaac",
+    "docs/scoring-correctness/artifacts/normalized-score-distribution.png": "dc3359dbd8df72648a2cd5ad775bb01c781e3e9f3a1392a349e4e58014f0cb66",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-browser.log": "d600f29d485b9de71e2a63cd7ede354a48be7cad24e11a90c20c49ff00a05bc6",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-consumer-baseline.log": "5f4535d6ce588af045b10606d87bc3125f016ac3b8147a8015e2c6630ec5f324",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-consumer-coverage.log": "b729d15e0a83a830a69ee4f0191128f7dbe12295d21fc702c413c3fa24a84231",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-consumer-findings-baseline.log": "04628c8196d24217d69a6aafed538db5c0bc686c7f95a888feeda22790b84640",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-consumer-initial.log": "166756bd1aec6410cf5d5e65b8bd9d980a6e7cb1f846a0bb3d3d3c6073a38dce",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-consumer-mutations.json": "af5543f090661e3a5aae0870a2a1b97968a54c199905e439ea83f07fa5d9d2fc",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-consumers.md": "21c65aa3e3b0a49017f3ddca8cf373545cabfc77ef132514ced3828d4a77d524",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-export-count-baseline.log": "b791564b3c92a4a07959f89dac36511b1c0a3376c1242e75f4fffb58abfa898d",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-export-count-independent-baseline.log": "b791564b3c92a4a07959f89dac36511b1c0a3376c1242e75f4fffb58abfa898d",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-frontend-build.log": "421fde660a911de8a1bd66a3c62c94491f3703f4b4df53417d6d11e2c387414b",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-frontend-full-coverage.log": "145884d3cb819144d87980a605d866949c3d3ab278bb863efa01eee97543c18d",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-frontend-lint.log": "9f6ac1417a1fb3d8c8d6551b62726b54a8545079ed74fe6eb00db0cac12b57bc",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-frontend-messages.log": "b57f695df870f28d4ed0773b33d3b53f01d38b604909f40e60ebbff1cda4209a",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-frontend-typecheck.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-normalized-score-distribution.png": "dc3359dbd8df72648a2cd5ad775bb01c781e3e9f3a1392a349e4e58014f0cb66",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-radar-baseline.log": "fac54e9d0b935c93dab14366b1479418fe07c553961546d52177c30d695627e8",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-radar-model-scale-tooltip.png": "d25dc0c7c2b9a0f01df29246d8f186d69a4503e4ca15026a2502df295579c59f",
+    "docs/scoring-correctness/artifacts/review-2026-12-13-renderer-coverage.log": "69c01d165aa97e1e53bab56cc314e9a7dd68ada11a58dd2a55f2c6d8ac5e58a1",
+    "docs/scoring-correctness/artifacts/review-independent-export-readback.json": "b5cc4ff9613da1dc21dd4c45a504d965d8abecbe0cfd7d476ca795fc22c15394",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/cleanup.json": "199874dfee33b800b49c6e7ea7e723dd1b71026eff3984256d74e5e2d5d39c1f",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/stored-results-for-independent-audit.json": "ee2aecc03aeb12b4629d4b575a7e15c97495add56104843471433d90cd4acd93",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-1.json": "6d9288a8857d60c2090aebcdda985f3bb5af295438bb07356809760bae84eece",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/stored-independent-audit.log": "da41210d2107d9205851429c70331cca63fba5d16a3884d8e715653f622d646b",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/rehearsal-apply.log": "736f092da0aca94cea8a12e9505f379842178fc1100c0c8bbc1e53ee63466cae",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/postflight.json": "2a5695e1965864761756406c19fa1a98944749da818643604dcb78168c865b98",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-5.json": "fd4e65cc006003d8b8d0faaeb2501e02cb42f21288fff3613b439f23bfba2793",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/assessment-560-corrected-chart.png": "c77086362fee3565beb61e25682d6cedb3865a1ffcc6aab209216cc97f9ce00d",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/retained-api-audit.log": "1a8b830eae22e36ac665a4431999980918d857221183c484c30bb76cf8e4d774",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-3.json": "0ef3daed73e82767d524f596f84dc1bbbf0efd7e4f8187096f0146366e650ccf",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/api-initial-adapter-error.log": "c7a3cc0edfce3c998d834406468307b4c5735ea631672404567142d8dad6a9ba",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-initial-adapter-error.log": "1620a73386c628cdd4b02144cb4345e7db60e17d3df305a863be541b7d49e4b3",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/recovery-preservation.json": "319d1886afc55b2ae2196ea0b18793a5d7f39850ff2f3f621515d99a75f6f585",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/rehearsal-rerun.log": "69ef3912f3ede9d5239a4e0652d68d83c91ba8e261cc62a57245a7ae21f58021",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/rerun.log": "17b433e365e254f5d2ed53bbc6bc9c7d76614d0bb1fd4e297b5c2d57e66f75c4",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/pre-apply-reviewed-evidence-manifest.json": "b6d8e4ddcae42b226edfdc42516a45b9669a52fae44da2af2602c382b03a69da",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-20.json": "2f07e1033e9a250ea3a1f997970d29c2de5daa79b4bf3e5d820af557f6cc8b3c",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-28.json": "88b0a0f5c3f286be0d5719d6a97737c7a0c444da4a9bd470ed6053d36e0605d1",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/campaign-exports.log": "67e7325ce9497916d392baee3dbd822472cb8d11bff9617e9381c475cbb65652",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-561.json": "78acadcd71d4af418dd2b42c3bc302df9498136c822fe92398ed0067a6d47a7d",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/rehearsal-rollback.log": "3bfe07a0ff69f4311da2ae32c53f56487ce09ea0e77bcddc979aa7240e811cde",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-562.json": "5c85d73ba5073f10aac098ea5fb7113d9762f0058354d7ebbdbc0b970a147193",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/migration.json": "230b89ebd65cfacf1bb02c27312428fd9e786924ab9e4168a4d7da5cb8a66c9a",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/rehearsal-rollback-rerun.log": "c5c4f8569194fc92601b5fd482b2b78db96a42029b8fb46f6d16c7e999012dc2",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/apply.log": "ae6a3be96cf3608fbe607d561659906c1767bca08e836ad1a00b17e0a1a998c0",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/api-readback.log": "912b3e9d8c2906576b0bd5b3e60ec869a4d2742686ce0d8cc71547647166979c",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-4.json": "6e02d3a10d6fcd7ece49ca7b8e3120d0c868b6b280b33568c5538b337708dd39",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/post-apply-comparison.json": "8ad21019f73c31d3058baa67164a4a1322855dcad4776ff1a6f6e5de40cb0b4a",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-27.json": "08a68033c73ff33e3f878136b4a4256fad6f391f4269a0dc9b5d55347a2604cd",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/retained-api-runner.log": "2f3d23add386f9215eb49f7e1a5e8324e92b639f70754d84bf7b8e0ff77b4ebe",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-540.json": "7a73858c13aaf9e042c99cd10680dbbde034dd0b1e2d383fedc72774fc021c14",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/preflight-independent-audit.log": "870aae1d3c5b12fbde743e5e202b7b78b9ab50c66346c37eef98ebd0d8f1e6e8",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/exports-independent-audit.json": "0f96376347f2290aef61534485de772c87fc7ce8e43af63011c3319c911f2926",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/rehearsal-report.log": "1f83946d9ad554bf1ef67712aac1c5945b4b0580600e2712e4a9f21ec7ea3126",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/execution.md": "be6b5bd419529374d1906a6b062d4384d72a5396e3ddf38819483c5e0213c39d",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/post-apply-report.log": "1040707c18f62f2a11e1efb30bba19116d32cb3f240ba9a0439811eb7cd0ef4a",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/preflight-independent-audit.json": "870aae1d3c5b12fbde743e5e202b7b78b9ab50c66346c37eef98ebd0d8f1e6e8",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/recovery-rehearsal.json": "fdff3b74cb62e6fb2643fd367d3f892870756ce6014022c678fb7bde04d2565f",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/storage-and-idempotency.json": "ce37ddf4ee671361db29ebf7a79ea00c379bd88583e6166f29be417bfa22686e",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/final-execution-identity.json": "511465d0d581de80423445fd6dba22cf291ab9887da6851430a9334e95092688",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/preflight.json": "a30524e613a3165d15de0c7112457052b69d805354bd58d8e1c46c97b67d5206",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-560.json": "87958b5fc7ab7d0987328a923bedbda873e04ee0f7ff36b0363b5c0ba7df828d",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/api-independent-audit.json": "df5f21f08ed8a4efb36cc796585a3d20683f9dc99aeb1e4dcdc53ef941bdbcfb",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/verification-typecheck.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-539.json": "def4850a24d94c093e0f7568b0cb4621a953e187c00f887d61cc60c88a885c5d",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/stored-independent-audit.json": "da41210d2107d9205851429c70331cca63fba5d16a3884d8e715653f622d646b",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/exports-independent-audit.log": "b6f24dc9759c83962572d3f69d217863c1c285154e5826fb448f0e9fcfd002d0",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/retained-code-report.log": "8a881adf05b58425dd9e03a93e103ce331d2daa092f98813aede1bd5c3138ac8",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/retained-storage-audit.log": "2b117d1be02fef5ce93773d8acd139c967d537bcee32f8dc8ea08cb56b003551",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-2.json": "76135556c789433420a281243925163fe4662192d2be6dcd0b8b4e898e0b627a",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-542.json": "7f4519fa9aec12ea94b3cf19de8fa97bea239ebdc037a6b9f2052de7b103e17c",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser-expectations.json": "8c6d239e1929f10e10153989df25b0d03fcf91555a00e969206df3e03c7c51a4",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/preflight-report.log": "6c893952b372cacd240745a9e7e3063c6b167492ebca0bf4b4f5dacd74c2837e",
+    "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/browser.log": "cbe1bf6d4199d78e90cd686018ae630ab1c7d07501f643138c4ff8e7e1dadfa6"
   },
   "reportFile": {
     "path": "docs/scoring-correctness/consumers.md",
-    "sha256": "b9d3c1e119454a509a35e72df0d17a70c791b094eee0273b43195e195f6ab5ac"
+    "sha256": "bd41bb9f0e9d53eb81eea96ce1462cc7f480216dbf67051554d0fd8efc89fd18"
+  },
+  "reviewedGitHead": "1a2ed0ec3100832e0bdf435c53ac5a4960c7177d",
+  "reviewOutcome": "PASS for reviewed consumers; database and historical status are separate",
+  "historicalLocalExecution": {
+    "status": "PASS_14_APPLIED_2_EXCLUDED",
+    "report": "docs/scoring-correctness/artifacts/historical-apply-2026-12-13/execution.md",
+    "browserPassed": 14,
+    "actualAssessmentDownloadFiles": 28,
+    "actualCampaignWorkbooks": 2,
+    "independentExportAssertions": 2650,
+    "valuesFromActualReadOnlyDatabaseGet": true,
+    "identityAndNavigationScaffolding": "synthetic",
+    "deployment": false
   }
 }
