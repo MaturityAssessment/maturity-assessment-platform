@@ -31,6 +31,7 @@ import {
   buildDashboardDimensions,
   formatAssessmentTitle,
   getAssessmentStage,
+  getDashboardWarningModules,
 } from "./assessmentDashboard";
 import type { AssessmentEvidenceByField } from "./assessmentEvidence";
 import { sumAssessmentCompletionIssues } from "./assessmentFlowUtils";
@@ -255,6 +256,7 @@ export default function AssessmentDashboard({
   // Returned work has already been submitted: show its blockers even after a reload,
   // when the local record of visited practices is empty.
   const progressIssues = stage === "changes" ? sumAssessmentCompletionIssues(summary.dimensions) : summary.warningIssues;
+  const warningModules = getDashboardWarningModules(modules, formData, evidenceFiles, stage === "changes" ? undefined : warningPracticeKeys ?? new Set());
   const showNextUp = activeTab === "overview" && !evaluationActive && Boolean(continueStep);
   const back = evaluationActive
     ? { href: "/curator/evaluate", label: nav("evaluations") }
@@ -343,6 +345,7 @@ export default function AssessmentDashboard({
           sidebarContent={evidenceLifecycle}
           progress={showProgress ? {
             answered: answeredPractices, total: totalPractices, issues: progressIssues,
+            modules: warningModules.map(module => ({ name: module.module.name, href: buildAssessmentModuleHref(module.dimension, module.module, routeContext ?? null) })),
             submitLine: permissions?.canSubmit ? ta("teamSubmitYou") : ta("teamSubmitAdmin"),
           } : null}
           target={showTarget ? { profiling, campaignOwned: Boolean(assessment.campaignId), onEdit: onEditProfiling } : null}

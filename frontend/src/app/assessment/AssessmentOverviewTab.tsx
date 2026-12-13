@@ -32,7 +32,7 @@ export type OverviewAction =
   | { kind: "review" }
   | { kind: "results"; onOpen: () => void };
 
-export type OverviewProgress = { answered: number; total: number; issues: AssessmentCompletionIssues; submitLine?: string };
+export type OverviewProgress = { answered: number; total: number; issues: AssessmentCompletionIssues; modules: { name: string; href: string }[]; submitLine?: string };
 
 export default function AssessmentOverviewTab({
   title,
@@ -344,7 +344,7 @@ function ProgressCard({ progress }: { progress: OverviewProgress }) {
         <span className="text-[15px] font-medium tracking-normal text-slate-500"> {ta("ofPracticesAnswered", { total: progress.total })}</span>
       </p>
       <div className="mt-2.5 flex"><Bar value={progress.answered} total={progress.total} /></div>
-      <AssessmentCompletionNotice issues={progress.issues} className="mt-3 rounded-lg bg-amber-50 px-3 py-2" />
+      <AssessmentCompletionNotice issues={progress.issues} modules={progress.modules} className="mt-3 rounded-lg bg-amber-50 px-3 py-2" />
       {progress.submitLine && <p className="mt-3 text-[13px] leading-5 text-slate-600">{progress.submitLine}</p>}
     </section>
   );

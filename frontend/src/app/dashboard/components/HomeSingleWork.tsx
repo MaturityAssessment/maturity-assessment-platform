@@ -51,7 +51,7 @@ function NextStepCard({ view, loading }: { view: HomeWorkView; loading: boolean 
           <p className="mt-1 text-sm text-slate-600">{trail}</p>
           <AssessmentCampaignContext assessment={assessment} />
           {step.kind === "practice" && (
-            <div className="mt-4 flex items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <ProgressBar value={step.next.total - step.next.left} total={step.next.total} className="w-full max-w-xs" />
               <span className="shrink-0 text-sm text-slate-600">{t("practicesLeft", { count: step.next.left, total: step.next.total })}</span>
             </div>

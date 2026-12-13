@@ -9,6 +9,7 @@ import { Avatar } from "./OrganizationShell";
 import { initials } from "../organizationView";
 
 type Models = Record<number, MaturityModelSummary>;
+type CampaignPreview = (campaignId: number, assignmentId?: number | null) => void;
 
 const link = "inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50";
 
@@ -42,8 +43,9 @@ function People({ people, strict }: { people: CollaborationPerson[]; strict: boo
   );
 }
 
-export function TeamAssessments({ assessments, models, teams, administrator, onStart }: {
+export function TeamAssessments({ assessments, models, teams, administrator, onStart, onCampaignPreview }: {
   assessments: AssessmentResponse[]; models: Models; teams: Record<number, CollaborationPerson[]>; administrator: boolean; onStart?: () => void;
+  onCampaignPreview?: CampaignPreview;
 }) {
   const t = useTranslations();
   const format = useFormatter();
@@ -65,7 +67,7 @@ export function TeamAssessments({ assessments, models, teams, administrator, onS
             <li key={assessment.id} className="flex flex-wrap items-center gap-4 border-t border-slate-100 px-5 py-4">
               <div className="min-w-0 flex-[1_1_220px]">
                 <p className="font-semibold text-slate-900">{getAssessmentName(assessment, models, t)}</p>
-                <AssessmentCampaignContext assessment={assessment} />
+                <AssessmentCampaignContext assessment={assessment} onOpenCampaign={onCampaignPreview} />
                 <p className="text-sm text-slate-600">{modelLabel(assessment, models, t("organization.modelFallback"))} · {t("dashboard.updatedAt", { date: formatRelativeDate(assessment.updatedAt || assessment.createdAt, t, format) })}</p>
                 {!waiting && !changes && <div className="mt-2"><People people={teams[assessment.id] ?? []} strict={assessment.moduleAssignmentsEnabled === true} /></div>}
                 {assessment.moduleAssignmentsEnabled && !administrator && !waiting && (assigned > 0 || (teams[assessment.id]?.length ?? 0) > 0) && (
@@ -95,7 +97,7 @@ export function TeamAssessments({ assessments, models, teams, administrator, onS
   );
 }
 
-export function LatestResults({ assessments, models }: { assessments: AssessmentResponse[]; models: Models }) {
+export function LatestResults({ assessments, models, onCampaignPreview }: { assessments: AssessmentResponse[]; models: Models; onCampaignPreview?: CampaignPreview }) {
   const t = useTranslations();
   const format = useFormatter();
   return (
@@ -109,7 +111,7 @@ export function LatestResults({ assessments, models }: { assessments: Assessment
             <li key={assessment.id} className="flex flex-wrap items-center gap-4 border-t border-slate-100 px-5 py-4">
               <div className="min-w-0 flex-[1_1_200px]">
                 <p className="font-semibold text-slate-900">{getAssessmentName(assessment, models, t)}</p>
-                <AssessmentCampaignContext assessment={assessment} />
+                <AssessmentCampaignContext assessment={assessment} onOpenCampaign={onCampaignPreview} />
                 <p className="text-sm text-slate-600">{modelLabel(assessment, models, t("organization.modelFallback"))} · {t("dashboard.completedAt", { date: formatRelativeDate(assessment.updatedAt || assessment.createdAt, t, format) })}</p>
               </div>
               <div className="flex w-full items-center gap-3 sm:w-52">

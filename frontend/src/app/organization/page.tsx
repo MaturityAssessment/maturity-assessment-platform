@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
 import { Plus } from "lucide-react";
@@ -18,6 +18,7 @@ import useOrganizationPeople from "./useOrganizationPeople";
 import useOrganizationAssessments from "./useOrganizationAssessments";
 import { expiringInvitations, isOpenInvitation, type OrganizationMessage } from "./organizationView";
 import WorkspacePageTour from "@/components/guided-tour/WorkspacePageTour";
+import CampaignPanel, { type CampaignSelection } from "./campaigns/CampaignPanel";
 
 export default function OrganizationOverviewPage() {
   const t = useTranslations("organization");
@@ -28,23 +29,29 @@ export default function OrganizationOverviewPage() {
   const work = useOrganizationAssessments(user?.organizationId);
   const [collaborations, setCollaborations] = useState<CollaborationInvitation[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignParticipant[]>([]);
+  const [campaignSelection, setCampaignSelection] = useState<CampaignSelection | null>(null);
   const [starting, setStarting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<RequestErrorKey | null>(null);
   const [message, setMessage] = useState<OrganizationMessage | null>(null);
   const [newLink, setNewLink] = useState("");
   const { administrator } = people;
+  const openCampaignPreview = (id: number, assignmentId?: number | null) => setCampaignSelection({ id, assignmentId: assignmentId ?? null });
+
+  const loadCampaignInvitations = useCallback(async () => {
+    const response = await apiClient.get<CampaignParticipant[]>("/api/v1/campaign-assignments");
+    setCampaigns(response.data.filter(invitation => invitation.organizationId === user?.organizationId
+      && invitation.invitationStatus === "PENDING" && invitation.included !== false && !invitation.recipientRejected));
+  }, [user?.organizationId]);
 
   useEffect(() => {
     if (!administrator) return;
     apiClient.get<CollaborationInvitation[]>("/api/v1/assessments/collaboration-invitations")
       .then(response => setCollaborations(response.data.filter(invitation => invitation.organizationId != null && isOpenInvitation(invitation))))
       .catch(loadError => setError(requestErrorKey(loadError, "organizationDecisionsLoad")));
-    apiClient.get<CampaignParticipant[]>("/api/v1/campaign-assignments")
-      .then(response => setCampaigns(response.data.filter(invitation => invitation.organizationId === user?.organizationId
-        && invitation.invitationStatus === "PENDING" && invitation.included !== false && !invitation.recipientRejected)))
+    void loadCampaignInvitations()
       .catch(loadError => setError(requestErrorKey(loadError, "campaignAssignmentsFailed")));
-  }, [administrator, user?.organizationId]);
+  }, [administrator, loadCampaignInvitations]);
 
   const requests = useMemo(() => people.members.filter(member => member.access === "REQUESTED"), [people.members]);
   const expiring = useMemo(() => expiringInvitations(people.invitations), [people.invitations]);
@@ -95,14 +102,16 @@ export default function OrganizationOverviewPage() {
       )}
     >
       <WorkspacePageTour page="organization" administrator={administrator} empty={work.inProgress.length === 0}
-        ready={!people.loading && !work.loading && !people.error && !work.error} blocked={starting || busy} />
+        ready={!people.loading && !work.loading && !people.error && !work.error} blocked={starting || busy || campaignSelection !== null} />
       {error && <Notice tone="error">{errorText(error)}</Notice>}
       {message && <Notice tone="success">{t(message.key, message.values)}{newLink && <input aria-label={t("newInvitationLink")} readOnly value={newLink} onFocus={event => event.target.select()} className="mt-2 block min-h-9 w-full rounded-lg border border-emerald-200 bg-white px-3 text-sm text-slate-800" />}</Notice>}
       {people.error && <Notice tone="error">{errorText(people.error)}</Notice>}
       <div className="space-y-6">
         {administrator && !people.loading && (
           <NeedsDecision requests={requests} collaborations={collaborations} campaigns={campaigns} expiring={expiring} busy={busy}
-            onAccess={decideAccess} onCollaboration={decideCollaboration} onCampaign={decideCampaign} onResend={resend} onRevoke={revoke} />
+            onAccess={decideAccess} onCollaboration={decideCollaboration} onCampaign={decideCampaign}
+            onCampaignPreview={invitation => { if (invitation.campaignId) openCampaignPreview(invitation.campaignId, invitation.id); }}
+            onResend={resend} onRevoke={revoke} />
         )}
         <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
           <div className="min-w-0 flex-1 space-y-6">
@@ -115,8 +124,8 @@ export default function OrganizationOverviewPage() {
               <Notice tone="error">{errorText(work.error)}</Notice>
             ) : (
               <>
-                <TeamAssessments assessments={work.inProgress} models={work.models} teams={work.teams} administrator={administrator} onStart={() => setStarting(true)} />
-                <LatestResults assessments={work.latestResults} models={work.models} />
+                <TeamAssessments assessments={work.inProgress} models={work.models} teams={work.teams} administrator={administrator} onStart={() => setStarting(true)} onCampaignPreview={openCampaignPreview} />
+                <LatestResults assessments={work.latestResults} models={work.models} onCampaignPreview={openCampaignPreview} />
               </>
             )}
           </div>
@@ -130,6 +139,8 @@ export default function OrganizationOverviewPage() {
         </div>
       </div>
       {administrator && <StartTeamAssessmentDialog open={starting} models={Object.values(work.models)} onClose={() => setStarting(false)} />}
+      <CampaignPanel selection={campaignSelection} campaigns={[]} onClose={() => setCampaignSelection(null)}
+        onChanged={async () => { await Promise.all([...(administrator ? [loadCampaignInvitations()] : []), work.reload()]); }} />
     </OrganizationShell>
   );
 }

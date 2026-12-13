@@ -15,6 +15,7 @@ import {
   findContinuePractice,
   formatAssessmentTitle,
   getAssessmentStage,
+  getDashboardWarningModules,
 } from "../../../../src/app/assessment/assessmentDashboard.ts";
 const l06Messages: Messages = JSON.parse(readMessages(new URL("../../../../messages/en.json", import.meta.url), "utf8"));
 const ta = createTranslator({ locale: "en", messages: l06Messages, namespace: "assessment" });
@@ -421,4 +422,21 @@ test("dashboard warning totals exclude upcoming practices in the same dimension"
   assert.equal(summary.dimensions[0].missingRequiredAnswerCount, 4);
   assert.equal(summary.dimensions[0].warningIssues.missingRequiredAnswerCount, 2);
   assert.equal(summary.warningIssues.missingRequiredAnswerCount, 2);
+});
+
+test("warning links match departed practices, distinguish repeated module codes and update after corrections", () => {
+  const secondPractice = { ...practice, id: 20 };
+  const secondModule = { ...module, id: 8, name: "Operations module", practices: [secondPractice] };
+  const secondDimension = { ...dimension, id: "D2", modules: [secondModule] };
+  const secondStep = { key: "practice-20", dimension: secondDimension, module: secondModule, practice: secondPractice };
+  const allSteps = [...steps, secondStep];
+  const dimensions = buildDashboardDimensions({ ...model, dimensions: [dimension, secondDimension] }, allSteps, {}, emptyEvidence);
+  const modules = dimensions.flatMap(d => d.modules);
+  assert.deepEqual(getDashboardWarningModules(modules, {}, emptyEvidence, new Set()), []);
+  assert.deepEqual(getDashboardWarningModules(modules, {}, emptyEvidence, new Set([secondStep.key])), [modules[1]]);
+  assert.deepEqual(getDashboardWarningModules(modules, {}, emptyEvidence), modules, "returned assessments include all blockers");
+  const answers = { D2_M1_20_100: 0, D2_M1_20_101: 1 };
+  assert.deepEqual(getDashboardWarningModules(modules, answers, emptyEvidence, new Set([secondStep.key])), [modules[1]], "missing evidence still identifies its module");
+  const evidence = new Map([["practice_20_evidence", suppliedEvidence.get("practice_10_evidence")!]]);
+  assert.deepEqual(getDashboardWarningModules(modules, answers, evidence, new Set([secondStep.key])), [], "fixed modules leave the warning");
 });

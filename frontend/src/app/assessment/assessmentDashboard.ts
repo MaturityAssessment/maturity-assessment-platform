@@ -226,6 +226,20 @@ export type DashboardDimension = {
   changesLeft: number;
 };
 
+/** Use the same practice scope for warning locations and warning totals. */
+export function getDashboardWarningModules(
+  modules: DashboardModule[],
+  formData: AssessmentData,
+  evidenceByField: EvidenceByField,
+  warningPracticeKeys?: ReadonlySet<string>
+): DashboardModule[] {
+  return modules.filter(module => module.steps.some(step => {
+    if (warningPracticeKeys && !warningPracticeKeys.has(step.key)) return false;
+    const issues = getPracticeCompletionIssues(step, formData, evidenceByField);
+    return issues.missingRequiredAnswerCount > 0 || issues.invalidAnswerCount > 0 || issues.missingEvidenceCount > 0;
+  }));
+}
+
 /** A practice counts as answered once its required items are complete and something is answered. */
 export function isPracticeAnswered(
   step: AssessmentPracticeStep,
