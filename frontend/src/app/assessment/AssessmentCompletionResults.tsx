@@ -9,9 +9,17 @@ export default function AssessmentCompletionResults({ elements }: {
   const format = useFormatter();
   const ta = useTranslations("assessment");
   const aggregates = elements?.filter(element => element.elementType !== "question") ?? [];
-  if (!aggregates.length) return null;
+  const notices = elements?.filter(element => element.state === "withheld" || element.state === "flagForReview") ?? [];
+  if (!aggregates.length && !notices.length) return null;
   return <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-label={ta("completionHeading")}>
-    <h3 className="font-bold text-slate-950">{ta("completionHeading")}</h3>
+    {notices.length > 0 && <ul aria-label={ta("calculationNotices")} className="mb-4 space-y-2 text-sm text-amber-800">
+      {notices.map((element, index) => <li key={index}>
+        <span className="font-medium">{element.name}</span>{" · "}
+        {element.state === "withheld" ? ta("withheld") : ta("flagForReview")}
+      </li>)}
+    </ul>}
+    {aggregates.length > 0 && <details>
+    <summary className="cursor-pointer font-bold text-slate-950">{ta("completionHeading")}</summary>
     <p className="mt-1 text-sm leading-6 text-slate-500">{ta("completionHelp")}</p>
     <div className="mt-4 overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -32,5 +40,6 @@ export default function AssessmentCompletionResults({ elements }: {
         </tr>)}</tbody>
       </table>
     </div>
+    </details>}
   </section>;
 }

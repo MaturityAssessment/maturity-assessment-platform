@@ -15,6 +15,8 @@ export type AssessmentDimensionResultMetric = {
   dimensionId: string;
   name: string;
   score: number;
+  normalizedScore: number | null;
+  exactScore: string | null;
   maturityLevel: string;
   questionCount: number;
   differenceFromOverall: number | null;
@@ -53,6 +55,7 @@ export type AssessmentResultMetrics = {
   overallScore: number | null;
   finalLevelNumber: number | null;
   dimensions: AssessmentDimensionResultMetric[];
+  lowestDimensions: AssessmentDimensionResultMetric[];
   scoreDistribution: AssessmentScoreDistributionItem[];
   scoredQuestionCount: number;
   dominantBucket: AssessmentScoreDistributionItem | null;
@@ -98,19 +101,32 @@ export function buildAssessmentResultMetrics(
     assessment.dimensionResults || [],
     model
   ).flatMap((result) => {
+    const snapshot = assessment.elementResults?.find(element =>
+      element.elementType === "dimension" && element.dimensionId === result.dimensionId);
     const score = finiteNumber(result.averageScore);
-    if (score == null || result.scoreState === "withheld") return [];
+    if (score == null || (result.scoreState && !["computed", "flagForReview"].includes(result.scoreState))
+      || (snapshot && !["computed", "flagForReview"].includes(snapshot.state))) return [];
+    const normalizedScore = validNormalizedScore(snapshot?.normalizedScore)
+      ?? validNormalizedScore(result.normalizedScore)
+      ?? validNormalizedScore(result.percentageScore == null ? null : result.percentageScore / 100);
     return [
       {
         dimensionId: result.dimensionId,
         name: result.dimensionName,
         score,
+        normalizedScore,
+        exactScore: parseExactNormalizedScore(snapshot?.exactScore) ? snapshot?.exactScore ?? null : null,
         maturityLevel: result.maturityLevel ?? "",
         questionCount: result.totalQuestions,
         differenceFromOverall: overallScore == null ? null : score - overallScore,
       },
     ];
   });
+  const lowestDimensions = dimensions.reduce<AssessmentDimensionResultMetric[]>((lowest, dimension) => {
+    if (!lowest.length) return [dimension];
+    const comparison = compareDimensionScores(dimension, lowest[0]);
+    return comparison < 0 ? [dimension] : comparison === 0 ? [...lowest, dimension] : lowest;
+  }, []);
 
   // Snapshots define participation, including hidden defaults and legitimate zeros.
   // Legacy assessments without snapshots use type-aware review-score units.
@@ -244,6 +260,7 @@ export function buildAssessmentResultMetrics(
     overallScore,
     finalLevelNumber,
     dimensions,
+    lowestDimensions,
     scoreDistribution,
     scoredQuestionCount,
     dominantBucket,
@@ -339,6 +356,27 @@ function normalizedScoreBucket(value: number | null | undefined, exactScore?: st
 function validNormalizedScore(value: number | null | undefined) {
   const score = finiteNumber(value);
   return score != null && score >= 0 && score <= 1 ? score : null;
+}
+
+/** Use exact snapshots before floating-point projections or legacy display scores. */
+export function compareDimensionScores(left: AssessmentDimensionResultMetric, right: AssessmentDimensionResultMetric) {
+  const a = parseExactNormalizedScore(left.exactScore);
+  const b = parseExactNormalizedScore(right.exactScore);
+  if (a && b) {
+    const difference = a[0] * b[1] - b[0] * a[1];
+    return difference < BigInt(0) ? -1 : difference > BigInt(0) ? 1 : 0;
+  }
+  return left.normalizedScore != null && right.normalizedScore != null
+    ? left.normalizedScore - right.normalizedScore
+    : left.score - right.score;
+}
+
+function parseExactNormalizedScore(value?: string | null): [bigint, bigint] | null {
+  const parts = value?.match(/^([0-9]+)\/([1-9][0-9]*)$/);
+  if (!parts) return null;
+  const numerator = BigInt(parts[1]);
+  const denominator = BigInt(parts[2]);
+  return numerator <= denominator ? [numerator, denominator] : null;
 }
 
 function finiteNumber(value: number | null | undefined) {

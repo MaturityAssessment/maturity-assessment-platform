@@ -7,7 +7,7 @@ are indicative, not measured.
 
 ## Status after scoring remediation — 2026-12-13
 
-**Findings 1–4 are resolved and verified in local development.** The scoring engine now
+**Findings 1–5 are resolved for their agreed scopes and verified in local development.** The scoring engine now
 aggregates canonical numeric scores through the authored hierarchy before assigning maturity
 levels, without intermediate display rounding. The item chart shows normalized score ranges,
 counts legitimate zero scores, and no longer invents question maturity levels. PDF/XLSX score
@@ -20,12 +20,14 @@ assessments were corrected in place.
 | 2. Item distribution is wrong | Resolved: normalized bins and all 15 scored items verified for each assessment. |
 | 3. No Review step before team submission | Resolved in a separate submission follow-up: Review restored, active-editor acknowledgement retained, and changed saved content requires another review. See [verification](issue-3/README.md). |
 | 4. Next account inherits the previous assessment after logout | Resolved in a separate authentication follow-up: ordinary logout clears the return, deliberate authentication returns remain usable, and failed assessment loads have visible recovery. See [verification](issue-4/README.md). |
-| 5–18. Remaining navigation, guidance and other usability findings | Retained for dedicated follow-up; these verifications do not close them. |
+| 5. Automatic results imply assessor input and an improvement priority | Resolved for the agreed presentation scope: neutral results, recorded guidance only, factual score minima/ties, clearer calculation details and consistent PDF/XLSX semantics. Assessor interpretation remains manual. See [verification](issue-5/README.md). |
+| 6–18. Remaining navigation, guidance and other usability findings | Retained for dedicated follow-up; these verifications do not close them. |
 
 The original run below remains the baseline. Its screenshots and downloaded files show the
 pre-fix behavior. The scoring follow-up did not repeat sign-up, invitations, team editing or
-submission as a new usability smoke test. Correct numeric values and export units do not close
-the improvement-guidance, language or export-discoverability findings.
+submission as a new usability smoke test. The separate finding 5 follow-up verifies result
+presentation, without adding automatic improvement guidance. Language and export-discoverability
+findings remain open.
 
 ### Verified results for the original test data
 
@@ -92,7 +94,7 @@ the remaining usability observations have not been re-tested in this follow-up.
 | Two people on the same practice | Passed (notice names the colleague, unlocks by itself) |
 | Same person, second tab | Passed, old tab turns read-only after up to ~40 s |
 | Review and submit as a team | Passed with friction (no Review step) |
-| Read results, decide what to improve | Original: passed with **serious** friction. Follow-up: numeric inconsistencies resolved; improvement guidance still pending re-test. |
+| Read results, decide what to improve | Original: passed with **serious** friction. Follow-ups: numeric inconsistencies and the agreed results-presentation scope resolved. Interpretation and recommendations remain the assessor's work. |
 | Find result again, member sees finished state | Passed |
 
 ## Findings
@@ -149,6 +151,14 @@ the original run; dated resolution notes identify the findings closed by the sco
    "Calculado 100% / 100%" under technical text. Ties (1,8 = 1,8) aren't explained. Answer scale
    0–4 vs result scale 1–5 is never explained, and answer option "1 – Initial" shares its name with
    the maturity level "Initial". Screenshots: `p3-12` to `p3-18`.
+   Resolved for the agreed presentation scope on 2026-12-13: neutral result labels,
+   recorded assessor guidance only, correct lowest-score comparisons and ties,
+   expandable calculation details, scale explanations and consistent PDF/XLSX
+   semantics. Automatic feedback and roadmap generation are outside the scope;
+   interpretation and recommendations remain the assessor's work. See the
+   [investigation](../plans/smoke-test-2026-12-12-issue-5-result-interpretation.md) and
+   [implementation and verification](issue-5/README.md). No application-database
+   smoke rerun or deployment occurred.
 
 ### Medium
 

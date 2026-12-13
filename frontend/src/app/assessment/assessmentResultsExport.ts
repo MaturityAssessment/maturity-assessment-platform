@@ -54,6 +54,7 @@ export type AssessmentResultsExportData = {
   overallNormalizedScore: number | null;
   scoreState: string;
   scaleMax: number;
+  autoEvaluated: boolean;
   evaluatorInsight: string;
   dimensions: Array<{ dimensionId: string; name: string; score: number | null; normalizedScore: number | null; maturityLevel: string; scoreState: string; questionCount: number; differenceFromOverall: number | null }>;
   scoreDistribution: ReturnType<
@@ -116,7 +117,7 @@ export function buildAssessmentResultsExportData(
         finalNormalizedScore: snapshot ? snapshot.normalizedScore : assessment.elementResults != null ? null : normalizeQuestionScore(finalScore, question, evaluation?.response, scaleMax),
         scoreUnits: usesMaturityScale ? `Maturity scale (1–${scaleMax})` : "Normalized (0–1)",
         scoreState: snapshot?.state ?? (assessment.elementResults != null ? "excluded" : finalScore == null ? "unscored" : "computed"),
-        reviewStatus: formatReviewStatus(evaluation),
+        reviewStatus: formatReviewStatus(evaluation, model.autoEvaluated !== false),
         evaluatorNote: evaluation?.reviewerNote?.trim() || "",
       };
     })
@@ -143,6 +144,7 @@ export function buildAssessmentResultsExportData(
     overallNormalizedScore: assessment.scoreState === "withheld" ? null : finiteNumber(assessment.overallNormalizedScore) ?? assessment.elementResults?.find(element => element.elementType === "global")?.normalizedScore ?? (assessment.overallPercentageScore == null ? null : assessment.overallPercentageScore / 100),
     scoreState: assessment.scoreState ?? (metrics.overallScore == null ? "unscored" : "computed"),
     scaleMax,
+    autoEvaluated: model.autoEvaluated !== false,
     evaluatorInsight: assessment.evaluatorInsight?.trim() || "",
     dimensions: (assessment.dimensionResults ?? []).map(result => ({
       dimensionId: result.dimensionId, name: result.dimensionName, score: result.scoreState === "withheld" ? null : result.averageScore,
@@ -246,8 +248,8 @@ export function formatEvidenceContext(evidenceItems: Evidence[], questionId?: nu
     general.length ? `General practice evidence: ${formatEvidence(general)}` : ""].filter(Boolean).join("\n");
 }
 
-function formatReviewStatus(evaluation?: QuestionEvaluationResponse) {
-  if (!evaluation?.validationStatus) return "Not reviewed";
+function formatReviewStatus(evaluation: QuestionEvaluationResponse | undefined, autoEvaluated: boolean) {
+  if (!evaluation?.validationStatus) return autoEvaluated ? "" : "Not reviewed";
   return evaluation.validationStatus.toLowerCase().replace(/_/g, " ");
 }
 

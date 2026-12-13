@@ -25,7 +25,9 @@ test("results page and real downloads retain normalized scores, zero and explici
   const workbook = XLSX.read(await readFile((await xlsx.path())!), { type: "buffer" });
   const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets["Answer summary"]);
   expect(rows.map(row => row["Final normalized score (0–1)"])).toEqual(scores);
-  expect(rows.map(row => row["Review score units"])).toEqual(Array(4).fill("Normalized (0–1)"));
+  expect(rows.map(row => row["Score units"])).toEqual(Array(4).fill("Normalized (0–1)"));
+  expect(rows.map(row => row["Calculated score"])).toEqual(scores);
+  expect(rows.every(row => !("Review status" in row) && !("Evaluator note" in row))).toBe(true);
   const distribution = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets["Score distribution"]);
   expect(distribution.map(row => row["Scored items"])).toEqual([1, 0, 1, 1, 1]);
   const pdfDownload = page.waitForEvent("download");

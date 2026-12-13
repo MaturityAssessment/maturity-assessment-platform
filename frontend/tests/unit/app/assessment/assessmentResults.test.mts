@@ -286,3 +286,59 @@ test("withheld results retain completion snapshots and never become zero scores 
   assert.equal(exported.overallMaturityLevel, "Withheld");
   assert.deepEqual(exported.elementResults, withheld.elementResults);
 });
+
+test("lowest dimensions use underlying scores, retain true ties and exclude unavailable results", () => {
+  const dimensionResults = [
+    { ...assessment.dimensionResults![1], averageScore: 1.8, normalizedScore: 5 / 24 },
+    { ...assessment.dimensionResults![2], averageScore: 1.8, normalizedScore: 3 / 16 },
+    { ...assessment.dimensionResults![0], averageScore: 1, normalizedScore: 0, scoreState: "withheld" },
+  ];
+  const result = buildAssessmentResultMetrics({ ...assessment, dimensionResults }, model, steps);
+  assert.deepEqual(result.lowestDimensions.map(d => d.dimensionId), ["D2"]);
+  const tied = buildAssessmentResultMetrics({ ...assessment, dimensionResults: dimensionResults.map(d =>
+    d.scoreState ? d : { ...d, normalizedScore: 3 / 16 }) }, model, steps);
+  assert.deepEqual(tied.lowestDimensions.map(d => d.dimensionId), ["D1", "D2"]);
+  const zero = buildAssessmentResultMetrics({ ...assessment, dimensionResults: [
+    { ...dimensionResults[0], averageScore: 1, normalizedScore: 0 }, dimensionResults[1],
+  ] }, model, steps);
+  assert.deepEqual(zero.lowestDimensions.map(d => d.dimensionId), ["D1"]);
+});
+
+test("exact snapshot comparisons distinguish scores with identical floating-point projections", () => {
+  const elements = ["5000000000000000000001/10000000000000000000000", "1/2"].map((exactScore, i) => ({
+    elementType: "dimension" as const, dimensionId: `D${i + 1}`, moduleCode: null, practiceCode: null,
+    questionCode: null, responseKey: null, name: `D${i + 1}`, state: "computed" as const,
+    normalizedScore: 0.5, exactScore, includedCount: 100, coverage: 100,
+  }));
+  const result = buildAssessmentResultMetrics({ ...assessment,
+    dimensionResults: assessment.dimensionResults!.filter(d => d.dimensionId !== "D3").map(d => ({ ...d, averageScore: 3 })),
+    elementResults: elements,
+  }, model, steps);
+  assert.deepEqual(result.lowestDimensions.map(d => d.dimensionId), ["D2"]);
+  elements[0].exactScore = "2/4";
+  const tied = buildAssessmentResultMetrics({ ...assessment,
+    dimensionResults: assessment.dimensionResults!.filter(d => d.dimensionId !== "D3").map(d => ({ ...d, averageScore: 3 })),
+    elementResults: elements,
+  }, model, steps);
+  assert.deepEqual(tied.lowestDimensions.map(d => d.dimensionId), ["D1", "D2"]);
+});
+
+test("export mode follows the model and preserves actual assessor content on historical automatic results", () => {
+  const unreviewed = { ...assessment, evaluatorInsight: "   ", questionEvaluations: {
+    D1_M101_101_101: { responseKey: "D1_M101_101_101", questionId: 101, response: 1, initialScore: 0.25 },
+  } };
+  for (const autoEvaluated of [true, undefined]) {
+    const result = buildAssessmentResultsExportData(unreviewed, { ...model, autoEvaluated }, steps);
+    assert.equal(result.autoEvaluated, true);
+    assert.equal(result.evaluatorInsight, "");
+    assert.ok(result.answers.every(answer => answer.reviewStatus === ""));
+  }
+  const manual = buildAssessmentResultsExportData(unreviewed, { ...model, autoEvaluated: false }, steps);
+  assert.equal(manual.autoEvaluated, false);
+  assert.equal(manual.answers[0].reviewStatus, "Not reviewed");
+  const historical = buildAssessmentResultsExportData({ ...assessment, evaluatorInsight: "Recorded assessor conclusions" },
+    { ...model, autoEvaluated: true }, steps);
+  assert.equal(historical.evaluatorInsight, "Recorded assessor conclusions");
+  assert.equal(historical.answers[0].reviewStatus, "accepted");
+  assert.equal(historical.answers[1].evaluatorNote, "The submitted evidence supports a higher score.");
+});

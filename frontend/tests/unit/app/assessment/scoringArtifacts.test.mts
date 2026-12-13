@@ -15,6 +15,7 @@ let rendererModule: any;
 // Synthetic independent reference: objective 1/2, manual open-answer 3 on 1..5
 // => (3-1)/(5-1)=1/2, N/A 13/20=0.65, default 0, withheld absent.
 const data: AssessmentResultsExportData = {
+  autoEvaluated: false,
   assessmentId: 7, modelName: "Scoring consumer reference", modelVersion: 1, domainName: "Test",
   completedAt: "2026-12-12", respondent: "", overallMaturityLevel: "Managed", overallScore: 3,
   overallNormalizedScore: 0.5, scoreState: "flagForReview", scaleMax: 5, evaluatorInsight: "",
@@ -30,6 +31,42 @@ const data: AssessmentResultsExportData = {
   targetProfileComparison: { status: "NOT_MET", profileName: "Target", requirements: [{ name: "Overall target", elementType: "overall", target: 4, actual: 3, status: "NOT_MET" }, { name: "Dimension target", elementType: "dimension", target: 0.6, actual: 0.5, status: "NOT_MET" }] } as any,
   elementResults: [{ elementType: "dimension", dimensionId: "W", moduleCode: null, practiceCode: null, questionCode: null, responseKey: null, name: "Withheld dimension", state: "withheld", normalizedScore: null, includedCount: 50, coverage: 25 }],
 };
+
+test("PDF and XLSX include recorded guidance independently of evaluation mode and omit empty placeholders", async () => {
+  const root = resolve(import.meta.dirname, "../../../..");
+  const cache = join(root, "node_modules/.cache");
+  await mkdir(cache, { recursive: true });
+  const temporary = await mkdtemp(join(cache, "issue5-exports-"));
+  try {
+    const bundle = join(temporary, "exports.mjs");
+    await build({ entryPoints: [join(root, "src/app/assessment/assessmentResultsExportClient.tsx")], bundle: true,
+      packages: "external", platform: "node", format: "esm", jsx: "automatic", outfile: bundle, logLevel: "silent" });
+    const { createAssessmentResultsWorkbook, createAssessmentResultsPdf } = rendererModule ??= await import(pathToFileURL(bundle).href);
+    for (const autoEvaluated of [true, false]) for (const content of ["empty", "remarks", "notes", "both"]) {
+      const remarks = content === "remarks" || content === "both";
+      const notes = content === "notes" || content === "both";
+      const sample = { ...data, autoEvaluated, evaluatorInsight: remarks ? "Recorded assessor conclusions" : "  ",
+        answers: [{ ...data.answers[0], reviewStatus: autoEvaluated ? "" : "accepted",
+          evaluatorNote: notes ? "Recorded question note" : "" }],
+      };
+      const workbook = createAssessmentResultsWorkbook(sample);
+      const summary = XLSX.utils.sheet_to_json<any[]>(workbook.Sheets.Results, { header: 1 });
+      assert.equal(summary.some(row => row[0] === "Evaluator recommendations"), remarks);
+      const rows = XLSX.utils.sheet_to_json<any>(workbook.Sheets["Answer summary"]);
+      assert.equal(rows[0][autoEvaluated ? "Calculated score" : "Final review score"], 0.5);
+      assert.equal(rows[0]["Evaluator note"], !autoEvaluated || notes ? (notes ? "Recorded question note" : "") : undefined);
+      assert.equal(rows[0]["Review status"], autoEvaluated ? notes ? "Not applicable" : undefined : "accepted");
+      const pdfPath = join(temporary, `${autoEvaluated}-${content}.pdf`);
+      await writeFile(pdfPath, Buffer.from(await (await createAssessmentResultsPdf(sample)).arrayBuffer()));
+      const { stdout: text } = await promisify(execFile)("pdftotext", ["-layout", pdfPath, "-"], { encoding: "utf8" });
+      assert.equal(text.includes("Evaluator recommendations"), remarks);
+      assert.equal(text.includes("Recorded assessor conclusions"), remarks);
+      assert.equal(text.includes("Recorded question note"), notes);
+      assert.doesNotMatch(text, /No final evaluator|Not reviewed/);
+      assert.match(text, autoEvaluated ? /Calculated score:/ : /Final review score:/);
+    }
+  } finally { await rm(temporary, { recursive: true, force: true }); }
+});
 
 test("real PDF and XLSX preserve numeric units, zeros, flags and withheld values", async () => {
   const root = resolve(import.meta.dirname, "../../../..");
@@ -167,7 +204,9 @@ test("original model 894 consumer files agree with independently worked raw-inpu
       assert.deepEqual(completion.filter(row => row.Type === "question").map(row => row["Exact normalized score"]), reference.elements.filter((element: any) => element.type === "question").map((element: any) => element.score.exact.includes("/") ? element.score.exact : `${element.score.exact}/1`));
       const rows = XLSX.utils.sheet_to_json<any>(read.Sheets["Answer summary"]);
       assert.deepEqual(rows.map(row => row["Final normalized score (0–1)"]), originalQuestionScores.map((item: any) => item.score));
-      assert.deepEqual(rows.map(row => row["Final review score"]), originalQuestionScores.map((item: any) => item.score));
+      assert.deepEqual(rows.map(row => row["Calculated score"]), originalQuestionScores.map((item: any) => item.score));
+      assert.ok(rows.every(row => !("Review status" in row) && !("Evaluator note" in row) && !("Final review score" in row)));
+      assert.ok(!summary.some(row => row[0] === "Evaluator recommendations"));
       const dimensions = XLSX.utils.sheet_to_json<any>(read.Sheets.Dimensions);
       assert.deepEqual(dimensions.map(row => row["Normalized score (0–1)"]), dimensionScores);
       assert.deepEqual(dimensions.map(row => row["Visible questions"]), dimensionQuestionCounts);
@@ -183,12 +222,13 @@ test("original model 894 consumer files agree with independently worked raw-inpu
         assert.equal(Number(tableRow[2]), Number((100 * dimensionScore).toFixed(4)));
         assert.equal(Number(tableRow[3]), dimensionQuestionCounts[dimensionIndex]);
       }
-      assert.equal((text.match(/Final review score:/g) ?? []).length, 15);
+      assert.equal((text.match(/Calculated score:/g) ?? []).length, 15);
+      assert.doesNotMatch(text, /Not reviewed|Evaluator recommendations|Final review score|No final evaluator/);
       assert.equal((text.match(/Normalized \(0–1\)/g) ?? []).length, 15);
       for (const question of originalQuestionScores) {
         const section = text.split(`[${question.code}]`)[1]?.split("ANSWER")[0];
         assert.ok(section, `PDF includes original question ${question.code}`);
-        assert.equal(Number(section.match(/Final review score:\s*([0-9.]+)/)?.[1]), question.score, `${original.id}/${question.code} PDF raw review score`);
+        assert.equal(Number(section.match(/Calculated score:\s*([0-9.]+)/)?.[1]), question.score, `${original.id}/${question.code} PDF calculated score`);
         assert.equal(Number(section.match(/Normalized score:\s*([0-9.]+)%/)?.[1]), question.score * 100, `${original.id}/${question.code} PDF canonical percentage`);
         assert.match(section, /Score state: computed/);
       }

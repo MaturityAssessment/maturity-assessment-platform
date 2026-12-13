@@ -50,6 +50,7 @@ import { isDependentQuestionDisabled } from "./assessmentFlowUtils";
 import { hydrateQuestionResponses } from "./assessmentQuestionResponses";
 import {
   buildAssessmentResultMetrics,
+  compareDimensionScores,
   type AssessmentAdjustmentMetric,
 } from "./assessmentResults";
 import { buildAssessmentResultsExportData } from "./assessmentResultsExport";
@@ -95,18 +96,14 @@ export default function AssessmentResultsTab({
     (typeof metrics.dimensions)[number] | null
   >(
     (strongest, dimension) =>
-      !strongest || dimension.score > strongest.score
+      !strongest || compareDimensionScores(dimension, strongest) > 0
         ? dimension
         : strongest,
     null
   );
-  const focusDimension = metrics.dimensions.reduce<
-    (typeof metrics.dimensions)[number] | null
-  >(
-    (focus, dimension) =>
-      !focus || dimension.score < focus.score ? dimension : focus,
-    null
-  );
+  const lowestDimension = metrics.lowestDimensions[0];
+  const hasRemarks = Boolean(assessment.evaluatorInsight?.trim());
+  const hasNotes = metrics.evaluatorNotes.length > 0;
   const createdAt = assessment.updatedAt || assessment.createdAt;
   const evidenceByPractice = hydrateEvidenceByField(assessment.evidence, practiceSteps);
   const submittedResponses = hydrateQuestionResponses(assessment.questionEvaluations);
@@ -193,10 +190,11 @@ export default function AssessmentResultsTab({
               <span className="text-sm text-slate-400"> {ta("finalized")}{" "}
                 {createdAt
                   ? formatAssessmentTimestamp(format, createdAt, false)
-                  : ta("afterEvaluation")}
+                  : ta("notAvailable")}
               </span>
             </div>
             <p className="mt-5 max-w-2xl text-sm leading-6 text-slate-300"> {ta("finalResultHelp")} </p>
+            <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-400">{ta("scoreScaleHelp", { total: scaleMax })}</p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm">
@@ -280,11 +278,13 @@ export default function AssessmentResultsTab({
         />
         <ResultInsightCard
           icon={Target}
-          eyebrow={ta("improvementFocus")}
-          title={focusDimension?.name || ta("notAvailable")}
+          eyebrow={ta("lowestDimensions", { count: metrics.lowestDimensions.length })}
+          title={metrics.lowestDimensions.length ? format.list(metrics.lowestDimensions.map(dimension => dimension.name)) : ta("notAvailable")}
           detail={
-            focusDimension
-              ? ta("lowestScore", { score: format.number(focusDimension.score, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), total: scaleMax })
+            lowestDimension
+              ? lowestDimension.normalizedScore != null
+                ? ta("lowestNormalizedScore", { score: format.number(lowestDimension.normalizedScore, { style: "percent", maximumFractionDigits: 4 }) })
+                : ta("lowestScore", { score: format.number(lowestDimension.score, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), total: scaleMax })
               : ta("noDimensionResult")
           }
           tone="orange"
@@ -341,11 +341,11 @@ export default function AssessmentResultsTab({
         />
       )}
 
-      <section
-        className="mt-9 grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"
-        aria-labelledby="evaluator-guidance-title"
+      {(hasRemarks || hasNotes) && <section
+        className={cn("mt-9 grid gap-5", hasRemarks && hasNotes && "lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]")}
+        aria-label={ta("supportingContext")}
       >
-        <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5 sm:p-6">
+        {hasRemarks && <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5 sm:p-6">
           <div className="flex items-center gap-3">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
               <Lightbulb className="h-5 w-5" aria-hidden="true" />
@@ -358,16 +358,12 @@ export default function AssessmentResultsTab({
               > {ta("recommendations")} </h2>
             </div>
           </div>
-          {assessment.evaluatorInsight?.trim() ? (
-            <p className="mt-5 whitespace-pre-wrap text-sm leading-7 text-slate-700">
-              {assessment.evaluatorInsight}
-            </p>
-          ) : (
-            <p className="mt-5 text-sm leading-6 text-slate-600"> {ta("noRecommendations")} </p>
-          )}
-        </div>
+          <p className="mt-5 whitespace-pre-wrap text-sm leading-7 text-slate-700">
+            {assessment.evaluatorInsight}
+          </p>
+        </div>}
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        {hasNotes && <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500"> {ta("supportingContext")} </p>
@@ -378,15 +374,14 @@ export default function AssessmentResultsTab({
             </span>
           </div>
 
-          {metrics.evaluatorNotes.length > 0 ? (
-            <div className="mt-5 max-h-[420px] space-y-3 overflow-y-auto pr-1">
+          <div className="mt-5 max-h-[420px] space-y-3 overflow-y-auto pr-1">
               {metrics.evaluatorNotes.map((note) => (
                 <article
                   key={note.responseKey}
                   className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <span
+                    {note.status && <span
                       className={cn(
                         "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
                         note.status === "ADJUSTED"
@@ -397,7 +392,7 @@ export default function AssessmentResultsTab({
                       )}
                     >
                       {ta(note.status === "ADJUSTED" ? "adjusted" : note.status === "FLAGGED" ? "changesRequested" : note.status === "ACCEPTED" ? "accepted" : "reviewed")}
-                    </span>
+                    </span>}
                     <span className="text-xs font-medium text-slate-500">
                       {note.dimensionName} / {note.moduleName} /{" "}
                       {note.practiceName}
@@ -411,15 +406,9 @@ export default function AssessmentResultsTab({
                   </p>
                 </article>
               ))}
-            </div>
-          ) : (
-            <div className="mt-5 rounded-xl border border-dashed border-slate-300 px-5 py-8 text-center">
-              <FileText className="mx-auto h-6 w-6 text-slate-400" />
-              <p className="mt-2 text-sm font-medium text-slate-700"> {ta("noItemNotes")} </p>
-            </div>
-          )}
-        </div>
-      </section>
+          </div>
+        </div>}
+      </section>}
       {evidenceByPractice.size > 0 && <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <summary className="cursor-pointer text-lg font-semibold text-slate-900">{ta("submittedEvidence")}</summary>
         <p className="mt-2 text-sm text-slate-500">{ta("submittedEvidenceHelp")}</p>
@@ -498,7 +487,7 @@ function ResultInsightCard({
       <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
         {eyebrow}
       </p>
-      <h3 className="mt-1 truncate text-base font-bold text-slate-950">
+      <h3 className="mt-1 break-words text-base font-bold text-slate-950">
         {title}
       </h3>
       <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
@@ -637,6 +626,9 @@ function DimensionScoreRow({
           <span className="font-bold tabular-nums text-slate-900">
             {format.number(dimension.score, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
           </span>
+          {dimension.normalizedScore != null && <span className="tabular-nums text-slate-500">
+            ({format.number(dimension.normalizedScore, { style: "percent", maximumFractionDigits: 4 })})
+          </span>}
           {difference != null && <DeltaBadge value={difference} suffix={` ${ta("versusOverall")}`} />}
         </span>
       </div>

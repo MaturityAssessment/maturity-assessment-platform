@@ -63,8 +63,8 @@ export function createAssessmentResultsWorkbook(data: AssessmentResultsExportDat
     ["Overall normalized score (0–1)", data.overallNormalizedScore ?? "Unavailable"],
     ["Score state", data.scoreState],
     ["Scale maximum", data.scaleMax],
-    ["Evaluator recommendations", data.evaluatorInsight],
   ];
+  if (data.evaluatorInsight?.trim()) summaryRows.push(["Evaluator recommendations", data.evaluatorInsight]);
   const summarySheet = XLSX.utils.aoa_to_sheet([
     ["Assessment results"],
     [],
@@ -122,6 +122,7 @@ export function createAssessmentResultsWorkbook(data: AssessmentResultsExportDat
     XLSX.utils.book_append_sheet(workbook, completionSheet, "Completion");
   }
 
+  const showReviewFields = !data.autoEvaluated || data.answers.some(answer => answer.reviewStatus || answer.evaluatorNote);
   const answerSheet = XLSX.utils.json_to_sheet(
     data.answers.map((answer) => ({
       Dimension: answer.dimension,
@@ -133,14 +134,16 @@ export function createAssessmentResultsWorkbook(data: AssessmentResultsExportDat
       Answer: answer.answer,
       "Respondent justification": answer.respondentJustification,
       "Evidence context": answer.evidence,
-      "Initial review score": answer.initialScore ?? "",
-      "Final review score": answer.finalScore ?? "",
-      "Review score units": answer.scoreUnits,
+      ...(!data.autoEvaluated ? { "Initial review score": answer.initialScore ?? "" } : {}),
+      [data.autoEvaluated ? "Calculated score" : "Final review score"]: answer.finalScore ?? "",
+      [data.autoEvaluated ? "Score units" : "Review score units"]: answer.scoreUnits,
       "Initial normalized score (0–1)": answer.initialNormalizedScore ?? "",
       "Final normalized score (0–1)": answer.finalNormalizedScore ?? "",
       "Score state": answer.scoreState,
-      "Review status": answer.reviewStatus,
-      "Evaluator note": answer.evaluatorNote,
+      ...(showReviewFields ? {
+        "Review status": answer.reviewStatus || (data.autoEvaluated ? "Not applicable" : "Not reviewed"),
+        "Evaluator note": answer.evaluatorNote,
+      } : {}),
     }))
   );
   answerSheet["!cols"] = [
@@ -273,13 +276,14 @@ function AssessmentResultsDocument({
           ))}
         </>}
 
+        {Boolean(data.evaluatorInsight?.trim()) && <>
         <SectionTitle>Evaluator recommendations</SectionTitle>
         <View style={styles.noteBox}>
           <Text style={styles.bodyText}>
-            {data.evaluatorInsight ||
-              "No final evaluator recommendations were recorded."}
+            {data.evaluatorInsight}
           </Text>
         </View>
+        </>}
 
         <PdfFooter />
       </Page>
@@ -288,12 +292,13 @@ function AssessmentResultsDocument({
         <PdfHeader data={data} compact />
         <Text style={styles.answerTitle}>Answer summary</Text>
         <Text style={styles.answerIntro}>
-          Submitted responses, supporting context, scoring, and evaluator notes.
+          Submitted responses, supporting context and scores.
         </Text>
         {data.answers.map((answer, index) => (
           <AnswerBlock
             answer={answer}
             index={index}
+            autoEvaluated={data.autoEvaluated}
             key={answer.responseKey}
           />
         ))}
@@ -350,9 +355,11 @@ function Detail({ label, value }: { label: string; value: string }) {
 function AnswerBlock({
   answer,
   index,
+  autoEvaluated,
 }: {
   answer: AssessmentExportAnswer;
   index: number;
+  autoEvaluated: boolean;
 }) {
   return (
     <View style={styles.answerBlock} wrap={false}>
@@ -365,10 +372,10 @@ function AnswerBlock({
       </Text>
       <View style={styles.answerMetaRow}>
         <Text style={styles.typePill}>{answer.questionType}</Text>
-        <Text style={styles.reviewText}>{answer.reviewStatus}</Text>
+        {Boolean(answer.reviewStatus) && <Text style={styles.reviewText}>{answer.reviewStatus}</Text>}
         {answer.finalScore != null && (
           <Text style={styles.scoreText}>
-            Final review score: {formatScore(answer.finalScore)} · {answer.scoreUnits}
+            {autoEvaluated ? "Calculated score" : "Final review score"}: {formatScore(answer.finalScore)} · {answer.scoreUnits}
           </Text>
         )}
       </View>
