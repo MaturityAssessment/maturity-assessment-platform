@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import apiClient from "@/api/axios";
 import type { AssessmentEvidenceInputItem } from "@/api/types";
+import { isPlainEvidenceNote } from "@/app/assessment/assessmentEvidence";
 import { freshnessLabel } from "@/app/assessment/evidenceLifecycle";
 import { evidenceItemLabel } from "@/app/assessment/evidenceReferences";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export default function EvidenceItemDetails({ item, questions, inactiveQuestionI
   return <div className="space-y-3">
     <p className="break-words text-sm font-medium text-slate-900">{evidenceItemLabel(te, item)}</p>
     {item.description && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">{item.description}</p>}
-    <p className="text-xs text-slate-500">{te("evidenceDateLabel")} {item.collectedAt ? formatCalendarDate(format, item.collectedAt) : te("unknown")}</p>
+    {(!isPlainEvidenceNote(item) || item.collectedAt) && <p className="text-xs text-slate-500">{te("evidenceDateLabel")} {item.collectedAt ? formatCalendarDate(format, item.collectedAt) : te("unknown")}</p>}
     {current && <p className={`text-xs ${current.status === "OUTDATED" ? "text-amber-800" : "text-slate-500"}`}>{te("todayLabel")} {freshnessLabel(te, current.status)}{current.validThrough ? te("validThrough", { date: formatCalendarDate(format, current.validThrough) }) : ""}</p>}
     {historical && <p className="text-xs text-slate-500">{te("historicalRecord", { date: formatCalendarDate(format, historicalEvidenceValidity!.evaluatedOn), status: freshnessLabel(te, historical.status) })}</p>}
     {item.requirementCode && <p className="text-xs text-indigo-700">{te("requirementLabel")} {evidenceRequirements.find(requirement => requirement.code === item.requirementCode)?.name || item.requirementCode}</p>}

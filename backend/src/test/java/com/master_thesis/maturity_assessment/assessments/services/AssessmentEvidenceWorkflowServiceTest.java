@@ -217,6 +217,21 @@ class AssessmentEvidenceWorkflowServiceTest {
     }
 
     @Test
+    void plainNotesDoNotSatisfyANamedEvidenceRequirement() throws Exception {
+        var model = requiredEvidenceModel();
+        var practice = model.getDimensions().getFirst().getModules().getFirst().getPractices().getFirst();
+        practice.setEvidenceRequirements(List.of(
+                new com.master_thesis.maturity_assessment.maturity_models.models.EvidenceRequirement("statement", "Statement", "", true,
+                        com.master_thesis.maturity_assessment.maturity_models.models.EvidenceRequirement.Format.ANY)));
+        var note = EvidenceDTO.builder().id(5L).assessmentId(ASSESSMENT_ID)
+                .practiceId(40L).evidenceType(EvidenceType.TEXT).description("Context for the team").build();
+        assertThrows(ResponseStatusException.class, () -> submitModel(model, List.of(note)));
+        note.setRequirementCode("statement");
+        note.setCollectedAt(java.time.LocalDate.of(2020, 10, 31));
+        assertEquals(List.of(note), submitModel(model, List.of(note)).getEvidence());
+    }
+
+    @Test
     void submissionRequiresEachMandatoryIndicatorAndIgnoresAdditionalEvidence() throws Exception {
         var model = requiredEvidenceModel();
         var practice = model.getDimensions().getFirst().getModules().getFirst().getPractices().getFirst();

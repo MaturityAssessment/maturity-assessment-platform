@@ -60,6 +60,11 @@ export function hasValidEvidenceItems(
   return Boolean(items?.some(isValidEvidenceItem));
 }
 
+/** Explanatory notes may omit a source date unless assigned to a requirement. */
+export function isPlainEvidenceNote(item: Pick<AssessmentEvidenceInputItem, "type" | "requirementCode">) {
+  return item.type === "text" && !item.requirementCode;
+}
+
 export function validateEvidenceForSave(evidence: AssessmentEvidenceByField): RequestIssue | null {
   let uploadedBytes = 0;
 
@@ -87,7 +92,7 @@ export function validateEvidenceForSave(evidence: AssessmentEvidenceByField): Re
       if (item.collectedAt && !isValidCollectedAt(item.collectedAt)) {
         return { key: "evidenceDateInvalid" };
       }
-      if (!item.collectedAt && (!item.evidenceId || item.file)) {
+      if (!isPlainEvidenceNote(item) && !item.collectedAt && (!item.evidenceId || item.file)) {
         return { key: "evidenceDateRequired" };
       }
       if (item.file) {

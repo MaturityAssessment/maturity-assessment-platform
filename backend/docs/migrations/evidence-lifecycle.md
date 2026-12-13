@@ -9,9 +9,14 @@ invented for old model versions. The editor configures day limits and the Profil
 
 Evidence's `evidence_date` column is renamed to `collected_at`, preserving dates.
 The API uses `collectedAt`, with `evidenceDate` retained as a legacy write alias.
-Every new provided-evidence record needs this date, including additional supporting
-material and notes. Unchanged legacy records may retain null; replacements and
-reclassification require a date. No upload timestamp is substituted.
+New file/link evidence and text assigned to a named evidence requirement need this
+date, including additional supporting files and links. Plain respondent notes
+(`TEXT` with no `requirementCode`) may be created and edited without a source date.
+Assigning a note to a named requirement requires a source date and an accepted format.
+Unchanged legacy evidence may retain null; content changes and reclassification
+require a date unless the resulting item is a plain note. Known dates, including
+existing note dates, cannot be cleared. No creation/upload timestamp is substituted
+for a source date.
 
 Assessments gain a stable `reference_date`. Existing rows use their creation date
 and are explicitly marked `reference_date_inferred = true`. This is a migration

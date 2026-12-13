@@ -387,15 +387,17 @@ class EvidenceServiceTest {
     }
 
     @Test
-    void textEvidenceCreatesAndUpdatesNotesWithoutFileStorage() throws Exception {
+    void textEvidenceCreatesAndUpdatesUndatedNotesWithoutFileStorage() throws Exception {
         when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID)).thenReturn(List.of());
         EvidenceSubmissionItemRequest item = textItem("  Respondent note\n\tSecond line  ");
+        item.setCollectedAt(null);
         item.setClientKey("note-client");
         List<EvidenceDTO> created = synchronizeEvidence(
                 ASSESSMENT_ID, MODEL_ID, owner, List.of(item), List.of(), List.of(), true);
         assertEquals(EvidenceType.TEXT, created.getFirst().getEvidenceType());
         assertEquals("Respondent note\n\tSecond line", created.getFirst().getDescription());
         assertEquals("note-client", created.getFirst().getClientKey());
+        org.junit.jupiter.api.Assertions.assertNull(created.getFirst().getCollectedAt());
         org.junit.jupiter.api.Assertions.assertNull(created.getFirst().getDownloadUrl());
         org.junit.jupiter.api.Assertions.assertNull(created.getFirst().getUrl());
         ArgumentCaptor<Evidence> captor = ArgumentCaptor.forClass(Evidence.class);
@@ -408,7 +410,62 @@ class EvidenceServiceTest {
                 ASSESSMENT_ID, MODEL_ID, owner, List.of(item), List.of(), List.of(), true);
         assertEquals(persisted.getId(), updated.getFirst().getId());
         assertEquals("Updated note", updated.getFirst().getDescription());
+        org.junit.jupiter.api.Assertions.assertNull(updated.getFirst().getCollectedAt());
         org.mockito.Mockito.verifyNoInteractions(fileStorageService);
+    }
+
+    @Test
+    void assigningAnUndatedNoteToANamedRequirementRequiresADate() throws Exception {
+        addRequirement();
+        practice.getEvidenceRequirements().getFirst().setFormat(
+                com.master_thesis.maturity_assessment.maturity_models.models.EvidenceRequirement.Format.ANY);
+        var existing = urlEvidence(1L, null);
+        existing.setEvidenceType(EvidenceType.TEXT);
+        existing.setDescription("Context for the team");
+        when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID)).thenReturn(List.of(existing));
+        var item = textItem(existing.getDescription());
+        item.setEvidenceId(1L);
+        item.setCollectedAt(null);
+        item.setRequirementCode("report");
+        assertThrows(ResponseStatusException.class, () -> synchronize(item));
+        item.setCollectedAt(java.time.LocalDate.of(2020, 10, 31));
+        var result = synchronize(item).getFirst();
+        assertEquals("report", result.getRequirementCode());
+        assertEquals(item.getCollectedAt(), result.getCollectedAt());
+        item.setCollectedAt(null);
+        item.setRequirementCode(null);
+        assertThrows(ResponseStatusException.class, () -> synchronize(item));
+        item.setCollectedAt(result.getCollectedAt());
+        assertEquals(result.getCollectedAt(), synchronize(item).getFirst().getCollectedAt());
+    }
+
+    @Test
+    void newNamedTextEvidenceNeedsADateAndPlainNotesRejectFutureDates() throws Exception {
+        addRequirement();
+        practice.getEvidenceRequirements().getFirst().setFormat(
+                com.master_thesis.maturity_assessment.maturity_models.models.EvidenceRequirement.Format.ANY);
+        when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID)).thenReturn(List.of());
+        var item = textItem("Statement");
+        item.setRequirementCode("report");
+        item.setCollectedAt(null);
+        assertThrows(ResponseStatusException.class, () -> synchronize(item));
+        item.setRequirementCode(null);
+        item.setCollectedAt(java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1));
+        assertThrows(ResponseStatusException.class, () -> synchronize(item));
+        org.mockito.Mockito.verify(evidenceRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void campaignNotesCanBeSavedWithoutInventingASourceDate() throws Exception {
+        var participant = new CampaignParticipant(); participant.setId(77L); participant.setUser(owner);
+        assessment.setCampaignParticipant(participant);
+        when(evidenceRepository.findByAssessmentIdOrderByIdAsc(ASSESSMENT_ID)).thenReturn(List.of());
+        var item = textItem("Campaign context");
+        item.setCollectedAt(null);
+        var result = synchronizeCampaignEvidence(ASSESSMENT_ID, MODEL_ID, participant,
+                List.of(item), List.of(), List.of(), true).getFirst();
+        assertEquals("Campaign context", result.getDescription());
+        org.junit.jupiter.api.Assertions.assertNull(result.getCollectedAt());
     }
 
     @Test

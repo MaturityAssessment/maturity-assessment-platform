@@ -4,7 +4,7 @@ import type { RequestIssue } from "@/i18n/requestError";
 import { useTranslations } from "next-intl";
 
 import type { AssessmentEvidenceInputItem } from "@/api/types";
-import { ACCEPTED_EVIDENCE_TYPES, acceptsEvidenceType, evidenceToday, validateEvidenceForSave } from "@/app/assessment/assessmentEvidence";
+import { ACCEPTED_EVIDENCE_TYPES, acceptsEvidenceType, evidenceToday, isPlainEvidenceNote, validateEvidenceForSave } from "@/app/assessment/assessmentEvidence";
 import { Button } from "@/components/ui/button";
 import { TEXT_LIMITS } from "@/config/textLimits";
 import { useState } from "react";
@@ -24,7 +24,8 @@ export default function EvidenceItemEditor({ initialItem, questions, inactiveQue
   const [error, setError] = useState<RequestIssue | null>(null);
   const update = (value: Partial<AssessmentEvidenceInputItem>) => { setError(null); setDraft(current => ({ ...current, ...value })); };
   const requirement = evidenceRequirements.find(item => item.code === draft.requirementCode);
-  const needsDate = Boolean(isNew || initialItem.collectedAt || draft.file
+  const plainNote = isPlainEvidenceNote(draft);
+  const needsDate = !plainNote && Boolean(isNew || initialItem.collectedAt || draft.file
     || draft.requirementCode !== initialItem.requirementCode || draft.url !== initialItem.url || (draft.type === "text" && draft.description !== initialItem.description));
   return <form className="space-y-5" onSubmit={event => {
     event.preventDefault();
@@ -66,12 +67,12 @@ export default function EvidenceItemEditor({ initialItem, questions, inactiveQue
       {draft.type === "link" && <label className="block text-sm font-medium text-slate-800">{te("httpsLink")} <input type="url" value={draft.url} maxLength={TEXT_LIMITS.url} placeholder="https://example.com/evidence"
           className="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm" onChange={event => update({ url: event.target.value })} />
       </label>}
-      <label className="block text-sm font-medium text-slate-800">{te("date")} {needsDate ? te("required") : te("legacyUnknown")}
+      {!plainNote && <label className="block text-sm font-medium text-slate-800">{te("date")} {needsDate ? te("required") : te("legacyUnknown")}
         <input type="date" value={draft.collectedAt || ""} max={evidenceToday()} required={needsDate}
           className="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm" onChange={event => update({ collectedAt: event.target.value || null })} />
         <span className="mt-1 block text-xs font-normal leading-5 text-slate-500">{te("dateHelp")}</span>
         {!needsDate && !draft.collectedAt && <span className="mt-1 block text-xs text-amber-700">{te("legacyDateHelp")}</span>}
-      </label>
+      </label>}
       <label className="block text-sm font-medium text-slate-800">{draft.type === "text" ? te("noteText") : te("description")}
         <textarea value={draft.description} rows={draft.type === "text" ? 5 : 3}
           maxLength={draft.type === "text" ? TEXT_LIMITS.evidenceNote : TEXT_LIMITS.evidenceDescription}

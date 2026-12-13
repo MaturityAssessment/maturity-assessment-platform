@@ -353,6 +353,28 @@ test("named evidence requirements remain compact and visible in read-only review
   assert.equal((html.match(/<details/g) || []).length, 3);
 });
 
+test("plain undated notes omit evidence date controls and unknown-date labels", () => {
+  const Editor = load(resolve(sourceRoot, "components/assessment/EvidenceItemEditor.tsx")).default;
+  const Details = load(resolve(sourceRoot, "components/assessment/EvidenceItemDetails.tsx")).default;
+  const note = { id: "note", practiceId: 10, type: "text", description: "Context for the team", file: null, url: "" };
+  const props = { initialItem: note, questions: [], onSave: noOp, onCancel: noOp };
+  for (const isNew of [true, false]) {
+    const html = renderToStaticMarkup(createElement(Editor, { ...props, isNew }));
+    assert.match(html, /Note text/);
+    assert.doesNotMatch(html, /type="date"|Evidence date|legacy date unknown/);
+  }
+  const details = renderToStaticMarkup(createElement(Details, { item: note, questions: [] }));
+  assert.match(details, /Context for the team/);
+  assert.doesNotMatch(details, /Evidence date:|Unknown/);
+  const dated = renderToStaticMarkup(createElement(Details, { item: { ...note, collectedAt: "2020-08-15" }, questions: [] }));
+  assert.match(dated, /Evidence date: Aug 15, 2020/);
+  const classified = renderToStaticMarkup(createElement(Editor, { ...props, isNew: true,
+    initialItem: { ...note, requirementCode: "statement" }, evidenceRequirements: [
+      { code: "statement", name: "Statement", instructions: "Use the statement date", required: true, format: "ANY" },
+    ] }));
+  assert.match(classified, /type="date"[^>]*required=""/);
+});
+
 test("lifecycle warnings appear below the chart only on overview with outdated evidence", () => {
   const Dashboard = load(resolve(sourceRoot, "app/assessment/AssessmentDashboard.tsx")).default;
   const freshness = { evaluatedOn: "2026-11-12", calculatedAt: "2026-11-12T10:00:00Z", nextRefreshAt: null,

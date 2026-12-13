@@ -164,7 +164,7 @@ export const test = base.extend<{ assessmentApp: AssessmentApp }>({
             id: item.evidenceId ?? index + 1, assessmentId: 41, practiceId: item.practiceId,
             clientKey: item.clientKey, referencedQuestionIds: item.referencedQuestionIds,
             evidenceType: item.type, description: item.description, url: item.url,
-            collectedAt: item.collectedAt, createdAt: app.assessment.createdAt,
+            requirementCode: item.requirementCode, collectedAt: item.collectedAt, createdAt: app.assessment.createdAt,
           }));
           app.assessment.evidence = practiceId
             ? [...app.assessment.evidence!.filter(item => item.practiceId !== practiceId), ...evidence] : evidence;

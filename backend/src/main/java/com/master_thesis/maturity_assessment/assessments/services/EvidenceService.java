@@ -298,9 +298,10 @@ public class EvidenceService {
                 || !java.util.Objects.equals(previous.getRequirementCode(), code)
                 || (item.getType() == EvidenceType.URL && !java.util.Objects.equals(previous.getExternalUrl(), item.getUrl()))
                 || (item.getType() == EvidenceType.TEXT && !java.util.Objects.equals(previous.getDescription(), item.getDescription()));
+        boolean plainNote = item.getType() == EvidenceType.TEXT && code == null;
         if (item.getCollectedAt() == null
-                && (changedContent || (previous != null && previous.getCollectedAt() != null))) {
-            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DATE_INVALID", "collectedAt is required for every new, replaced or reclassified evidence record.");
+                && ((!plainNote && changedContent) || (previous != null && previous.getCollectedAt() != null))) {
+            throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DATE_INVALID", "collectedAt is required for new, replaced or reclassified evidence other than plain respondent notes; known dates cannot be cleared.");
         }
         if (item.getCollectedAt() != null && item.getCollectedAt().isAfter(java.time.LocalDate.now(java.time.ZoneOffset.UTC))) {
             throw new CodedResponseStatusException(HttpStatus.BAD_REQUEST, "EVIDENCE_DATE_INVALID", "Evidence date cannot be in the future.");

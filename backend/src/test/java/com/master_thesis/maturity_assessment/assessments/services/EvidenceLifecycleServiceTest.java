@@ -102,6 +102,27 @@ class EvidenceLifecycleServiceTest {
         assertTrue(response.getCurrentEvidenceFreshness().indicators().isEmpty());
     }
 
+    @Test
+    void plainUndatedNotesDoNotSatisfyIndicatorsOrCreateUnknownDateWarnings() {
+        var evidence = mock(EvidenceRepository.class);
+        var models = mock(MaturityModelRepository.class);
+        var service = new EvidenceLifecycleService(evidence, models, Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC));
+        var note = mock(EvidenceRepository.LifecycleMetadata.class);
+        when(note.getAssessmentId()).thenReturn(10L);
+        when(note.getPracticeId()).thenReturn(30L);
+        when(evidence.findLifecycleMetadataByAssessmentIdIn(List.of(10L))).thenReturn(List.of(note));
+        when(models.findAllById(List.of(20L))).thenReturn(List.of(model()));
+        var response = response();
+        service.enrich(List.of(response), (question, assessment) -> true);
+        for (var summary : List.of(response.getCurrentEvidenceFreshness(), response.getHistoricalEvidenceValidity())) {
+            assertEquals(1, summary.missingIndicatorCount());
+            assertEquals(0, summary.unknownDateIndicatorCount());
+            assertEquals(0, summary.outdatedIndicatorCount());
+            assertTrue(summary.indicators().getFirst().records().isEmpty());
+        }
+        verify(note, never()).getCollectedAt();
+    }
+
     private EvidenceRequirement requirement() {
         return new EvidenceRequirement("report", "Monthly report", "Use period end", true, EvidenceRequirement.Format.FILE_OR_URL);
     }

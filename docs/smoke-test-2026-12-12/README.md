@@ -23,7 +23,8 @@ assessments were corrected in place.
 | 5. Automatic results imply assessor input and an improvement priority | Resolved for the agreed presentation scope: neutral results, recorded guidance only, factual score minima/ties, clearer calculation details and consistent PDF/XLSX semantics. Assessor interpretation remains manual. See [verification](issue-5/README.md). |
 | 7. Tour invitations lack a global opt-out and describe outdated navigation | Resolved for the clarified scope: every signed-in tour invitation offers the saved global opt-out; workspace and campaign-return guidance matches current navigation in English and Portuguese. Prompt frequency is unchanged. See [verification](issue-7/README.md). |
 | 9. Question edit attribution is missing during team review | Resolved for the clarified scope: each question shows the last saved editor's initials, with their full name on hover or keyboard focus; detailed edits remain in Activity. See [verification](issue-9/README.md). |
-| 6, 8, 10–18. Remaining navigation, guidance and other usability findings | Retained for dedicated follow-up; these verifications do not close them. |
+| 12. A plain note requires an evidence date | Resolved: plain unclassified text notes save and edit without source dates; files, links and text assigned to named requirements retain date validation. See [verification](issue-12/README.md). |
+| 6, 8, 10–11, 13–18. Remaining navigation, guidance and other usability findings | Retained for dedicated follow-up; these verifications do not close them. |
 
 The original run below remains the baseline. Its screenshots and downloaded files show the
 pre-fix behavior. The scoring follow-up did not repeat sign-up, invitations, team editing or
@@ -199,7 +200,12 @@ the original run; dated resolution notes identify the findings closed by the sco
 11. **Progress counts disagree**: Home "Faltam 2 de 3 práticas" counts only the current module;
     the overview said "1 resposta obrigatória em falta" while 6 practices were empty.
     Screenshots: `p3-01`, `p3-05`.
-12. **A plain note requires "Data da evidência (obrigatório)"**. Screenshot: `p2-07`.
+12. **Resolved 2026-12-13 — a plain note requires "Data da evidência (obrigatório)"**. Original screenshot: `p2-07`.
+    Follow-up: plain text notes without a named requirement can be created and edited
+    without a source date, with no date field or unknown-date label. Named text evidence,
+    files and links retain their source-date rules; existing dates are preserved.
+    Frontend/backend validation and English/Portuguese browser journeys are verified;
+    see [implementation and verification](issue-12/README.md).
 
 ### Low
 

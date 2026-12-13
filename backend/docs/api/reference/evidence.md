@@ -178,11 +178,17 @@ Unknown or cross-practice codes and disallowed formats return `400`, before file
 
 `collectedAt` is the document issue/approval date or reporting-period end, according
 to the model author's instructions. `createdAt` remains the upload timestamp. Neither
-is inferred from the other. Legacy attachments with unknown dates may be retained;
-replacing their content or reclassifying them needs a source date. A known date cannot
-be cleared. Only unchanged legacy records may retain an unknown date. Authoritative
-metadata includes these fields for retained items as well as new ones; null clears
-optional classification, while dates remain required once known.
+is inferred from the other. Plain respondent notes (`TEXT` with no `requirementCode`)
+may be created and edited with null `collectedAt`; the UI hides the source-date field
+and omits the unknown-date label for these notes. A plain note does not satisfy a
+named requirement. Assigning it to a requirement needs a source date and a format
+accepted by that requirement. Files, links and classified text continue requiring
+source dates for new or changed evidence. Legacy attachments with unknown dates may
+be retained unchanged. A known date, including a previously saved note date, cannot
+be cleared. Authoritative metadata includes these fields for retained items as well
+as new ones; null clears
+optional classification, while dates remain required once known. Plain notes are
+outside named-indicator freshness calculations and produce no unknown-date warning.
 
 The canonical date attribute is `collectedAt`; `evidenceDate` remains accepted as a
 legacy write alias. It is never inferred from the upload timestamp.

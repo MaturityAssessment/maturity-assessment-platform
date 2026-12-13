@@ -131,9 +131,9 @@ test("retains over-limit migrated evidence but rejects new additions", () => {
     [...items, { ...items[0], id: "new", evidenceId: undefined }]]]))!), /five items/);
 });
 
-test("respondent notes count as evidence and serialize without a file or URL", async () => {
+test("plain respondent notes save without a source date, file or URL", async () => {
   const note = { id: "note", practiceId: 10, type: "text" as const,
-    description: "Policy reviewed annually.\n\tOwner: Governance team.", collectedAt: "2020-10-31", file: null, url: "" };
+    description: "Policy reviewed annually.\n\tOwner: Governance team.", file: null, url: "" };
   const evidence = new Map([["practice_10_evidence", [note]]]);
   assert.equal(hasValidEvidenceItems([note]), true);
   assert.equal(validateEvidenceForSave(evidence), null);
@@ -141,6 +141,7 @@ test("respondent notes count as evidence and serialize without a file or URL", a
   assert.equal(payload.metadata[0].type, "TEXT");
   assert.equal(payload.metadata[0].description, note.description);
   assert.equal(payload.metadata[0].url, undefined);
+  assert.equal(payload.metadata[0].collectedAt, null);
   assert.deepEqual(payload.uploads, []);
   assert.equal(hasValidEvidenceItems([{ ...note, description: " \n\t" }]), false);
   assert.match(issueText(validateEvidenceForSave(new Map([["practice_10_evidence", [{ ...note, description: "" }]]]))!), /Enter text/);
@@ -157,6 +158,26 @@ test("respondent notes count as evidence and serialize without a file or URL", a
     questions: [{ id: 100, text: "Question", type: "boolean" as const, weight: 1, help: "", required: true }] } };
   assert.equal(isPracticeRequiredComplete(requiredStep, { D_M_10_100: 1 }, evidence), true);
   assert.equal(isPracticeRequiredComplete(requiredStep, { D_M_10_100: 1 }, new Map()), false);
+});
+
+test("only plain text notes are exempt from source dates", () => {
+  const note = { id: "note", practiceId: 10, type: "text" as const,
+    description: "Context for the team", file: null, url: "" };
+  const validate = (item: import("../../../../src/api/types.ts").AssessmentEvidenceInputItem) =>
+    validateEvidenceForSave(new Map([["practice", [item]]]));
+  assert.equal(validate({ ...note, evidenceId: 1, description: "Updated context" }), null);
+  assert.equal(validate({ ...note, referencedQuestionIds: [100] }), null);
+  assert.equal(validate({ ...note, requirementCode: "statement" })?.key, "evidenceDateRequired");
+  assert.equal(validate({ ...note, type: "link", url: "https://example.com" })?.key, "evidenceDateRequired");
+  const file = new File(["report"], "report.txt", { type: "text/plain" });
+  assert.equal(validate({ ...note, type: "file", file })?.key, "evidenceDateRequired");
+  assert.equal(validate({ ...note, collectedAt: "2999-01-01" })?.key, "evidenceDateInvalid");
+  assert.equal(validate({ ...note, collectedAt: "2025-02-29" })?.key, "evidenceDateInvalid");
+  const requirement = { code: "statement", name: "Statement", instructions: "Use the statement date", required: true, format: "ANY" as const };
+  const practice = { name: "Practice", questions: [], evidenceRequirements: [requirement] };
+  assert.equal(missingEvidenceRequirements(practice, [note]), 1);
+  assert.equal(missingEvidenceRequirements(practice, [{ ...note, requirementCode: "statement" }]), 1);
+  assert.equal(missingEvidenceRequirements(practice, [{ ...note, requirementCode: "statement", collectedAt: "2020-10-31" }]), 0);
 });
 
 test("mandatory indicators need their own dated evidence; unclassified and wrong formats do not satisfy them", () => {
