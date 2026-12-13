@@ -11,6 +11,7 @@ import type {
   Practice,
   Question,
   QuestionEvaluationResponse,
+  QuestionLastEditor,
 } from "@/api/types";
 import { AgentChatModal } from "@/components";
 import PracticeEvidence from "@/components/assessment/PracticeEvidence";
@@ -56,6 +57,7 @@ interface AssessmentStepProps {
   formData: AssessmentData;
   evidenceFiles: AssessmentEvidenceByField;
   questionEvaluations?: Record<string, QuestionEvaluationResponse>;
+  questionLastEditors?: Record<string, QuestionLastEditor>;
   respondentUpdatedResponseKeys: ReadonlySet<string>;
   outstandingFlaggedCount: number;
   assistantEnabled: boolean;
@@ -96,6 +98,7 @@ export default function AssessmentStep({
   formData,
   evidenceFiles,
   questionEvaluations,
+  questionLastEditors,
   respondentUpdatedResponseKeys,
   outstandingFlaggedCount,
   assistantEnabled,
@@ -407,6 +410,7 @@ export default function AssessmentStep({
                           value={formData[fieldName]}
                           disabled={disabled}
                           evaluation={evaluationController ? undefined : evaluation}
+                          lastEditor={question.id == null ? undefined : questionLastEditors?.[question.id]}
                           respondentUpdated={Boolean(
                             evaluation?.respondentUpdated ||
                               respondentUpdatedResponseKeys.has(fieldName)

@@ -210,7 +210,8 @@ class AssessmentServiceLifecycleTest {
                 && log.getAfterValue().get("response").asInt() == 2));
         org.mockito.Mockito.clearInvocations(auditLogs);
         saveContent(ASSESSMENT_ID, request(Map.of("D1_M1_101_1001", 2)), user);
-        org.mockito.Mockito.verifyNoInteractions(auditLogs);
+        verify(auditLogs).findLastQuestionEditors(ASSESSMENT_ID);
+        verify(auditLogs, never()).save(any());
     }
 
     @Test

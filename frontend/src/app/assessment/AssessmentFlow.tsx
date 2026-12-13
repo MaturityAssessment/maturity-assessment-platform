@@ -572,6 +572,7 @@ export default function AssessmentFlow() {
     onSaved: saved => setLoadedAssessment(current => current?.id === saved.id ? {
       ...current, profiling: saved.profiling, targetProfile: saved.targetProfile, targetProfileComparison: saved.targetProfileComparison, referenceDate: saved.referenceDate, referenceDateInferred: saved.referenceDateInferred,
       questionEvaluations: saved.questionEvaluations, updatedAt: saved.updatedAt, permissions: saved.permissions,
+      questionLastEditors: saved.questionLastEditors,
       historicalEvidenceValidity: saved.historicalEvidenceValidity, currentEvidenceFreshness: saved.currentEvidenceFreshness,
     } : current),
     revision: changeRevision,
@@ -1635,6 +1636,7 @@ export default function AssessmentFlow() {
               onEvidenceItemsChange={handleEvidenceItemsChange}
               evidenceFiles={evidenceFiles}
               questionEvaluations={loadedAssessment?.questionEvaluations}
+              questionLastEditors={loadedAssessment?.questionLastEditors}
               respondentUpdatedResponseKeys={
                 respondentUpdatedResponseKeys
               }

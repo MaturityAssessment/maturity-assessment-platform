@@ -158,6 +158,67 @@ class SharedAssessmentIntegrationTest {
         assertEquals("original", edits.getLast().getBeforeValue().asText());
         assertEquals("latest", edits.getLast().getAfterValue().asText());
         assertEquals(second.getId(), edits.get(1).getActorUserId());
+        assertEquals(new QuestionLastEditor(first.getId(), first.getName()),
+            assessmentService.getAssessmentById(id, reader).getQuestionLastEditors().get(q1));
+    }
+
+    @Test void questionLastEditorFollowsSavedChangesAndSurvivesClearing() throws Exception {
+        Long id = create(); assign(id, first, second);
+        assertTrue(assessmentService.getAssessmentById(id, reader).getQuestionLastEditors().isEmpty());
+        Lease a = shared.acquire(id, p1, first);
+        var saved = shared.save(id, p1, first, write(p1, a, "First answer"), List.of(), List.of(), List.of());
+        assertEquals(new QuestionLastEditor(first.getId(), first.getName()), saved.assessment().getQuestionLastEditors().get(q1));
+        shared.release(id, p1, first, new Token(saved.lease().token()));
+
+        Lease b = shared.acquire(id, p1, second);
+        var unchanged = shared.save(id, p1, second, write(p1, b, "First answer"), List.of(), List.of(), List.of());
+        assertEquals(first.getId(), unchanged.assessment().getQuestionLastEditors().get(q1).userId());
+        var answer = response(p1, "First answer"); answer.setRespondentJustification("Clarified by a colleague");
+        var justified = shared.save(id, p1, second, new PracticeWrite(b.token(), unchanged.lease().revision(),
+            Map.of(key(p1), answer), Set.of()), List.of(), List.of(), List.of());
+        assertEquals(new QuestionLastEditor(second.getId(), second.getName()), justified.assessment().getQuestionLastEditors().get(q1));
+        assertNull(justified.assessment().getQuestionLastEditors().get(q2));
+        deny(409, () -> shared.save(id, p1, first, write(p1, a, "Rejected stale change"), List.of(), List.of(), List.of()));
+        assertEquals(second.getId(), assessmentService.getAssessmentById(id, reader).getQuestionLastEditors().get(q1).userId());
+
+        var cleared = shared.save(id, p1, second, new PracticeWrite(b.token(), justified.lease().revision(),
+            Map.of(), Set.of()), List.of(), List.of(), List.of());
+        assertFalse(cleared.assessment().getQuestionEvaluations().containsKey(key(p1)));
+        assertEquals(second.getId(), cleared.assessment().getQuestionLastEditors().get(q1).userId());
+        http.perform(get("/api/v1/assessments/" + id).header("Authorization", bearer(reader)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.questionLastEditors." + q1 + ".name").value(second.getName()));
+        assertEquals(second.getId(), assessmentService.getLogs(id, reader, 0).entries().stream()
+            .filter(entry -> entry.getTargetId().equals(q1) && entry.getTargetType().equals("QUESTION"))
+            .findFirst().orElseThrow().getActorUserId());
+    }
+
+    @Test void lastQuestionEditorsIgnorePaginationReviewsOtherAssessmentsAndUseStableSnapshots() {
+        Long id = create(), other = create();
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            var assessment = assessments.findById(id).orElseThrow();
+            audit.record(assessment, first, "ANSWER_ADDED", "QUESTION", q1, "Question", null, json.valueToTree("Original"));
+            audit.record(assessment, first, "ANSWER_ADDED", "QUESTION", q2, "Question", null, json.valueToTree("Original"));
+            // Same timestamp must choose the later ID. A later reviewer row must not replace it.
+            audit.record(assessment, second, "ANSWER_CHANGED", "QUESTION", q2, "Question", null, json.valueToTree("Changed"));
+            audit.record(assessment, admin, "QUESTION_REVIEW_CHANGED", "QUESTION", q2, "Question", null, json.valueToTree("Accepted"));
+            audit.record(assessment, admin, "REVIEW_UPDATE_CONFIRMED", "QUESTION", q1, "Question", null, json.valueToTree(true));
+            audit.record(assessment, admin, "ANSWER_CHANGED", "QUESTION", q3, "Reviewer-only question", null, json.valueToTree("Review"));
+            for (int i = 0; i < 55; i++) audit.record(assessment, admin, "EVIDENCE_ADDED", "EVIDENCE", 1000L + i,
+                "Note", null, json.valueToTree(Map.of("practiceId", p1, "description", "Note")));
+            audit.record(assessments.findById(other).orElseThrow(), admin, "ANSWER_CHANGED", "QUESTION", q1,
+                "Another assessment", null, json.valueToTree("Unrelated"));
+        });
+        jdbc.update("UPDATE assessment_logs SET occurred_at='2026-01-01T10:00:00Z' WHERE assessment_id=? AND target_id=? AND target_type='QUESTION'", id, q2);
+        jdbc.update("UPDATE assessment_logs SET actor_role='EVALUATOR' WHERE assessment_id=? AND action='QUESTION_REVIEW_CHANGED'", id);
+        jdbc.update("UPDATE assessment_logs SET actor_role='EVALUATOR' WHERE assessment_id=? AND target_id=? AND target_type='QUESTION'", id, q3);
+        assertFalse(assessmentService.getLogs(id, reader, 0).entries().stream().anyMatch(entry -> entry.getTargetType().equals("QUESTION")));
+        first.setName("Renamed after editing"); users.saveAndFlush(first);
+        var editors = assessmentService.getAssessmentById(id, reader).getQuestionLastEditors();
+        assertEquals(new QuestionLastEditor(first.getId(), "First contributor"), editors.get(q1));
+        assertEquals(new QuestionLastEditor(second.getId(), second.getName()), editors.get(q2));
+        assertNull(editors.get(q3));
+        jdbc.update("UPDATE assessment_logs SET actor_name=NULL WHERE assessment_id=? AND target_id=? AND target_type='QUESTION'", id, q1);
+        assertEquals(first.getEmail(), assessmentService.getAssessmentById(id, reader).getQuestionLastEditors().get(q1).name());
     }
 
     @Test void authorityMatrixSeparatesReadersManagersAndAssignees() throws Exception {

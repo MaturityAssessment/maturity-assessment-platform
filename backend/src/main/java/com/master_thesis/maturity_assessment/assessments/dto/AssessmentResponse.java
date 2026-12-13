@@ -46,6 +46,8 @@ public class AssessmentResponse {
     private String domainName;
     private String evaluatorInsight;
     private Map<String, QuestionEvaluationResponse> questionEvaluations;
+    /** Latest saved respondent edit per question ID, including cleared answers. */
+    private Map<Long, QuestionLastEditor> questionLastEditors;
     private List<EvidenceDTO> evidence;
     private List<DimensionResultResponse> dimensionResults;
     private LocalDateTime createdAt;

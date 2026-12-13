@@ -17,6 +17,25 @@ public interface AssessmentLogRepository extends Repository<AssessmentLog, Long>
     @Query(value = "UPDATE assessment_logs SET consumed_by_id = :current WHERE id = :previous AND consumed_by_id IS NULL", nativeQuery = true)
     void consume(@Param("previous") Long previous, @Param("current") Long current);
     AssessmentLog save(AssessmentLog entry);
+
+    interface QuestionEditor {
+        Long getQuestionId();
+        Long getUserId();
+        String getName();
+        String getEmail();
+    }
+
+    /** One row per question, independent of activity pagination and later reviewer actions. */
+    @Query(value = """
+            SELECT DISTINCT ON (target_id) target_id AS "questionId", actor_user_id AS "userId",
+                   actor_name AS name, actor_email AS email
+            FROM assessment_logs
+            WHERE assessment_id = :assessmentId AND consumed_by_id IS NULL
+              AND target_type = 'QUESTION' AND actor_role = 'RESPONDENT'
+              AND action IN ('ANSWER_ADDED', 'ANSWER_CHANGED', 'ANSWER_REMOVED', 'JUSTIFICATION_CHANGED')
+            ORDER BY target_id, occurred_at DESC, id DESC
+            """, nativeQuery = true)
+    List<QuestionEditor> findLastQuestionEditors(@Param("assessmentId") Long assessmentId);
     /** Rows of [assessmentId, first submission, latest respondent activity] for campaign progress. */
     @Query(value = """
             SELECT assessment_id,

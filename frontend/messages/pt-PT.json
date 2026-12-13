@@ -2042,7 +2042,8 @@
       "optional": "Opcional",
       "howToAnswer": "Como responder",
       "answeredMarker": "Respondida",
-      "questionMarker": "Pergunta {number, number}"
+      "questionMarker": "Pergunta {number, number}",
+      "lastEditedBy": "Última edição por {name}"
     },
     "organizationOwner": "Organização: {name}",
     "openEditingHelp": "Todas as pessoas com acesso à avaliação podem contribuir para todos os módulos.",

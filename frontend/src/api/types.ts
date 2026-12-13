@@ -286,7 +286,15 @@ export interface AssessmentLogPage {
   hasMore: boolean;
 }
 
+export interface QuestionLastEditor {
+  userId: number;
+  /** Name snapshot from the saved edit; email is a fallback for older records. */
+  name: string;
+}
+
 export interface AssessmentResponse {
+  /** Latest saved respondent edit per question ID, including cleared answers. */
+  questionLastEditors?: Record<string, QuestionLastEditor>;
   shared?: boolean;
   assessedOrganizationId?: number;
   assessedOrganizationName?: string;

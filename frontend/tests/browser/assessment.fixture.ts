@@ -138,6 +138,20 @@ export const test = base.extend<{ assessmentApp: AssessmentApp }>({
           const previous = app.assessment.questionEvaluations ?? {};
           const scopedQuestionIds = new Set(app.model.dimensions.flatMap(d => d.modules.flatMap(m =>
             m.practices.filter(p => p.id === practiceId).flatMap(p => p.questions.map(q => q.id)))));
+          const edits = new Set([
+            ...Object.values(previous).filter(value => !practiceId || scopedQuestionIds.has(value.questionId)).map(value => value.questionId),
+            ...Object.values(payload.questionResponses).map(value => value.questionId),
+          ]);
+          for (const questionId of edits) {
+            const before = Object.values(previous).find(value => value.questionId === questionId);
+            const after = Object.values(payload.questionResponses).find(value => value.questionId === questionId);
+            const content = (value: { response?: unknown; choiceIndex?: number | null; respondentJustification?: string | null } | undefined) =>
+              [value?.response, value?.choiceIndex, value?.respondentJustification];
+            if (JSON.stringify(content(before)) !== JSON.stringify(content(after))) {
+              app.assessment.questionLastEditors ??= {};
+              app.assessment.questionLastEditors[questionId] = { userId: app.user.id, name: app.user.name || app.user.email };
+            }
+          }
           // A save replaces its response scope, including answers the user cleared.
           app.assessment.questionEvaluations = Object.fromEntries([
             ...Object.entries(previous).filter(([, value]) => practiceId && !scopedQuestionIds.has(value.questionId)),

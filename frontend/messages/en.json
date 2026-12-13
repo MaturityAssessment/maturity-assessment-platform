@@ -2042,7 +2042,8 @@
       "optional": "Optional",
       "howToAnswer": "How to answer",
       "answeredMarker": "Answered",
-      "questionMarker": "Question {number, number}"
+      "questionMarker": "Question {number, number}",
+      "lastEditedBy": "Last edited by {name}"
     },
     "organizationOwner": "Organization: {name}",
     "openEditingHelp": "Everyone with assessment access can contribute to every module.",

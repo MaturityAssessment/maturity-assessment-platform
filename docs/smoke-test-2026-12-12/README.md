@@ -22,7 +22,8 @@ assessments were corrected in place.
 | 4. Next account inherits the previous assessment after logout | Resolved in a separate authentication follow-up: ordinary logout clears the return, deliberate authentication returns remain usable, and failed assessment loads have visible recovery. See [verification](issue-4/README.md). |
 | 5. Automatic results imply assessor input and an improvement priority | Resolved for the agreed presentation scope: neutral results, recorded guidance only, factual score minima/ties, clearer calculation details and consistent PDF/XLSX semantics. Assessor interpretation remains manual. See [verification](issue-5/README.md). |
 | 7. Tour invitations lack a global opt-out and describe outdated navigation | Resolved for the clarified scope: every signed-in tour invitation offers the saved global opt-out; workspace and campaign-return guidance matches current navigation in English and Portuguese. Prompt frequency is unchanged. See [verification](issue-7/README.md). |
-| 6, 8–18. Remaining navigation, guidance and other usability findings | Retained for dedicated follow-up; these verifications do not close them. |
+| 9. Question edit attribution is missing during team review | Resolved for the clarified scope: each question shows the last saved editor's initials, with their full name on hover or keyboard focus; detailed edits remain in Activity. See [verification](issue-9/README.md). |
+| 6, 8, 10–18. Remaining navigation, guidance and other usability findings | Retained for dedicated follow-up; these verifications do not close them. |
 
 The original run below remains the baseline. Its screenshots and downloaded files show the
 pre-fix behavior. The scoring follow-up did not repeat sign-up, invitations, team editing or
@@ -181,11 +182,17 @@ the original run; dated resolution notes identify the findings closed by the sco
 8. **Invitation details are hard to reach**: the Home invitation card only has Accept/Decline and
    its title isn't clickable; details are only under Organização → Campanhas → "Rever". Accepting
    gives no confirmation. Screenshots: `p2-21`, `p2-22`.
-9. **Team review is hard for the coordinator**: no view of answers by person; the practice page
+9. **Resolved 2026-12-13 for the clarified question-attribution scope — team review is hard for the coordinator**: no view of answers by person; the practice page
    doesn't show who answered; only the Atividade log does, with code labels
    ("DEMO-D2 / DEMO-D2-M1 / DEMO-D2-M1-P3") and rows to expand. Changing a colleague's answer gives
    no notice to either person. A teammate's note sits below the fold without its author.
    Screenshots: `p3-02` to `p3-07`, `p3-23`.
+   Follow-up: questions now show the last saved respondent editor's initials with
+   their full name in a hover/focus tooltip, derived from the existing audit history.
+   Attribution updates after saves and team refreshes, survives clearing an answer,
+   and is unaffected by unchanged saves or evaluator reviews. Detailed edits remain
+   retrievable in Activity. A separate by-person view, notifications and note-specific
+   authorship are outside this clarified scope. See [implementation and verification](issue-9/README.md).
 10. **Navigation dead ends**: at the end of a dimension the main button is "Voltar à visão geral"
     instead of the next open module; "Módulo seguinte" opens a cover page needing another click;
     module rows on Home aren't clickable. Screenshots: `p2-08`, `p2-15`, `p3-08`.

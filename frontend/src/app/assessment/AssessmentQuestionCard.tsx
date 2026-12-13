@@ -5,6 +5,7 @@ import { isNotApplicableAnswer, NOT_APPLICABLE_ANSWER } from "@/lib/notApplicabl
 
 import type {
   Question,
+  QuestionLastEditor,
   QuestionEvaluationResponse,
 } from "@/api/types";
 import {
@@ -34,6 +35,7 @@ import {
 } from "./assessmentQuestionCardModel";
 
 import { getSingleChoiceIndex, isAmbiguousChoiceResponse, singleChoiceValue } from "./singleChoiceResponse";
+import QuestionLastEditorBadge from "./QuestionLastEditorBadge";
 
 interface AssessmentQuestionCardProps {
   question: Question;
@@ -43,6 +45,7 @@ interface AssessmentQuestionCardProps {
   disabled: boolean;
   readOnly?: boolean;
   evaluation?: QuestionEvaluationResponse;
+  lastEditor?: QuestionLastEditor;
   respondentUpdated: boolean;
   helpTourTargets?: {
     question?: boolean;
@@ -73,6 +76,7 @@ export default function AssessmentQuestionCard({
   disabled,
   readOnly = false,
   evaluation,
+  lastEditor,
   respondentUpdated,
   helpTourTargets,
   headerActions,
@@ -222,7 +226,10 @@ export default function AssessmentQuestionCard({
         evaluation,
         respondentUpdated
       )}
-      headerActions={headerActions}
+      headerActions={lastEditor || headerActions ? <>
+        {lastEditor && <QuestionLastEditorBadge editor={lastEditor} />}
+        {headerActions}
+      </> : undefined}
       responseDetails={needsChoiceSelection && !interactionDisabled ? <>
         <p role="status" className="text-sm text-amber-800">{ta("reactivateDependent")}</p>
         {responseDetails}

@@ -75,6 +75,20 @@ test("review and dependency locks are explicit and clear actions respect them", 
   assert.deepEqual(cleared, ["D_M_10_1"]);
 });
 
+test("last-editor attribution renders beside the question and coexists with review actions", () => {
+  const editor = { userId: 12, name: "Ana Maria Ferreira" };
+  for (const overrides of [{ value: 0 }, { value: undefined }, { readOnly: true }, { disabled: true }]) {
+    const html = renderToStaticMarkup(card({ lastEditor: editor, ...overrides,
+      headerActions: createElement("button", { type: "button" }, "Review answer") }));
+    assert.match(html, /aria-label="Last edited by Ana Maria Ferreira"/);
+    assert.match(html, /tabindex="0"[^>]*>AF<\/span>/);
+    assert.ok(html.indexOf("Policy approved?") < html.indexOf("Last edited by"));
+    assert.ok(html.includes("Review answer"));
+  }
+  assert.doesNotMatch(renderToStaticMarkup(card()), /Last edited by/);
+  assert.doesNotMatch(renderToStaticMarkup(card({ lastEditor: { ...editor, name: "  " } })), /Last edited by/);
+});
+
 test("choice values use distinct option indexes for single and multiple selection", () => {
   const choices = [{ label: "Policy", score: 0.75 }, { label: "Training", score: 0.25 }];
   const single = card({ question: { ...question, type: "multiple_choice", choices } });

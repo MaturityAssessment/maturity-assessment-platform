@@ -3,6 +3,7 @@ package com.master_thesis.maturity_assessment.assessments.services;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.master_thesis.maturity_assessment.assessments.dto.QuestionLastEditor;
 import com.master_thesis.maturity_assessment.assessments.models.*;
 import com.master_thesis.maturity_assessment.assessments.repository.AssessmentLogRepository;
 import com.master_thesis.maturity_assessment.auth.models.User;
@@ -38,6 +39,19 @@ public class AssessmentAuditService {
     public record State(boolean created, LocalDate referenceDate, AssessmentStatus status) {}
     public record Item(String label, JsonNode value) {}
     public record LogPage(List<AssessmentLog> entries, boolean hasMore) {}
+
+    @Transactional(readOnly = true)
+    public Map<Long, QuestionLastEditor> lastQuestionEditors(Long assessmentId) {
+        if (assessmentId == null) return Map.of();
+        Map<Long, QuestionLastEditor> editors = new LinkedHashMap<>();
+        for (var entry : repository.findLastQuestionEditors(assessmentId)) {
+            String name = entry.getName();
+            if (name == null || name.isBlank()) name = entry.getEmail();
+            if (name != null && !name.isBlank()) editors.put(entry.getQuestionId(),
+                    new QuestionLastEditor(entry.getUserId(), name.trim()));
+        }
+        return editors;
+    }
 
     public State state(Assessment assessment) {
         return new State(assessment.getId() == null, assessment.getReferenceDate(), assessment.getId() == null ? AssessmentStatus.DRAFT : assessment.getStatus());

@@ -2473,6 +2473,7 @@ public class AssessmentService {
         response.setEvaluatorInsight(assessment.getEvaluatorInsight());
 
         response.setQuestionEvaluations(readQuestionEvaluations(assessment.getId()));
+        response.setQuestionLastEditors(auditService.lastQuestionEditors(assessment.getId()));
 
         response.setCreatedAt(assessment.getCreatedAt());
         response.setUpdatedAt(assessment.getUpdatedAt());
