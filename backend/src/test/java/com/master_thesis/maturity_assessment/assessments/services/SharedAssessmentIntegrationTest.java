@@ -122,6 +122,29 @@ class SharedAssessmentIntegrationTest {
     void deny(int status, org.junit.jupiter.api.function.Executable action) { assertEquals(status, assertThrows(ResponseStatusException.class, action).getStatusCode().value()); }
     String bearer(User actor) { return "Bearer " + jwt.generateAccessToken(actor); }
 
+    @Test void homeStatusUpdatesIncludeTeamChangesBehindBusyAnswerHistory() throws Exception {
+        Long id = create();
+        var invitation = shared.invite(id, admin, new Invite(external.getEmail(), null));
+        shared.decide(invitation.id(), external, true);
+        assign(id, first, external);
+        jdbc.update("""
+            INSERT INTO assessment_logs(assessment_id,actor_user_id,actor_role,action,target_type,target_id,target_label,occurred_at)
+            SELECT ?,?,'RESPONDENT','ANSWER_CHANGED','QUESTION',n,'Question',now()
+            FROM generate_series(1,60) AS n
+            """, id, first.getId());
+        assertTrue(assessmentService.getLogs(id, admin, 0).entries().stream().allMatch(log -> log.getAction().equals("ANSWER_CHANGED")));
+        http.perform(get("/api/v1/assessments/" + id + "/logs").param("category", "STATUS_UPDATES").header("Authorization", bearer(admin)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.hasMore").value(false))
+            .andExpect(jsonPath("$.entries.length()").value(4))
+            .andExpect(jsonPath("$.entries[0].action").value("MODULE_ASSIGNEES_CHANGED"))
+            .andExpect(jsonPath("$.entries[1].action").value("COLLABORATION_ACCEPTED"))
+            .andExpect(jsonPath("$.entries[2].action").value("ORGANIZATION_ASSESSMENT_CREATED"))
+            .andExpect(jsonPath("$.entries[3].action").value("ASSESSMENT_CREATED"));
+        http.perform(get("/api/v1/assessments/" + id + "/logs").param("category", "STATUS_UPDATES").header("Authorization", bearer(externalAdmin)))
+            .andExpect(status().isForbidden());
+    }
+
     @Test void exactAssessmentLinksFollowTheCurrentAccountAndAcceptedGrants() throws Exception {
         Long id = create(); assign(id, first);
         save(id, p1, first, shared.acquire(id, p1, first), "Host organization's saved answer");

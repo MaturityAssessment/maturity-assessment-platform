@@ -17,12 +17,11 @@ export interface DashboardTourStep {
 
 export interface DashboardTourContext {
   ongoingCount?: number;
-  hasResults?: boolean;
   includeNavigation?: boolean;
 }
 
 export function dashboardTourSteps(t: ReturnType<typeof useTranslations<never>>, {
-  ongoingCount = 0, hasResults = false, includeNavigation = true,
+  ongoingCount = 0, includeNavigation = true,
 }: DashboardTourContext = {}): DashboardTourStep[] {
   return [
     ...(includeNavigation ? [{
@@ -41,22 +40,9 @@ export function dashboardTourSteps(t: ReturnType<typeof useTranslations<never>>,
       placement: "bottom" as const,
     }] : []),
     {
-      id: "start-assessment",
-      target: "dashboard-start-assessment",
-      title: t("tours.dashboardStartTitle"),
-      description:
-        t("tours.dashboardStartDescription"),
-      placement: "bottom",
-    },
-    ...(hasResults && ongoingCount === 0 ? [{
-      id: "latest-results", target: "dashboard-latest-results",
-      title: t("tours.dashboardResultsTitle"), description: t("tours.dashboardResultsDescription"),
-      placement: "bottom" as const,
-    }] : []),
-    {
       id: "invitations", target: "dashboard-invitations",
       title: t("tours.dashboardInvitationsTitle"), description: t("tours.dashboardInvitationsDescription"),
-      placement: "left",
+      placement: "bottom",
     },
     ...(ongoingCount > 0 ? [{
       id: "activity", target: "dashboard-activity",

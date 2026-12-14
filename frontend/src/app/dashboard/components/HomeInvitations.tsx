@@ -2,32 +2,46 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Send, Users } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import apiClient from "@/api/axios";
 import { requestErrorKey, type RequestErrorKey } from "@/i18n/requestError";
-import { invitationStatusLabel } from "../dashboardAssessments";
 import type { CampaignParticipant } from "@/api/types";
 import type { CollaborationInvitation } from "@/app/assessment/sharedAssessments";
+import DecisionAlert from "@/app/organization/components/DecisionAlert";
+import CampaignPanel, { type CampaignSelection } from "@/app/organization/campaigns/CampaignPanel";
+import { rowAction } from "@/app/organization/campaigns/CampaignList";
+import { formatShortDate } from "@/app/organization/organizationView";
 
-const actionClass = "rounded text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-50";
+const EXPANDED_KEY = "dashboard.invitations.expanded";
+const waiting = (assignment: CampaignParticipant) => assignment.invitationStatus === "PENDING" && !assignment.recipientRejected && assignment.campaignId != null;
+const quietAction = "inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 -mx-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-portal-300 disabled:cursor-not-allowed disabled:opacity-50";
+
+type Row =
+  | { kind: "campaign"; key: string; name: string; source: string; replyBy?: string; campaign: CampaignParticipant }
+  | { kind: "team"; key: string; name: string; source: string; replyBy?: string; invitation: CollaborationInvitation };
 
 /**
- * Campaign requests and team invitations waiting for an answer, in one compact card.
- * A campaign link (?campaignAssignmentId=) also shows that request when it is no longer pending.
+ * Campaign requests and team invitations waiting for the person, in the amber strip used on Organization.
+ * A campaign request opens the same side panel as on Campaigns; a team invitation is answered in place.
+ * A campaign link (?campaignAssignmentId=) opens that request directly.
  */
-export default function HomeInvitations({ onChanged, onReady }: { onChanged: () => void; onReady?: () => void }) {
-  const t = useTranslations();
+export default function HomeInvitations({ onChanged, onReady, onCount, onPanel }: {
+  onChanged: () => void;
+  onReady?: () => void;
+  onCount?: (count: number) => void;
+  /** Whether the campaign panel is open, so page tours wait for it. */
+  onPanel?: (open: boolean) => void;
+}) {
+  const t = useTranslations("dashboard.home");
+  const tAll = useTranslations();
+  const participation = useTranslations("participation");
   const format = useFormatter();
-  const router = useRouter();
   const [assignments, setAssignments] = useState<CampaignParticipant[]>([]);
   const [invitations, setInvitations] = useState<CollaborationInvitation[]>([]);
   const [requestedId, setRequestedId] = useState<number | null>(null);
+  const [selection, setSelection] = useState<CampaignSelection | null>(null);
   const [error, setError] = useState<RequestErrorKey | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-
-  useEffect(() => { const id = Number(new URLSearchParams(window.location.search).get("campaignAssignmentId")); if (Number.isSafeInteger(id) && id > 0) setRequestedId(id); }, []);
-  useEffect(() => { if (requestedId && assignments.some(a => a.id === requestedId)) document.getElementById(`campaign-assignment-${requestedId}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [assignments, requestedId]);
+  const [busy, setBusy] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     const [campaigns, team] = await Promise.allSettled([
@@ -45,82 +59,73 @@ export default function HomeInvitations({ onChanged, onReady }: { onChanged: () 
     return () => { mounted = false; window.removeEventListener("focus", refresh); };
   }, [load, onReady]);
 
-  const decideCampaign = async (assignment: CampaignParticipant, accept: boolean) => {
-    setBusy(`campaign-${assignment.id}`); setError(null);
-    try {
-      const result = await apiClient.post<CampaignParticipant>(`/api/v1/campaign-assignments/${assignment.id}/${accept ? "accept" : "decline"}`, { invitationRound: assignment.invitationRound });
-      await load(); onChanged();
-      if (accept && result.data.assessmentId) router.push(`/assessment?draftId=${result.data.assessmentId}&campaignId=${assignment.campaignId}&assignmentId=${assignment.id}`);
-    } catch (e) { setError(requestErrorKey(e, "campaignDecisionFailed")); } finally { setBusy(null); }
-  };
+  useEffect(() => { const id = Number(new URLSearchParams(window.location.search).get("campaignAssignmentId")); if (Number.isSafeInteger(id) && id > 0) setRequestedId(id); }, []);
+  useEffect(() => {
+    const requested = requestedId ? assignments.find(assignment => assignment.id === requestedId) : undefined;
+    if (!requested || !waiting(requested)) return;
+    setSelection({ id: requested.campaignId!, assignmentId: requested.id });
+    setRequestedId(null);
+  }, [assignments, requestedId]);
+
   const decideTeam = async (invitation: CollaborationInvitation, accept: boolean) => {
-    setBusy(`team-${invitation.id}`); setError(null);
+    setBusy(invitation.id); setError(null);
     try {
       await apiClient.post(`/api/v1/assessments/collaboration-invitations/${invitation.id}/${accept ? "accept" : "decline"}`);
       setInvitations(current => current.filter(item => item.id !== invitation.id)); onChanged();
-    } catch (e) { setError(requestErrorKey(e, "collaborationDecisionFailed")); } finally { setBusy(null); }
+    } catch (failure) { setError(requestErrorKey(failure, "collaborationDecisionFailed")); } finally { setBusy(null); }
   };
 
-  const date = (value?: string | null) => value && Number.isFinite(Date.parse(value))
-    ? format.dateTime(new Date(value), { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, day: "numeric", month: "short" })
-    : t("models.unavailable");
-  const pending = (a: CampaignParticipant) => a.invitationStatus === "PENDING" && !a.recipientRejected;
-  const campaigns = assignments.filter(a => pending(a) || a.id === requestedId);
-  const team = invitations.filter(invite => invite.status === "PENDING");
-  const count = campaigns.length + team.length;
-  if (!count && !error) return null;
+  const rows: Row[] = [
+    ...assignments.filter(waiting)
+      .map(campaign => ({ kind: "campaign" as const, key: `campaign-${campaign.id}`, name: campaign.campaignName || "", replyBy: campaign.endsAt, campaign,
+        source: t("invitationCampaign", { organization: campaign.displayName || campaign.organizationName || "" }) })),
+    ...invitations.filter(invitation => invitation.status === "PENDING")
+      .map(invitation => ({ kind: "team" as const, key: `team-${invitation.id}`, replyBy: invitation.expiresAt, invitation,
+        name: invitation.assessmentName || tAll("dashboard.assessmentId", { id: invitation.assessmentId }),
+        source: invitation.organizationName ? t("invitationTeamOrganization", { organization: invitation.organizationName }) : t("invitationTeamPersonal") })),
+  ].sort((a, b) => (Date.parse(a.replyBy ?? "") || Infinity) - (Date.parse(b.replyBy ?? "") || Infinity));
+  useEffect(() => { onCount?.(rows.length); }, [onCount, rows.length]);
+  useEffect(() => { onPanel?.(selection !== null); }, [onPanel, selection]);
 
-  return (
-    <section data-help-tour={count > 0 ? "dashboard-invitations" : undefined} aria-labelledby="home-invitations-title" className="rounded-xl border border-slate-200 bg-white p-5">
-      <h2 id="home-invitations-title" className="flex items-center gap-2 border-b border-slate-200 pb-3 font-semibold text-slate-950">
-        {t("dashboard.home.invitations")}
-        {count > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-100 px-1.5 text-xs font-bold text-indigo-800">{count}</span>}
-      </h2>
-      <ul className="divide-y divide-slate-100">
-        {campaigns.map(a => (
-          <li key={`campaign-${a.id}`} id={`campaign-assignment-${a.id}`} className={`flex gap-3 py-3.5 last:pb-0 ${requestedId === a.id ? "-mx-2 rounded-lg bg-indigo-50 px-2 ring-1 ring-indigo-200" : ""}`}>
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600" aria-hidden="true"><Send className="h-4 w-4" /></span>
-            <div className="min-w-0 flex-1 text-sm">
-              <p className="font-semibold text-slate-950">{a.campaignName}</p>
-              <p className="mt-0.5 text-slate-600">
-                {a.mode === "SHARED_ORGANIZATION"
-                  ? t("dashboard.home.campaignForOrganization", { organization: a.displayName || a.organizationName || a.email || "", date: date(a.endsAt) })
-                  : t("dashboard.home.campaignForYou", { date: date(a.endsAt) })}
-                {!pending(a) && <> · {a.recipientRejected ? t("dashboard.recipientRejected") : invitationStatusLabel(a.invitationStatus, t)}</>}
-              </p>
-              {a.retainedWork && pending(a) && <p className="mt-2 text-sm text-amber-900">{t("campaigns.restorationHelp")}</p>}
-              {pending(a) && (
-                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-                  <button type="button" disabled={busy !== null} className={`${actionClass} text-indigo-700 hover:text-indigo-900`} onClick={() => void decideCampaign(a, true)}>
-                    {busy === `campaign-${a.id}` ? t("dashboard.working") : a.mode === "SHARED_ORGANIZATION" ? t("dashboard.acceptOrganization") : t("dashboard.startAssessment")}
+  const date = (value?: string) => value ? formatShortDate(value, format) : "";
+  const first = rows.find(row => row.replyBy)?.replyBy;
+
+  return <>
+    {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{tAll(`errors.${error}`)}</p>}
+    {rows.length > 0 && (
+      <DecisionAlert id="home-invitations" storageKey={EXPANDED_KEY} tourTarget="dashboard-invitations"
+        title={t("invitationsTitle", { count: rows.length })}
+        description={first ? participation(rows.length > 1 ? "firstReplyBy" : "replyBy", { date: date(first) }) : undefined}
+        showLabel={participation("showInvitations")}>
+        {rows.map(row => (
+          <li key={row.key} className={`flex flex-col gap-1 px-3.5 py-3 sm:flex-row sm:items-center sm:gap-6 sm:py-2.5 sm:pl-[3.75rem] sm:pr-5 ${row.kind === "campaign" && selection?.assignmentId === row.campaign.id ? "bg-indigo-50/70" : ""}`}>
+            <div className="min-w-0 flex-1">
+              <p className="break-words font-semibold leading-snug text-slate-900">{row.name}</p>
+              <p className="mt-0.5 break-words text-[13px] text-slate-500">{row.source}</p>
+            </div>
+            <div className="flex items-center justify-between gap-4 sm:contents">
+              <p className="text-sm text-slate-700 sm:w-48">{row.replyBy ? participation("replyBy", { date: date(row.replyBy) }) : ""}</p>
+              {row.kind === "campaign" ? (
+                <button type="button" onClick={() => setSelection({ id: row.campaign.campaignId!, assignmentId: row.campaign.id })}
+                  aria-label={`${participation("review")}: ${row.name}`} className={`${rowAction} sm:ml-auto`}>
+                  {participation("review")}<ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </button>
+              ) : (
+                <span className="flex items-center gap-5 sm:ml-auto">
+                  <button type="button" disabled={busy !== null} onClick={() => void decideTeam(row.invitation, false)} aria-label={`${tAll("common.actions.decline")}: ${row.name}`} className={quietAction}>
+                    {tAll("common.actions.decline")}
                   </button>
-                  <button type="button" disabled={busy !== null} className={`${actionClass} text-slate-600 hover:text-slate-900`} onClick={() => void decideCampaign(a, false)}>{t("common.actions.decline")}</button>
-                </div>
+                  <button type="button" disabled={busy !== null} onClick={() => void decideTeam(row.invitation, true)} aria-label={`${tAll("common.actions.accept")}: ${row.name}`} className={`${rowAction} disabled:cursor-not-allowed disabled:opacity-50`}>
+                    {busy === row.invitation.id ? tAll("dashboard.working") : tAll("common.actions.accept")}
+                  </button>
+                </span>
               )}
             </div>
           </li>
         ))}
-        {team.map(invite => (
-          <li key={`team-${invite.id}`} className="flex gap-3 py-3.5 last:pb-0">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600" aria-hidden="true"><Users className="h-4 w-4" /></span>
-            <div className="min-w-0 flex-1 text-sm">
-              <p className="font-semibold text-slate-950">{invite.assessmentName || t("dashboard.assessmentId", { id: invite.assessmentId })}</p>
-              <p className="mt-0.5 text-slate-600">
-                {invite.organizationName
-                  ? t("dashboard.home.teamInvitation", { organization: invite.organizationName, date: date(invite.expiresAt) })
-                  : t("dashboard.home.teamInvitationNoOrg", { date: date(invite.expiresAt) })}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-                <button type="button" disabled={busy !== null} className={`${actionClass} text-indigo-700 hover:text-indigo-900`} onClick={() => void decideTeam(invite, true)}>
-                  {busy === `team-${invite.id}` ? t("dashboard.working") : t("common.actions.accept")}
-                </button>
-                <button type="button" disabled={busy !== null} className={`${actionClass} text-slate-600 hover:text-slate-900`} onClick={() => void decideTeam(invite, false)}>{t("common.actions.decline")}</button>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {error && <p role="alert" className="mt-3 text-sm text-red-700">{t(`errors.${error}`)}</p>}
-    </section>
-  );
+      </DecisionAlert>
+    )}
+    <CampaignPanel selection={selection} campaigns={[]} onClose={() => setSelection(null)}
+      onChanged={async () => { await load(); onChanged(); }} />
+  </>;
 }

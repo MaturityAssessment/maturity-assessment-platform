@@ -1,5 +1,6 @@
 import { test, expect } from "./assessment.fixture";
 import type { CampaignDetail, CampaignParticipant, CampaignResults } from "../../src/api/types";
+import type { OrganizationCampaign } from "../../src/app/organization/campaigns/campaignParticipation";
 
 for (const width of [1440, 375]) test(`remove, reinvite, accept the current round and finalize retained work (${width}px)`, async ({ page, context, assessmentApp }) => {
   assessmentApp.user.role = "CURATOR";
@@ -16,6 +17,19 @@ for (const width of [1440, 375]) test(`remove, reinvite, accept the current roun
     if (path.endsWith("/assignments/20/remove")) { expect(body.revision).toBe(campaign.managementRevision); p.included = false; campaign.managementRevision!++; results.requestedAssignmentCount = 0; return route.fulfill({ json: campaign }); }
     if (path === "/api/v1/campaigns/9/assignments") { expect(body).toEqual({ organizationIds: [1], revision: campaign.managementRevision }); p.included = true; p.invitationRound = 2; p.invitationStatus = "PENDING"; campaign.managementRevision!++; results.requestedAssignmentCount = 1; return route.fulfill({ json: campaign }); }
     if (path === "/api/v1/campaign-assignments") return route.fulfill({ json: p.invitationStatus === "PENDING" ? [p] : [] });
+    if (path === "/api/v1/organizations/me/campaigns/9") {
+      expect(new URL(route.request().url()).searchParams.get("assignmentId")).toBe("20");
+      const participation: OrganizationCampaign = {
+        id: campaign.id, assignmentId: p.id, name: campaign.name, kind: "ORGANIZATION", status: "OPEN",
+        maturityModelId: campaign.maturityModelId, maturityModelName: campaign.maturityModelName, maturityModelVersion: campaign.maturityModelVersion,
+        createdAt: campaign.createdAt, endsAt: campaign.endsAt, included: p.included!, invitationRound: p.invitationRound!,
+        invitationStatus: p.invitationStatus as OrganizationCampaign["invitationStatus"], retainedWork: true,
+        canDecide: p.invitationStatus === "PENDING", assessmentId: p.invitationStatus === "ACCEPTED" ? p.assessmentId : null,
+        assessmentStatus: p.invitationStatus === "ACCEPTED" ? p.assessmentStatus : null,
+        canOpenAssessment: p.invitationStatus === "ACCEPTED", canEditAssessment: p.invitationStatus === "ACCEPTED",
+      };
+      return route.fulfill({ json: participation });
+    }
     if (path === "/api/v1/campaign-assignments/20/accept") { decisions.push(body.invitationRound); expect(body.invitationRound).toBe(2); p.acceptedRound = 2; p.invitationStatus = "ACCEPTED"; return route.fulfill({ json: p }); }
     if (path === "/api/v1/maturity-model") return route.fulfill({ json: [{ ...assessmentApp.model, version: 1, dimensionCount: 2, moduleCount: 3, totalQuestions: 4 }] });
     if (path === "/api/v1/assessments/visible" || path === "/api/v1/assessments/collaboration-invitations") return route.fulfill({ json: [] });
@@ -34,6 +48,10 @@ for (const width of [1440, 375]) test(`remove, reinvite, accept the current roun
   await page.goto("dashboard?campaignAssignmentId=20");
   await expect(page.getByText(/A fresh organization administrator decision/)).toBeVisible();
   await page.getByRole("button", { name: "Accept for organization", exact: true }).click();
+  const resume = page.getByRole("dialog").getByRole("link", { name: "Continue assessment", exact: true });
+  await expect(resume).toHaveAttribute("href", /draftId=41&campaignId=9&assignmentId=20/);
+  await expect(page).toHaveURL(/dashboard\?campaignAssignmentId=20$/);
+  await resume.click();
   await expect(page).toHaveURL(/draftId=41/); expect(decisions).toEqual([2]);
   await page.goto("curator/campaigns/9"); await page.getByRole("tab", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Review finalization", exact: true }).click();

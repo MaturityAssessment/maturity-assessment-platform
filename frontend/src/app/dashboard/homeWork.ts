@@ -37,8 +37,15 @@ export function isOwnWork(assessment: AssessmentResponse, _userId?: number) {
 
 export type HomeWorkItem = { assessment: AssessmentResponse; stage: HomeStage };
 
-/** Ongoing work for Home: requested changes first, then the most recently active. */
+/** The campaign deadline of a draft still open for answers, in milliseconds. */
+export function openDeadline({ assessment, stage }: HomeWorkItem, now = Date.now()) {
+  const end = stage === "answering" && assessment.campaignEndsAt ? Date.parse(assessment.campaignEndsAt) : NaN;
+  return Number.isFinite(end) && end > now ? end : null;
+}
+
+/** Ongoing work for Home: requested changes first, then the closest campaign deadline, then the most recently active. */
 export function selectOngoingWork(assessments: AssessmentResponse[], userId?: number, now = Date.now()): HomeWorkItem[] {
+  const deadline = (item: HomeWorkItem) => openDeadline(item, now) ?? Infinity;
   return assessments
     .filter(assessment => isOwnWork(assessment, userId))
     .flatMap(assessment => {
@@ -46,14 +53,17 @@ export function selectOngoingWork(assessments: AssessmentResponse[], userId?: nu
       return stage ? [{ assessment, stage }] : [];
     })
     .sort((a, b) => Number(b.stage === "changes") - Number(a.stage === "changes")
+      || (deadline(a) === deadline(b) ? 0 : deadline(a) - deadline(b))
       || getAssessmentTime(b.assessment) - getAssessmentTime(a.assessment));
 }
 
-/** The most recently finished assessment of the person, whatever its age. */
-export function latestFinished(assessments: AssessmentResponse[], userId?: number) {
-  return assessments
-    .filter(assessment => isOwnWork(assessment, userId) && getAssessmentStatus(assessment) === "completed")
-    .sort((a, b) => getAssessmentTime(b) - getAssessmentTime(a))[0] ?? null;
+/** Where a piece of work comes from: a campaign, the person's own organization, or another organization. */
+export type HomeSource = "campaign" | "team" | "organization";
+
+export function homeSource(assessment: AssessmentResponse, organizationId?: number | null): HomeSource {
+  if (assessment.campaignId != null) return "campaign";
+  if (assessment.assessedOrganizationId != null && organizationId != null && assessment.assessedOrganizationId !== organizationId) return "organization";
+  return "team";
 }
 
 export type HomeModuleState = "done" | "progress" | "todo" | "unassigned";
@@ -198,83 +208,86 @@ export function nextStep(item: HomeWorkItem, detail?: HomeWorkDetail, now = Date
   return { kind: "answered", href: workHref(assessment, shared ? "team" : undefined) };
 }
 
-export type HomeActivityKind = "answered" | "joined" | "submitted" | "started";
+/** A change in where an assessment stands; answers are left out. */
+export type HomeUpdateKind = "created" | "campaignAccepted" | "joined" | "assigned" | "submitted" | "resubmitted" | "changes" | "results";
 
-export type HomeActivity = {
+/** Home shows the latest five grouped status updates across the visible work. */
+export const HOME_UPDATE_LIMIT = 5;
+
+export type HomeUpdate = {
   key: string;
   assessmentId: number;
-  actorId: number;
-  actorName: string;
-  kind: HomeActivityKind;
-  /** Module the answers belong to, for "answered". */
-  moduleName?: string;
-  /** Questions answered, for "answered". */
-  count: number;
+  kind: HomeUpdateKind;
+  /** Who made the change, in log order; empty for the reviewer's decisions and automatic evaluation. */
+  actors: { id: number; name: string }[];
+  /** Modules whose assignees changed, for "assigned". */
+  modules: string[];
   occurredAt: string;
 };
 
-const ANSWER_ACTIONS = new Set(["ANSWER_ADDED", "ANSWER_CHANGED"]);
-const OTHER_ACTIONS: Record<string, HomeActivityKind> = {
+const UPDATE_ACTIONS: Record<string, HomeUpdateKind> = {
+  ASSESSMENT_CREATED: "created",
+  ORGANIZATION_ASSESSMENT_CREATED: "created",
+  SHARED_ASSESSMENT_CREATED: "created",
+  CAMPAIGN_PARTICIPATION_ACCEPTED: "campaignAccepted",
   COLLABORATION_ACCEPTED: "joined",
+  MODULE_ASSIGNEES_CHANGED: "assigned",
   ASSESSMENT_SUBMITTED: "submitted",
-  ASSESSMENT_RESUBMITTED: "submitted",
-  ORGANIZATION_ASSESSMENT_CREATED: "started",
-  SHARED_ASSESSMENT_CREATED: "started",
+  ASSESSMENT_RESUBMITTED: "resubmitted",
+  CHANGES_REQUESTED: "changes",
+  EVALUATION_COMPLETED: "results",
 };
-/** Answers by the same person in the same module this close together read as one entry. */
-const ANSWER_GROUP_WINDOW = 2 * 60 * 60 * 1000;
-
-/** Question id to module name, for turning answer events into module activity. */
-export function questionModules(model: MaturityModel) {
-  const modules = new Map<number, string>();
-  for (const dimension of model.dimensions) for (const entry of dimension.modules) for (const practice of entry.practices)
-    for (const question of practice.questions) if (question.id != null) modules.set(Number(question.id), entry.name);
-  return modules;
-}
+const REVIEWER_UPDATES = new Set<HomeUpdateKind>(["changes", "results"]);
+/** People joining, or one person's assignment changes, this close together read as one update. */
+const UPDATE_GROUP_WINDOW = 2 * 60 * 60 * 1000;
 
 /**
- * What other people did, newest first: answers grouped per person and module, people joining,
- * submissions. The viewer's own actions and status changes shown elsewhere are left out.
+ * Status updates of one assessment, newest first, from its activity log: created, campaign accepted,
+ * people joining, assignments, submissions and the reviewer's decisions. The viewer's own changes are
+ * included; the page names them "You".
  */
-export function summarizeActivity(
-  logs: AssessmentLog[],
-  modulesByQuestion: Map<number, string>,
-  viewerId?: number,
-  limit = 5,
-): HomeActivity[] {
-  const entries = [...logs]
-    .filter(log => log.actorUserId !== viewerId && log.actorRole !== "EVALUATOR")
-    .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
-  const result: HomeActivity[] = [];
+export function summarizeUpdates(logs: AssessmentLog[], limit = HOME_UPDATE_LIMIT): HomeUpdate[] {
+  const entries = [...new Map(logs.map(log => [log.id, log])).values()]
+    .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt) || b.id - a.id);
+  const result: HomeUpdate[] = [];
   for (const log of entries) {
-    const actorName = log.actorName?.trim() || log.actorEmail || "";
-    if (ANSWER_ACTIONS.has(log.action) && log.targetType === "QUESTION") {
-      const moduleName = modulesByQuestion.get(log.targetId);
-      if (!moduleName) continue;
-      const last = result[result.length - 1];
-      if (last && last.kind === "answered" && last.actorId === log.actorUserId && last.assessmentId === log.assessmentId
-        && last.moduleName === moduleName && Date.parse(last.occurredAt) - Date.parse(log.occurredAt) <= ANSWER_GROUP_WINDOW) {
-        last.count += 1;
-        continue;
-      }
-      result.push({ key: `log-${log.id}`, assessmentId: log.assessmentId, actorId: log.actorUserId, actorName, kind: "answered", moduleName, count: 1, occurredAt: log.occurredAt });
-    } else if (OTHER_ACTIONS[log.action]) {
-      result.push({ key: `log-${log.id}`, assessmentId: log.assessmentId, actorId: log.actorUserId, actorName, kind: OTHER_ACTIONS[log.action], count: 1, occurredAt: log.occurredAt });
+    const kind = UPDATE_ACTIONS[log.action];
+    if (!kind) continue;
+    // Creation can be logged twice (assessment and organization); it happened once.
+    if (kind === "created" && result.some(update => update.kind === "created" && update.assessmentId === log.assessmentId)) continue;
+    const actor = { id: log.actorUserId, name: log.actorName?.trim() || log.actorEmail || "" };
+    const last = result[result.length - 1];
+    const close = last && last.kind === kind && last.assessmentId === log.assessmentId
+      && Date.parse(last.occurredAt) - Date.parse(log.occurredAt) <= UPDATE_GROUP_WINDOW;
+    if (close && kind === "joined") {
+      if (!last.actors.some(person => person.id === actor.id)) last.actors.push(actor);
+      continue;
     }
+    if (close && kind === "assigned" && last.actors[0]?.id === actor.id) {
+      if (!last.modules.includes(log.targetLabel)) last.modules.push(log.targetLabel);
+      continue;
+    }
+    result.push({
+      key: `log-${log.id}`, assessmentId: log.assessmentId, kind,
+      actors: REVIEWER_UPDATES.has(kind) ? [] : [actor],
+      modules: kind === "assigned" && log.targetLabel ? [log.targetLabel] : [],
+      occurredAt: log.occurredAt,
+    });
   }
   return result.slice(0, limit);
 }
 
-/** Merges several assessments' activity, newest first. */
-export function mergeActivity(groups: HomeActivity[][], limit = 5) {
-  return groups.flat().sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt)).slice(0, limit);
+/**
+ * Adds "Results ready" when the log has no evaluation entry, as when the platform evaluated the
+ * assessment itself; the time is when the assessment was completed.
+ */
+export function withResultUpdate({ assessment, stage }: HomeWorkItem, updates: HomeUpdate[]): HomeUpdate[] {
+  if (stage !== "results" || updates.some(update => update.kind === "results")) return updates;
+  const occurredAt = assessment.updatedAt ?? assessment.createdAt;
+  return [{ key: `results-${assessment.id}`, assessmentId: assessment.id, kind: "results", actors: [], modules: [], occurredAt }, ...updates];
 }
 
-/** Initials for an avatar: first letters of the first and last word that start with a letter. */
-export function initials(name: string) {
-  const words = name.trim().split(/\s+/).map(word => word.replace(/[^\p{L}\p{N}]/gu, "")).filter(word => /^\p{L}/u.test(word));
-  if (!words.length) return "?";
-  const first = words[0][0] ?? "";
-  const last = words.length > 1 ? words[words.length - 1][0] ?? "" : "";
-  return (first + last).toUpperCase();
+/** Merges several assessments' updates, newest first. */
+export function mergeUpdates(groups: HomeUpdate[][], limit = HOME_UPDATE_LIMIT) {
+  return groups.flat().sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt)).slice(0, limit);
 }

@@ -17,11 +17,11 @@ import {
   type TourPlacement,
 } from "../../../../src/components/guided-tour/guidedTourGeometry.ts";
 
-test("an empty Home teaches starting, without describing imaginary ongoing work", () => {
+test("an empty Home explains where work appears, without describing imaginary ongoing work", () => {
   assert.equal(DASHBOARD_TOUR_KEY, "dashboard");
   assert.equal(DASHBOARD_TOUR_VERSION, 1);
-  assert.ok(DASHBOARD_TOUR_STEPS.some(step => step.id === "start-assessment"));
-  assert.ok(!DASHBOARD_TOUR_STEPS.some(step => step.id === "ongoing-work" || step.id === "activity"));
+  assert.deepEqual(DASHBOARD_TOUR_STEPS.map(step => step.id), ["side-navigation", "invitations", "assistant", "more-tours"]);
+  assert.match(DASHBOARD_TOUR_STEPS[0].description, /where you start a new assessment/);
 });
 
 test("Home explains the actual next action for one assessment and cards for several", () => {
@@ -37,15 +37,18 @@ test("Home explains the actual next action for one assessment and cards for seve
   }
 });
 
-test("Home offers the latest result only when no ongoing work is shown", () => {
+test("Home no longer points to a New assessment button or a latest-results shortcut", () => {
   const t = createTranslator<Messages>({ locale: "en", messages: catalogs.en });
-  assert.ok(dashboardTourSteps(t, { hasResults: true }).some(step => step.id === "latest-results"));
-  assert.ok(!dashboardTourSteps(t, { hasResults: true, ongoingCount: 1 }).some(step => step.id === "latest-results"));
+  for (const context of [{}, { ongoingCount: 1 }, { ongoingCount: 3 }]) {
+    const targets = dashboardTourSteps(t, context).map(step => step.target);
+    assert.ok(!targets.includes("dashboard-start-assessment"));
+    assert.ok(!targets.includes("dashboard-latest-results"));
+  }
 });
 
 test("Home finishes by pointing to the control that launches page tours", () => {
   const t = createTranslator<Messages>({ locale: "en", messages: catalogs.en });
-  for (const context of [{}, { ongoingCount: 1 }, { ongoingCount: 3, includeNavigation: false }, { hasResults: true }]) {
+  for (const context of [{}, { ongoingCount: 1 }, { ongoingCount: 3, includeNavigation: false }]) {
     const last = dashboardTourSteps(t, context).at(-1)!;
     assert.equal(last.target, "guided-tour-launcher");
     assert.match(last.description, /Open another page/);

@@ -39,7 +39,7 @@ function harness(initial = work()) {
   let effects: Array<() => void> = [];
   const requests: string[] = [];
   let get: (url: string) => unknown | Promise<unknown> = url => url.includes("maturity-model") ? model
-    : url.endsWith("/logs") ? { entries: [] } : collaboration();
+    : url.includes("/logs") ? { entries: [] } : collaboration();
   const same = (a?: unknown[], b?: unknown[]) => a && b && a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
   const react = {
     useState(initialValue: any) {
@@ -63,7 +63,13 @@ function harness(initial = work()) {
       });
     },
   };
-  const api = { get: async (url: string) => { requests.push(url); return { data: await get(url) }; } };
+  const api = { get: async (url: string, config?: { params?: Record<string, unknown> }) => {
+    const category = config?.params?.category;
+    const page = config?.params?.page;
+    const requested = category ? `${url}?category=${category}${page ? `&page=${page}` : ""}` : url;
+    requests.push(requested);
+    return { data: await get(requested) };
+  } };
   const exports: any = {};
   const { outputText } = ts.transpileModule(readFileSync(new URL("../../../../../src/app/dashboard/hooks/useHomeWork.ts", import.meta.url), "utf8"), {
     compilerOptions: { target: ts.ScriptTarget.ES2015, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
@@ -71,7 +77,7 @@ function harness(initial = work()) {
   new Function("require", "exports", outputText)((id: string) => id === "react" ? react
     : id === "@/api/axios" ? api : id === "../homeWork" ? homeWork : require(id), exports);
 
-  function render(): { details: Record<number, homeWork.HomeWorkDetail>; activity: homeWork.HomeActivity[]; loading: boolean } {
+  function render(): { details: Record<number, homeWork.HomeWorkDetail>; updates: homeWork.HomeUpdate[]; loading: boolean } {
     let result;
     let attempts = 0;
     do {
@@ -103,7 +109,7 @@ test("assignment and collaboration refreshes do not depend on the assessment tim
     h.render(); h.render();
     assert.equal(h.requests.length, 3, "ordinary renders must not refetch");
 
-    h.setGet(url => url.includes("maturity-model") ? model : url.endsWith("/logs") ? { entries: [] } : collaboration([rui]));
+    h.setGet(url => url.includes("maturity-model") ? model : url.includes("/logs") ? { entries: [] } : collaboration([rui]));
     h.setItems(work({ permissions: { ...assessment.permissions!, canEditResponses: false, assignedModuleIds: [] } }));
     const refreshing = h.render();
     assert.equal(refreshing.loading, true);
@@ -115,7 +121,7 @@ test("assignment and collaboration refreshes do not depend on the assessment tim
     assert.equal(h.requests.filter(url => url.endsWith("/collaboration")).length, 2);
 
     // A focus refresh may return identical assessment fields when only teammates changed.
-    h.setGet(url => url.includes("maturity-model") ? model : url.endsWith("/logs") ? { entries: [] } : collaboration([]));
+    h.setGet(url => url.includes("maturity-model") ? model : url.includes("/logs") ? { entries: [] } : collaboration([]));
     h.setItems(work({ permissions: { ...assessment.permissions!, canEditResponses: false, assignedModuleIds: [] } }));
     h.render();
     assert.equal((await h.settle()).details[42].modules[0].state, "unassigned");
@@ -127,7 +133,7 @@ test("late responses cannot overwrite a newer assignment snapshot", async () => 
   let resolve!: (value: CollaborationState) => void;
   const oldCollaboration = new Promise<CollaborationState>(yes => { resolve = yes; });
   let collaborationRequests = 0;
-  h.setGet(url => url.includes("maturity-model") ? model : url.endsWith("/logs") ? { entries: [] }
+  h.setGet(url => url.includes("maturity-model") ? model : url.includes("/logs") ? { entries: [] }
     : ++collaborationRequests === 1 ? oldCollaboration : collaboration([]));
   try {
     h.render(); await h.settle();
@@ -146,8 +152,8 @@ test("model load failures fall back to the summary and can recover on the next l
   try {
     h.setGet(() => Promise.reject(new Error("Offline")));
     h.render();
-    assert.deepEqual(await h.settle(), { details: {}, activity: [], loading: false });
-    h.setGet(url => url.includes("maturity-model") ? model : url.endsWith("/logs") ? { entries: [] } : collaboration());
+    assert.deepEqual(await h.settle(), { details: {}, updates: [], loading: false });
+    h.setGet(url => url.includes("maturity-model") ? model : url.includes("/logs") ? { entries: [] } : collaboration());
     h.setItems(work()); h.render();
     assert.ok((await h.settle()).details[42].next);
   } finally { h.dispose(); }
@@ -160,7 +166,83 @@ test("viewer changes and removing ongoing work discard previously loaded details
     h.setUser(8);
     assert.deepEqual(h.render().details, {});
     await h.settle();
-    h.setItems([{ assessment, stage: "review" }]);
-    assert.deepEqual(h.render(), { details: {}, activity: [], loading: false });
+    h.setItems([]);
+    assert.deepEqual(h.render(), { details: {}, updates: [], loading: false });
+  } finally { h.dispose(); }
+});
+
+const submittedLog = { id: 5, assessmentId: 42, actorUserId: 8, actorName: "Rui Costa", actorRole: "RESPONDENT", action: "ASSESSMENT_SUBMITTED",
+  targetType: "ASSESSMENT", targetId: 42, targetLabel: "", beforeValue: null, afterValue: null, occurredAt: "2026-12-06T12:00:00Z" };
+
+test("work with the reviewer loads only its status updates, not model or team details", async () => {
+  const h = harness([{ assessment: { ...assessment, status: "PENDING_REVIEW" }, stage: "review" }]);
+  h.setGet(url => url.includes("/logs") ? { entries: [submittedLog], hasMore: false } : Promise.reject(new Error(`Unexpected ${url}`)));
+  try {
+    assert.equal(h.render().loading, true);
+    const result = await h.settle();
+    assert.deepEqual(h.requests, ["/api/v1/assessments/42/logs?category=STATUS_UPDATES"]);
+    assert.deepEqual(result.details, {});
+    assert.deepEqual(result.updates.map(update => [update.kind, update.actors[0].name]), [["submitted", "Rui Costa"]]);
+  } finally { h.dispose(); }
+});
+
+test("status events are requested directly so answer edits cannot hide team changes", async () => {
+  const created = { ...submittedLog, id: 1, action: "ASSESSMENT_CREATED" };
+  const accepted = { ...submittedLog, id: 2, action: "CAMPAIGN_PARTICIPATION_ACCEPTED" };
+  const joined = { ...submittedLog, id: 3, action: "COLLABORATION_ACCEPTED" };
+  const assigned = { ...submittedLog, id: 4, action: "MODULE_ASSIGNEES_CHANGED", targetLabel: "Access" };
+  const answers = Array.from({ length: 50 }, (_, index) => ({ ...submittedLog, id: 100 + index, action: "ANSWER_CHANGED", targetType: "QUESTION" }));
+  const h = harness([{ assessment: { ...assessment, status: "PENDING_REVIEW" }, stage: "review" }]);
+  h.setGet(url => url.endsWith("?category=STATUS_UPDATES") ? { entries: [assigned, joined, accepted, created], hasMore: false }
+    : url.endsWith("/logs") ? { entries: answers, hasMore: true } : Promise.reject(new Error(`Unexpected ${url}`)));
+  try {
+    h.render();
+    const result = await h.settle();
+    assert.deepEqual(h.requests, ["/api/v1/assessments/42/logs?category=STATUS_UPDATES"]);
+    assert.deepEqual(result.updates.map(update => update.kind), ["assigned", "joined", "campaignAccepted", "created"]);
+  } finally { h.dispose(); }
+});
+
+test("grouped status events span pages until the latest five updates are complete", async () => {
+  // Fifty assignment events are one update, so the first page is insufficient.
+  const assignments = Array.from({ length: 50 }, (_, index) => ({ ...submittedLog, id: 100 + index, action: "MODULE_ASSIGNEES_CHANGED", targetLabel: `Module ${index}` }));
+  const joined = { ...submittedLog, id: 4, action: "COLLABORATION_ACCEPTED" };
+  const created = { ...submittedLog, id: 1, action: "ASSESSMENT_CREATED" };
+  const h = harness([{ assessment, stage: "answering" }]);
+  h.setGet(url => url.includes("maturity-model") ? model : url.includes("/collaboration") ? collaboration()
+    : url.endsWith("&page=1") ? { entries: [joined, created], hasMore: false }
+    : url.endsWith("?category=STATUS_UPDATES") ? { entries: assignments, hasMore: true } : Promise.reject(new Error(`Unexpected ${url}`)));
+  try {
+    h.render();
+    const result = await h.settle();
+    assert.deepEqual(h.requests.filter(url => url.includes("/logs")), [
+      "/api/v1/assessments/42/logs?category=STATUS_UPDATES", "/api/v1/assessments/42/logs?category=STATUS_UPDATES&page=1",
+    ]);
+    assert.deepEqual(result.updates.map(update => update.kind), ["assigned", "joined", "created"]);
+    assert.equal(result.updates[0].modules.length, 50);
+  } finally { h.dispose(); }
+});
+
+test("the fifth update finishes across the page boundary without fetching unrelated older history", async () => {
+  const firstPage = [
+    { ...submittedLog, id: 100, action: "ASSESSMENT_RESUBMITTED" },
+    { ...submittedLog, id: 90, action: "CHANGES_REQUESTED" },
+    { ...submittedLog, id: 80 },
+    { ...submittedLog, id: 70, action: "ASSESSMENT_CREATED" },
+    { ...submittedLog, id: 60, action: "MODULE_ASSIGNEES_CHANGED", targetLabel: "Access" },
+  ];
+  const secondPage = [
+    { ...submittedLog, id: 59, action: "MODULE_ASSIGNEES_CHANGED", targetLabel: "Operations" },
+    { ...submittedLog, id: 50, action: "COLLABORATION_ACCEPTED" },
+  ];
+  const h = harness([{ assessment: { ...assessment, status: "PENDING_REVIEW" }, stage: "review" }]);
+  h.setGet(url => url.endsWith("?category=STATUS_UPDATES") ? { entries: firstPage, hasMore: true }
+    : url.endsWith("&page=1") ? { entries: secondPage, hasMore: true } : Promise.reject(new Error(`Unexpected ${url}`)));
+  try {
+    h.render();
+    const result = await h.settle();
+    assert.equal(h.requests.length, 2);
+    assert.equal(result.updates.length, 5);
+    assert.deepEqual(result.updates[4].modules, ["Access", "Operations"]);
   } finally { h.dispose(); }
 });

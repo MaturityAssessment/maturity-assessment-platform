@@ -34,7 +34,7 @@ public class AssessmentAuditService {
     @org.springframework.beans.factory.annotation.Value("${app.audit.consolidation-millis:5000}")
     private long consolidationMillis = 5000;
 
-    public enum Category { ALL, LIFECYCLE, RESPONDENT, EVALUATOR, EVIDENCE }
+    public enum Category { ALL, LIFECYCLE, STATUS_UPDATES, RESPONDENT, EVALUATOR, EVIDENCE }
 
     public record State(boolean created, LocalDate referenceDate, AssessmentStatus status) {}
     public record Item(String label, JsonNode value) {}

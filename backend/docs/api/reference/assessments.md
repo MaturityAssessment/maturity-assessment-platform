@@ -320,10 +320,14 @@ Owners and evaluators use the same access rules as the assessment detail endpoin
 Campaign respondents use `GET /api/v1/campaign-response/{campaignId}/logs?page=0`,
 which requires an active invitation for the signed-in account. Negative pages return `400`.
 Both endpoints return `Cache-Control: no-store`. The optional `category` parameter
-accepts `ALL` (default), `LIFECYCLE`, `RESPONDENT`, `EVALUATOR`, or `EVIDENCE`.
+accepts `ALL` (default), `LIFECYCLE`, `STATUS_UPDATES`, `RESPONDENT`, `EVALUATOR`, or `EVIDENCE`.
 Categories filter before pagination. Lifecycle contains creation, submission,
 resubmission, reset, completion, send-back, and generic status transitions. It
 always covers the whole assessment, independently of hierarchy parameters.
+`STATUS_UPDATES` supplies Home with assessment creation, campaign acceptance,
+team joins, module assignment changes, submission, resubmission, requested changes,
+and completed evaluations. Answer edits and other detailed changes are excluded
+before pagination so they cannot hide these updates.
 Respondent/evaluator change views exclude lifecycle and evidence events; Evidence
 contains evidence events. The Logs UI highlights milestones and shows before/after
 status badges, while keeping detailed changes in compact expandable rows.

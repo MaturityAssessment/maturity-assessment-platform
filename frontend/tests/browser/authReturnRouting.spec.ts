@@ -56,7 +56,7 @@ for (const locale of ["en", "pt-PT"] as const) for (const width of [1440, 375]) 
     await expect(page).toHaveURL(baseURL + "login");
     const boundary = calls.length;
     await signIn(page, next.email, locale); await expect(page).toHaveURL(baseURL + "dashboard");
-    await expect(page.getByRole("heading", { name: messages[locale].dashboard.home.noWorkTitle })).toBeVisible();
+    await expect(page.getByRole("heading", { name: messages[locale].dashboard.home.nothingTitle })).toBeVisible();
     expect(calls.slice(boundary).filter(call => call.path.startsWith("/api/v1/assessments/41"))).toEqual([]);
     expect((await context.cookies()).find(cookie => cookie.name === "maturity_locale")?.value).toBe(locale);
     await page.reload(); await expect(page).toHaveURL(baseURL + "dashboard");

@@ -21,36 +21,48 @@ export default function useDashboardAssessments() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<RequestErrorKey | null>(null);
   const [refreshError, setRefreshError] = useState<RequestErrorKey | null>(null);
-  const loadingRef = useRef(false);
+  const loadingRef = useRef<Promise<void> | null>(null);
+  const queuedRefresh = useRef<Promise<void> | null>(null);
   const mounted = useRef(true);
 
-  const loadAssessments = useCallback(async (silent = false) => {
-    if (loadingRef.current) return;
-    loadingRef.current = true;
-    try {
-      if (!silent) setLoading(true);
-      const [assessmentResponse, modelResponse] = await Promise.all([
-        apiClient.get<AssessmentResponse[]>("/api/v1/assessments/visible"),
-        silent ? Promise.resolve(null) : apiClient.get<MaturityModelSummary[]>("/api/v1/maturity-model"),
-      ]);
-
-      if (!mounted.current) return;
-      setAssessments(assessmentResponse.data);
-      if (modelResponse) setModelDetails(
-        Object.fromEntries(modelResponse.data.map((model) => [model.id, model]))
-      );
-      setError(null);
-      setRefreshError(null);
-    } catch (loadError) {
-      console.error("Error loading dashboard:", loadError);
-      if (mounted.current) {
-        if (silent) setRefreshError(requestErrorKey(loadError, "freshnessRefreshFailed"));
-        else setError(requestErrorKey(loadError, "dashboardLoadFailed"));
-      }
-    } finally {
-      loadingRef.current = false;
-      if (mounted.current && !silent) setLoading(false);
+  const loadAssessments = useCallback((silent = false): Promise<void> => {
+    if (loadingRef.current) {
+      if (!silent) return loadingRef.current;
+      // An invitation decision must refresh a snapshot that may predate it.
+      if (!queuedRefresh.current) queuedRefresh.current = loadingRef.current.then(async () => {
+        queuedRefresh.current = null;
+        if (mounted.current) await loadAssessments(true);
+      });
+      return queuedRefresh.current;
     }
+    const request = (async () => {
+      try {
+        if (!silent) setLoading(true);
+        const [assessmentResponse, modelResponse] = await Promise.all([
+          apiClient.get<AssessmentResponse[]>("/api/v1/assessments/visible"),
+          silent ? Promise.resolve(null) : apiClient.get<MaturityModelSummary[]>("/api/v1/maturity-model"),
+        ]);
+
+        if (!mounted.current) return;
+        setAssessments(assessmentResponse.data);
+        if (modelResponse) setModelDetails(
+          Object.fromEntries(modelResponse.data.map((model) => [model.id, model]))
+        );
+        setError(null);
+        setRefreshError(null);
+      } catch (loadError) {
+        console.error("Error loading dashboard:", loadError);
+        if (mounted.current) {
+          if (silent) setRefreshError(requestErrorKey(loadError, "freshnessRefreshFailed"));
+          else setError(requestErrorKey(loadError, "dashboardLoadFailed"));
+        }
+      } finally {
+        loadingRef.current = null;
+        if (mounted.current && !silent) setLoading(false);
+      }
+    })();
+    loadingRef.current = request;
+    return request;
   }, []);
 
   useEffect(() => {
@@ -95,6 +107,8 @@ export default function useDashboardAssessments() {
     loading,
     error: error ? t(`errors.${error}`) : null,
     retry: () => loadAssessments(),
+    /** Reloads the list in place, keeping the page on screen. */
+    refresh: () => loadAssessments(true),
     refreshError: refreshError ? t(`errors.${refreshError}`) : null,
     removeAssessment,
   };

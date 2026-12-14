@@ -4,16 +4,15 @@ import type { AssessmentLog, AssessmentResponse, MaturityModel, Question } from 
 import type { CollaborationState } from "../../../../src/app/assessment/sharedAssessments.ts";
 import {
   buildWorkDetail,
+  homeSource,
   homeStage,
-  initials,
   isOwnWork,
-  latestFinished,
-  mergeActivity,
+  mergeUpdates,
   nextStep,
-  questionModules,
   RESULTS_ON_HOME_DAYS,
   selectOngoingWork,
-  summarizeActivity,
+  summarizeUpdates,
+  withResultUpdate,
   workHref,
 } from "../../../../src/app/dashboard/homeWork.ts";
 
@@ -80,15 +79,23 @@ test("ongoing work puts requested changes first, then the most recent, and leave
     [[4, "changes"], [1, "review"], [3, "answering"], [5, "results"], [2, "answering"]]);
 });
 
-test("latest finished assessment ignores age and other people's work", () => {
-  const latest = latestFinished([
-    assessment({ id: 1, status: "COMPLETED", updatedAt: iso(90 * DAY) }),
-    assessment({ id: 2, status: "COMPLETED", updatedAt: iso(30 * DAY) }),
-    assessment({ id: 3, status: "COMPLETED", updatedAt: iso(1 * DAY), userId: 99, permissions: undefined }),
-    assessment({ id: 4, status: "DRAFT" }),
-  ], 7);
-  assert.equal(latest?.id, 2);
-  assert.equal(latestFinished([assessment({ status: "DRAFT" })], 7), null);
+test("open campaign deadlines come after requested changes and before recency; past deadlines do not count", () => {
+  const items = selectOngoingWork([
+    assessment({ id: 1, status: "DRAFT", updatedAt: iso(1 * DAY) }),
+    assessment({ id: 2, status: "DRAFT", updatedAt: iso(4 * DAY), campaignId: 9, campaignEndsAt: new Date(NOW + 20 * DAY).toISOString() }),
+    assessment({ id: 3, status: "DRAFT", updatedAt: iso(5 * DAY), campaignId: 9, campaignEndsAt: new Date(NOW + 3 * DAY).toISOString() }),
+    assessment({ id: 4, status: "DRAFT", updatedAt: iso(2 * DAY), campaignId: 9, campaignEndsAt: iso(DAY) }),
+    assessment({ id: 5, status: "CHANGES_REQUESTED", updatedAt: iso(6 * DAY), campaignId: 9, campaignEndsAt: new Date(NOW + DAY).toISOString() }),
+  ], 7, NOW);
+  assert.deepEqual(items.map(item => item.assessment.id), [5, 3, 2, 1, 4]);
+});
+
+test("work comes from a campaign, the person's own organization or another organization", () => {
+  assert.equal(homeSource(assessment({ campaignId: 9, assessedOrganizationId: 3 }), 2), "campaign");
+  assert.equal(homeSource(assessment({ assessedOrganizationId: 3 }), 2), "organization");
+  assert.equal(homeSource(assessment({ assessedOrganizationId: 2, shared: true }), 2), "team");
+  assert.equal(homeSource(assessment({}), 2), "team", "personal work is listed with the team");
+  assert.equal(homeSource(assessment({ assessedOrganizationId: 3 })), "team", "without the viewer's organization nothing is foreign");
 });
 
 test("personal work: every module is the viewer's and the next practice is the first unanswered", () => {
@@ -197,38 +204,60 @@ function log(id: number, patch: Partial<AssessmentLog>): AssessmentLog {
     targetType: "QUESTION", targetId: 1, targetLabel: "Q", beforeValue: null, afterValue: null, occurredAt: iso(0), ...patch };
 }
 
-test("activity groups other people's answers per module and skips the viewer and reviewers", () => {
-  const modules = questionModules(MODEL);
-  assert.equal(modules.get(3), "Operations");
-  const activity = summarizeActivity([
-    log(1, { targetId: 1, occurredAt: iso(30 * 60 * 1000) }),
-    log(2, { targetId: 2, occurredAt: iso(10 * 60 * 1000) }),
-    log(3, { targetId: 3, occurredAt: iso(5 * 60 * 1000) }),
-    log(4, { actorUserId: 7, actorName: "Me" }),
-    log(5, { actorRole: "EVALUATOR", action: "EVALUATION_COMPLETED", targetType: "ASSESSMENT" }),
-    log(6, { action: "COLLABORATION_ACCEPTED", targetType: "COLLABORATION", actorName: " ", actorEmail: "rui@example.com", occurredAt: iso(DAY) }),
-    log(7, { targetId: 1, occurredAt: iso(DAY + 3 * 60 * 60 * 1000) }),
-    log(8, { action: "SHARED_DETAILS_CHANGED", targetType: "ASSESSMENT" }),
-    log(9, { targetId: 999 }),
-  ], modules, 7);
-  assert.deepEqual(activity.map(item => [item.kind, item.moduleName ?? null, item.count, item.actorName]), [
-    ["answered", "Operations", 1, "Joana Lopes"],
-    ["answered", "Access control", 2, "Joana Lopes"],
-    ["joined", null, 1, "rui@example.com"],
-    ["answered", "Access control", 1, "Joana Lopes"],
+test("status updates keep status-level events, name the reviewer's decisions by role and include the viewer", () => {
+  const updates = summarizeUpdates([
+    log(1, { action: "ASSESSMENT_CREATED", targetType: "ASSESSMENT", actorUserId: 7, actorName: "Me", occurredAt: iso(5 * DAY) }),
+    log(2, { action: "SHARED_ASSESSMENT_CREATED", targetType: "ASSESSMENT", actorUserId: 7, actorName: "Me", occurredAt: iso(5 * DAY) }),
+    log(3, { action: "CAMPAIGN_PARTICIPATION_ACCEPTED", targetType: "ASSESSMENT", targetLabel: "Benchmark", occurredAt: iso(4 * DAY) }),
+    log(4, { targetId: 1, occurredAt: iso(3 * DAY) }),
+    log(5, { action: "EVIDENCE_ADDED", targetType: "EVIDENCE", occurredAt: iso(3 * DAY) }),
+    log(6, { action: "ASSESSMENT_SUBMITTED", targetType: "ASSESSMENT", occurredAt: iso(2 * DAY) }),
+    log(7, { action: "CHANGES_REQUESTED", targetType: "ASSESSMENT", actorRole: "EVALUATOR", actorName: "Eva Reviewer", occurredAt: iso(DAY) }),
+    log(8, { action: "ASSESSMENT_RESUBMITTED", targetType: "ASSESSMENT", occurredAt: iso(12 * 60 * 60 * 1000) }),
+    log(9, { action: "EVALUATION_COMPLETED", targetType: "ASSESSMENT", actorRole: "EVALUATOR", actorName: "Eva Reviewer", occurredAt: iso(60 * 60 * 1000) }),
+  ], 10);
+  assert.deepEqual(updates.map(update => [update.kind, update.actors.map(actor => actor.name)]), [
+    ["results", []],
+    ["resubmitted", ["Joana Lopes"]],
+    ["changes", []],
+    ["submitted", ["Joana Lopes"]],
+    ["campaignAccepted", ["Joana Lopes"]],
+    ["created", ["Me"]],
   ]);
 });
 
-test("merged activity is newest first and limited", () => {
-  const item = (key: string, offset: number) => ({ key, assessmentId: 1, actorId: 1, actorName: "A", kind: "joined" as const, count: 1, occurredAt: iso(offset) });
-  assert.deepEqual(mergeActivity([[item("a", 3), item("b", 1)], [item("c", 2)]], 2).map(entry => entry.key), ["b", "c"]);
+test("people joining together and one person's assignment changes read as one update each", () => {
+  const updates = summarizeUpdates([
+    log(1, { action: "COLLABORATION_ACCEPTED", targetType: "COLLABORATION", actorUserId: 8, actorName: "Joana Lopes", occurredAt: iso(DAY + 30 * 60 * 1000) }),
+    log(2, { action: "COLLABORATION_ACCEPTED", targetType: "COLLABORATION", actorUserId: 9, actorName: " ", actorEmail: "rui@example.com", occurredAt: iso(DAY) }),
+    log(3, { action: "MODULE_ASSIGNEES_CHANGED", targetType: "MODULE", targetLabel: "Access control", actorUserId: 7, occurredAt: iso(4 * 60 * 60 * 1000) }),
+    log(4, { action: "MODULE_ASSIGNEES_CHANGED", targetType: "MODULE", targetLabel: "Operations", actorUserId: 7, occurredAt: iso(3 * 60 * 60 * 1000) }),
+    log(5, { action: "MODULE_ASSIGNEES_CHANGED", targetType: "MODULE", targetLabel: "Access control", actorUserId: 7, occurredAt: iso(2 * 60 * 60 * 1000) }),
+    log(6, { action: "MODULE_ASSIGNEES_CHANGED", targetType: "MODULE", targetLabel: "Operations", actorUserId: 8, occurredAt: iso(60 * 60 * 1000) }),
+  ]);
+  assert.deepEqual(updates.map(update => [update.kind, update.actors.map(actor => actor.id), update.modules]), [
+    ["assigned", [8], ["Operations"]],
+    ["assigned", [7], ["Access control", "Operations"]],
+    ["joined", [9, 8], []],
+  ]);
+  assert.equal(updates[2].actors[0].name, "rui@example.com");
 });
 
-test("initials use the first and last word", () => {
-  assert.equal(initials("Marta da Costa"), "MC");
-  assert.equal(initials("pedro"), "P");
-  assert.equal(initials("  "), "?");
-  assert.equal(initials("Test User #3"), "TU");
+test("updates load from overlapping log pages without repeats, and merge newest first within the limit", () => {
+  const submitted = log(1, { action: "ASSESSMENT_SUBMITTED", targetType: "ASSESSMENT", occurredAt: iso(DAY) });
+  assert.equal(summarizeUpdates([submitted, submitted]).length, 1);
+  const update = (key: string, offset: number) => ({ key, assessmentId: 1, kind: "joined" as const, actors: [], modules: [], occurredAt: iso(offset) });
+  assert.deepEqual(mergeUpdates([[update("a", 3), update("b", 1)], [update("c", 2)]], 2).map(entry => entry.key), ["b", "c"]);
+});
+
+test("results without an evaluation log entry, as after automatic evaluation, still read as Results ready", () => {
+  const done = assessment({ id: 5, status: "COMPLETED", updatedAt: iso(DAY) });
+  const submitted = summarizeUpdates([log(1, { action: "ASSESSMENT_SUBMITTED", targetType: "ASSESSMENT", occurredAt: iso(DAY + 60_000) })]);
+  assert.deepEqual(withResultUpdate({ assessment: done, stage: "results" }, submitted).map(update => [update.kind, update.occurredAt, update.actors.length]),
+    [["results", iso(DAY), 0], ["submitted", iso(DAY + 60_000), 1]]);
+  const evaluated = summarizeUpdates([log(2, { action: "EVALUATION_COMPLETED", targetType: "ASSESSMENT", actorRole: "EVALUATOR", occurredAt: iso(DAY) })]);
+  assert.equal(withResultUpdate({ assessment: done, stage: "results" }, evaluated).length, 1, "a logged evaluation is not repeated");
+  assert.equal(withResultUpdate({ assessment: done, stage: "review" }, submitted).length, 1);
 });
 
 test("open work shows saved contributors rather than stale assignees and still offers all eligible modules", () => {
